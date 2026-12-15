@@ -332,7 +332,15 @@ html[data-powertools-composer="on"] .native-chat-composer-card {
      style containment, but let the outer ring paint. */
   contain: layout style !important;
   overflow: visible !important;
+  /* Remove Orca's light composer outline/surface shadow so only the typing
+     beam paints; the dark composer surface itself is left alone. */
+  border-color: transparent !important;
+  box-shadow: none !important;
   transition: box-shadow 160ms ease;
+}
+
+html[data-powertools-composer="on"] .native-chat-composer-card:focus-visible {
+  outline: none !important;
 }
 
 html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
@@ -394,8 +402,25 @@ html[data-powertools-composer="on"][data-powertools-composer-typing="on"][data-p
 
 html[data-powertools-composer="on"]
   [data-native-chat-prompt-editor="true"]:focus-visible {
-  outline: 2px solid var(--pt-focus-ring) !important;
-  outline-offset: 2px;
+  outline: none !important;
+}
+
+/* ---- composer skin ------------------------------------------------------ */
+
+html[data-powertools-skin="on"] .native-chat-composer-card {
+  background-color: var(--chat-composer-surface, var(--pt-canvas, #111827)) !important;
+  /* A theme-coloured veil keeps the composer's text readable over the image;
+     the image itself comes from the built-in preset or a custom data URL. */
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-skin-veil, 35%), transparent),
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-skin-veil, 35%), transparent)
+    ),
+    var(--pt-skin-image, none) !important;
+  background-size: cover, cover !important;
+  background-position: center, center !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-origin: border-box !important;
 }
 
 @keyframes pt-spin {
@@ -591,6 +616,14 @@ html[data-powertools-sidebar="on"]
   [data-worktree-card-surface]:focus-visible {
   outline: 2px solid var(--pt-focus-ring) !important;
   outline-offset: 2px;
+}
+
+/* The composer already shows its typing beam; Orca's generic focus ring would
+   paint a light rectangle around the prompt editor while it has focus. */
+html[data-powertools-composer="on"][data-powertools-ui="on"]
+  [data-native-chat-prompt-editor="true"]:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 
 /* ---- narrow chat panes -------------------------------------------------- */

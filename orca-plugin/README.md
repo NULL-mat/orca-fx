@@ -57,7 +57,7 @@ node .\tools\ui-inject.mjs --remove
 
 - 备份并修改 **桌面 `Orca.lnk`** 和开始菜单 `Orca.lnk`，追加 `--remote-debugging-port=0`；备份为同目录的 `Orca.lnk.powertools-backup`。
 - 已删除所有 `Orca (Powertools)` 快捷方式和启动项；登录不再自动启动 Orca，之后只用普通 Orca 图标即可。
-- 注入器已改为 **插件 worker 内部线程**：不打开独立终端、不弹黑框、不自动重启 Orca。worker 只会在 Orca 已有调试端口时连接；没有端口时面板显示“未连接”，Orca 保持运行。
+- 注入器已改为 **插件 worker 内部线程**：不打开独立终端、不弹黑框。Orca 冷启动 2 分钟内若没有调试端口，插件会自动带 `--remote-debugging-port=0` 后台重启一次（当前窗口会关闭；仅尝试一次，10 分钟内不重试）；运行超过 2 分钟的 Orca 不会被自动重启，面板显示“未连接”。
 
 **正常双击桌面/开始菜单的 Orca 即可**；本机任务栏没有 Orca 固定项（只有资源管理器）。如果以后重新固定任务栏，请固定普通 `Orca`（已带调试端口）。不会再出现“打开后自动退出”的循环。
 

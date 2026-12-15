@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type {
   BeamPalette,
   BubblePreset,
+  ComposerSkinPreset,
   ComposerObserverDiagnostics,
   SelectorDiagnostics,
   SidebarBeamPalette,
@@ -33,6 +34,9 @@ const BUBBLE_PRESETS: BubblePreset[] = [
   'plum',
   'custom'
 ]
+const SKIN_PRESETS: ComposerSkinPreset[] = ['none', 'frost', 'paper', 'custom']
+/** Keep the data URL small enough for the panel IPC and ui-config.json. */
+const MAX_SKIN_IMAGE_CHARS = 160_000
 
 const DEFAULTS: UiConfig = {
   version: 1,
@@ -57,6 +61,10 @@ const DEFAULTS: UiConfig = {
   bubbleColor: '#2563eb',
   bubbleOpacity: 35,
   bubbleBorder: true,
+  composerSkin: false,
+  composerSkinPreset: 'frost',
+  composerSkinImage: '',
+  composerSkinVeil: 35,
   updatedAt: 0
 }
 
@@ -167,6 +175,36 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   }
   if (patch.bubbleOpacity !== undefined) {
     clean.bubbleOpacity = clamp(patch.bubbleOpacity, 0, 100, DEFAULTS.bubbleOpacity)
+  }
+  if (typeof patch.composerSkin === 'boolean') {
+    clean.composerSkin = patch.composerSkin
+  }
+  if (patch.composerSkinPreset !== undefined) {
+    clean.composerSkinPreset = oneOf(
+      patch.composerSkinPreset,
+      SKIN_PRESETS,
+      DEFAULTS.composerSkinPreset
+    )
+  }
+  if (typeof patch.composerSkinImage === 'string') {
+    const image = patch.composerSkinImage
+    // Empty clears the stored image. Only reasonably sized image data URLs
+    // are kept, so a bad import cannot bloat the config or the panel IPC.
+    if (
+      image === '' ||
+      (image.length <= MAX_SKIN_IMAGE_CHARS &&
+        /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(image))
+    ) {
+      clean.composerSkinImage = image
+    }
+  }
+  if (patch.composerSkinVeil !== undefined) {
+    clean.composerSkinVeil = clamp(
+      patch.composerSkinVeil,
+      0,
+      90,
+      DEFAULTS.composerSkinVeil
+    )
   }
 
   return clean

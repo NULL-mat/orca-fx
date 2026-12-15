@@ -1389,11 +1389,11 @@
               <button id="uiCopy" type="button" data-i18n="copyCommand">复制启动命令</button>
             </div>
             <p class="ui-hint" data-i18n="howToHint" data-setting>
-              注入由插件后台线程自动完成，无需终端；不会自动重启 Orca。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会为桌面和开始菜单的 Orca 快捷方式追加该参数，正常双击图标即可。
+              注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。
             </p>
             <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
             <p class="ui-hint" data-i18n="howToHint2">
-              如果面板显示未连接，说明当前 Orca 没有调试端口；退出后用已追加参数的 Orca 图标重新打开即可，Orca 不会因此自动退出。
+              如果面板显示未连接，说明当前 Orca 没有调试端口且已超过冷启动窗口；退出后用已追加参数的 Orca 图标重新打开即可。
             </p>
           </section>
         </div>
@@ -1603,13 +1603,14 @@
           remove: '移除界面修改',
           howTo: '后台注入',
           howToHint:
-            '注入由插件后台线程自动完成，无需终端；不会自动重启 Orca。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会为桌面和开始菜单的 Orca 快捷方式追加该参数，正常双击图标即可。',
+            '注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。',
           howToHint2:
-            '如果面板显示未连接，说明当前 Orca 没有调试端口；退出后用已追加参数的 Orca 图标重新打开即可，Orca 不会因此自动退出。',
+            '如果面板显示未连接，说明当前 Orca 没有调试端口且已超过冷启动窗口；退出后用已追加参数的 Orca 图标重新打开即可。',
           copyCommand: '复制启动命令',
           connected: '注入器已连接',
           disconnected: '注入器未连接',
-          disconnectedHint: '注入器未连接；请用带调试端口的 Orca 启动，见下方说明。',
+          disconnectedHint:
+            '注入器未连接；Orca 需带调试端口启动（Windows 冷启动时插件会自动补一次）。',
           targets: '个目标',
           applied: '已应用',
           never: '尚未应用',
@@ -1796,13 +1797,14 @@
           remove: 'Remove UI tweaks',
           howTo: 'Background injection',
           howToHint:
-            'Injection runs in a plugin background thread; no terminal is needed, and Orca is never restarted automatically. The main-UI effects need Orca started with --remote-debugging-port=0: the installer adds that flag to the desktop and Start-menu Orca shortcuts, so launching Orca normally is enough.',
+            'Injection runs in a plugin background thread; no terminal is needed. The main-UI effects need Orca started with --remote-debugging-port=0: the installer adds that flag to the desktop and Start-menu Orca shortcuts. On Windows, if a cold-started Orca (under two minutes) has no debug port, the plugin relaunches it once with the flag — the current window closes. A long-running Orca is never restarted automatically.',
           howToHint2:
-            'If the panel says disconnected, this Orca has no debug port; quit and reopen it from the updated Orca shortcut. Orca will not exit by itself.',
+            'If the panel says disconnected, this Orca has no debug port and is past the cold-start window; quit and reopen it from the updated Orca shortcut.',
           copyCommand: 'Copy launch command',
           connected: 'Injector connected',
           disconnected: 'Injector not connected',
-          disconnectedHint: 'Injector not connected; start Orca with the debug port. See the notes below.',
+          disconnectedHint:
+            'Injector not connected; Orca needs the debug port (on Windows the plugin fills it in once at cold start).',
           targets: 'target(s)',
           applied: 'Applied',
           never: 'Never',

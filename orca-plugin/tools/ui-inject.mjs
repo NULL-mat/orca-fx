@@ -23,8 +23,13 @@
  * thread). A lock file in `<userDataDir>/agy-powertools` enforces this.
  *
  * `--restart` closes Orca and every agent running in it. Use it only when you
- * are ready for the current chat to end. The plugin's worker thread never
- * launches, relaunches, or kills Orca.
+ * are ready for the current chat to end.
+ *
+ * The plugin's worker thread never launches Orca itself. It may relaunch Orca
+ * exactly once, and only when Orca has been running for less than two minutes
+ * (a cold start), has no debug port, and no recent attempt is recorded. That
+ * closes the just-started window so the next launch carries the debug port;
+ * a long-running Orca is never restarted automatically.
  */
 import { execFileSync, spawn } from 'node:child_process'
 import {
@@ -72,6 +77,10 @@ const DEFAULT_CONFIG = {
   bubbleColor: '#2563eb',
   bubbleOpacity: 35,
   bubbleBorder: true,
+  composerSkin: false,
+  composerSkinPreset: 'frost',
+  composerSkinImage: '',
+  composerSkinVeil: 35,
   updatedAt: 0
 }
 
@@ -93,9 +102,14 @@ const CONFIG_PATH = join(DATA_DIR, 'ui-config.json')
 const STATUS_PATH = join(DATA_DIR, 'ui-status.json')
 const PORT_PATH = join(USER_DATA_DIR, 'DevToolsActivePort')
 const LOCK_PATH = join(DATA_DIR, 'ui-inject.lock')
+const RELAUNCH_PATH = join(DATA_DIR, 'ui-relaunch.json')
 
 const LOCK_STALE_MS = 45_000
 const LOCK_HEARTBEAT_MS = 10_000
+/** The worker may only replace a cold-started Orca, never a session in use. */
+export const AUTO_RELAUNCH_MAX_AGE_MS = 120_000
+/** One attempted relaunch per window, even across plugin reloads. */
+export const AUTO_RELAUNCH_COOLDOWN_MS = 10 * 60_000
 export const OBSERVER_DEBOUNCE_MS = 90
 export const OBSERVER_IDLE_MS = 1200
 export const OBSERVER_DISCOVERY_MS = 1500
@@ -104,6 +118,8 @@ let lockToken = null
 let lockHeartbeat = null
 let lockError = null
 let shutdownRequested = false
+let autoRelaunchChecked = false
+let autoRelaunchRequested = false
 
 const log = (...args) => console.log('[powertools-ui]', ...args)
 
@@ -112,6 +128,76 @@ function readJson(path, fallback) {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch {
     return fallback
+  }
+}
+
+/**
+ * Pure gate for the worker's one automatic relaunch. Kept separate from the
+ * OS probes so the policy can be tested without starting or stopping Orca.
+ *
+ * `ageMs` is how long the main Orca process has been running. Only a cold
+ * start qualifies, and a recent marker blocks a retry loop even if Orca is
+ * reloaded with a different process id.
+ */
+export function autoRelaunchDecision({
+  isWorker,
+  pid,
+  ageMs,
+  marker,
+  now = Date.now(),
+  maxAgeMs = AUTO_RELAUNCH_MAX_AGE_MS,
+  cooldownMs = AUTO_RELAUNCH_COOLDOWN_MS
+}) {
+  if (!isWorker) return { ok: false, reason: 'not-worker' }
+  if (!Number.isInteger(pid) || pid <= 0) return { ok: false, reason: 'no-process' }
+  if (!Number.isFinite(ageMs) || ageMs < 0) return { ok: false, reason: 'unknown-age' }
+  if (ageMs > maxAgeMs) return { ok: false, reason: 'not-cold-start' }
+  const attemptedAt = Number(marker?.attemptedAt)
+  if (Number.isFinite(attemptedAt) && attemptedAt > 0 && now - attemptedAt < cooldownMs) {
+    return { ok: false, reason: 'cooldown' }
+  }
+  return { ok: true, reason: 'cold-start' }
+}
+
+function readRelaunchMarker() {
+  return readJson(RELAUNCH_PATH, null)
+}
+
+function writeRelaunchMarker(entry) {
+  try {
+    mkdirSync(DATA_DIR, { recursive: true })
+    writeFileSync(RELAUNCH_PATH, `${JSON.stringify(entry, null, 2)}\n`, 'utf8')
+  } catch (error) {
+    log(
+      '写入自动重启标记失败：',
+      error instanceof Error ? error.message : String(error)
+    )
+  }
+}
+
+/** Main Orca process id and age, read from Windows' process table. */
+function mainOrcaProcessInfo() {
+  if (process.platform !== 'win32') return null
+  try {
+    const script = [
+      `$p = Get-Process -Name Orca -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1`,
+      `if ($p) { $id = $p.Id; $start = $p.StartTime } else { $q = Get-CimInstance Win32_Process -Filter "Name='Orca.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir=' -and $_.CommandLine -notmatch '--max-semi-space-size' -and $_.CommandLine -notmatch '\\.js' } | Select-Object -First 1; if ($q) { $id = $q.ProcessId; $start = $q.CreationDate } }`,
+      `if ($id) { $age = [int64]((Get-Date) - $start).TotalMilliseconds; Write-Output ("{0} {1}" -f $id, $age) }`
+    ].join('; ')
+    const output = execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      { encoding: 'utf8', windowsHide: true, timeout: 8000 }
+    ).trim()
+    const [pidText, ageText] = output.split(/\s+/)
+    const pid = Number(pidText)
+    const ageMs = Number(ageText)
+    if (!Number.isInteger(pid) || pid <= 0 || !Number.isFinite(ageMs) || ageMs < 0) {
+      return null
+    }
+    return { pid, ageMs }
+  } catch {
+    return null
   }
 }
 
@@ -193,6 +279,12 @@ function readLock() {
   } catch {
     return null
   }
+}
+
+/** True while the on-disk lock still names this process/thread. */
+function ownsLock() {
+  if (!lockToken) return false
+  return readLock()?.token === lockToken
 }
 
 function lockAgeMs() {
@@ -317,6 +409,13 @@ async function handleWorkerDispose() {
   if (shutdownRequested) return
   shutdownRequested = true
   try {
+    // A reload can start a newer worker before this one finishes disposing.
+    // Only the lock holder may remove the styles, or the old worker would
+    // strip the new worker's injection and leave the panel showing offline.
+    if (!ownsLock()) {
+      log('注入器锁已由新实例接管，跳过移除')
+      return
+    }
     const port = readPort()
     if (port) await removeAll(port)
   } catch (error) {
@@ -414,9 +513,23 @@ function enabled(config) {
     config.compact ||
       config.userBubble ||
       config.composerBeam ||
+      config.composerSkin ||
       config.sidebarBeam ||
       String(config.customCss || '').trim()
   )
+}
+
+/**
+ * The image for the current skin. Built-in presets are data URLs too, so the
+ * renderer never needs to fetch a plugin resource.
+ */
+export function resolveSkinImage(config) {
+  if (!config || config.composerSkin !== true) return ''
+  const preset = config.composerSkinPreset
+  if (preset === 'custom') {
+    return typeof config.composerSkinImage === 'string' ? config.composerSkinImage : ''
+  }
+  return SKIN_PRESETS[preset] ?? ''
 }
 
 const BEAM_PALETTES = {
@@ -447,6 +560,15 @@ const BUBBLE_PRESETS = {
   custom: '#2563eb'
 }
 
+const svgDataUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+
+/** Built-in composer skins. Both are light textures; the theme canvas veil
+ *  keeps text readable in dark themes. */
+const SKIN_PRESETS = {
+  frost: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfdff"/><stop offset=".55" stop-color="#f0f8ff"/><stop offset="1" stop-color="#e6f2ff"/></linearGradient><filter id="s" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".006 .045" numOctaves="4" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .62 0 0 0 0 .95 0 0 0 .5 0"/></filter><filter id="n" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .12 0 0 0 0 .32 0 0 0 0 .52 0 0 0 .16 0"/></filter></defs><rect width="1600" height="600" fill="url(#g)"/><rect width="1600" height="600" filter="url(#s)" opacity=".85"/><rect width="1600" height="600" filter="url(#n)" opacity=".45"/></svg>`),
+  paper: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf7ef"/><stop offset="1" stop-color="#f3ece0"/></linearGradient><filter id="n" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="21" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .22 0"/></filter><filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="turbulence" baseFrequency=".012 .09" numOctaves="3" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .72 0 0 0 0 .62 0 0 0 0 .48 0 0 0 .18 0"/></filter></defs><rect width="1600" height="600" fill="url(#g)"/><rect width="1600" height="600" filter="url(#f)" opacity=".5"/><rect width="1600" height="600" filter="url(#n)" opacity=".4"/></svg>`)
+}
+
 const CSS_VARS = [
   '--pt-compact-font-size',
   '--pt-compact-line-height',
@@ -465,7 +587,9 @@ const CSS_VARS = [
   '--pt-beam-width',
   '--pt-sidebar-a',
   '--pt-sidebar-b',
-  '--pt-sidebar-c'
+  '--pt-sidebar-c',
+  '--pt-skin-image',
+  '--pt-skin-veil'
 ]
 
 function isLightColor(hex) {
@@ -757,7 +881,7 @@ export function buildSource(config) {
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -775,6 +899,8 @@ export function buildSource(config) {
       ? config.bubbleColor
       : (BUBBLE_PRESETS[config.bubblePreset] ?? BUBBLE_PRESETS.ocean)
   const bubbleText = isLightColor(bubbleColor) ? '#111827' : '#ffffff'
+  const skinImage = resolveSkinImage(config)
+  const skinVeil = Math.min(90, Math.max(0, Number(config.composerSkinVeil) || 0))
   const vars = {
     '--pt-compact-font-size': `${config.compactFontSize}px`,
     '--pt-compact-line-height': String(config.compactLineHeight),
@@ -793,13 +919,16 @@ export function buildSource(config) {
     '--pt-beam-width': `${config.beamWidth}px`,
     '--pt-sidebar-a': sidebar[0],
     '--pt-sidebar-b': sidebar[1],
-    '--pt-sidebar-c': sidebar[2]
+    '--pt-sidebar-c': sidebar[2],
+    '--pt-skin-image': skinImage ? `url(${JSON.stringify(skinImage)})` : 'none',
+    '--pt-skin-veil': `${skinVeil}%`
   }
   const attrs = {
     powertoolsUi: 'on',
     powertoolsCompact: on(config.compact),
     powertoolsBubble: on(config.userBubble),
     powertoolsComposer: on(config.composerBeam),
+    powertoolsSkin: on(Boolean(skinImage)),
     powertoolsSidebar: on(config.sidebarBeam),
     powertoolsSidebarStyle: config.sidebarStyle,
     powertoolsBeamPalette: config.beamPalette,
@@ -920,17 +1049,7 @@ function orcaExecutable() {
 }
 
 function findMainOrcaPid() {
-  if (process.platform !== 'win32') return null
-  try {
-    const script = `Get-CimInstance Win32_Process -Filter "Name='Orca.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir=' } | Select-Object -ExpandProperty ProcessId`
-    const output = execFileSync('powershell.exe', ['-NoProfile', '-Command', script], {
-      encoding: 'utf8'
-    }).trim()
-    const pid = Number(output.split(/\s+/)[0])
-    return Number.isInteger(pid) && pid > 0 ? pid : null
-  } catch {
-    return null
-  }
+  return mainOrcaProcessInfo()?.pid ?? null
 }
 
 function killOrca(pid) {
@@ -1010,7 +1129,6 @@ async function ensurePort({ restart }) {
  * start the new instance; on Windows the helper is created through WMI.
  */
 function spawnRelaunchHelper() {
-  if (IS_WORKER) return
   const node = process.execPath
   const inner = `$env:ELECTRON_RUN_AS_NODE='1'\n& '${node.replace(/'/g, "''")}' '${SCRIPT_PATH.replace(/'/g, "''")}' --relaunch-only`
 
@@ -1034,6 +1152,55 @@ function spawnRelaunchHelper() {
   }).unref()
 }
 
+/**
+ * The worker's one permitted relaunch path. It runs at most once per worker
+ * thread and is gated by the cold-start age and the on-disk cooldown marker.
+ * Returns a status message when it starts a relaunch, otherwise null.
+ */
+function maybeAutoRelaunch() {
+  if (autoRelaunchChecked) return null
+  autoRelaunchChecked = true
+
+  const info = mainOrcaProcessInfo()
+  const decision = autoRelaunchDecision({
+    isWorker: IS_WORKER,
+    pid: info?.pid,
+    ageMs: info?.ageMs,
+    marker: readRelaunchMarker()
+  })
+  if (!decision.ok) {
+    if (info) {
+      log(
+        `未自动重启 Orca：${decision.reason}（已运行 ${Math.round(info.ageMs / 1000)} 秒）`
+      )
+    }
+    return null
+  }
+  if (autoRelaunchRequested) return null
+
+  autoRelaunchRequested = true
+  writeRelaunchMarker({
+    pid: info.pid,
+    ageMs: info.ageMs,
+    reason: decision.reason,
+    attemptedAt: Date.now()
+  })
+  try {
+    log(
+      `Orca 冷启动 ${Math.round(info.ageMs / 1000)} 秒且没有调试端口，正在后台带调试端口重启…`
+    )
+    spawnRelaunchHelper()
+  } catch (error) {
+    autoRelaunchRequested = false
+    log(
+      '启动自动重启助手失败：',
+      error instanceof Error ? error.message : String(error)
+    )
+    return null
+  }
+  return 'Orca 冷启动时没有调试端口，正在后台带 --remote-debugging-port=0 重启…'
+}
+
 async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false }) {
   let clients = []
   let currentPort = null
@@ -1043,7 +1210,8 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   let lastRelaunch = 0
   let lastFailureAt = 0
   let lastFailureMessage = ''
-  // The plugin worker never launches, relaunches, or kills Orca.
+  // The worker never launches or kills Orca except through maybeAutoRelaunch,
+  // which is limited to a cold start and a single attempt.
   const canRestart = !IS_WORKER && (restart || autoRestart)
   const canRelaunch = !IS_WORKER && autoRelaunch
 
@@ -1060,7 +1228,11 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       } else if (launch) {
         port = await ensurePort({ restart: false })
       } else if (IS_WORKER) {
-        throw new Error('未检测到调试端口；请用带 --remote-debugging-port=0 的快捷方式启动 Orca。')
+        const message = autoRelaunch ? maybeAutoRelaunch() : null
+        throw new Error(
+          message ??
+            '未检测到调试端口；请用带 --remote-debugging-port=0 的快捷方式启动 Orca。'
+        )
       } else {
         throw new Error('未检测到调试端口；请用 --restart 或 --launch 启动 Orca。')
       }
@@ -1275,8 +1447,9 @@ async function main() {
       return
     }
     try {
-      // Never relaunch or kill Orca from inside its own plugin worker.
-      await watchLoop({ restart: false, launch: false, autoRestart: false, autoRelaunch: false })
+      // The worker may relaunch a cold-started Orca once; it never kills an
+      // Orca that has been running for longer than the cold-start window.
+      await watchLoop({ restart: false, launch: false, autoRestart: false, autoRelaunch: true })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       log(`注入线程停止：${message}`)
@@ -1301,6 +1474,11 @@ async function main() {
     // parent Orca process is closed.
     await new Promise((done) => setTimeout(done, 5000))
     const port = await ensurePort({ restart: true })
+    writeRelaunchMarker({
+      ...(readRelaunchMarker() ?? {}),
+      completedAt: Date.now(),
+      port
+    })
     log(`Orca 已带调试端口重启：${port}`)
     return
   }
@@ -1316,6 +1494,18 @@ async function main() {
     const port = readPort()
     if (!port) throw new Error('Orca 没有以调试端口运行，无需移除。')
     await removeAll(port)
+    // Do not leave the panel showing the generic "start with a debug port"
+    // hint: the port is fine and the styles were removed on purpose.
+    writeStatus(
+      statusPayload({
+        connected: false,
+        appliedAt: Date.now(),
+        targets: 0,
+        error:
+          '已手动移除界面注入；重载插件或修改任一界面设置即可恢复。 / UI tweaks were removed manually; reload the plugin or change any UI setting to restore.',
+        selectors: null
+      })
+    )
     log('已移除注入的界面修改')
     return
   }

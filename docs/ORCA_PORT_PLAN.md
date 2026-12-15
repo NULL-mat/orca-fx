@@ -322,7 +322,7 @@ orca plugin logs local.agy-powertools
 
 - `orca plugin validate .\orca-plugin` → ok（1 个面板、2 个命令、2 个主题、2 个终端主题、2 个状态栏项）。
 - `orca plugin test .\orca-plugin` → 5 passed。
-- 通过补丁快捷方式重启后，注入器状态应为 `connected: true`、`targets: 1`；正常启动的 Orca 没有调试端口，状态会是 `connected: false`、`error: fetch failed`，四个效果都不会出现。
+- 通过补丁快捷方式重启后，注入器状态应为 `connected: true`、`targets: 1`；若 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次；运行超过 2 分钟仍无端口时状态为 `connected: false`，四个效果都不会出现。
 - 实时 DOM 验证：
   - `data-powertools-*` 属性存在，`data-powertools-compact="on"`。
   - 用户气泡 `border-radius: 14px` / `max-width: 88%` / 蓝色渐变与描边。
@@ -338,13 +338,13 @@ orca plugin logs local.agy-powertools
 
 - 备份并修改 **桌面 `Orca.lnk`** 和开始菜单 `Orca.lnk`，追加 `--remote-debugging-port=0`；备份为 `Orca.lnk.powertools-backup`。
 - 已删除所有 `Orca (Powertools)` 快捷方式和启动项；登录不再自动启动 Orca，之后只用普通 Orca 图标。
-- 注入器改为 **插件 worker 内部线程**：不打开独立终端、不自动重启 Orca。worker 只连接已有调试端口；没有端口时面板显示“未连接”，Orca 保持运行。
+- 注入器改为 **插件 worker 内部线程**：不打开独立终端。Orca 冷启动 2 分钟内若没有调试端口，插件会自动带 `--remote-debugging-port=0` 后台重启一次（当前窗口会关闭；仅一次，10 分钟内不重试）；运行超过 2 分钟的 Orca 不会被自动重启，面板显示“未连接”。
 - 本机任务栏没有 Orca 固定项；以后重新固定时固定普通 `Orca`（已带参数）。
 
 ### 风险
 
 - 非官方注入依赖 Orca 的 renderer 属性；Orca 升级后可能失效，只需更新 `tools/powertools-ui.css`。
-- 手动 `--restart` 会关闭 Orca 与所有运行中的 Agent；仅在用户明确准备好时执行。worker 线程不会自动调用它。
+- 手动 `--restart` 会关闭 Orca 与所有运行中的 Agent；仅在用户明确准备好时执行。worker 线程只会在 Orca 冷启动 2 分钟内且没有调试端口时自动重启一次（有 10 分钟冷却标记），不会在运行较久的会话上触发。
 - 调试端口仅绑定 localhost；不要把端口暴露到局域网。
 - Orca 自动更新可能重写快捷方式；更新后如效果消失，重新给桌面/开始菜单 `Orca.lnk` 追加调试端口。
 

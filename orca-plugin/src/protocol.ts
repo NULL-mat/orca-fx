@@ -103,6 +103,7 @@ export type BeamPalette = 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent' |
 export type SidebarBeamStyle = 'sweep' | 'pulse-inner' | 'pulse-outside'
 export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent'
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
+export type ComposerSkinPreset = 'none' | 'frost' | 'paper' | 'custom'
 
 export type DatasetReadMode =
   | 'idle'
@@ -197,6 +198,13 @@ export type UiConfig = {
   bubbleColor: string
   bubbleOpacity: number
   bubbleBorder: boolean
+  /** Paints a texture or uploaded image behind the composer card. */
+  composerSkin: boolean
+  composerSkinPreset: ComposerSkinPreset
+  /** Data URL for the `custom` preset; empty for built-in presets. */
+  composerSkinImage: string
+  /** How much of the theme canvas is laid over the image, 0–90%. */
+  composerSkinVeil: number
   updatedAt: number
 }
 
