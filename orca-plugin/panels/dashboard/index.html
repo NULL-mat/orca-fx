@@ -4,1070 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Agy Powertools</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        --powertools-gap: 8px;
-        --powertools-radius: 8px;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        margin: 0;
-        min-height: 100%;
-      }
-
-      body {
-        padding-bottom: 16px;
-        font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-        color: var(--orca-foreground);
-        background: var(--orca-background);
-      }
-
-      body.drawer-open {
-        overflow: hidden;
-      }
-
-      [hidden] {
-        display: none !important;
-      }
-
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-      }
-
-      .skip-link {
-        position: absolute;
-        top: -40px;
-        left: 8px;
-        z-index: 60;
-        padding: 6px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: 6px;
-        color: var(--orca-foreground);
-        background: var(--orca-background);
-      }
-
-      .skip-link:focus {
-        top: 8px;
-      }
-
-      button {
-        padding: 4px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: 6px;
-        color: var(--orca-foreground);
-        background: var(--orca-muted);
-        font: inherit;
-        cursor: pointer;
-      }
-
-      button:hover:not(:disabled) {
-        border-color: var(--orca-accent);
-      }
-
-      button:disabled {
-        cursor: default;
-        opacity: 0.55;
-      }
-
-      button:focus-visible,
-      select:focus-visible,
-      input:focus-visible,
-      textarea:focus-visible,
-      .tab:focus-visible,
-      tr.request-row:focus-visible {
-        outline: 2px solid var(--orca-ring, var(--orca-accent));
-        outline-offset: 1px;
-      }
-
-      .topbar {
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        background: var(--orca-background);
-        border-bottom: 1px solid var(--orca-border);
-      }
-
-      .app-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 10px 14px 6px;
-      }
-
-      .brand {
-        min-width: 0;
-      }
-
-      h1 {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-      }
-
-      h2 {
-        margin: 0 0 6px;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-      }
-
-      .subtitle {
-        margin: 2px 0 0;
-        overflow: hidden;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .actions {
-        display: flex;
-        flex: none;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-
-      .tabs {
-        display: flex;
-        gap: 2px;
-        padding: 0 14px;
-        overflow-x: auto;
-        scrollbar-width: thin;
-        border-top: 1px solid var(--orca-border);
-      }
-
-      .tab {
-        flex: none;
-        padding: 6px 9px;
-        border: 0;
-        border-bottom: 2px solid transparent;
-        border-radius: 0;
-        color: var(--orca-muted-foreground);
-        background: transparent;
-        font: inherit;
-        cursor: pointer;
-        white-space: nowrap;
-      }
-
-      .tab:hover:not(:disabled) {
-        color: var(--orca-foreground);
-        border-color: transparent;
-        border-bottom-color: var(--orca-border);
-      }
-
-      .tab[aria-selected="true"] {
-        color: var(--orca-foreground);
-        border-bottom-color: var(--orca-accent);
-        font-weight: 600;
-      }
-
-      .filterbar {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: 8px;
-        align-items: end;
-        padding: 8px 14px 10px;
-      }
-
-      .filter-field {
-        display: grid;
-        gap: 3px;
-        min-width: 0;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .filter-field > span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .filter-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 28px;
-      }
-
-      .load-state {
-        min-width: 0;
-        overflow: hidden;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      select,
-      input,
-      textarea {
-        width: 100%;
-        min-width: 0;
-        padding: 3px 6px;
-        border: 1px solid var(--orca-border);
-        border-radius: 6px;
-        color: var(--orca-foreground);
-        background: var(--orca-background);
-        font: inherit;
-      }
-
-      select,
-      input {
-        min-height: 28px;
-      }
-
-      textarea {
-        resize: vertical;
-      }
-
-      .error {
-        margin: 10px 14px 0;
-        padding: 8px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        color: var(--orca-foreground);
-        background: var(--orca-muted);
-        font-size: 12px;
-      }
-
-      main {
-        padding: 0 14px;
-      }
-
-      .view {
-        padding-top: 10px;
-      }
-
-      .view:focus-visible {
-        outline: none;
-      }
-
-      .block {
-        margin-top: 12px;
-      }
-
-      .hint {
-        margin: 4px 0 0;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .cards {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-        gap: var(--powertools-gap);
-      }
-
-      .card {
-        padding: 7px 9px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-muted);
-      }
-
-      .card .value {
-        overflow: hidden;
-        font-size: 16px;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .card .label {
-        margin-top: 1px;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .chart-wrap {
-        padding: 6px 8px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-muted);
-      }
-
-      #chart {
-        display: block;
-        width: 100%;
-        height: 110px;
-      }
-
-      .bar-rect {
-        fill: var(--orca-accent);
-        opacity: 0.72;
-      }
-
-      .bar-rect:hover {
-        opacity: 1;
-      }
-
-      .heatmap-wrap {
-        padding: 8px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-muted);
-      }
-
-      .heatmap {
-        display: grid;
-        grid-template-columns: repeat(10, minmax(0, 1fr));
-        gap: 3px;
-      }
-
-      .heat-cell {
-        aspect-ratio: 1;
-        min-width: 0;
-        border-radius: 2px;
-        background: var(--orca-background);
-        box-shadow: inset 0 0 0 1px var(--orca-border);
-      }
-
-      .heat-cell.l1 {
-        background: color-mix(in srgb, var(--orca-accent) 25%, var(--orca-background));
-      }
-
-      .heat-cell.l2 {
-        background: color-mix(in srgb, var(--orca-accent) 42%, var(--orca-background));
-      }
-
-      .heat-cell.l3 {
-        background: color-mix(in srgb, var(--orca-accent) 60%, var(--orca-background));
-      }
-
-      .heat-cell.l4 {
-        background: color-mix(in srgb, var(--orca-accent) 78%, var(--orca-background));
-      }
-
-      .heat-cell.l5 {
-        background: var(--orca-accent);
-      }
-
-      .heatmap-legend {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 3px;
-        margin-top: 6px;
-        color: var(--orca-muted-foreground);
-        font-size: 10px;
-      }
-
-      .heatmap-legend .heat-cell {
-        width: 12px;
-        height: 12px;
-        aspect-ratio: auto;
-      }
-
-      .heatmap-legend span:first-child {
-        margin-right: 2px;
-      }
-
-      .heatmap-legend span:last-child {
-        margin-left: 2px;
-      }
-
-      .grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 12px;
-      }
-
-      .bar {
-        display: grid;
-        grid-template-columns: minmax(64px, 1fr) minmax(40px, 2fr) auto;
-        gap: var(--powertools-gap);
-        align-items: center;
-        margin: 4px 0;
-      }
-
-      .bar-label {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .bar-value {
-        color: var(--orca-muted-foreground);
-        font-variant-numeric: tabular-nums;
-      }
-
-      .track {
-        height: 6px;
-        overflow: hidden;
-        border-radius: 999px;
-        background: var(--orca-muted);
-      }
-
-      .fill {
-        height: 100%;
-        border-radius: inherit;
-        background: var(--orca-accent);
-      }
-
-      .empty {
-        padding: 10px;
-        color: var(--orca-muted-foreground);
-        text-align: center;
-      }
-
-      .table-wrap {
-        overflow: auto;
-        max-height: 62vh;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-      }
-
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 11px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      th,
-      td {
-        padding: 5px 7px;
-        border-bottom: 1px solid var(--orca-border);
-        text-align: left;
-        white-space: nowrap;
-      }
-
-      th {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        color: var(--orca-muted-foreground);
-        font-weight: 500;
-        background: var(--orca-muted);
-      }
-
-      tbody tr:last-child td {
-        border-bottom: 0;
-      }
-
-      tr.request-row {
-        cursor: pointer;
-      }
-
-      tr.request-row:hover td {
-        background: var(--orca-muted);
-      }
-
-      tr.request-row:focus-visible {
-        outline-offset: -2px;
-      }
-
-      .num {
-        text-align: right;
-      }
-
-      .link-button {
-        padding: 1px 7px;
-        border-radius: 4px;
-        font-size: 11px;
-      }
-
-      .section-head {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 10px;
-      }
-
-      .section-head h2 {
-        margin-bottom: 0;
-      }
-
-      .pager {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-        margin-top: 8px;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .page-info {
-        font-variant-numeric: tabular-nums;
-      }
-
-      .share-cell {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 110px;
-      }
-
-      .share-cell .track {
-        flex: 1;
-        min-width: 40px;
-      }
-
-      .share-cell .bar-value {
-        flex: none;
-      }
-
-      .settings-searchbar {
-        display: flex;
-        gap: 8px;
-        align-items: end;
-        margin-bottom: 10px;
-      }
-
-      .settings-searchbar .filter-field {
-        flex: 1;
-      }
-
-      .settings-grid {
-        display: grid;
-        gap: 10px;
-        min-width: 0;
-      }
-
-      .settings-group {
-        min-width: 0;
-        padding: 8px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-background);
-      }
-
-      .group-head {
-        display: flex;
-        min-width: 0;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
-      }
-
-      .group-title {
-        margin: 0;
-      }
-
-      .ui-status {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 7px 9px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-muted);
-      }
-
-      .ui-dot {
-        flex: none;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--orca-muted-foreground);
-      }
-
-      .ui-dot.on {
-        background: #3fb950;
-        box-shadow: 0 0 0 3px rgb(63 185 80 / 18%);
-      }
-
-      .ui-status-text {
-        min-width: 0;
-        flex: 1;
-      }
-
-      .ui-status-text strong {
-        display: block;
-        font-weight: 600;
-      }
-
-      .ui-status-text span {
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-        overflow-wrap: anywhere;
-      }
-
-      .ui-toggles {
-        display: grid;
-        gap: 6px;
-      }
-
-      .ui-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 6px 9px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-background);
-      }
-
-      .ui-toggle span {
-        min-width: 0;
-      }
-
-      .ui-toggle small {
-        display: block;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .ui-toggle input[type="checkbox"] {
-        flex: none;
-        width: 16px;
-        height: 16px;
-        min-height: 0;
-        accent-color: var(--orca-accent);
-      }
-
-      .ui-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin-top: 4px;
-      }
-
-      .ui-field {
-        display: grid;
-        gap: 4px;
-        min-width: 0;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .ui-field-wide {
-        grid-column: 1 / -1;
-      }
-
-      .ui-field select,
-      .ui-field input[type="color"] {
-        width: 100%;
-        min-width: 0;
-      }
-
-      .ui-field input[type="color"] {
-        height: 28px;
-        padding: 2px;
-      }
-
-      .range-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .range-row input[type="range"] {
-        flex: 1;
-        width: auto;
-        min-width: 0;
-        min-height: 0;
-        padding: 0;
-        accent-color: var(--orca-accent);
-      }
-
-      .range-row input[type="number"] {
-        flex: none;
-        width: 68px;
-        min-height: 26px;
-        padding: 2px 4px;
-        text-align: right;
-      }
-
-      .skin-file-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
-
-      .skin-file-row input[type="file"] {
-        flex: 1 1 160px;
-        min-width: 0;
-        font-size: 11px;
-        color: var(--orca-muted-foreground);
-      }
-
-      .skin-gallery {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-        gap: 8px;
-        max-height: 320px;
-        overflow-y: auto;
-        padding: 2px;
-      }
-
-      .skin-card {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        padding: 0;
-        overflow: hidden;
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.28));
-        border-radius: 10px;
-        background: var(--orca-card, rgba(128, 128, 128, 0.06));
-        color: inherit;
-        cursor: pointer;
-        text-align: left;
-      }
-
-      .skin-card.is-selected {
-        border-color: var(--orca-accent, #7c9cff);
-        box-shadow: 0 0 0 1px var(--orca-accent, #7c9cff);
-      }
-
-      .skin-preview {
-        display: block;
-        height: 54px;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: cover;
-      }
-
-      .skin-preview-img {
-        width: 100%;
-        object-fit: cover;
-      }
-
-      .skin-preview-none {
-        background-image: repeating-linear-gradient(
-          45deg,
-          rgba(128, 128, 128, 0.16) 0 6px,
-          transparent 6px 12px
-        );
-      }
-
-      .skin-preview-empty {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(128, 128, 128, 0.06);
-        color: var(--orca-muted-foreground);
-        font-size: 20px;
-      }
-
-      .skin-name {
-        overflow: hidden;
-        padding: 4px 6px;
-        font-size: 11px;
-        text-align: center;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .skin-check {
-        position: absolute;
-        top: 4px;
-        right: 4px;
-        display: flex;
-        width: 16px;
-        height: 16px;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        background: var(--orca-accent, #7c9cff);
-        color: var(--orca-accent-foreground, #fff);
-        font-size: 10px;
-      }
-
-      .ui-check {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--orca-foreground);
-      }
-
-      .ui-check input[type="checkbox"] {
-        flex: none;
-        width: 15px;
-        height: 15px;
-        min-height: 0;
-        accent-color: var(--orca-accent);
-      }
-
-      .ui-swatches {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        margin-top: 4px;
-      }
-
-      .ui-swatch {
-        width: 22px;
-        height: 22px;
-        padding: 0;
-        border: 2px solid transparent;
-        border-radius: 50%;
-        box-shadow: 0 0 0 1px var(--orca-border);
-        cursor: pointer;
-      }
-
-      .ui-swatch[aria-pressed="true"] {
-        border-color: var(--orca-foreground);
-        box-shadow: 0 0 0 1px var(--orca-foreground);
-      }
-
-      .ui-reset {
-        padding: 2px 8px;
-        font-size: 11px;
-      }
-
-      .ui-textarea {
-        width: 100%;
-        min-height: 110px;
-        padding: 8px;
-        color: var(--orca-foreground);
-        background: var(--orca-background);
-        font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-
-      .ui-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 8px;
-      }
-
-      .ui-code {
-        display: block;
-        margin-top: 6px;
-        padding: 7px 8px;
-        overflow-x: auto;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-muted);
-        font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-        white-space: nowrap;
-      }
-
-      .ui-hint {
-        margin-top: 8px;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .about-table td {
-        white-space: normal;
-      }
-
-      .about-table th {
-        position: static;
-      }
-
-      .heatmap .empty {
-        grid-column: 1 / -1;
-      }
-
-      .about-table th[scope="row"] {
-        width: 110px;
-        color: var(--orca-muted-foreground);
-        font-weight: 500;
-      }
-
-      .about-table .ui-dot {
-        display: inline-block;
-        margin-right: 4px;
-        vertical-align: middle;
-      }
-
-      .code-inline {
-        padding: 1px 5px;
-        border: 1px solid var(--orca-border);
-        border-radius: 4px;
-        background: var(--orca-muted);
-        font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-
-      footer.app-footer {
-        padding: 12px 14px 0;
-        color: var(--orca-muted-foreground);
-        font-size: 11px;
-      }
-
-      .notice {
-        position: fixed;
-        right: 12px;
-        bottom: 12px;
-        z-index: 55;
-        max-width: 80%;
-        padding: 6px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: 6px;
-        color: var(--orca-foreground);
-        background: var(--orca-muted);
-        font-size: 11px;
-        box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
-      }
-
-      .drawer-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 40;
-        background: rgb(0 0 0 / 32%);
-      }
-
-      .drawer {
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 41;
-        display: flex;
-        flex-direction: column;
-        width: min(420px, 92vw);
-        border-left: 1px solid var(--orca-border);
-        background: var(--orca-background);
-        box-shadow: -8px 0 24px rgb(0 0 0 / 20%);
-      }
-
-      .drawer-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--orca-border);
-      }
-
-      .drawer-head h2 {
-        margin: 0;
-        color: var(--orca-foreground);
-        font-size: 13px;
-        letter-spacing: 0;
-        text-transform: none;
-      }
-
-      .drawer-body {
-        flex: 1;
-        padding: 10px 12px;
-        overflow: auto;
-      }
-
-      .drawer-foot {
-        display: flex;
-        justify-content: flex-end;
-        gap: 6px;
-        padding: 8px 12px;
-        border-top: 1px solid var(--orca-border);
-      }
-
-      .detail-list {
-        display: grid;
-        gap: 6px;
-        margin: 0;
-      }
-
-      .detail-row {
-        display: grid;
-        grid-template-columns: 110px minmax(0, 1fr);
-        gap: 8px;
-      }
-
-      .detail-row dt {
-        color: var(--orca-muted-foreground);
-      }
-
-      .detail-row dd {
-        min-width: 0;
-        margin: 0;
-        overflow-wrap: anywhere;
-        font-variant-numeric: tabular-nums;
-      }
-
-      @media (min-width: 720px) {
-        .grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-      }
-
-      @media (max-width: 480px) {
-        .app-header {
-          padding: 8px 10px 6px;
-        }
-
-        .tabs {
-          padding: 0 10px;
-        }
-
-        .filterbar {
-          grid-template-columns: 1fr;
-          padding: 8px 10px;
-        }
-
-        .filter-actions {
-          justify-content: space-between;
-        }
-
-        main {
-          padding: 0 10px;
-        }
-
-        .error {
-          margin: 8px 10px 0;
-        }
-
-        .cards {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .card .value {
-          font-size: 15px;
-        }
-
-        .ui-grid {
-          grid-template-columns: 1fr;
-        }
-
-        .ui-field-wide {
-          grid-column: auto;
-        }
-
-        .drawer {
-          width: 100vw;
-          border-left: 0;
-        }
-
-        .detail-row {
-          grid-template-columns: 1fr;
-          gap: 1px;
-        }
-
-        .section-head {
-          flex-direction: column;
-        }
-
-        footer.app-footer {
-          padding: 10px 10px 0;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        * {
-          scroll-behavior: auto !important;
-        }
-      }
-    </style>
+    <title>Token Lens</title>
     <link rel="stylesheet" href="visual.css" />
   </head>
   <body>
@@ -1076,11 +13,10 @@
     <div class="topbar">
       <header class="app-header">
         <div class="brand">
-          <h1 data-i18n="title">Agy Powertools</h1>
+          <h1 data-i18n="title">Token Lens</h1>
           <p class="subtitle" id="subtitle" data-i18n="subtitle">本地用量与上下文遥测</p>
         </div>
         <div class="actions">
-          <button id="export" type="button" data-i18n="export">导出 CSV</button>
           <button id="refresh" type="button" data-i18n="refresh">刷新</button>
         </div>
       </header>
@@ -1090,6 +26,7 @@
         <button id="tab-requests" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-requests" data-tab="requests" tabindex="-1" data-i18n="tabRequests">请求</button>
         <button id="tab-models" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-models" data-tab="models" tabindex="-1" data-i18n="tabModels">模型</button>
         <button id="tab-workspaces" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-workspaces" data-tab="workspaces" tabindex="-1" data-i18n="tabWorkspaces">工作区</button>
+        <button id="tab-guard" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-guard" data-tab="guard" tabindex="-1" data-i18n="tabGuard">守卫</button>
         <button id="tab-settings" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-settings" data-tab="settings" tabindex="-1" data-i18n="tabSettings">设置</button>
         <button id="tab-about" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-tab="about" tabindex="-1" data-i18n="tabAbout">关于</button>
       </nav>
@@ -1128,27 +65,44 @@
       <div id="view-overview" class="view" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
         <section class="cards" id="cards" aria-label="汇总"></section>
 
+        <p id="truncationNote" class="inline-notice" role="status" hidden></p>
+
         <section class="block">
-          <h2 data-i18n="byDay">每日 Token</h2>
+          <div class="section-head">
+            <h2 data-i18n="byDay">每日 Token</h2>
+            <span id="dailySummary" class="block-summary"></span>
+          </div>
           <div class="chart-wrap">
-            <svg id="chart" viewBox="0 0 360 110" preserveAspectRatio="none" role="img"></svg>
+            <svg id="chart" viewBox="0 0 400 150" preserveAspectRatio="none" role="img"></svg>
+            <p id="dailyDetail" class="chart-detail" aria-live="polite"></p>
           </div>
         </section>
 
-        <section class="block">
-          <h2 data-i18n="heatmap">30 天 Token 热力图</h2>
-          <div class="heatmap-wrap">
-            <div id="heatmap" class="heatmap"></div>
-            <div class="heatmap-legend" aria-hidden="true">
-              <span data-i18n="heatmapLegendLess">少</span>
-              <span class="heat-cell l0"></span>
-              <span class="heat-cell l1"></span>
-              <span class="heat-cell l2"></span>
-              <span class="heat-cell l3"></span>
-              <span class="heat-cell l4"></span>
-              <span class="heat-cell l5"></span>
-              <span data-i18n="heatmapLegendMore">多</span>
+        <div class="grid">
+          <section class="block">
+            <div class="section-head">
+              <h2 data-i18n="speedTitle">速度与首字</h2>
+              <span id="speedSummary" class="block-summary"></span>
             </div>
+            <dl id="speedStats" class="detail-list"></dl>
+          </section>
+          <section class="block">
+            <div class="section-head">
+              <h2 data-i18n="contextTitle">上下文</h2>
+              <span id="contextSummary" class="block-summary"></span>
+            </div>
+            <div id="contextCard" class="context-card"></div>
+          </section>
+        </div>
+
+        <section class="block">
+          <div class="section-head">
+            <h2 data-i18n="speedCurve">速度曲线</h2>
+            <span id="speedCurveSummary" class="block-summary"></span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="speedChart" viewBox="0 0 400 150" preserveAspectRatio="none" role="img"></svg>
+            <p id="speedDetail" class="chart-detail" aria-live="polite"></p>
           </div>
         </section>
 
@@ -1175,9 +129,6 @@
               <h2 data-i18n="requestsTitle">请求明细</h2>
               <p class="hint" data-i18n="requestsHint">点击行查看详情；最多加载 200 条请求。</p>
             </div>
-            <div class="actions">
-              <button id="requestExport" type="button" data-i18n="export">导出 CSV</button>
-            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -1191,8 +142,11 @@
                   <th class="num" data-i18n="input">输入</th>
                   <th class="num" data-i18n="cacheRead">缓存读</th>
                   <th class="num" data-i18n="output">输出</th>
+                  <th class="num" data-i18n="ttft">首字</th>
+                  <th class="num" data-i18n="streaming">流式</th>
                   <th class="num" data-i18n="duration">耗时</th>
                   <th class="num" data-i18n="tps">tok/s</th>
+                  <th class="num" data-i18n="contextShort">上下文</th>
                   <th class="num" data-i18n="cost">费用</th>
                   <th><span class="sr-only" data-i18n="details">详情</span></th>
                 </tr>
@@ -1211,7 +165,7 @@
       <div id="view-models" class="view" role="tabpanel" aria-labelledby="tab-models" tabindex="0" hidden>
         <section class="block">
           <h2 data-i18n="modelsTitle">模型统计</h2>
-          <p class="hint" data-i18n="modelCacheNote">缓存命中基于已加载的请求明细。</p>
+          <p class="hint" data-i18n="modelCacheNote">缓存命中基于完整筛选集，不只是当前页。</p>
           <div class="table-wrap">
             <table>
               <caption class="sr-only" data-i18n="modelsTitle">模型统计</caption>
@@ -1222,15 +176,16 @@
                   <th class="num" data-i18n="totalTokens">总 Token</th>
                   <th class="num" data-i18n="cost">费用</th>
                   <th class="num" data-i18n="cacheHit">缓存命中</th>
+                  <th class="num" data-i18n="avgTps">平均 tok/s</th>
+                  <th class="num" data-i18n="peakTps">峰值 tok/s</th>
+                  <th class="num" data-i18n="ttftP50">P50 首字</th>
+                  <th class="num" data-i18n="contextShort">上下文</th>
+                  <th class="num" data-i18n="compactions">压缩次数</th>
                 </tr>
               </thead>
               <tbody id="modelTable"></tbody>
             </table>
           </div>
-        </section>
-        <section class="block">
-          <h2 data-i18n="byModel">按模型</h2>
-          <div id="modelBarsDetail" class="bars"></div>
         </section>
       </div>
 
@@ -1253,9 +208,74 @@
             </table>
           </div>
         </section>
+      </div>
+
+      <div id="view-guard" class="view" role="tabpanel" aria-labelledby="tab-guard" tabindex="0" hidden>
         <section class="block">
-          <h2 data-i18n="byWorkspace">按工作区</h2>
-          <div id="workspaceBarsDetail" class="bars"></div>
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="guardTitle">守卫与审计</h2>
+              <p class="hint" data-i18n="guardHint">只读显示守卫模式与工具审计；拦截只在 Claude Code 上生效。</p>
+            </div>
+            <div class="guard-actions">
+              <button id="guardRefresh" type="button" data-i18n="refresh">刷新</button>
+              <button id="guardClear" type="button" class="danger-button" data-i18n="guardClear">清空审计</button>
+            </div>
+          </div>
+          <p id="guardState" class="inline-notice" role="status" hidden></p>
+          <dl id="guardStatus" class="detail-list guard-status"></dl>
+          <p class="hint" data-i18n="guardCoverageNote">仅 Claude Code 的工具调用可被拦截；其他 Agent 只记录，SSH/WSL 不覆盖，手动输入不触发。</p>
+        </section>
+
+        <section class="block">
+          <div class="section-head">
+            <h2 data-i18n="phaseTimeline">阶段时间线</h2>
+            <span id="phaseSummary" class="block-summary"></span>
+          </div>
+          <div id="phaseTimeline" class="phase-timeline"></div>
+        </section>
+
+        <section class="block">
+          <div class="section-head">
+            <h2 data-i18n="auditEvents">审计事件</h2>
+            <span id="auditSummary" class="block-summary"></span>
+          </div>
+          <div class="filterbar guard-filterbar">
+            <label class="filter-field">
+              <span data-i18n="decision">决策</span>
+              <select id="auditDecision"></select>
+            </label>
+            <label class="filter-field">
+              <span data-i18n="source">来源</span>
+              <select id="auditSource"></select>
+            </label>
+            <label class="filter-field">
+              <span data-i18n="search">搜索</span>
+              <input id="auditSearch" type="search" data-i18n-placeholder="auditSearchPlaceholder" />
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only" data-i18n="auditEvents">审计事件</caption>
+              <thead>
+                <tr>
+                  <th data-i18n="time">时间</th>
+                  <th data-i18n="source">来源</th>
+                  <th data-i18n="tool">工具</th>
+                  <th data-i18n="decision">决策</th>
+                  <th data-i18n="rule">规则</th>
+                  <th data-i18n="summary">摘要</th>
+                  <th data-i18n="workspace">工作区</th>
+                </tr>
+              </thead>
+              <tbody id="auditTable"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button id="auditPrevPage" type="button" data-i18n="prevPage">上一页</button>
+            <span id="auditPageInfo" class="page-info"></span>
+            <button id="auditNextPage" type="button" data-i18n="nextPage">下一页</button>
+          </div>
         </section>
       </div>
 
@@ -1270,19 +290,6 @@
         <p id="settingsNoMatch" class="empty" data-i18n="noSettingsMatch" hidden>没有匹配的设置项</p>
 
         <div class="settings-grid">
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="injectorStatus">注入器状态</h2>
-            </div>
-            <div class="ui-status" data-setting>
-              <span id="uiStatusDot" class="ui-dot"></span>
-              <div class="ui-status-text">
-                <strong id="uiStatusTitle">—</strong>
-                <span id="uiStatusDetail">—</span>
-              </div>
-            </div>
-          </section>
-
           <section class="settings-group">
             <div class="group-head">
               <h2 class="group-title" data-i18n="tweaks">界面开关</h2>
@@ -1306,7 +313,7 @@
               <label class="ui-toggle setting-item" data-setting>
                 <span>
                   <span data-i18n="composerBeam">输入框流光</span>
-                  <small data-i18n="composerBeamHint">Agent 工作时沿输入框旋转</small>
+                  <small data-i18n="composerBeamHint">按触发方式显示流光</small>
                 </span>
                 <input id="uiComposerBeam" type="checkbox" />
               </label>
@@ -1330,6 +337,10 @@
                 <label for="uiBeamPalette" data-i18n="palette">配色</label>
                 <select id="uiBeamPalette"></select>
                 <div id="uiBeamSwatches" class="ui-swatches"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiBeamTrigger" data-i18n="beamTrigger">触发方式</label>
+                <select id="uiBeamTrigger"></select>
               </div>
               <div class="ui-field setting-item" data-setting>
                 <label for="uiBeamWidth" data-i18n="beamWidth">粗细</label>
@@ -1356,7 +367,7 @@
 
           <section class="settings-group">
             <div class="group-head">
-              <h2 class="group-title" data-i18n="skinOptions">输入框皮肤</h2>
+              <h2 class="group-title" data-i18n="skinOptions">皮肤库</h2>
               <button type="button" class="ui-reset" data-reset="skin" data-i18n="resetGroup">重置本组</button>
             </div>
             <div class="ui-grid">
@@ -1528,55 +539,63 @@
               注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。
             </p>
             <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
-            <p class="ui-hint" data-i18n="howToHint2">
-              如果面板显示未连接，说明当前 Orca 没有调试端口且已超过冷启动窗口；退出后用已追加参数的 Orca 图标重新打开即可。
-            </p>
+            <p class="hint" data-i18n="statusBarHint">注入器连接状态只在 Orca 状态栏的“界面”项显示。</p>
           </section>
         </div>
       </div>
 
       <div id="view-about" class="view" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
         <section class="block">
-          <h2 data-i18n="aboutTitle">关于 Powertools</h2>
+          <h2 data-i18n="aboutTitle">关于 Token Lens</h2>
           <div class="table-wrap">
             <table class="about-table">
-              <caption class="sr-only" data-i18n="aboutTitle">关于 Powertools</caption>
+              <caption class="sr-only" data-i18n="aboutTitle">关于 Token Lens</caption>
               <tbody>
                 <tr>
                   <th scope="row" data-i18n="version">版本</th>
-                  <td id="aboutVersion">0.1.0</td>
+                  <td id="aboutVersion">—</td>
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="pluginKey">插件 ID</th>
-                  <td><span class="code-inline">local.agy-powertools</span></td>
+                  <td><span id="aboutPluginId" class="code-inline">—</span></td>
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="publisher">发布者</th>
-                  <td>local<br /><span class="hint" data-i18n="publisherNote">由安装来源决定（本地文件夹为 local）</span></td>
+                  <td><span id="aboutPublisher">—</span><br /><span class="hint" data-i18n="publisherNote">由安装来源决定（本地文件夹为 local）</span></td>
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="requiredOrca">所需 Orca</th>
-                  <td><span class="code-inline">&gt;=1.4.310</span></td>
+                  <td><span id="aboutRequiredOrca" class="code-inline">—</span></td>
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="selectorBaseline">选择器基准</th>
-                  <td><span class="code-inline">Orca 1.4.310</span></td>
+                  <td><span id="aboutSelectorBaseline" class="code-inline">—</span></td>
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="hostApi">Host API</th>
                   <td id="aboutHostApi">—</td>
                 </tr>
-                <tr>
-                  <th scope="row" data-i18n="injectorStatus">注入器状态</th>
-                  <td>
-                    <span id="aboutStatusDot" class="ui-dot"></span>
-                    <span id="aboutStatusTitle">—</span>
-                    <span id="aboutStatusDetail" class="hint"></span>
-                  </td>
-                </tr>
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="diagnostics">诊断</h2>
+          <dl class="detail-list">
+            <div class="detail-row">
+              <dt data-i18n="diagnosticsDb">数据库读取</dt>
+              <dd id="diagnosticsDb">—</dd>
+            </div>
+            <div class="detail-row">
+              <dt data-i18n="diagnosticsSelectors">主选择器命中</dt>
+              <dd id="diagnosticsSelectors">—</dd>
+            </div>
+            <div class="detail-row">
+              <dt data-i18n="diagnosticsMissing">缺失选择器</dt>
+              <dd id="diagnosticsMissing">—</dd>
+            </div>
+          </dl>
         </section>
 
         <section class="block">
@@ -1589,17 +608,11 @@
 
         <section class="block">
           <h2 data-i18n="dataSource">数据来源</h2>
-          <p class="hint" data-i18n="dataSourceNote">只读读取 Orca 本地会话数据库；不写入任何 Orca 文件，也不读取凭据。</p>
-        </section>
-
-        <section class="block">
-          <h2 data-i18n="pluginFeatures">功能</h2>
-          <p class="hint" data-i18n="pluginFeaturesNote">用量遥测、CSV 导出、输入框流光、皮肤库、侧栏流光、紧凑排版、用户气泡与自定义 CSS。</p>
+          <p class="hint" data-i18n="dataSourceNote">只读读取 Orca 本地会话数据库；不写入 Orca 数据库，也不读取凭据。</p>
         </section>
       </div>
     </main>
 
-    <footer id="footer" class="app-footer"></footer>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 
     <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
@@ -1618,19 +631,62 @@
       const frame = window.orca
       const byId = (id) => document.getElementById(id)
 
-      const PLUGIN_VERSION = '0.1.0'
+      /*
+       * Panel-side copy of the manifest metadata. Keep these values aligned
+       * with orca-plugin.json (the manifest remains the published source);
+       * the About tab renders from this object instead of hardcoded markup.
+       */
+      const PLUGIN_META = Object.freeze({
+        version: '0.1.0',
+        id: 'local.agy-powertools',
+        publisher: 'local',
+        requiredOrca: '>=1.4.310',
+        selectorBaseline: 'Orca 1.4.310'
+      })
       const REQUEST_LIMIT = 200
       const PAGE_SIZE = 50
       const MAX_SKIN_IMAGE_CHARS = 160000
       const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
-      const TABS = DATA_TABS.concat(['settings', 'about'])
+      const GUARD_TABS = ['guard']
+      const TABS = DATA_TABS.concat(GUARD_TABS, ['settings', 'about'])
+      const AUDIT_FETCH_LIMIT = 1000
+      const AUDIT_PAGE_SIZE = 100
+
+      const DECISION_KEYS = {
+        allow: 'decisionAllow',
+        deny: 'decisionDeny',
+        observe: 'decisionObserve',
+        error: 'decisionError'
+      }
+
+      const DECISION_CLASSES = {
+        allow: 'badge-allow',
+        deny: 'badge-deny',
+        observe: 'badge-observe',
+        error: 'badge-error'
+      }
+
+      const PHASE_KEYS = {
+        prompt: 'phasePrompt',
+        working: 'phaseWorking',
+        tool: 'phaseTool',
+        blocked: 'phaseBlocked',
+        waiting: 'phaseWaiting',
+        done: 'phaseDone',
+        'guard-deny': 'phaseGuardDeny'
+      }
+
+      const GUARD_MODE_KEYS = {
+        off: 'guardModeOff',
+        audit: 'guardModeAudit',
+        enforce: 'guardModeEnforce'
+      }
 
       const MESSAGES = {
         'zh-CN': {
-          title: 'Agy Powertools',
+          title: 'Token Lens',
           subtitle: '本地用量与上下文遥测',
           refresh: '刷新',
-          export: '导出 CSV',
           skipToContent: '跳到主要内容',
           tabsLabel: '面板页签',
           tabOverview: '概览',
@@ -1669,7 +725,8 @@
           byModel: '按模型',
           byWorkspace: '按工作区',
           byDay: '每日 Token',
-          recent: '最近请求',
+          dayTotal: '30 天合计',
+          dailyHint: '悬停或聚焦柱形查看单日数据',
           time: '时间',
           duration: '耗时',
           tps: 'tok/s',
@@ -1684,32 +741,30 @@
           prevPage: '上一页',
           nextPage: '下一页',
           modelsTitle: '模型统计',
-          modelCacheNote: '缓存命中基于已加载的请求明细。',
+          modelCacheNote: '缓存命中基于完整筛选集，不只是当前页。',
           workspacesTitle: '工作区统计',
           share: '占比',
-          heatmap: '30 天 Token 热力图',
-          heatmapLegendLess: '少',
-          heatmapLegendMore: '多',
-          emptyHeatmap: '暂无每日数据',
           settingsSearch: '搜索设置',
           settingsSearchPlaceholder: '搜索设置项…',
           clear: '清空',
           noSettingsMatch: '没有匹配的设置项',
-          injectorStatus: '注入器状态',
           tweaks: '界面开关',
           compact: '紧凑排版',
           compactHint: '收紧消息间距与行高',
           userBubble: '用户气泡',
           userBubbleHint: '为用户消息添加底色、圆角与阴影',
           composerBeam: '输入框流光',
-          composerBeamHint: 'Agent 工作时沿输入框旋转',
-          composerSkin: '输入框皮肤',
+          composerBeamHint: '按触发方式显示流光',
+          beamTrigger: '触发方式',
+          beamTriggerContent: '输入内容时',
+          beamTriggerFocus: '聚焦输入框时',
+          beamTriggerAlways: '一直显示',
+          beamTriggerWorking: 'Agent 工作时',
+          composerSkin: '启用皮肤',
           composerSkinHint: '给输入框铺一层纹理或自定义图片',
           skinOptions: '皮肤库',
           skinPreset: '皮肤',
           skinPresetNone: '无皮肤',
-          skinPresetFrost: '霜蓝',
-          skinPresetPaper: '纸纹',
           skinPresetCustom: '自定义图片',
           skinImage: '自定义图片',
           skinClear: '清除',
@@ -1758,16 +813,9 @@
           howTo: '后台注入',
           howToHint:
             '注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。',
-          howToHint2:
-            '如果面板显示未连接，说明当前 Orca 没有调试端口且已超过冷启动窗口；退出后用已追加参数的 Orca 图标重新打开即可。',
+          statusBarHint: '注入器连接状态只在 Orca 状态栏的“界面”项显示。',
           copyCommand: '复制启动命令',
-          connected: '注入器已连接',
           disconnected: '注入器未连接',
-          disconnectedHint:
-            '注入器未连接；Orca 需带调试端口启动（Windows 冷启动时插件会自动补一次）。',
-          targets: '个目标',
-          applied: '已应用',
-          never: '尚未应用',
           injectorMissing: '未找到注入器脚本',
           configIo: '配置导入导出',
           configIoHint: '导出当前界面配置到文本框，或粘贴 JSON 后导入。',
@@ -1780,7 +828,7 @@
           importFailed: '导入失败',
           jsonCopied: 'JSON 已复制',
           configExported: '已导出到文本框',
-          aboutTitle: '关于 Powertools',
+          aboutTitle: '关于 Token Lens',
           version: '版本',
           pluginKey: '插件 ID',
           publisher: '发布者',
@@ -1788,13 +836,16 @@
           requiredOrca: '所需 Orca',
           selectorBaseline: '选择器基准',
           hostApi: 'Host API',
+          diagnostics: '诊断',
+          diagnosticsDb: '数据库读取',
+          diagnosticsSelectors: '主选择器命中',
+          diagnosticsMissing: '缺失选择器',
+          none: '无',
           selectorsTitle: '注入选择器',
           selectorNote:
             '主界面注入选择器基于 Orca 1.4.310（如 data-native-chat-*、data-worktree-card-surface、data-native-chat-working）。Orca 升级后若界面属性变化，需更新 tools/powertools-ui.css。',
           dataSource: '数据来源',
-          dataSourceNote: '只读读取 Orca 本地会话数据库；不写入任何 Orca 文件，也不读取凭据。',
-          pluginFeatures: '功能',
-          pluginFeaturesNote: '用量遥测、CSV 导出、输入框流光、皮肤库、侧栏流光、紧凑排版、用户气泡与自定义 CSS。',
+          dataSourceNote: '只读读取 Orca 本地会话数据库；不写入 Orca 数据库，也不读取凭据。',
           paletteAurora: '极光',
           paletteGemini: 'Gemini',
           paletteColorful: '多彩',
@@ -1813,20 +864,13 @@
           presetPlum: '梅紫',
           presetCustom: '自定义',
           noData: '暂无数据',
-          readOnly: '只读读取 Orca 本地会话数据库',
           readFailed: '读取失败',
           costUnknown: '—',
-          exportEmpty: '没有可导出的数据',
           saved: '已保存',
-          csvSaved: 'CSV 已保存',
-          csvCopied: 'CSV 已复制到剪贴板',
           copied: '已复制到剪贴板',
           copyFailed: '复制失败',
           removed: '已关闭全部界面修改',
-          showing: '显示',
-          of: '/',
           requestsUnit: '条请求',
-          filteredTotal: '筛选后',
           sessionId: '会话 ID',
           turnId: '轮次 ID',
           requestId: '请求 ID',
@@ -1834,13 +878,92 @@
           stateLabel: '状态',
           outcome: '结果',
           startTime: '开始时间',
-          endTime: '完成时间'
+          endTime: '完成时间',
+          tabGuard: '守卫',
+          speedTitle: '速度与首字',
+          peakTps: '峰值 tok/s',
+          ttft: '首字',
+          ttftAvg: '平均首字',
+          ttftP50: 'P50 首字',
+          ttftP90: 'P90 首字',
+          ttftLast: '最近首字',
+          ttftSamples: 'TTFT 样本 {n}',
+          streamedRequests: '流式请求',
+          speedCurve: '速度曲线',
+          speedCurveHint: '最近请求的 tok/s（旧 → 新）；只绘制有 TPS 的请求。',
+          speedCurveSummary: '曲线最高 {peak} · 曲线平均 {avg}',
+          contextTitle: '上下文',
+          contextShort: '上下文',
+          contextUsed: '已用上下文',
+          contextWindow: '上下文窗口',
+          contextOccupancy: '占用率',
+          compactions: '压缩次数',
+          contextSamples: '采样轮次',
+          contextUpdated: '最近采样',
+          contextOverflow: '超过窗口容量',
+          truncationNote: '仅载入最近 {loaded} / {limit} 轮，较早数据未计入。',
+          streaming: '流式',
+          wholeTps: '整体 tok/s',
+          tpsMode: '速率口径',
+          tpsModeStream: '流式',
+          tpsModeWhole: '整体',
+          hasUsage: '用量记录',
+          usageRecorded: '已记录',
+          usageReportOnly: '报告轮次（无 token 用量）',
+          compactionMark: '压缩后',
+          yes: '是',
+          no: '否',
+          guardTitle: '守卫与审计',
+          guardHint: '只读显示守卫模式与工具审计；拦截只在 Claude Code 上生效。',
+          guardClear: '清空审计',
+          guardClearConfirm: '清空全部审计记录？此操作不可撤销。',
+          guardCleared: '审计已清空',
+          guardUnavailable: '守卫后端尚未就绪',
+          guardUnavailableHint: '未能读取守卫与审计接口，后台 hooks worker 落地后会自动出现。',
+          guardPartial: '部分守卫接口暂不可用',
+          guardMode: '模式',
+          guardModeOff: '关闭',
+          guardModeAudit: '仅审计',
+          guardModeEnforce: '审计并拦截',
+          guardRules: '规则',
+          guardNoRules: '暂无规则信息',
+          guardPath: '审计文件',
+          guardDropped: '丢弃记录',
+          guardHooks: '钩子事件',
+          guardDenyAgents: '可拦截 Agent',
+          guardCoverageNote: '仅 Claude Code 的工具调用可被拦截；其他 Agent 只记录，SSH/WSL 不覆盖，手动输入不触发。',
+          phaseTimeline: '阶段时间线',
+          phaseEmpty: '暂无阶段事件',
+          phasePrompt: '提示',
+          phaseWorking: '工作',
+          phaseTool: '工具',
+          phaseBlocked: '受阻',
+          phaseWaiting: '等待',
+          phaseDone: '完成',
+          phaseGuardDeny: '守卫拦截',
+          terminal: '终端',
+          terminalsUnit: '个终端',
+          auditEvents: '审计事件',
+          auditEmpty: '暂无审计记录',
+          auditSearchPlaceholder: '工具 / 摘要 / 规则 / 工作区',
+          decision: '决策',
+          decisionAllow: '允许',
+          decisionDeny: '拦截',
+          decisionObserve: '观察',
+          decisionError: '错误',
+          source: '来源',
+          tool: '工具',
+          summary: '摘要',
+          rule: '规则',
+          auditCount: '条记录',
+          auditUnavailable: '审计接口不可用',
+          auditWriteFailed: '审计写入失败',
+          auditTruncated: '仅显示最近 {n} 条审计记录。'
         },
         en: {
-          title: 'Agy Powertools',
+          title: 'Token Lens',
           subtitle: 'Local usage and context telemetry',
           refresh: 'Refresh',
-          export: 'Export CSV',
           skipToContent: 'Skip to main content',
           tabsLabel: 'Panel sections',
           tabOverview: 'Overview',
@@ -1879,7 +1002,8 @@
           byModel: 'By model',
           byWorkspace: 'By workspace',
           byDay: 'Daily tokens',
-          recent: 'Recent requests',
+          dayTotal: '30-day total',
+          dailyHint: 'Hover or focus a bar for that day',
           time: 'Time',
           duration: 'Duration',
           tps: 'tok/s',
@@ -1894,32 +1018,30 @@
           prevPage: 'Previous',
           nextPage: 'Next',
           modelsTitle: 'Model breakdown',
-          modelCacheNote: 'Cache hit is derived from the loaded request rows.',
+          modelCacheNote: 'Cache hit uses the full filtered set, not just this page.',
           workspacesTitle: 'Workspace breakdown',
           share: 'Share',
-          heatmap: '30-day token heatmap',
-          heatmapLegendLess: 'Less',
-          heatmapLegendMore: 'More',
-          emptyHeatmap: 'No daily data',
           settingsSearch: 'Search settings',
           settingsSearchPlaceholder: 'Search settings…',
           clear: 'Clear',
           noSettingsMatch: 'No matching settings',
-          injectorStatus: 'Injector status',
           tweaks: 'UI toggles',
           compact: 'Compact layout',
           compactHint: 'Tighten message spacing and line height',
           userBubble: 'User bubble',
           userBubbleHint: 'Add a surface, radius and shadow to your messages',
           composerBeam: 'Composer beam',
-          composerBeamHint: 'Spin a beam around the composer while an agent works',
-          composerSkin: 'Composer skin',
+          composerBeamHint: 'Show the beam according to the trigger',
+          beamTrigger: 'Trigger',
+          beamTriggerContent: 'While there is content',
+          beamTriggerFocus: 'While the composer is focused',
+          beamTriggerAlways: 'Always',
+          beamTriggerWorking: 'While an agent is working',
+          composerSkin: 'Enable skin',
           composerSkinHint: 'Paint a texture or your own image behind the composer',
           skinOptions: 'Skin library',
           skinPreset: 'Skin',
           skinPresetNone: 'None',
-          skinPresetFrost: 'Frost',
-          skinPresetPaper: 'Paper',
           skinPresetCustom: 'Custom image',
           skinImage: 'Custom image',
           skinClear: 'Clear',
@@ -1969,16 +1091,9 @@
           howTo: 'Background injection',
           howToHint:
             'Injection runs in a plugin background thread; no terminal is needed. The main-UI effects need Orca started with --remote-debugging-port=0: the installer adds that flag to the desktop and Start-menu Orca shortcuts. On Windows, if a cold-started Orca (under two minutes) has no debug port, the plugin relaunches it once with the flag — the current window closes. A long-running Orca is never restarted automatically.',
-          howToHint2:
-            'If the panel says disconnected, this Orca has no debug port and is past the cold-start window; quit and reopen it from the updated Orca shortcut.',
+          statusBarHint: 'Injector connection state is shown only in the Orca status bar (“界面”).',
           copyCommand: 'Copy launch command',
-          connected: 'Injector connected',
           disconnected: 'Injector not connected',
-          disconnectedHint:
-            'Injector not connected; Orca needs the debug port (on Windows the plugin fills it in once at cold start).',
-          targets: 'target(s)',
-          applied: 'Applied',
-          never: 'Never',
           injectorMissing: 'Injector script not found',
           configIo: 'Config import & export',
           configIoHint: 'Export the current UI config to the textarea, or paste JSON and import.',
@@ -1991,7 +1106,7 @@
           importFailed: 'Import failed',
           jsonCopied: 'JSON copied',
           configExported: 'Exported to the textarea',
-          aboutTitle: 'About Powertools',
+          aboutTitle: 'About Token Lens',
           version: 'Version',
           pluginKey: 'Plugin key',
           publisher: 'Publisher',
@@ -1999,15 +1114,17 @@
           requiredOrca: 'Required Orca',
           selectorBaseline: 'Selector baseline',
           hostApi: 'Host API',
+          diagnostics: 'Diagnostics',
+          diagnosticsDb: 'Database read',
+          diagnosticsSelectors: 'Primary selectors matched',
+          diagnosticsMissing: 'Missing selectors',
+          none: 'None',
           selectorsTitle: 'Injection selectors',
           selectorNote:
             'Injection selectors target Orca 1.4.310 (e.g. data-native-chat-*, data-worktree-card-surface, data-native-chat-working). If Orca changes its DOM, update tools/powertools-ui.css.',
           dataSource: 'Data source',
           dataSourceNote:
-            "Read-only access to Orca's local session database; no Orca files are written and no credentials are read.",
-          pluginFeatures: 'Features',
-          pluginFeaturesNote:
-            'Usage telemetry, CSV export, composer beam, skin library, sidebar beam, compact layout, user bubbles and custom CSS.',
+            "Read-only access to Orca's local session database; no Orca database is written and no credentials are read.",
           paletteAurora: 'Aurora',
           paletteGemini: 'Gemini',
           paletteColorful: 'Colorful',
@@ -2026,20 +1143,13 @@
           presetPlum: 'Plum',
           presetCustom: 'Custom',
           noData: 'No data',
-          readOnly: "Read-only view of Orca's local session database",
           readFailed: 'Read failed',
           costUnknown: '—',
-          exportEmpty: 'Nothing to export',
           saved: 'Saved',
-          csvSaved: 'CSV saved',
-          csvCopied: 'CSV copied to the clipboard',
           copied: 'Copied to the clipboard',
           copyFailed: 'Copy failed',
           removed: 'All UI tweaks removed',
-          showing: 'Showing',
-          of: 'of',
           requestsUnit: 'requests',
-          filteredTotal: 'Filtered',
           sessionId: 'Session ID',
           turnId: 'Turn ID',
           requestId: 'Request ID',
@@ -2047,7 +1157,87 @@
           stateLabel: 'State',
           outcome: 'Outcome',
           startTime: 'Started',
-          endTime: 'Completed'
+          endTime: 'Completed',
+          tabGuard: 'Guard',
+          speedTitle: 'Speed & TTFT',
+          peakTps: 'Peak tok/s',
+          ttft: 'TTFT',
+          ttftAvg: 'Avg TTFT',
+          ttftP50: 'P50 TTFT',
+          ttftP90: 'P90 TTFT',
+          ttftLast: 'Last TTFT',
+          ttftSamples: 'TTFT samples {n}',
+          streamedRequests: 'Streamed requests',
+          speedCurve: 'Speed curve',
+          speedCurveHint: 'tok/s of recent requests (old → new); only requests with TPS are drawn.',
+          speedCurveSummary: 'Series max {peak} · series avg {avg}',
+          contextTitle: 'Context',
+          contextShort: 'Context',
+          contextUsed: 'Used context',
+          contextWindow: 'Context window',
+          contextOccupancy: 'Occupancy',
+          compactions: 'Compactions',
+          contextSamples: 'Sampled turns',
+          contextUpdated: 'Last sample',
+          contextOverflow: 'Over window capacity',
+          truncationNote: 'Only the newest {loaded} / {limit} turns are loaded; older data is not counted.',
+          streaming: 'Stream',
+          wholeTps: 'Whole tok/s',
+          tpsMode: 'TPS basis',
+          tpsModeStream: 'Stream',
+          tpsModeWhole: 'Whole',
+          hasUsage: 'Usage',
+          usageRecorded: 'Recorded',
+          usageReportOnly: 'Report-only turn (no token usage)',
+          compactionMark: 'After compaction',
+          yes: 'Yes',
+          no: 'No',
+          guardTitle: 'Guard and audit',
+          guardHint: 'Read-only guard mode and tool audit; blocking applies to Claude Code only.',
+          guardClear: 'Clear audit',
+          guardClearConfirm: 'Clear every audit record? This cannot be undone.',
+          guardCleared: 'Audit cleared',
+          guardUnavailable: 'Guard backend is not available yet',
+          guardUnavailableHint: 'The guard and audit endpoints could not be read; they appear once the background hooks worker lands.',
+          guardPartial: 'Some guard endpoints are unavailable',
+          guardMode: 'Mode',
+          guardModeOff: 'Off',
+          guardModeAudit: 'Audit only',
+          guardModeEnforce: 'Audit and enforce',
+          guardRules: 'Rules',
+          guardNoRules: 'No rule information',
+          guardPath: 'Audit file',
+          guardDropped: 'Dropped records',
+          guardHooks: 'Hook events',
+          guardDenyAgents: 'Can deny',
+          guardCoverageNote: 'Only Claude Code tool calls can be blocked; other agents are observed only, SSH/WSL is not hooked, and manual input does not trigger.',
+          phaseTimeline: 'Phase timeline',
+          phaseEmpty: 'No phase events yet',
+          phasePrompt: 'Prompt',
+          phaseWorking: 'Working',
+          phaseTool: 'Tool',
+          phaseBlocked: 'Blocked',
+          phaseWaiting: 'Waiting',
+          phaseDone: 'Done',
+          phaseGuardDeny: 'Guard deny',
+          terminal: 'Terminal',
+          terminalsUnit: 'terminals',
+          auditEvents: 'Audit events',
+          auditEmpty: 'No audit records',
+          auditSearchPlaceholder: 'Tool / summary / rule / workspace',
+          decision: 'Decision',
+          decisionAllow: 'Allow',
+          decisionDeny: 'Deny',
+          decisionObserve: 'Observe',
+          decisionError: 'Error',
+          source: 'Source',
+          tool: 'Tool',
+          summary: 'Summary',
+          rule: 'Rule',
+          auditCount: 'records',
+          auditUnavailable: 'Audit endpoint unavailable',
+          auditWriteFailed: 'Audit write failed',
+          auditTruncated: 'Showing only the newest {n} audit records.'
         }
       }
 
@@ -2066,6 +1256,13 @@
         ['neon', 'paletteNeon'],
         ['accent', 'paletteAccent'],
         ['quota', 'paletteQuota']
+      ]
+
+      const BEAM_TRIGGER_OPTIONS = [
+        ['content', 'beamTriggerContent'],
+        ['focus', 'beamTriggerFocus'],
+        ['always', 'beamTriggerAlways'],
+        ['working', 'beamTriggerWorking']
       ]
 
       const SIDEBAR_STYLE_OPTIONS = [
@@ -2128,18 +1325,20 @@
         custom: 'conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)'
       }
 
+      /* Mirrors src/ui/config.ts DEFAULTS: the four effect toggles default on. */
       const RESET_DEFAULTS = {
         toggles: {
-          compact: false,
-          userBubble: false,
-          composerBeam: false,
-          sidebarBeam: false
+          compact: true,
+          userBubble: true,
+          composerBeam: true,
+          sidebarBeam: true
         },
         beam: {
           beamPalette: 'aurora',
           beamSpeed: 1,
           beamWidth: 2,
-          beamIdleFade: true
+          beamIdleFade: true,
+          beamTrigger: 'focus'
         },
         sidebar: {
           sidebarStyle: 'sweep',
@@ -2177,6 +1376,7 @@
         'beamSpeed',
         'beamWidth',
         'beamIdleFade',
+        'beamTrigger',
         'sidebarStyle',
         'sidebarPalette',
         'compactFontSize',
@@ -2230,14 +1430,34 @@
         refreshSeconds: 15,
         timer: null,
         loading: false,
+        pendingReload: false,
         page: 1,
         detail: null,
-        settingsQuery: ''
+        settingsQuery: '',
+        viewVersion: 0,
+        renderedVersion: { overview: -1, requests: -1, models: -1, workspaces: -1 },
+        guard: {
+          rendered: false,
+          loading: false,
+          pending: false,
+          failures: [],
+          status: null,
+          statusError: null,
+          phases: null,
+          phasesError: null,
+          audit: { events: [], available: false, total: 0, reason: null, error: null, warnings: [] },
+          page: 1,
+          filters: { decision: 'all', source: 'all', search: '' },
+          modeSetting: null,
+          ruleSettings: {}
+        }
       }
 
       let noticeTimer = null
       let searchTimer = null
+      let auditSearchTimer = null
       let uiSaveTimer = null
+      let pendingUiPatch = null
       let drawerReturnFocus = null
 
       const numberFormat = new Intl.NumberFormat()
@@ -2264,6 +1484,12 @@
         value === null || value === undefined ? '—' : `${(value / 1000).toFixed(1)}s`
       const formatTps = (value) =>
         value === null || value === undefined ? '—' : value.toFixed(1)
+      const formatMs = (value) =>
+        value === null || value === undefined || !Number.isFinite(value)
+          ? '—'
+          : value >= 1000
+            ? `${(value / 1000).toFixed(1)}s`
+            : `${Math.round(value)}ms`
       const formatPercent = (value) =>
         value === null || value === undefined ? '—' : `${(value * 100).toFixed(1)}%`
 
@@ -2292,9 +1518,9 @@
         return document.createElementNS('http://www.w3.org/2000/svg', tag)
       }
 
-      function emptyRow(body, colSpan) {
+      function emptyRow(body, colSpan, message) {
         const row = document.createElement('tr')
-        const cell = element('td', 'empty', t('noData'))
+        const cell = element('td', 'empty', message ?? t('noData'))
         cell.colSpan = colSpan
         row.append(cell)
         return row
@@ -2315,6 +1541,11 @@
           const node = byId(id)
           if (node) node.setAttribute('aria-label', t(key))
         }
+        if (state.snapshot) {
+          state.viewVersion += 1
+          renderCurrentView()
+        }
+        if (state.guard.rendered) renderGuard()
       }
 
       function notify(message) {
@@ -2415,9 +1646,6 @@
           card(t('turns'), formatCount(snapshot.turns)),
           card(t('workspaces'), formatCount(snapshot.workspaceCount)),
           card(t('totalTokens'), formatCompact(totals.totalTokens)),
-          card(t('input'), formatCompact(totals.inputTokens)),
-          card(t('cacheRead'), formatCompact(totals.cacheReadTokens)),
-          card(t('output'), formatCompact(totals.outputTokens)),
           card(t('cost'), formatCost(totals.costUsd)),
           card(t('cacheHit'), formatPercent(totals.cacheHitRate)),
           card(t('avgTps'), formatTps(totals.avgTps))
@@ -2451,141 +1679,420 @@
         }
       }
 
-      function renderChart(byDay) {
-        const svg = byId('chart')
-        svg.replaceChildren()
-        svg.setAttribute('aria-label', t('byDay'))
-        const days = byDay.slice(-30)
-        if (!days.length) {
-          const text = svgNode('text')
-          text.setAttribute('x', '50%')
-          text.setAttribute('y', '50%')
-          text.setAttribute('text-anchor', 'middle')
-          text.setAttribute('fill', 'currentColor')
-          text.setAttribute('font-size', '11')
-          text.textContent = t('noData')
-          svg.append(text)
-          return
-        }
-
-        const width = 360
-        const height = 110
-        const pad = 8
-        const max = Math.max(...days.map((day) => day.tokens), 1)
-        const slot = (width - pad * 2) / days.length
-        const barWidth = Math.max(1, slot * 0.68)
-
-        for (const [index, day] of days.entries()) {
-          const barHeight = Math.max(1, (day.tokens / max) * (height - pad * 2))
-          const x = pad + index * slot + (slot - barWidth) / 2
-          const y = height - pad - barHeight
-          const rect = svgNode('rect')
-          rect.setAttribute('x', x.toFixed(1))
-          rect.setAttribute('y', y.toFixed(1))
-          rect.setAttribute('width', barWidth.toFixed(1))
-          rect.setAttribute('height', barHeight.toFixed(1))
-          rect.setAttribute('rx', '1.5')
-          rect.setAttribute('class', 'bar-rect')
-          const title = svgNode('title')
-          title.textContent = `${day.day} · ${formatCompact(day.tokens)} tokens · ${day.requests} ${t('requestsUnit')}`
-          rect.append(title)
-          svg.append(rect)
-        }
-      }
-
       function localDayKey(date) {
         const month = String(date.getMonth() + 1).padStart(2, '0')
         const day = String(date.getDate()).padStart(2, '0')
         return `${date.getFullYear()}-${month}-${day}`
       }
 
-      function renderHeatmap(byDay) {
-        const container = byId('heatmap')
-        container.replaceChildren()
-        if (!byDay.length) {
-          container.append(element('p', 'empty', t('emptyHeatmap')))
-          return
-        }
-
+      function buildDaySeries(byDay) {
         const byDayMap = new Map(byDay.map((day) => [day.day, day]))
         const today = new Date()
         today.setHours(0, 0, 0, 0)
+        const todayKey = localDayKey(today)
         const cells = []
-        let max = 1
         for (let offset = 29; offset >= 0; offset -= 1) {
           const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset)
           const key = localDayKey(date)
           const stat = byDayMap.get(key)
-          const cell = {
+          cells.push({
             key,
+            day: key,
             tokens: Number(stat?.tokens) || 0,
-            requests: Number(stat?.requests) || 0
-          }
-          cells.push(cell)
-          max = Math.max(max, cell.tokens)
+            requests: Number(stat?.requests) || 0,
+            dayOfMonth: date.getDate(),
+            isToday: key === todayKey
+          })
+        }
+        return cells
+      }
+
+      function renderChart(byDay) {
+        const svg = byId('chart')
+        svg.replaceChildren()
+        svg.setAttribute('aria-label', t('byDay'))
+        const summary = byId('dailySummary')
+        const detail = byId('dailyDetail')
+
+        if (!byDay.length) {
+          if (summary) summary.textContent = ''
+          if (detail) detail.textContent = ''
+          const text = svgNode('text')
+          text.setAttribute('x', '50%')
+          text.setAttribute('y', '50%')
+          text.setAttribute('text-anchor', 'middle')
+          text.setAttribute('fill', 'currentColor')
+          text.setAttribute('font-size', '12')
+          text.textContent = t('noData')
+          svg.append(text)
+          return
         }
 
-        for (const cell of cells) {
-          const ratio = cell.tokens / max
-          const level =
-            cell.tokens <= 0
-              ? 0
-              : ratio <= 0.2
-                ? 1
-                : ratio <= 0.4
-                  ? 2
-                  : ratio <= 0.6
-                    ? 3
-                    : ratio <= 0.8
-                      ? 4
-                      : 5
-          const node = element('div', `heat-cell l${level}`)
-          node.setAttribute('role', 'img')
-          const label = `${cell.key} · ${formatCompact(cell.tokens)} tokens · ${formatCount(cell.requests)} ${t('requestsUnit')}`
-          node.title = label
-          node.setAttribute('aria-label', label)
-          container.append(node)
+        const days = buildDaySeries(byDay)
+
+        const measured = Math.round(svg.getBoundingClientRect().width || 0)
+        const width = Math.max(280, measured || 400)
+        const height = Math.round((width * 150) / 400)
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+        const pad = { top: 12, right: 14, bottom: 28, left: 54 }
+        const plotWidth = width - pad.left - pad.right
+        const plotHeight = height - pad.top - pad.bottom
+        const max = Math.max(...days.map((day) => Number(day.tokens) || 0), 1)
+        const slot = plotWidth / days.length
+        const barWidth = Math.max(2, Math.min(14, slot * 0.62))
+        const total = days.reduce((sum, day) => sum + (Number(day.tokens) || 0), 0)
+        const dayLine = (day) =>
+          `${day.day} · ${formatCompact(day.tokens)} tokens · ${formatCount(day.requests)} ${t('requestsUnit')}`
+        const hint = `${days[0].day.slice(5)} – ${days[days.length - 1].day.slice(5)} · ${t('dailyHint')}`
+        const reset = () => {
+          if (detail) detail.textContent = hint
+        }
+        reset()
+        if (summary) summary.textContent = `${t('dayTotal')} · ${formatCompact(total)}`
+
+        const defs = svgNode('defs')
+        const gradient = svgNode('linearGradient')
+        gradient.setAttribute('id', 'dailyBarGradient')
+        gradient.setAttribute('x1', '0')
+        gradient.setAttribute('y1', '0')
+        gradient.setAttribute('x2', '0')
+        gradient.setAttribute('y2', '1')
+        const top = svgNode('stop')
+        top.setAttribute('offset', '0')
+        top.style.stopColor = 'var(--ptv-series-1)'
+        const bottom = svgNode('stop')
+        bottom.setAttribute('offset', '1')
+        bottom.style.stopColor = 'var(--ptv-series-2)'
+        gradient.append(top, bottom)
+        defs.append(gradient)
+        svg.append(defs)
+
+        for (const ratio of [0, 0.5, 1]) {
+          const y = pad.top + plotHeight - ratio * plotHeight
+          const line = svgNode('line')
+          line.setAttribute('x1', pad.left)
+          line.setAttribute('x2', width - pad.right)
+          line.setAttribute('y1', y.toFixed(1))
+          line.setAttribute('y2', y.toFixed(1))
+          line.setAttribute('class', ratio === 0 ? 'chart-axis' : 'chart-grid-line')
+          svg.append(line)
+
+          const label = svgNode('text')
+          label.setAttribute('x', pad.left - 7)
+          label.setAttribute('y', (y + 4).toFixed(1))
+          label.setAttribute('text-anchor', 'end')
+          label.setAttribute('class', 'chart-axis-label')
+          label.textContent = formatCompact(max * ratio)
+          svg.append(label)
+        }
+
+        // Roving tabindex: the chart is one Tab stop, arrow keys move between
+        // days. This keeps keyboard access without 30 extra stops.
+        const hits = []
+        for (const [index, day] of days.entries()) {
+          const tokens = Number(day.tokens) || 0
+          const barHeight = Math.max(tokens > 0 ? 1.5 : 0, (tokens / max) * plotHeight)
+          const x = pad.left + index * slot + (slot - barWidth) / 2
+          const y = pad.top + plotHeight - barHeight
+          const label = dayLine(day)
+
+          const rect = svgNode('rect')
+          rect.setAttribute('x', x.toFixed(1))
+          rect.setAttribute('y', y.toFixed(1))
+          rect.setAttribute('width', barWidth.toFixed(1))
+          rect.setAttribute('height', barHeight.toFixed(1))
+          rect.setAttribute('rx', Math.min(3, barWidth / 2).toFixed(1))
+          rect.setAttribute('class', 'bar-rect')
+          svg.append(rect)
+
+          const hit = svgNode('rect')
+          hit.setAttribute('x', (pad.left + index * slot).toFixed(1))
+          hit.setAttribute('y', pad.top)
+          hit.setAttribute('width', slot.toFixed(1))
+          hit.setAttribute('height', plotHeight)
+          hit.setAttribute('class', 'bar-hit')
+          hit.setAttribute('tabindex', index === 0 ? '0' : '-1')
+          hit.setAttribute('role', 'img')
+          hit.setAttribute('aria-label', label)
+          const title = svgNode('title')
+          title.textContent = label
+          hit.append(title)
+          const show = () => {
+            rect.classList.add('is-active')
+            if (detail) detail.textContent = label
+          }
+          const hide = () => {
+            rect.classList.remove('is-active')
+            reset()
+          }
+          hit.addEventListener('pointerenter', show)
+          hit.addEventListener('pointerleave', hide)
+          hit.addEventListener('focus', show)
+          hit.addEventListener('blur', hide)
+          hit.addEventListener('keydown', (event) => {
+            let target = null
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+              target = Math.min(days.length - 1, index + 1)
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+              target = Math.max(0, index - 1)
+            } else if (event.key === 'Home') {
+              target = 0
+            } else if (event.key === 'End') {
+              target = days.length - 1
+            }
+            if (target === null || target === index) return
+            event.preventDefault()
+            hit.setAttribute('tabindex', '-1')
+            const next = hits[target]
+            next.setAttribute('tabindex', '0')
+            next.focus()
+          })
+          hits.push(hit)
+          svg.append(hit)
+        }
+
+        const lastIndex = days.length - 1
+        const labelIndexes = [
+          ...new Set([0, Math.floor(lastIndex / 3), Math.floor((lastIndex * 2) / 3), lastIndex])
+        ]
+        for (const index of labelIndexes) {
+          const label = svgNode('text')
+          label.setAttribute('x', (pad.left + index * slot + slot / 2).toFixed(1))
+          label.setAttribute('y', height - 8)
+          label.setAttribute('text-anchor', 'middle')
+          label.setAttribute('class', 'chart-axis-label chart-date-label')
+          label.textContent = String(days[index].day).slice(5)
+          svg.append(label)
         }
       }
 
-      function modelCacheStats(rows) {
-        const stats = new Map()
-        for (const row of rows) {
-          const key = row.model ?? 'unknown'
-          const entry = stats.get(key) ?? { read: 0, base: 0 }
-          entry.read += row.cacheReadTokens
-          entry.base += row.inputTokens + row.cacheReadTokens
-          stats.set(key, entry)
+      function appendDetailRow(list, label, value, title) {
+        const row = element('div', 'detail-row')
+        const dd = element('dd', '', value)
+        if (title) dd.title = title
+        row.append(element('dt', '', label), dd)
+        list.append(row)
+      }
+
+      function renderTruncation(snapshot) {
+        const note = byId('truncationNote')
+        const limit = Number(snapshot.turnLimit) || 0
+        const loaded = Number(snapshot.loadedTurns) || 0
+        const show = snapshot.truncated === true || (limit > 0 && loaded >= limit)
+        note.hidden = !show
+        note.textContent = show
+          ? t('truncationNote')
+              .replace('{loaded}', formatCount(loaded))
+              .replace('{limit}', formatCount(limit))
+          : ''
+      }
+
+      function renderSpeedStats(snapshot) {
+        const totals = snapshot.totals
+        const list = byId('speedStats')
+        list.replaceChildren()
+        byId('speedSummary').textContent = t('ttftSamples').replace(
+          '{n}',
+          formatCount(totals.ttftCount)
+        )
+        appendDetailRow(list, t('avgTps'), formatTps(totals.avgTps))
+        appendDetailRow(list, t('peakTps'), formatTps(totals.peakTps))
+        appendDetailRow(list, t('ttftAvg'), formatMs(totals.avgTtftMs))
+        appendDetailRow(list, t('ttftP50'), formatMs(totals.p50TtftMs))
+        appendDetailRow(list, t('ttftP90'), formatMs(totals.p90TtftMs))
+        appendDetailRow(list, t('ttftLast'), formatMs(totals.lastTtftMs))
+        appendDetailRow(
+          list,
+          t('streamedRequests'),
+          `${formatCount(totals.streamedRequests)} / ${formatCount(totals.requests)}`
+        )
+      }
+
+      function renderContext(snapshot) {
+        const context = snapshot.context ?? {}
+        const card = byId('contextCard')
+        card.replaceChildren()
+        const hasSample =
+          context.usedTokens !== null && context.usedTokens !== undefined
+        byId('contextSummary').textContent = hasSample
+          ? `${formatPercent(context.occupancy)} · ${formatCount(context.compactions)} ${t('compactions')}`
+          : t('noData')
+
+        if (!hasSample) {
+          card.append(element('p', 'empty', t('noData')))
+          return
         }
-        return stats
+
+        const occupancy = Number.isFinite(context.occupancy)
+          ? context.occupancy
+          : null
+        const bar = element('div', 'context-meter')
+        const track = element('div', 'track')
+        const fill = element('div', 'fill')
+        fill.style.width = `${Math.max(0, Math.min(100, (occupancy ?? 0) * 100)).toFixed(1)}%`
+        if (occupancy !== null && occupancy > 1) fill.classList.add('is-over')
+        track.append(fill)
+        bar.append(track, element('span', 'bar-value', formatPercent(occupancy)))
+        card.append(bar)
+        if (occupancy !== null && occupancy > 1) {
+          card.append(element('span', 'badge badge-danger', t('contextOverflow')))
+        }
+
+        const list = element('dl', 'detail-list')
+        appendDetailRow(
+          list,
+          t('contextUsed'),
+          formatCompact(context.usedTokens),
+          `${formatCount(context.usedTokens)} tokens`
+        )
+        appendDetailRow(
+          list,
+          t('contextWindow'),
+          context.windowTokens === null || context.windowTokens === undefined
+            ? '—'
+            : formatCompact(context.windowTokens),
+          context.windowTokens === null || context.windowTokens === undefined
+            ? undefined
+            : `${formatCount(context.windowTokens)} tokens`
+        )
+        appendDetailRow(
+          list,
+          t('contextOccupancy'),
+          context.occupancy === null || context.occupancy === undefined
+            ? '—'
+            : formatPercent(context.occupancy)
+        )
+        appendDetailRow(list, t('compactions'), formatCount(context.compactions))
+        appendDetailRow(list, t('contextSamples'), formatCount(context.samples))
+        appendDetailRow(list, t('contextUpdated'), formatShortTime(context.updatedAt))
+        card.append(list)
+      }
+
+      function renderSpeedChart(series) {
+        const svg = byId('speedChart')
+        const detail = byId('speedDetail')
+        const summary = byId('speedCurveSummary')
+        svg.replaceChildren()
+        svg.setAttribute('role', 'img')
+        svg.setAttribute('aria-label', t('speedCurve'))
+        const points = (Array.isArray(series) ? series : []).filter(
+          (point) => point && Number.isFinite(point.tps)
+        )
+
+        if (!points.length) {
+          summary.textContent = t('noData')
+          detail.textContent = ''
+          const text = svgNode('text')
+          text.setAttribute('x', '50%')
+          text.setAttribute('y', '50%')
+          text.setAttribute('text-anchor', 'middle')
+          text.setAttribute('fill', 'currentColor')
+          text.setAttribute('font-size', '12')
+          text.textContent = t('noData')
+          svg.append(text)
+          return
+        }
+
+        const measured = Math.round(svg.getBoundingClientRect().width || 0)
+        const width = Math.max(280, measured || 400)
+        const height = Math.round((width * 150) / 400)
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+        const pad = { top: 12, right: 14, bottom: 20, left: 46 }
+        const plotWidth = width - pad.left - pad.right
+        const plotHeight = height - pad.top - pad.bottom
+        const peak = Math.max(...points.map((point) => point.tps), 1)
+        const avg =
+          points.reduce((sum, point) => sum + point.tps, 0) / points.length
+        summary.textContent = t('speedCurveSummary')
+          .replace('{peak}', formatTps(peak))
+          .replace('{avg}', formatTps(avg))
+        detail.textContent = t('speedCurveHint')
+
+        for (const ratio of [0, 0.5, 1]) {
+          const y = pad.top + plotHeight - ratio * plotHeight
+          const line = svgNode('line')
+          line.setAttribute('x1', pad.left)
+          line.setAttribute('x2', width - pad.right)
+          line.setAttribute('y1', y.toFixed(1))
+          line.setAttribute('y2', y.toFixed(1))
+          line.setAttribute('class', ratio === 0 ? 'chart-axis' : 'chart-grid-line')
+          svg.append(line)
+
+          const label = svgNode('text')
+          label.setAttribute('x', pad.left - 7)
+          label.setAttribute('y', (y + 4).toFixed(1))
+          label.setAttribute('text-anchor', 'end')
+          label.setAttribute('class', 'chart-axis-label')
+          label.textContent = formatTps(peak * ratio)
+          svg.append(label)
+        }
+
+        const step = points.length > 1 ? plotWidth / (points.length - 1) : 0
+        const xAt = (index) =>
+          points.length > 1 ? pad.left + index * step : pad.left + plotWidth / 2
+        const yAt = (tps) => pad.top + plotHeight - (tps / peak) * plotHeight
+        const linePath = points
+          .map(
+            (point, index) =>
+              `${index === 0 ? 'M' : 'L'}${xAt(index).toFixed(1)} ${yAt(point.tps).toFixed(1)}`
+          )
+          .join(' ')
+        const baseY = (pad.top + plotHeight).toFixed(1)
+        const areaPath = `${linePath} L${xAt(points.length - 1).toFixed(1)} ${baseY} L${xAt(0).toFixed(1)} ${baseY} Z`
+
+        const area = svgNode('path')
+        area.setAttribute('d', areaPath)
+        area.setAttribute('class', 'speed-area')
+        const line = svgNode('path')
+        line.setAttribute('d', linePath)
+        line.setAttribute('class', 'speed-line')
+        svg.append(area, line)
+
+        const last = points[points.length - 1]
+        const dot = svgNode('circle')
+        dot.setAttribute('cx', xAt(points.length - 1).toFixed(1))
+        dot.setAttribute('cy', yAt(last.tps).toFixed(1))
+        dot.setAttribute('r', '2.5')
+        dot.setAttribute('class', 'speed-dot')
+        svg.append(dot)
+
+        const title = svgNode('title')
+        title.textContent = `${t('speedCurve')} · ${summary.textContent}`
+        svg.prepend(title)
       }
 
       function renderModelTable(snapshot) {
         const body = byId('modelTable')
         body.replaceChildren()
         if (!snapshot.byModel.length) {
-          body.append(emptyRow(body, 5))
+          body.append(emptyRow(body, 10))
           return
         }
 
-        const cache = modelCacheStats(snapshot.requests)
         for (const stat of snapshot.byModel) {
           const row = document.createElement('tr')
-          const hit = cache.get(stat.model)
-          const hitText = hit && hit.base > 0 ? formatPercent(hit.read / hit.base) : '—'
+          // Cache hit comes from the full filtered model set, not the 200-row page.
           const cells = [
             [stat.model, ''],
             [formatCount(stat.requests), 'num'],
             [formatCompact(stat.tokens), 'num'],
             [formatCost(stat.costUsd), 'num'],
-            [hitText, 'num']
+            [formatPercent(stat.cacheHitRate), 'num'],
+            [formatTps(stat.avgTps), 'num'],
+            [formatTps(stat.peakTps), 'num'],
+            [formatMs(stat.p50TtftMs), 'num'],
+            [formatPercent(stat.contextOccupancy), 'num'],
+            [formatCount(stat.compactions), 'num']
           ]
           for (const [text, className] of cells) {
             const cell = element('td', className, text)
             if (String(text).length > 12) cell.title = String(text)
             row.append(cell)
           }
-          row.lastChild.title = t('modelCacheNote')
+          row.children[4].title = `${formatCompact(stat.cacheReadTokens)} / ${formatCompact(stat.cacheBaseTokens)}`
+          row.children[7].title = `${t('ttftAvg')} ${formatMs(stat.avgTtftMs)}`
+          row.children[8].title = `${formatCount(stat.contextUsedTokens)} / ${formatCompact(stat.contextWindowTokens)}`
+          row.children[9].title = t('compactions')
           body.append(row)
         }
       }
@@ -2636,10 +2143,10 @@
         const start = (state.page - 1) * PAGE_SIZE
 
         if (!rows.length) {
-          body.append(emptyRow(body, 11))
+          body.append(emptyRow(body, 14))
           byId('prevPage').disabled = true
           byId('nextPage').disabled = true
-          byId('pageInfo').textContent = `${t('showing')} 0 ${t('requestsUnit')}`
+          byId('pageInfo').textContent = t('emptyRequests')
           return
         }
 
@@ -2648,6 +2155,13 @@
           const row = document.createElement('tr')
           row.className = 'request-row'
           row.tabIndex = 0
+          // Journal `report` turns carry context but no token usage; their zero
+          // token fields are placeholders, so render an em dash instead of 0.
+          const reportOnly = item.hasUsage === false
+          if (reportOnly) {
+            row.classList.add('is-report')
+            row.title = t('usageReportOnly')
+          }
           row.setAttribute(
             'aria-label',
             `${t('details')}: ${item.model ?? '—'} · ${formatShortTime(item.completedAt ?? item.startedAt)}`
@@ -2661,23 +2175,43 @@
             }
           })
 
+          const tokenText = (value, formatter) =>
+            reportOnly || value === null || value === undefined
+              ? '—'
+              : formatter(value)
+          const contextText =
+            item.contextOccupancy === null || item.contextOccupancy === undefined
+              ? '—'
+              : formatPercent(item.contextOccupancy)
+          const contextMark = item.compaction ? `↓ ${contextText}` : contextText
           const cells = [
             [formatShortTime(item.completedAt ?? item.startedAt), ''],
             [item.provider ?? '—', ''],
             [item.model ?? '—', ''],
             [item.workspaceName ?? '—', ''],
-            [formatCompact(item.inputTokens), 'num'],
-            [formatCompact(item.cacheReadTokens), 'num'],
-            [formatCompact(item.outputTokens), 'num'],
+            [tokenText(item.inputTokens, formatCompact), 'num'],
+            [tokenText(item.cacheReadTokens, formatCompact), 'num'],
+            [tokenText(item.outputTokens, formatCompact), 'num'],
+            [formatMs(item.ttftMs), 'num'],
+            [formatMs(item.streamingMs), 'num'],
             [formatDuration(item.durationMs), 'num'],
-            [formatTps(item.tps), 'num'],
-            [formatCost(item.costUsd), 'num']
+            [tokenText(item.tps, formatTps), 'num'],
+            [contextMark, item.compaction ? 'num compaction-cell' : 'num'],
+            [tokenText(item.costUsd, formatCost), 'num']
           ]
           for (const [text, className] of cells) {
             const cell = element('td', className, text)
             if (String(text).length > 12) cell.title = String(text)
             row.append(cell)
           }
+          row.children[10].title = `${t('tpsMode')}: ${
+            item.tpsMode
+              ? t(item.tpsMode === 'stream' ? 'tpsModeStream' : 'tpsModeWhole')
+              : '—'
+          } · ${t('wholeTps')} ${formatTps(item.wholeTps)}`
+          row.children[11].title = `${t('contextUsed')} ${formatCount(item.contextUsedTokens)} / ${t('contextWindow')} ${formatCompact(item.contextWindowTokens)}${
+            item.compaction ? ` · ${t('compactionMark')}` : ''
+          }`
           row.firstChild.title = formatTime(item.completedAt ?? item.startedAt)
 
           const actionCell = element('td')
@@ -2695,36 +2229,61 @@
 
         byId('prevPage').disabled = state.page <= 1
         byId('nextPage').disabled = state.page >= pages
-        byId('pageInfo').textContent = `${t('page')} ${state.page} / ${pages} · ${rows.length} ${t('requestsUnit')}`
+        byId('pageInfo').textContent = `${t('page')} ${state.page} / ${pages}`
       }
 
-      function render(snapshot) {
+      function renderMeta(snapshot) {
+        // One place for the database path; the refresh time lives in
+        // #loadState only, and range labels are no longer shown raw.
         byId('subtitle').textContent = snapshot.available
-          ? `${snapshot.dbPath} · ${new Date(snapshot.generatedAt).toLocaleTimeString(state.language)} · ${snapshot.range.key}`
+          ? snapshot.dbPath
           : `${t('readFailed')}: ${snapshot.dbPath}`
 
         if (snapshot.available) clearError()
         else showError(snapshot.reason ?? 'unknown')
-
-        renderCards(snapshot)
-        renderChart(snapshot.byDay)
-        renderHeatmap(snapshot.byDay)
-        renderBars('providerBars', snapshot.byProvider, 'provider', 'tokens')
-        renderBars('modelBars', snapshot.byModel, 'model', 'tokens')
-        renderBars('workspaceBars', snapshot.byWorkspace, 'workspaceName', 'tokens')
-        renderModelTable(snapshot)
-        renderBars('modelBarsDetail', snapshot.byModel, 'model', 'tokens')
-        renderWorkspaceTable(snapshot)
-        renderBars('workspaceBarsDetail', snapshot.byWorkspace, 'workspaceName', 'tokens')
-        renderRequests(snapshot)
-
-        byId('footer').textContent = snapshot.available
-          ? `${t('showing')} ${snapshot.requests.length} ${t('of')} ${formatCount(snapshot.totals.requests)} ${t('requestsUnit')} · ${t('readOnly')} · ${formatCount(snapshot.items)} journal`
-          : t('readOnly')
       }
 
-      async function load(manual = false) {
-        if (state.loading) return
+      function renderView(name, snapshot) {
+        if (name === 'overview') {
+          renderCards(snapshot)
+          renderTruncation(snapshot)
+          renderChart(snapshot.byDay)
+          renderSpeedStats(snapshot)
+          renderContext(snapshot)
+          renderSpeedChart(snapshot.speedSeries)
+          renderBars('providerBars', snapshot.byProvider, 'provider', 'tokens')
+          renderBars('modelBars', snapshot.byModel, 'model', 'tokens')
+          renderBars('workspaceBars', snapshot.byWorkspace, 'workspaceName', 'tokens')
+        } else if (name === 'requests') {
+          renderRequests(snapshot)
+        } else if (name === 'models') {
+          renderModelTable(snapshot)
+        } else if (name === 'workspaces') {
+          renderWorkspaceTable(snapshot)
+        }
+        state.renderedVersion[name] = state.viewVersion
+      }
+
+      /** Render only the visible data tab; hidden views render when shown. */
+      function renderCurrentView() {
+        if (!state.snapshot || !DATA_TABS.includes(state.tab)) return
+        if (state.renderedVersion[state.tab] === state.viewVersion) return
+        renderView(state.tab, state.snapshot)
+      }
+
+      function render(snapshot) {
+        renderMeta(snapshot)
+        state.viewVersion += 1
+        renderCurrentView()
+      }
+
+      async function load(manual = false, queueIfBusy = false) {
+        if (state.loading) {
+          // A filter change that arrives mid-read is replayed with the latest
+          // filters instead of being dropped.
+          if (queueIfBusy) state.pendingReload = true
+          return
+        }
         setBusy(true)
         const refresh = byId('refresh')
         if (manual) {
@@ -2741,17 +2300,24 @@
           render(snapshot)
         } catch (error) {
           showError(error)
-          if (!state.snapshot) byId('footer').textContent = t('readOnly')
         } finally {
           setBusy(false)
           refresh.disabled = false
           refresh.textContent = t('refresh')
+          if (state.pendingReload) {
+            state.pendingReload = false
+            void load()
+          }
         }
       }
 
       function resolveLanguage(setting) {
-        // Default to Chinese; only an explicit "en" switches the panel to English.
-        return setting === 'en' ? 'en' : 'zh-CN'
+        if (setting === 'en') return 'en'
+        if (setting === 'zh-CN') return 'zh-CN'
+        // "auto": follow the host UI language when the frame exposes it.
+        const locale = typeof frame.locale === 'string' ? frame.locale.toLowerCase() : ''
+        if (locale) return locale.startsWith('zh') ? 'zh-CN' : 'en'
+        return 'zh-CN'
       }
 
       async function loadSettings() {
@@ -2761,6 +2327,13 @@
           state.currency = settings.currency === 'CNY' ? 'CNY' : 'USD'
           state.usdToCny = Number(settings.usdToCny) || 7.2
           state.refreshSeconds = Math.min(300, Math.max(5, Number(settings.refreshSeconds) || 15))
+          state.guard.modeSetting =
+            typeof settings.guardMode === 'string' ? settings.guardMode : null
+          state.guard.ruleSettings = {
+            guardShell: settings.guardShell,
+            guardSecrets: settings.guardSecrets,
+            terminalGuard: settings.terminalGuard
+          }
         } catch {
           // Keep the defaults when settings are unavailable.
         }
@@ -2773,73 +2346,9 @@
         state.timer = setInterval(() => {
           if (document.hidden) return
           if (DATA_TABS.includes(state.tab)) void load()
+          else if (state.tab === 'guard') void loadGuard()
           else void loadUi()
         }, state.refreshSeconds * 1000)
-      }
-
-      function csvCell(value) {
-        return `"${String(value ?? '').replaceAll('"', '""')}"`
-      }
-
-      async function exportCsv() {
-        const snapshot = state.snapshot
-        if (!snapshot || !snapshot.requests.length) {
-          notify(t('exportEmpty'))
-          return
-        }
-
-        const header = [
-          t('time'),
-          t('provider'),
-          t('model'),
-          t('workspace'),
-          t('input'),
-          t('cacheRead'),
-          t('cacheCreation'),
-          t('output'),
-          t('duration'),
-          t('tps'),
-          t('cost'),
-          'sessionId',
-          'turnId'
-        ]
-        const lines = [
-          header,
-          ...snapshot.requests.map((item) => [
-            formatTime(item.completedAt ?? item.startedAt),
-            item.provider ?? '',
-            item.model ?? '',
-            item.workspaceName ?? '',
-            item.inputTokens,
-            item.cacheReadTokens,
-            item.cacheCreationTokens,
-            item.outputTokens,
-            item.durationMs ?? '',
-            item.tps ?? '',
-            item.costUsd ?? '',
-            item.sessionId,
-            item.turnId ?? ''
-          ])
-        ]
-        const csv = '﻿' + lines.map((cells) => cells.map(csvCell).join(',')).join('\r\n')
-
-        try {
-          if (frame.files?.saveAs) {
-            const result = await frame.files.saveAs({
-              suggestedName: `powertools-usage-${new Date().toISOString().slice(0, 10)}.csv`,
-              mimeType: 'text/csv',
-              data: csv
-            })
-            if (result.status === 'saved') notify(t('csvSaved'))
-          } else if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(csv)
-            notify(t('csvCopied'))
-          } else {
-            notify(t('exportEmpty'))
-          }
-        } catch (error) {
-          notify(`${t('readFailed')}: ${error?.message ?? String(error)}`)
-        }
       }
 
       async function copyText(text) {
@@ -2867,23 +2376,52 @@
         }
       }
 
-      function renderInjectorStatus(status) {
-        const applied = status.appliedAt
-          ? new Date(status.appliedAt).toLocaleString(state.language)
-          : t('never')
-        const title = status.connected ? t('connected') : t('disconnected')
-        const detail = status.connected
-          ? `${status.targets} ${t('targets')} · ${t('applied')} ${applied}${status.version ? ` · v${status.version}` : ''}`
-          : status.error || t('disconnectedHint')
+      function renderDiagnostics(status) {
+        const db = status?.diagnostics?.db
+        const selectors = status?.diagnostics?.selectors
+        byId('diagnosticsDb').textContent = db
+          ? [
+              db.mode,
+              db.mode === 'cache' ? '' : db.cacheHit ? 'cache' : 'no-cache',
+              db.lastQueryMs === null || db.lastQueryMs === undefined
+                ? ''
+                : `${Math.round(db.lastQueryMs)}ms`,
+              `${formatCount(db.turns)} ${t('turns')}`
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : '—'
 
-        for (const [dotId, titleId, detailId] of [
-          ['uiStatusDot', 'uiStatusTitle', 'uiStatusDetail'],
-          ['aboutStatusDot', 'aboutStatusTitle', 'aboutStatusDetail']
-        ]) {
-          byId(dotId).className = `ui-dot${status.connected ? ' on' : ''}`
-          byId(titleId).textContent = title
-          byId(detailId).textContent = detail
-        }
+        const flags = selectors
+          ? [
+              selectors.editor,
+              selectors.transcript,
+              selectors.userMessage,
+              selectors.worktreeCard,
+              selectors.working,
+              selectors.statusGlyph,
+              selectors.style
+            ]
+          : []
+        byId('diagnosticsSelectors').textContent = selectors
+          ? `${flags.filter(Boolean).length}/${flags.length}`
+          : '—'
+        const missing = (selectors?.missing ?? []).filter(Boolean)
+        byId('diagnosticsMissing').textContent = selectors
+          ? missing.length
+            ? missing.join(', ')
+            : t('none')
+          : '—'
+      }
+
+      function updateRangeProgress(range) {
+        const minValue = Number(range.min)
+        const maxValue = Number(range.max)
+        const current = Number(range.value)
+        const span = maxValue - minValue
+        const percent = span > 0 ? ((current - minValue) / span) * 100 : 0
+        const safe = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0
+        range.style.setProperty('--range-progress', `${safe.toFixed(2)}%`)
       }
 
       function setRange(rangeId, numberId, value) {
@@ -2892,6 +2430,7 @@
         const number = byId(numberId)
         if (document.activeElement !== range) range.value = text
         if (document.activeElement !== number) number.value = text
+        updateRangeProgress(range)
       }
 
       function skinDisplayName(entry) {
@@ -2980,7 +2519,7 @@
         state.skins = Array.isArray(stateData.skins) ? stateData.skins : state.skins
         const { config, status, injectorPath, launchCommand } = stateData
 
-        renderInjectorStatus(status)
+        renderDiagnostics(status)
 
         const ids = {
           compact: 'uiCompact',
@@ -2993,6 +2532,7 @@
         }
 
         byId('uiBeamPalette').value = config.beamPalette
+        byId('uiBeamTrigger').value = config.beamTrigger
         setRange('uiBeamWidth', 'uiBeamWidthValue', config.beamWidth)
         setRange('uiBeamSpeed', 'uiBeamSpeedValue', config.beamSpeed)
         byId('uiBeamIdleFade').checked = config.beamIdleFade === true
@@ -3047,7 +2587,11 @@
         byId('uiCommand').textContent =
           launchCommand ||
           (injectorPath ? `node "${injectorPath}" --watch` : t('injectorMissing'))
-        byId('aboutVersion').textContent = PLUGIN_VERSION
+        byId('aboutVersion').textContent = PLUGIN_META.version
+        byId('aboutPluginId').textContent = PLUGIN_META.id
+        byId('aboutPublisher').textContent = PLUGIN_META.publisher
+        byId('aboutRequiredOrca').textContent = PLUGIN_META.requiredOrca
+        byId('aboutSelectorBaseline').textContent = PLUGIN_META.selectorBaseline
 
         if (state.settingsQuery) filterSettings()
       }
@@ -3061,6 +2605,13 @@
       }
 
       async function saveUi(patch, options = {}) {
+        // A direct save (toggle, reset, import) must not overtake a debounced
+        // slider patch: merge the pending patch and cancel its timer.
+        if (pendingUiPatch) {
+          patch = { ...pendingUiPatch, ...patch }
+          pendingUiPatch = null
+          clearTimeout(uiSaveTimer)
+        }
         try {
           renderUi(await frame.plugin.request('ui.set', patch))
           if (!options.silent) notify(t('saved'))
@@ -3104,6 +2655,10 @@
           BEAM_PALETTE_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
+          'uiBeamTrigger',
+          BEAM_TRIGGER_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
           'uiSidebarStyle',
           SIDEBAR_STYLE_OPTIONS.map(([value, key]) => [value, t(key)])
         )
@@ -3115,6 +2670,7 @@
           'uiBubblePreset',
           BUBBLE_PRESET_OPTIONS.map(([value, key]) => [value, t(key)])
         )
+        buildDecisionOptions()
       }
 
       /**
@@ -3152,14 +2708,24 @@
         }
       }
 
+      /** Merge debounced patches so fast edits across controls all persist. */
       function scheduleUiSave(patch) {
+        pendingUiPatch = { ...(pendingUiPatch ?? {}), ...patch }
         clearTimeout(uiSaveTimer)
-        uiSaveTimer = setTimeout(() => void saveUi(patch), 180)
+        uiSaveTimer = setTimeout(flushUiSave, 180)
+      }
+
+      function flushUiSave() {
+        clearTimeout(uiSaveTimer)
+        const patch = pendingUiPatch
+        pendingUiPatch = null
+        if (patch && Object.keys(patch).length) void saveUi(patch)
       }
 
       function bindRange(rangeId, numberId, key, min, max, step) {
         const range = byId(rangeId)
         const number = byId(numberId)
+        let skipBlurChange = false
         const clamp = (raw) => {
           if (raw === '' || raw === null || raw === undefined) return null
           const parsed = Number(raw)
@@ -3169,32 +2735,55 @@
           return Number(value.toFixed(4))
         }
 
+        const commit = () => {
+          const value = clamp(number.value)
+          if (value === null) {
+            number.value = range.value
+            updateRangeProgress(range)
+            flushUiSave()
+            return
+          }
+          range.value = String(value)
+          number.value = String(value)
+          updateRangeProgress(range)
+          scheduleUiSave({ [key]: value })
+          flushUiSave()
+        }
+
         range.addEventListener('input', () => {
           number.value = range.value
+          updateRangeProgress(range)
           scheduleUiSave({ [key]: Number(range.value) })
         })
         range.addEventListener('change', () => {
-          clearTimeout(uiSaveTimer)
           const value = clamp(range.value)
-          if (value !== null) void saveUi({ [key]: value })
+          if (value !== null) scheduleUiSave({ [key]: value })
+          updateRangeProgress(range)
+          flushUiSave()
         })
         number.addEventListener('input', () => {
           const value = clamp(number.value)
           if (value === null) return
           range.value = String(value)
+          updateRangeProgress(range)
           scheduleUiSave({ [key]: value })
         })
-        number.addEventListener('change', () => {
-          clearTimeout(uiSaveTimer)
-          const value = clamp(number.value)
-          if (value === null) {
-            number.value = range.value
-            return
-          }
-          range.value = String(value)
-          number.value = String(value)
-          void saveUi({ [key]: value })
+        number.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          skipBlurChange = true
+          commit()
+          number.blur()
+          window.setTimeout(() => {
+            skipBlurChange = false
+          }, 0)
         })
+        number.addEventListener('change', () => {
+          if (skipBlurChange) return
+          commit()
+        })
+
+        updateRangeProgress(range)
       }
 
       function filterSettings() {
@@ -3300,7 +2889,7 @@
           trigger ??
           (document.activeElement instanceof HTMLElement ? document.activeElement : null)
         byId('drawerBody').replaceChildren(buildDetail(item))
-        for (const root of [byId('mainContent'), document.querySelector('.topbar'), byId('footer')]) {
+        for (const root of [byId('mainContent'), document.querySelector('.topbar')]) {
           if (root) root.inert = true
         }
         byId('drawer').hidden = false
@@ -3313,7 +2902,7 @@
       function closeDetail() {
         byId('drawer').hidden = true
         byId('drawerBackdrop').hidden = true
-        for (const root of [byId('mainContent'), document.querySelector('.topbar'), byId('footer')]) {
+        for (const root of [byId('mainContent'), document.querySelector('.topbar')]) {
           if (root) root.inert = false
         }
         document.body.classList.remove('drawer-open')
@@ -3374,21 +2963,506 @@
         add('workspaceId', item.workspaceId ?? '—')
         add('sessionId', item.sessionId)
         add('turnId', item.turnId ?? '—')
-        add('input', formatCount(item.inputTokens))
-        add('cacheRead', formatCount(item.cacheReadTokens))
-        add('cacheCreation', formatCount(item.cacheCreationTokens))
-        add('output', formatCount(item.outputTokens))
-        add('totalTokens', formatCount(item.totalTokens))
-        add('cacheHit', formatPercent(item.cacheHitRate))
+        const reportOnly = item.hasUsage === false
+        const usageText = (value, formatter) =>
+          reportOnly || value === null || value === undefined
+            ? '—'
+            : formatter(value)
+        add('hasUsage', reportOnly ? t('usageReportOnly') : t('usageRecorded'))
+        add('input', usageText(item.inputTokens, formatCount))
+        add('cacheRead', usageText(item.cacheReadTokens, formatCount))
+        add('cacheCreation', usageText(item.cacheCreationTokens, formatCount))
+        add('output', usageText(item.outputTokens, formatCount))
+        add('totalTokens', usageText(item.totalTokens, formatCount))
+        add('cacheHit', usageText(item.cacheHitRate, formatPercent))
         add('duration', formatDuration(item.durationMs))
+        add('ttft', formatMs(item.ttftMs))
+        add('streaming', formatMs(item.streamingMs))
         add('tps', formatTps(item.tps))
-        add('cost', formatCost(item.costUsd))
+        add('wholeTps', formatTps(item.wholeTps))
+        add(
+          'tpsMode',
+          item.tpsMode
+            ? t(item.tpsMode === 'stream' ? 'tpsModeStream' : 'tpsModeWhole')
+            : '—'
+        )
+        add(
+          'contextUsed',
+          item.contextUsedTokens === null || item.contextUsedTokens === undefined
+            ? '—'
+            : formatCount(item.contextUsedTokens)
+        )
+        add(
+          'contextWindow',
+          item.contextWindowTokens === null || item.contextWindowTokens === undefined
+            ? '—'
+            : formatCompact(item.contextWindowTokens)
+        )
+        add('contextOccupancy', formatPercent(item.contextOccupancy))
+        add('compaction', item.compaction ? t('yes') : t('no'))
+        add('cost', usageText(item.costUsd, formatCost))
         add('stateLabel', item.state ?? '—')
         add('outcome', item.outcome ?? '—')
         return list
       }
 
-      function switchTab(tab, refresh = true) {
+      /* ---- guard and audit -------------------------------------------------
+       * Frontend only: the background hooks worker owns the endpoints. Every
+       * request is defensive because the backend may land after this panel.
+       */
+
+      function phaseLabel(phase) {
+        if (!phase) return '—'
+        const key = PHASE_KEYS[phase]
+        return key ? t(key) : String(phase)
+      }
+
+      function resolvedGuardMode() {
+        const status = state.guard.status ?? {}
+        const raw =
+          status.mode ??
+          status.guardMode ??
+          status.settings?.guardMode ??
+          state.guard.modeSetting
+        return raw === 'off' || raw === 'audit' || raw === 'enforce' ? raw : null
+      }
+
+      function guardRuleEntries() {
+        const status = state.guard.status ?? {}
+        const raw = status.rules ?? status.guardRules ?? status.settings?.rules ?? null
+        const entries = []
+        if (Array.isArray(raw)) {
+          for (const item of raw) {
+            if (typeof item === 'string') {
+              entries.push({ id: item, enabled: true })
+              continue
+            }
+            if (!item || typeof item !== 'object') continue
+            const id = item.id ?? item.rule ?? item.name
+            if (!id) continue
+            entries.push({ id: String(id), enabled: item.enabled !== false })
+          }
+        } else if (raw && typeof raw === 'object') {
+          for (const [id, value] of Object.entries(raw)) {
+            if (!/^R\d+$/i.test(id)) continue
+            entries.push({ id, enabled: value !== false })
+          }
+        }
+        if (entries.length) return entries
+
+        const settings = status.settings ?? state.guard.ruleSettings ?? {}
+        return [
+          ['R1', settings.guardShell],
+          ['R2', settings.guardSecrets],
+          ['R3', settings.terminalGuard]
+        ]
+          .filter(([, value]) => value !== undefined)
+          .map(([id, value]) => ({ id, enabled: value !== false }))
+      }
+
+      function renderGuardStatus() {
+        const list = byId('guardStatus')
+        list.replaceChildren()
+        const mode = resolvedGuardMode()
+
+        const modeRow = element('div', 'detail-row')
+        const modeCell = element('dd')
+        if (mode) {
+          const className =
+            mode === 'enforce'
+              ? 'badge badge-danger'
+              : mode === 'off'
+                ? 'badge badge-muted'
+                : 'badge badge-info'
+          modeCell.append(element('span', className, t(GUARD_MODE_KEYS[mode])))
+        } else {
+          modeCell.textContent = '—'
+        }
+        modeRow.append(element('dt', '', t('guardMode')), modeCell)
+        list.append(modeRow)
+
+        const rulesRow = element('div', 'detail-row')
+        const rulesCell = element('dd', 'guard-rules')
+        const rules = guardRuleEntries()
+        if (rules.length) {
+          for (const rule of rules) {
+            const chip = element(
+              'span',
+              `guard-rule ${rule.enabled ? 'is-on' : 'is-off'}`,
+              `${rule.id} ${rule.enabled ? '✓' : '✗'}`
+            )
+            rulesCell.append(chip)
+          }
+        } else {
+          rulesCell.textContent = t('guardNoRules')
+        }
+        rulesRow.append(element('dt', '', t('guardRules')), rulesCell)
+        list.append(rulesRow)
+
+        const status = state.guard.status ?? {}
+        const auditPath = status.auditPath ?? status.path ?? status.audit?.path
+        if (typeof auditPath === 'string' && auditPath) {
+          appendDetailRow(list, t('guardPath'), auditPath, auditPath)
+        }
+        const dropped = status.dropped ?? status.audit?.dropped
+        if (Number.isFinite(dropped)) {
+          appendDetailRow(list, t('guardDropped'), formatCount(dropped))
+        }
+        const hooks = Array.isArray(status.hooks) ? status.hooks : []
+        if (hooks.length) {
+          const hookText = hooks
+            .map((hook) => `${hook.event} ${formatCount(hook.handled)}`)
+            .join(' · ')
+          const errors = hooks.reduce((sum, hook) => sum + (Number(hook.errors) || 0), 0)
+          appendDetailRow(
+            list,
+            t('guardHooks'),
+            hookText,
+            errors > 0 ? `${errors} errors` : hookText
+          )
+        }
+        const denyAgents = status.coverage?.denyAgents
+        if (Array.isArray(denyAgents) && denyAgents.length) {
+          appendDetailRow(list, t('guardDenyAgents'), denyAgents.join(', '))
+        } else if (mode) {
+          // Before the hooks backend lands, state the coverage we can rely on.
+          appendDetailRow(list, t('guardDenyAgents'), 'claude', 'claude')
+        }
+      }
+
+      function renderPhases() {
+        const wrap = byId('phaseTimeline')
+        const summary = byId('phaseSummary')
+        wrap.replaceChildren()
+        if (state.guard.phasesError) {
+          summary.textContent = ''
+          wrap.append(
+            element(
+              'p',
+              'empty',
+              `${t('guardUnavailable')}: ${state.guard.phasesError}`
+            )
+          )
+          return
+        }
+
+        const terminals = Array.isArray(state.guard.phases?.terminals)
+          ? state.guard.phases.terminals
+          : []
+        if (!terminals.length) {
+          summary.textContent = ''
+          wrap.append(element('p', 'empty', t('phaseEmpty')))
+          return
+        }
+
+        summary.textContent = `${formatCount(terminals.length)} ${t('terminalsUnit')}`
+        for (const item of terminals) {
+          const row = element('div', 'phase-row')
+          const meta = element('div', 'phase-meta')
+          meta.append(element('span', 'phase-agent', item.agent ?? '—'))
+          if (item.terminal) {
+            const terminal = element('span', 'phase-terminal', item.terminal)
+            terminal.title = `${t('terminal')} ${item.terminal}`
+            meta.append(terminal)
+          }
+          if (item.workspaceId) {
+            const workspace = element('span', 'phase-workspace', item.workspaceId)
+            workspace.title = item.workspaceId
+            meta.append(workspace)
+          }
+          if (item.current) {
+            const className =
+              item.current === 'guard-deny'
+                ? 'badge badge-deny'
+                : item.current === 'blocked' || item.current === 'waiting'
+                  ? 'badge badge-warn'
+                  : 'badge badge-info'
+            meta.append(element('span', className, phaseLabel(item.current)))
+          }
+
+          const track = element('div', 'phase-track')
+          const events = Array.isArray(item.events) ? item.events.slice(-20) : []
+          if (!events.length) {
+            track.append(element('span', 'hint', t('phaseEmpty')))
+          }
+          for (const event of events) {
+            const chip = element(
+              'span',
+              `phase-chip phase-${event.phase ?? 'working'}`,
+              phaseLabel(event.phase)
+            )
+            chip.title = `${formatShortTime(event.at)} · ${phaseLabel(event.phase)}${
+              event.detail ? ` · ${event.detail}` : ''
+            }`
+            track.append(chip)
+          }
+          row.append(meta, track)
+          wrap.append(row)
+        }
+      }
+
+      function applyAuditPayload(payload) {
+        const list = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.events)
+            ? payload.events
+            : Array.isArray(payload?.items)
+              ? payload.items
+              : []
+        const events = list
+          .filter((event) => event && typeof event === 'object')
+          .slice()
+          .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))
+        state.guard.audit = {
+          events,
+          available: payload?.available !== false,
+          total: Number.isFinite(payload?.total) ? payload.total : events.length,
+          reason: typeof payload?.reason === 'string' ? payload.reason : null,
+          error: null,
+          warnings: Array.isArray(payload?.warnings) ? payload.warnings : [],
+          path: typeof payload?.path === 'string' ? payload.path : null,
+          bytes: Number.isFinite(payload?.bytes) ? payload.bytes : null,
+          rotatedBytes: Number.isFinite(payload?.rotatedBytes) ? payload.rotatedBytes : null,
+          dropped: Number.isFinite(payload?.dropped) ? payload.dropped : null,
+          limit: Number.isFinite(payload?.limit) ? payload.limit : AUDIT_FETCH_LIMIT,
+          writeError: typeof payload?.writeError === 'string' ? payload.writeError : null
+        }
+      }
+
+      function auditFiltered() {
+        const { decision, source, search } = state.guard.filters
+        const query = search.trim().toLowerCase()
+        return state.guard.audit.events.filter((event) => {
+          if (decision !== 'all' && event.decision !== decision) return false
+          if (source !== 'all' && (event.agent ?? '') !== source) return false
+          if (!query) return true
+          return [event.tool, event.summary, event.rule, event.ws, event.agent, event.kind]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(query))
+        })
+      }
+
+      function buildDecisionOptions() {
+        const select = byId('auditDecision')
+        const current = state.guard.filters.decision
+        select.replaceChildren(
+          option('all', t('all')),
+          option('allow', t('decisionAllow')),
+          option('deny', t('decisionDeny')),
+          option('observe', t('decisionObserve')),
+          option('error', t('decisionError'))
+        )
+        select.value = ['all', 'allow', 'deny', 'observe', 'error'].includes(current)
+          ? current
+          : 'all'
+        state.guard.filters.decision = select.value
+      }
+
+      function renderAudit() {
+        const body = byId('auditTable')
+        const summary = byId('auditSummary')
+        body.replaceChildren()
+        buildDecisionOptions()
+
+        const events = state.guard.audit.events
+        const agents = [...new Set(events.map((event) => event.agent).filter(Boolean))].sort()
+        state.guard.filters.source = fillSelect(
+          'auditSource',
+          agents.map((value) => ({ value, label: value })),
+          state.guard.filters.source,
+          t('all')
+        )
+
+        if (state.guard.audit.error) {
+          body.append(
+            emptyRow(body, 7, `${t('guardUnavailable')}: ${state.guard.audit.error}`)
+          )
+          summary.textContent = ''
+          byId('auditPrevPage').disabled = true
+          byId('auditNextPage').disabled = true
+          byId('auditPageInfo').textContent = '—'
+          return
+        }
+        if (state.guard.audit.available === false) {
+          // `audit-not-found` / `audit-empty` are normal empty states; only an
+          // unreadable file is an actual error.
+          const reason = state.guard.audit.reason
+          const unavailable = reason !== null && !['audit-not-found', 'audit-empty'].includes(reason)
+          body.append(
+            emptyRow(
+              body,
+              7,
+              unavailable
+                ? `${t('auditUnavailable')}: ${reason}`
+                : t('auditEmpty')
+            )
+          )
+          summary.textContent = `${formatCount(0)} ${t('auditCount')}`
+          byId('auditPrevPage').disabled = true
+          byId('auditNextPage').disabled = true
+          byId('auditPageInfo').textContent = '—'
+          return
+        }
+
+        const filtered = auditFiltered()
+        const pages = Math.max(1, Math.ceil(filtered.length / AUDIT_PAGE_SIZE))
+        state.guard.page = Math.min(pages, Math.max(1, state.guard.page))
+        const start = (state.guard.page - 1) * AUDIT_PAGE_SIZE
+        const visible = filtered.slice(start, start + AUDIT_PAGE_SIZE)
+
+        const parts = [`${formatCount(filtered.length)} ${t('auditCount')}`]
+        const fetchLimit = state.guard.audit.limit ?? AUDIT_FETCH_LIMIT
+        if (events.length >= fetchLimit && fetchLimit > 0) {
+          parts.push(t('auditTruncated').replace('{n}', formatCount(events.length)))
+        }
+        if (Number.isFinite(state.guard.audit.dropped) && state.guard.audit.dropped > 0) {
+          parts.push(`${t('guardDropped')} ${formatCount(state.guard.audit.dropped)}`)
+        }
+        summary.textContent = parts.join(' · ')
+
+        if (!visible.length) {
+          body.append(emptyRow(body, 7, t('auditEmpty')))
+          byId('auditPrevPage').disabled = true
+          byId('auditNextPage').disabled = true
+          byId('auditPageInfo').textContent = '—'
+          return
+        }
+
+        for (const event of visible) {
+          const row = document.createElement('tr')
+          row.className = 'audit-row'
+          const decision = event.decision ?? 'observe'
+          const decisionCell = element('td')
+          decisionCell.append(
+            element(
+              'span',
+              `badge ${DECISION_CLASSES[decision] ?? 'badge-muted'}`,
+              DECISION_KEYS[decision] ? t(DECISION_KEYS[decision]) : String(decision)
+            )
+          )
+          const cells = [
+            element('td', '', formatShortTime(event.at)),
+            element('td', '', event.agent ?? '—'),
+            element('td', '', event.tool ?? event.kind ?? '—'),
+            decisionCell,
+            element('td', '', event.rule || '—'),
+            element('td', 'audit-summary', event.summary ?? ''),
+            element('td', '', event.ws ?? '—')
+          ]
+          const host = event.host && event.host !== 'local' ? ` · ${event.host}` : ''
+          cells[1].title = `${event.agent ?? '—'}${host}`
+          cells[2].title = String(event.tool ?? event.kind ?? '')
+          cells[5].title = event.summary ?? ''
+          cells[6].title = event.ws ?? ''
+          for (const cell of cells) row.append(cell)
+          body.append(row)
+        }
+
+        byId('auditPrevPage').disabled = state.guard.page <= 1
+        byId('auditNextPage').disabled = state.guard.page >= pages
+        byId('auditPageInfo').textContent = `${t('page')} ${state.guard.page} / ${pages}`
+      }
+
+      function renderGuard() {
+        state.guard.rendered = true
+        const stateNode = byId('guardState')
+        const failures = state.guard.failures ?? []
+        const notes = []
+        if (failures.length >= 3) {
+          notes.push(
+            `${t('guardUnavailable')}：${t('guardUnavailableHint')} (${failures.join(', ')})`
+          )
+        } else {
+          if (failures.length) notes.push(`${t('guardPartial')}：${failures.join(', ')}`)
+          if (state.guard.audit.writeError) {
+            notes.push(`${t('auditWriteFailed')}: ${state.guard.audit.writeError}`)
+          }
+        }
+        stateNode.hidden = !notes.length
+        stateNode.textContent = notes.join(' · ')
+        renderGuardStatus()
+        renderPhases()
+        renderAudit()
+      }
+
+      function guardError(error) {
+        return error?.message ?? String(error)
+      }
+
+      async function loadGuard(manual = false) {
+        if (state.guard.loading) {
+          state.guard.pending = true
+          return
+        }
+        state.guard.loading = true
+        const refresh = byId('guardRefresh')
+        if (manual) {
+          refresh.disabled = true
+          refresh.textContent = `${t('refresh')}…`
+        }
+        const failures = []
+
+        try {
+          const status = await frame.plugin.request('guard.status', {})
+          state.guard.status = status && typeof status === 'object' ? status : null
+          state.guard.statusError = null
+        } catch (error) {
+          state.guard.status = null
+          state.guard.statusError = guardError(error)
+          failures.push('guard.status')
+        }
+
+        try {
+          const phases = await frame.plugin.request('phases.snapshot', {})
+          state.guard.phases = phases && typeof phases === 'object' ? phases : null
+          state.guard.phasesError = null
+        } catch (error) {
+          state.guard.phases = null
+          state.guard.phasesError = guardError(error)
+          failures.push('phases.snapshot')
+        }
+
+        try {
+          const payload = await frame.plugin.request('audit.list', {
+            limit: AUDIT_FETCH_LIMIT
+          })
+          applyAuditPayload(payload)
+        } catch (error) {
+          state.guard.audit = {
+            events: [],
+            available: false,
+            total: 0,
+            reason: null,
+            error: guardError(error),
+            warnings: []
+          }
+          failures.push('audit.list')
+        }
+
+        state.guard.failures = failures
+        renderGuard()
+        state.guard.loading = false
+        refresh.disabled = false
+        refresh.textContent = t('refresh')
+        if (state.guard.pending) {
+          state.guard.pending = false
+          void loadGuard()
+        }
+      }
+
+      async function clearAudit() {
+        if (!window.confirm(t('guardClearConfirm'))) return
+        try {
+          await frame.plugin.request('audit.clear', {})
+          notify(t('guardCleared'))
+          state.guard.page = 1
+          await loadGuard(true)
+        } catch (error) {
+          notify(`${t('readFailed')}: ${guardError(error)}`)
+        }
+      }
+
+      function switchTab(tab) {
         const next = TABS.includes(tab) ? tab : 'overview'
         state.tab = next
         const isData = DATA_TABS.includes(next)
@@ -3402,10 +3476,11 @@
         }
 
         byId('filterbar').hidden = !isData
-        byId('export').hidden = !isData
-        if (!refresh) return
-        if (isData) void load()
-        else void loadUi()
+        // Data tabs share one snapshot: switching renders a stale hidden view
+        // lazily instead of requesting and rebuilding all of them.
+        if (isData) renderCurrentView()
+        else if (next === 'guard') void loadGuard()
+        else if (!state.ui) void loadUi()
       }
 
       function bindTabKeys() {
@@ -3430,7 +3505,8 @@
       function onFiltersChanged() {
         readFilters()
         state.page = 1
-        void load()
+        // Queue rather than drop when a read is already in flight.
+        void load(false, true)
       }
 
       function bindEvents() {
@@ -3439,10 +3515,9 @@
 
         byId('refresh').addEventListener('click', () => {
           if (DATA_TABS.includes(state.tab)) void load(true)
+          else if (state.tab === 'guard') void loadGuard(true)
           else void loadUi()
         })
-        byId('export').addEventListener('click', () => void exportCsv())
-        byId('requestExport').addEventListener('click', () => void exportCsv())
 
         for (const id of ['range', 'provider', 'model', 'workspace']) {
           byId(id).addEventListener('change', onFiltersChanged)
@@ -3460,6 +3535,35 @@
           byId('workspace').value = 'all'
           byId('search').value = ''
           onFiltersChanged()
+        })
+
+        byId('guardRefresh').addEventListener('click', () => void loadGuard(true))
+        byId('guardClear').addEventListener('click', () => void clearAudit())
+        byId('auditDecision').addEventListener('change', () => {
+          state.guard.filters.decision = byId('auditDecision').value
+          state.guard.page = 1
+          renderAudit()
+        })
+        byId('auditSource').addEventListener('change', () => {
+          state.guard.filters.source = byId('auditSource').value
+          state.guard.page = 1
+          renderAudit()
+        })
+        byId('auditSearch').addEventListener('input', () => {
+          clearTimeout(auditSearchTimer)
+          auditSearchTimer = setTimeout(() => {
+            state.guard.filters.search = byId('auditSearch').value
+            state.guard.page = 1
+            renderAudit()
+          }, 200)
+        })
+        byId('auditPrevPage').addEventListener('click', () => {
+          state.guard.page = Math.max(1, state.guard.page - 1)
+          renderAudit()
+        })
+        byId('auditNextPage').addEventListener('click', () => {
+          state.guard.page += 1
+          renderAudit()
         })
 
         byId('prevPage').addEventListener('click', () => {
@@ -3505,6 +3609,9 @@
         byId('uiBeamPalette').addEventListener('change', (event) => {
           void saveUi({ beamPalette: event.target.value })
         })
+        byId('uiBeamTrigger').addEventListener('change', (event) => {
+          void saveUi({ beamTrigger: event.target.value })
+        })
         byId('uiSidebarStyle').addEventListener('change', (event) => {
           void saveUi({ sidebarStyle: event.target.value })
         })
@@ -3540,7 +3647,9 @@
           })
         })
         byId('uiSkinClear').addEventListener('click', () => {
-          void saveUi({ composerSkinImage: '', composerSkinPreset: 'frost' })
+          // Clear the image and turn the effect off so the panel state matches
+          // what the injector actually renders.
+          void saveUi({ composerSkinImage: '', composerSkinPreset: 'none', composerSkin: false })
         })
 
         bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
@@ -3598,10 +3707,15 @@
         byId('uiImportJson').addEventListener('click', () => void importUiJson())
 
         frame.plugin.on('ui.changed', (next) => renderUi(next))
+        frame.plugin.on('ui.status', (status) => {
+          if (state.ui) state.ui.status = status
+          renderDiagnostics(status)
+        })
 
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) return
           if (DATA_TABS.includes(state.tab)) void load()
+          else if (state.tab === 'guard') void loadGuard()
           else void loadUi()
         })
 
@@ -3616,21 +3730,37 @@
             }
             filterSettings()
             if (DATA_TABS.includes(state.tab)) void load()
+            else if (state.tab === 'guard') void loadGuard()
             else void loadUi()
           })
         })
+      }
+
+      let chartResizeTimer = null
+      function observeChartWidth() {
+        const wrap = byId('chart')?.parentElement
+        if (!wrap || typeof ResizeObserver !== 'function') return
+        const observer = new ResizeObserver(() => {
+          clearTimeout(chartResizeTimer)
+          chartResizeTimer = setTimeout(() => {
+            if (!state.snapshot || state.tab !== 'overview') return
+            renderChart(state.snapshot.byDay)
+            renderSpeedChart(state.snapshot.speedSeries)
+          }, 120)
+        })
+        observer.observe(wrap)
       }
 
       async function init() {
         await loadSettings()
         bindEvents()
         restartTimer()
-        byId('aboutVersion').textContent = PLUGIN_VERSION
         const api = frame.api
         byId('aboutHostApi').textContent =
           api && Number.isFinite(api.major) ? `${api.major}.${api.minor}` : '—'
         await Promise.all([load(), loadUi()])
-        switchTab(state.tab, false)
+        switchTab(state.tab)
+        observeChartWidth()
       }
 
       void init()

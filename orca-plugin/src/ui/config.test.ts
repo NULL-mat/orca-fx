@@ -70,3 +70,19 @@ test('accepts library skin ids and rejects malformed ones', () => {
     rmSync(bad.root, { recursive: true, force: true })
   }
 })
+
+test('keeps a known beam trigger and falls back for an unknown one', () => {
+  const good = withConfig({ beamTrigger: 'working' })
+  try {
+    assert.equal(good.read().beamTrigger, 'working')
+  } finally {
+    rmSync(good.root, { recursive: true, force: true })
+  }
+
+  const bad = withConfig({ beamTrigger: 'sometimes' })
+  try {
+    assert.equal(bad.read().beamTrigger, 'focus')
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})

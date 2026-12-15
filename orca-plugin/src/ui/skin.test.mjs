@@ -55,6 +55,7 @@ test('buildSource publishes the skin attribute and image variable', () => {
     beamSpeed: 1,
     beamWidth: 2,
     beamIdleFade: true,
+    beamTrigger: 'working',
     bubblePreset: 'ocean',
     bubbleColor: '#2563eb',
     bubbleOpacity: 35,
@@ -67,6 +68,7 @@ test('buildSource publishes the skin attribute and image variable', () => {
     compactParagraphGap: 0.25
   })
   assert.match(source, /powertoolsSkin/)
+  assert.match(source, /powertoolsBeamTrigger/)
   assert.match(source, /--pt-skin-image/)
   assert.match(source, /--pt-skin-veil/)
   assert.match(source, /data:image\/svg\+xml/)

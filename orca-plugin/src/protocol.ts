@@ -10,6 +10,9 @@ export type SnapshotFilters = {
   limit?: number
 }
 
+/** How a request's TPS was measured. Ported from lib/dashboard.mjs. */
+export type TpsMode = 'stream' | 'whole'
+
 export type TokenTotals = {
   requests: number
   inputTokens: number
@@ -21,7 +24,44 @@ export type TokenTotals = {
   costUsd: number | null
   knownCostRequests: number
   cacheHitRate: number | null
+  /**
+   * Robust average decode TPS over the filtered turns: streaming decode time is
+   * used when a request streamed, otherwise the whole request duration. Outlier
+   * fences follow `summarizeRequestSpeed` in lib/dashboard.mjs.
+   */
   avgTps: number | null
+  /** Highest per-request TPS after the same outlier filtering. */
+  peakTps: number | null
+  /** Requests whose TPS came from streaming duration rather than whole duration. */
+  streamedRequests: number
+  /** TTFT statistics; only Antigravity generation times supply TTFT. */
+  avgTtftMs: number | null
+  p50TtftMs: number | null
+  p90TtftMs: number | null
+  lastTtftMs: number | null
+  ttftCount: number
+  genuineTtftCount: number
+  /** TTFT samples excluded as buffered-tail flushes (see `isBufferedTailFlush`). */
+  bufferedTtftCount: number
+}
+
+/** Context-window occupancy for the filtered turn set. */
+export type ContextSummary = {
+  /** Context size reported by the newest turn that carried context usage. */
+  usedTokens: number | null
+  /** Context window size reported for that turn. */
+  windowTokens: number | null
+  /**
+   * usedTokens / windowTokens. Null when the window is unknown. Values above 1
+   * are kept (Orca reports over-capacity usage, e.g. 105%) instead of hidden.
+   */
+  occupancy: number | null
+  /** Occupancy-drop compactions detected inside the filtered turn set. */
+  compactions: number
+  /** Turns that carried context usage (report or estimate). */
+  samples: number
+  /** Timestamp of the newest context sample, in epoch milliseconds. */
+  updatedAt: number | null
 }
 
 export type ProviderStat = {
@@ -36,6 +76,20 @@ export type ModelStat = {
   requests: number
   tokens: number
   costUsd: number | null
+  /** Full filtered cache hit inputs, so the panel never samples the last page. */
+  cacheReadTokens: number
+  /** inputTokens + cacheReadTokens for the same filtered set. */
+  cacheBaseTokens: number
+  cacheHitRate: number | null
+  avgTps: number | null
+  peakTps: number | null
+  avgTtftMs: number | null
+  p50TtftMs: number | null
+  /** Newest context sample for this model. */
+  contextUsedTokens: number | null
+  contextWindowTokens: number | null
+  contextOccupancy: number | null
+  compactions: number
 }
 
 export type WorkspaceStat = {
@@ -51,6 +105,9 @@ export type DayStat = {
   requests: number
   tokens: number
   costUsd: number | null
+  cacheHitRate: number | null
+  avgTps: number | null
+  peakTps: number | null
 }
 
 export type RequestRow = {
@@ -63,8 +120,26 @@ export type RequestRow = {
   workspaceName: string | null
   startedAt: number | null
   completedAt: number | null
+  /** Whole-request wall time: TTFT + streaming, or completedAt - startedAt. */
   durationMs: number | null
+  /** Decode TPS: streaming TPS when the request streamed, whole-request TPS otherwise. */
   tps: number | null
+  /** Output tokens over the whole request duration, for comparison with `tps`. */
+  wholeTps: number | null
+  tpsMode: TpsMode | null
+  /** Duration divisor used for `tps` (streaming window or whole request). */
+  tpsDurationMs: number | null
+  /** Time to first token. Journal turns do not record it; Antigravity does. */
+  ttftMs: number | null
+  /** Streaming (decode) duration. Journal turns do not record it. */
+  streamingMs: number | null
+  /** True when this turn was detected as the first turn after a compaction. */
+  compaction: boolean
+  /**
+   * False for journal `report` turns that carry context but no token usage;
+   * their token fields are zero placeholders rather than measured zeros.
+   */
+  hasUsage: boolean
   inputTokens: number
   cacheReadTokens: number
   cacheCreationTokens: number
@@ -72,8 +147,19 @@ export type RequestRow = {
   totalTokens: number
   cacheHitRate: number | null
   costUsd: number | null
+  contextUsedTokens: number | null
+  contextWindowTokens: number | null
+  contextOccupancy: number | null
   state: string | null
   outcome: string | null
+}
+
+/** Per-request speed point for the recent-request speed series. */
+export type SpeedPoint = {
+  at: number
+  tps: number | null
+  ttftMs: number | null
+  outputTokens: number
 }
 
 export type DashboardSnapshot = {
@@ -81,16 +167,31 @@ export type DashboardSnapshot = {
   reason?: string
   dbPath: string
   generatedAt: number
+  /** Filtered session count (unique session ids in the filtered turns). */
   sessions: number
+  /** Total journal item count in the database, for diagnostics only. */
   items: number
+  /** Filtered turn count. */
   turns: number
+  /** Filtered workspace count (unique non-empty workspace ids). */
   workspaceCount: number
+  /** Turns loaded into memory from the journal, before filtering. */
+  loadedTurns: number
+  /** Journal turns loaded before the Antigravity replacement. */
+  journalTurns: number
+  /** Maximum journal turns this reader loads. */
+  turnLimit: number
+  /** True when the journal hit `turnLimit` and older turns were not loaded. */
+  truncated: boolean
   range: { key: RangeKey; from: number | null; to: number | null }
   totals: TokenTotals
+  context: ContextSummary
   byProvider: ProviderStat[]
   byModel: ModelStat[]
   byWorkspace: WorkspaceStat[]
   byDay: DayStat[]
+  /** Recent request-level TPS/TTFT points, oldest first, capped at 120. */
+  speedSeries: SpeedPoint[]
   requests: RequestRow[]
   options: {
     providers: string[]
@@ -99,7 +200,26 @@ export type DashboardSnapshot = {
   }
 }
 
+/** Lightweight totals for the status bar and the summary command. */
+export type StatusTotals = {
+  available: boolean
+  reason?: string
+  dbPath: string
+  generatedAt: number
+  requests: number
+  sessions: number
+  turns: number
+  workspaceCount: number
+  totalTokens: number
+  costUsd: number | null
+  cacheHitRate: number | null
+  loadedTurns: number
+  turnLimit: number
+  truncated: boolean
+}
+
 export type BeamPalette = 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent' | 'quota'
+export type ComposerBeamTrigger = 'content' | 'focus' | 'always' | 'working'
 export type SidebarBeamStyle = 'sweep' | 'pulse-inner' | 'pulse-outside'
 export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent'
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
@@ -149,6 +269,12 @@ export type DatasetDiagnostics = {
   turns: number
   items: number
   sessions: number
+  /** Journal turns loaded before the Antigravity replacement. */
+  turnsLoaded: number
+  /** Maximum journal turns a full read loads. */
+  turnLimit: number
+  /** True when `turnsLoaded` reached `turnLimit`; older turns were not read. */
+  truncated: boolean
   error: string | null
 }
 
@@ -198,6 +324,8 @@ export type UiConfig = {
   beamSpeed: number
   beamWidth: number
   beamIdleFade: boolean
+  /** What makes the composer beam appear. */
+  beamTrigger: ComposerBeamTrigger
   sidebarStyle: SidebarBeamStyle
   sidebarPalette: SidebarBeamPalette
   compactFontSize: number
@@ -243,22 +371,220 @@ export type UiState = {
   launchCommand: string
 }
 
+// ---------------------------------------------------------------------------
+// Guard & audit (hooks) contract. See the H1 notes in docs/ORCA_PORT_PLAN.md.
+// Every hook event is observed; `deny` only happens in enforce mode, only for
+// Claude Code tool calls, and only for terminal writes when the person opted in.
+// ---------------------------------------------------------------------------
+
+export type GuardMode = 'off' | 'audit' | 'enforce'
+export type AuditDetail = 'meta' | 'summary'
+
+/** The plugin's guard/audit settings, mirrored from `contributes.settings`. */
+export type GuardSettings = {
+  /** `audit` observes and records; `enforce` lets the guard deny (Claude Code only). */
+  guardMode: GuardMode
+  /** R1: catastrophic shell commands. */
+  guardShell: boolean
+  /** R2: reads of common credential files. Audit-only in v1. */
+  guardSecrets: boolean
+  /** R3: catastrophic writes Orca itself sends to a terminal. Off by default. */
+  terminalGuard: boolean
+  /** Whether hook events are written to `audit.jsonl`. */
+  auditEnabled: boolean
+  /** `meta` omits the redacted summary; `summary` stores the first line / basename. */
+  auditDetail: AuditDetail
+  /** Read-side cap for `audit.list`. */
+  auditMaxEntries: number
+  /** Rotate `audit.jsonl` to `audit.1.jsonl` past this many MiB. */
+  auditRotateMiB: number
+}
+
+/**
+ * One JSONL audit record. Prompt text, tool output, editor text, env values and
+ * credential values are never stored; `terminal` and `callIdHash` are hashes.
+ */
+export type AuditEvent = {
+  v: 1
+  at: number
+  kind:
+    | 'tool.before'
+    | 'tool.after'
+    | 'terminal.send'
+    | 'prompt.before'
+    | 'launch.before'
+    | 'save.before'
+    | 'deny'
+    | 'status'
+  agent: string | null
+  /** Always `local` today; remote hosts are not hooked by Orca yet. */
+  host: string
+  ws: string | null
+  /** `sha256(terminalId)` prefix, never the raw id. */
+  terminal: string | null
+  /** Tool name, terminal `inputKind`, or launch command name. */
+  tool: string | null
+  decision: 'allow' | 'deny' | 'observe' | 'error'
+  /** Rule id (`R1`…`R6`) when a rule matched. */
+  rule: string | null
+  /** Redacted, ≤160 chars; null in `meta` detail. */
+  summary: string | null
+  summaryTruncated: boolean
+  /** `sha256(callId)` prefix, used to pair before/after. */
+  callIdHash: string | null
+  /** Tool duration from its paired `tool.after`, milliseconds. */
+  durMs: number | null
+  /** Editor save size or prompt length, in bytes/characters. */
+  bytes: number | null
+  /** Events dropped because the in-memory queue overflowed, as of this write. */
+  dropped: number
+}
+
+export type AuditQuery = {
+  /** Defaults to the `auditMaxEntries` setting, clamped to 1…20000. */
+  limit?: number
+  kind?: AuditEvent['kind']
+  decision?: AuditEvent['decision']
+}
+
+export type AuditPage = {
+  available: boolean
+  /** `audit-not-found` | `audit-unreadable` | `audit-empty`. */
+  reason?: string
+  path: string
+  /** Current `audit.jsonl` size in bytes. */
+  bytes: number
+  /** `audit.1.jsonl` size in bytes; 0 when absent. */
+  rotatedBytes: number
+  /** Effective read limit. */
+  limit: number
+  /** Newest first. */
+  events: AuditEvent[]
+  /** Total dropped by queue overflow since the last successful write. */
+  dropped: number
+  /** Set when the last write failed; the page may still show older entries. */
+  writeError: string | null
+}
+
+export type AuditClearResult = {
+  cleared: true
+  path: string
+  removedFiles: number
+}
+
+export type PhaseName =
+  | 'prompt'
+  | 'working'
+  | 'tool'
+  | 'blocked'
+  | 'waiting'
+  | 'done'
+  | 'guard-deny'
+
+/** One inferred phase step. Memory only; never persisted. */
+export type PhaseEvent = {
+  at: number
+  /** `sha256(terminalId)` prefix. */
+  terminal: string
+  workspaceId: string | null
+  agent: string | null
+  phase: PhaseName
+  /** Tool name or status/outcome detail. */
+  detail?: string
+  /** Present on a tool step once its matching `tool.after` arrived. */
+  durationMs?: number
+}
+
+export type PhaseTerminal = {
+  terminal: string
+  workspaceId: string | null
+  agent: string | null
+  current: PhaseName
+  since: number
+  /** Oldest first, at most 200. */
+  events: PhaseEvent[]
+}
+
+export type PhasesSnapshot = {
+  generatedAt: number
+  terminals: PhaseTerminal[]
+}
+
+export type GuardHookStat = {
+  event: string
+  handled: number
+  errors: number
+  lastAt: number | null
+}
+
+/** What the guard currently does, for the panel's settings/guard tab. */
+export type GuardStatus = {
+  settings: GuardSettings
+  audit: {
+    path: string
+    bytes: number
+    rotatedBytes: number
+    dropped: number
+    queued: number
+    writeError: string | null
+    lastWrittenAt: number | null
+  }
+  phases: { terminals: number; events: number }
+  hooks: GuardHookStat[]
+  /** Hard limits, stated so the UI can avoid implying coverage it lacks. */
+  coverage: {
+    /** Agents whose `agent.tool.before` result Orca honours. */
+    denyAgents: string[]
+    /** Other agents' tool hooks only report; results are ignored. */
+    observeOnlyAgents: true
+    /** Agents on SSH/WSL hosts are not hooked by Orca yet. */
+    sshWslHooked: false
+    /** A person typing in a terminal, or submitting a prompt by hand, is not hooked. */
+    manualInputHooked: false
+    /** Orca's native approval buttons cannot be pressed or auto-allowed. */
+    nativeApprovals: false
+    /** No workspace root API, so path fencing is not implemented. */
+    pathFencing: false
+    /** Tool input and prompt text are never rewritten. */
+    inputRewrite: false
+    /** The manifest never declares `onError: "deny"`. */
+    onErrorDeny: false
+  }
+}
+
 export {}
 
 declare module 'orca' {
   interface PluginRequests {
     /** Read the local Orca session database and return a filtered, aggregated snapshot. */
     'dashboard.snapshot': { input?: SnapshotFilters; output: DashboardSnapshot }
-    /** A one-line summary for the command palette and status bar. */
-    'dashboard.summary': { output: string }
+    /** Lightweight totals for the status bar; skips request rows and distributions. */
+    'dashboard.totals': { output: StatusTotals }
+    /**
+     * A one-line summary for the command palette and status bar. `language`
+     * lets a panel pass the host locale it resolved from `orca.env.locale`;
+     * without it the worker follows the plugin `language` setting, where
+     * `auto` falls back to Chinese because workers have no host-locale API.
+     */
+    'dashboard.summary': { input?: { language?: string }; output: string }
     /** Read the UI tweak configuration and the injector's last status. */
     'ui.get': { output: UiState }
     /** Merge a UI tweak configuration and tell open panels. */
     'ui.set': { input: UiPatch; output: UiState }
     /** Toggle compact mode from the status bar. */
     'ui.toggleCompact': { output: UiState }
+    /** Read the tail of the plugin's audit log, newest first. */
+    'audit.list': { input?: AuditQuery; output: AuditPage }
+    /** Delete `audit.jsonl` and `audit.1.jsonl`. */
+    'audit.clear': { output: AuditClearResult }
+    /** In-memory phase timeline inferred from hooks and `agent.status.changed`. */
+    'phases.snapshot': { output: PhasesSnapshot }
+    /** Effective guard settings, audit file status, hook coverage and limits. */
+    'guard.status': { output: GuardStatus }
   }
   interface PluginPanelEvents {
     'ui.changed': UiState
+    /** The injector's status file changed; lighter than a full `ui.changed`. */
+    'ui.status': UiStatus
   }
 }

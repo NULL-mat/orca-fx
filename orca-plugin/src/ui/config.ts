@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type {
   BeamPalette,
   BubblePreset,
+  ComposerBeamTrigger,
   ComposerSkinPreset,
   ComposerObserverDiagnostics,
   SelectorDiagnostics,
@@ -16,6 +17,7 @@ import type {
 import { resolveOrcaDataDir } from '../data/orca-db'
 
 const BEAM_PALETTES: BeamPalette[] = ['gemini', 'aurora', 'colorful', 'neon', 'accent', 'quota']
+const BEAM_TRIGGERS: ComposerBeamTrigger[] = ['content', 'focus', 'always', 'working']
 const SIDEBAR_PALETTES: SidebarBeamPalette[] = [
   'sync',
   'gemini',
@@ -49,6 +51,7 @@ const DEFAULTS: UiConfig = {
   beamSpeed: 1,
   beamWidth: 2,
   beamIdleFade: true,
+  beamTrigger: 'focus',
   sidebarStyle: 'sweep',
   sidebarPalette: 'sync',
   compactFontSize: 13,
@@ -115,6 +118,9 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   }
   if (patch.beamWidth !== undefined) {
     clean.beamWidth = clamp(patch.beamWidth, 1, 4, DEFAULTS.beamWidth)
+  }
+  if (patch.beamTrigger !== undefined) {
+    clean.beamTrigger = oneOf(patch.beamTrigger, BEAM_TRIGGERS, DEFAULTS.beamTrigger)
   }
   if (patch.sidebarStyle !== undefined) {
     clean.sidebarStyle = oneOf(patch.sidebarStyle, SIDEBAR_STYLES, DEFAULTS.sidebarStyle)

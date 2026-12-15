@@ -3,7 +3,13 @@ import { mkdtempSync, rmSync, utimesSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { getDatasetDiagnostics, readDataset, readSnapshot } from './orca-db'
+import {
+  cacheTtlMs,
+  getDatasetDiagnostics,
+  readDataset,
+  readSnapshot,
+  readTotals
+} from './orca-db'
 
 const require = createRequire(import.meta.url)
 const { DatabaseSync } = require('node:sqlite') as {
@@ -54,7 +60,10 @@ function createDatabase(): { dir: string; dbPath: string; db: TestDatabase } {
   return { dir, dbPath, db }
 }
 
-function turnPayload(outputTokens = 50): string {
+function turnPayload(
+  outputTokens = 50,
+  options: { durationMs?: number; contextUsage?: unknown } = {}
+): string {
   return JSON.stringify({
     body: {
       turnId: 'turn-1',
@@ -62,7 +71,8 @@ function turnPayload(outputTokens = 50): string {
       outcome: 'success',
       startedAt: 1_000,
       completedAt: 2_000,
-      contextUsage: {
+      ...(options.durationMs ? { durationMs: options.durationMs } : {}),
+      contextUsage: options.contextUsage ?? {
         used: {
           usage: {
             inputTokens: 100,
@@ -76,11 +86,16 @@ function turnPayload(outputTokens = 50): string {
   })
 }
 
-function insertTurn(db: TestDatabase, itemId: string, outputTokens = 50): void {
+function insertTurn(
+  db: TestDatabase,
+  itemId: string,
+  outputTokens = 50,
+  options: { durationMs?: number; contextUsage?: unknown } = {}
+): void {
   db.prepare(
     `INSERT INTO journal_items (session_id, epoch, item_id, ordinal, sequence, kind, payload_json)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run('s1', 'e1', itemId, 1, 1, 'turn', turnPayload(outputTokens))
+  ).run('s1', 'e1', itemId, 1, 1, 'turn', turnPayload(outputTokens, options))
 }
 
 function updateTurn(db: TestDatabase, itemId: string, outputTokens: number): void {
@@ -105,6 +120,13 @@ async function withIsolatedDataDir<T>(dir: string, run: () => T): Promise<T> {
     else process.env.ORCA_USER_DATA_PATH = previous
   }
 }
+
+test('cache TTL is at least two refresh intervals and 30 seconds', () => {
+  assert.equal(cacheTtlMs(5), 30_000)
+  assert.equal(cacheTtlMs(15), 30_000)
+  assert.equal(cacheTtlMs(20), 40_000)
+  assert.equal(cacheTtlMs(300), 600_000)
+})
 
 test('caches by DB+WAL stamp and merges only new journal rows', async () => {
   const { dir, dbPath, db } = createDatabase()
@@ -191,6 +213,168 @@ test('reports an unavailable database without throwing', async () => {
       const snapshot = readSnapshot({ range: 'all' }, dbPath)
       assert.equal(snapshot.available, false)
       assert.equal(snapshot.totals.requests, 0)
+    })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('reads duration, context occupancy and report-only turns from the journal', async () => {
+  const { dir, dbPath, db } = createDatabase()
+  try {
+    insertTurn(db, 'estimate', 50, {
+      durationMs: 1_500,
+      contextUsage: {
+        window: { tokens: 200_000 },
+        used: {
+          kind: 'estimate',
+          usage: { inputTokens: 150_000, cacheReadInputTokens: 0, outputTokens: 0 }
+        }
+      }
+    })
+    db.prepare(
+      `INSERT INTO journal_items (session_id, epoch, item_id, ordinal, sequence, kind, payload_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      's1',
+      'e1',
+      'report',
+      1,
+      2,
+      'turn',
+      JSON.stringify({
+        body: {
+          turnId: 'turn-report',
+          state: 'completed',
+          outcome: 'success',
+          startedAt: 3_000,
+          completedAt: 5_000,
+          durationMs: 2_000,
+          contextUsage: {
+            window: { tokens: 1_000 },
+            used: { kind: 'report', usedTokens: 900, windowTokens: 1_000 }
+          }
+        }
+      })
+    )
+    db.close()
+
+    await withIsolatedDataDir(dir, () => {
+      const dataset = readDataset(dbPath)
+      assert.equal(dataset.available, true)
+      assert.equal(dataset.turns.length, 2)
+
+      const estimate = dataset.turns.find((turn) => turn.id === 'estimate')
+      assert.ok(estimate)
+      assert.equal(estimate.hasUsage, true)
+      assert.equal(estimate.durationMs, 1_500)
+      assert.equal(estimate.ttftMs, null)
+      assert.equal(estimate.contextUsedTokens, 150_000)
+      assert.equal(estimate.contextWindowTokens, 200_000)
+
+      const report = dataset.turns.find((turn) => turn.id === 'report')
+      assert.ok(report)
+      assert.equal(report.hasUsage, false)
+      assert.equal(report.durationMs, 2_000)
+      assert.equal(report.contextUsedTokens, 900)
+      assert.equal(report.contextWindowTokens, 1_000)
+      assert.equal(report.inputTokens, 0)
+
+      const snapshot = readSnapshot({ range: 'all' }, dbPath)
+      assert.equal(snapshot.totals.requests, 2)
+      assert.equal(snapshot.totals.inputTokens, 150_000)
+      // The report-only turn has no token usage, but the newest context sample
+      // still drives the aggregate occupancy.
+      assert.equal(snapshot.context.usedTokens, 900)
+      assert.equal(snapshot.context.windowTokens, 1_000)
+      assert.equal(snapshot.context.occupancy, 0.9)
+      assert.equal(snapshot.requests[0].durationMs, 2_000)
+      assert.equal(snapshot.requests[0].contextOccupancy, 0.9)
+      assert.equal(snapshot.requests[0].hasUsage, false)
+      assert.equal(
+        readTotals(dbPath).totalTokens,
+        snapshot.totals.totalTokens
+      )
+    })
+  } finally {
+    try {
+      db.close()
+    } catch {
+      // Already closed.
+    }
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a stamp-unchanged refresh is not reported as a cache hit', async () => {
+  const { dir, dbPath, db } = createDatabase()
+  try {
+    insertTurn(db, 'item-1')
+    db.close()
+
+    await withIsolatedDataDir(dir, () => {
+      readDataset(dbPath, { ttlMs: 60_000 })
+      const cached = readDataset(dbPath, { ttlMs: 60_000 })
+      assert.equal(cached.turns.length, 1)
+      assert.equal(getDatasetDiagnostics(dbPath).mode, 'cache')
+      assert.equal(getDatasetDiagnostics(dbPath).cacheHits, 1)
+
+      // TTL expired but the stamp did not move: the reader refreshes only the
+      // Antigravity side and must not claim a cache hit.
+      const refreshed = readDataset(dbPath, { ttlMs: 0 })
+      assert.equal(refreshed.turns.length, 1)
+      const diagnostics = getDatasetDiagnostics(dbPath)
+      assert.equal(diagnostics.mode, 'refresh')
+      assert.equal(diagnostics.cacheHit, false)
+      assert.equal(diagnostics.cacheHits, 1)
+      assert.equal(diagnostics.antigravityRefresh, 1)
+    })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('degrades to an unavailable dataset when node:sqlite is missing', async () => {
+  const { dir, dbPath, db } = createDatabase()
+  try {
+    insertTurn(db, 'item-1')
+    db.close()
+    await withIsolatedDataDir(dir, () => {
+      const dataset = readDataset(dbPath, { databaseSync: null })
+      assert.equal(dataset.available, false)
+      assert.equal(dataset.reason, 'sqlite-unavailable')
+      const diagnostics = getDatasetDiagnostics(dbPath)
+      assert.equal(diagnostics.mode, 'unavailable')
+      assert.ok(diagnostics.error)
+    })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('exposes the turn cap and reports truncation in diagnostics', async () => {
+  const { dir, dbPath, db } = createDatabase()
+  try {
+    insertTurn(db, 'item-1')
+    insertTurn(db, 'item-2')
+    insertTurn(db, 'item-3')
+    db.close()
+
+    await withIsolatedDataDir(dir, () => {
+      const dataset = readDataset(dbPath, { turnLimit: 2 })
+      assert.equal(dataset.turns.length, 2)
+      assert.equal(dataset.truncated, true)
+      assert.equal(dataset.turnLimit, 2)
+      const diagnostics = getDatasetDiagnostics(dbPath)
+      assert.equal(diagnostics.turnLimit, 2)
+      assert.equal(diagnostics.turnsLoaded, 2)
+      assert.equal(diagnostics.truncated, true)
+
+      const snapshot = readSnapshot({ range: 'all' }, dbPath, { turnLimit: 2 })
+      assert.equal(snapshot.truncated, true)
+      assert.equal(snapshot.turnLimit, 2)
+      assert.equal(snapshot.loadedTurns, 2)
+      assert.equal(snapshot.turns, 2)
     })
   } finally {
     rmSync(dir, { recursive: true, force: true })

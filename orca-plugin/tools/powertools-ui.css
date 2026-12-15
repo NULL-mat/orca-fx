@@ -1,5 +1,5 @@
 /*
- * Powertools UI tweaks, injected over local CDP.
+ * Token Lens UI tweaks, injected over local CDP.
  * Every rule is gated by data-powertools-* attributes on <html>, so removing the
  * injector leaves Orca exactly as it was.
  *
@@ -343,7 +343,17 @@ html[data-powertools-composer="on"] .native-chat-composer-card:focus-visible {
   outline: none !important;
 }
 
-html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
+html[data-powertools-composer="on"][data-powertools-beam-trigger="always"]
+  .native-chat-composer-card,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="content"][data-powertools-composer-typing="on"]
+  .native-chat-composer-card,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="focus"]
+  .native-chat-composer-card:has(
+    [data-native-chat-prompt-editor="true"]:focus
+  ),
+html[data-powertools-composer="on"][data-powertools-beam-trigger="working"]:has(
+    [data-native-chat-working="true"]
+  )
   .native-chat-composer-card {
   box-shadow:
     0 0 0 1px
@@ -362,7 +372,17 @@ html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
     !important;
 }
 
-html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
+html[data-powertools-composer="on"][data-powertools-beam-trigger="always"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="content"][data-powertools-composer-typing="on"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="focus"]
+  .native-chat-composer-card:has(
+    [data-native-chat-prompt-editor="true"]:focus
+  )::before,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="working"]:has(
+    [data-native-chat-working="true"]
+  )
   .native-chat-composer-card::before {
   content: "";
   position: absolute;
@@ -643,7 +663,17 @@ html[data-powertools-composer="on"][data-powertools-ui="on"]
 /* ---- reduced motion ----------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
+  html[data-powertools-composer="on"][data-powertools-beam-trigger="always"]
+    .native-chat-composer-card::before,
+  html[data-powertools-composer="on"][data-powertools-beam-trigger="content"][data-powertools-composer-typing="on"]
+    .native-chat-composer-card::before,
+  html[data-powertools-composer="on"][data-powertools-beam-trigger="focus"]
+    .native-chat-composer-card:has(
+      [data-native-chat-prompt-editor="true"]:focus
+    )::before,
+  html[data-powertools-composer="on"][data-powertools-beam-trigger="working"]:has(
+      [data-native-chat-working="true"]
+    )
     .native-chat-composer-card::before,
   html[data-powertools-sidebar="on"]
     [data-testid="sortable-tab"][data-agent-activity-status]::after,

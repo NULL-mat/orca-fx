@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Powertools UI injector.
+ * Token Lens UI injector.
  *
  * Orca's plugin API cannot touch the main chat/sidebar DOM, so this standalone
  * script talks to Orca's Chromium DevTools Protocol endpoint and injects
@@ -66,6 +66,7 @@ const DEFAULT_CONFIG = {
   beamSpeed: 1,
   beamWidth: 2,
   beamIdleFade: true,
+  beamTrigger: 'focus',
   sidebarStyle: 'sweep',
   sidebarPalette: 'sync',
   compactFontSize: 13,
@@ -918,7 +919,7 @@ export function buildSource(config) {
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -930,6 +931,9 @@ export function buildSource(config) {
   const css = `${base}\n${String(config.customCss || '')}`
   const on = (value) => (value ? 'on' : 'off')
   const beam = BEAM_PALETTES[config.beamPalette] ?? BEAM_PALETTES.aurora
+  const beamTrigger = ['content', 'focus', 'always', 'working'].includes(config.beamTrigger)
+    ? config.beamTrigger
+    : 'focus'
   const sidebar = SIDEBAR_PALETTES[config.sidebarPalette] ?? SIDEBAR_PALETTES.sync
   const bubbleColor =
     config.bubblePreset === 'custom'
@@ -969,6 +973,7 @@ export function buildSource(config) {
     powertoolsSidebar: on(config.sidebarBeam),
     powertoolsSidebarStyle: config.sidebarStyle,
     powertoolsBeamPalette: config.beamPalette,
+    powertoolsBeamTrigger: beamTrigger,
     powertoolsBubblePreset: config.bubblePreset,
     powertoolsBeamIdleFade: on(config.beamIdleFade)
   }
@@ -1441,7 +1446,7 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
 }
 
 function usage() {
-  console.log(`Powertools 界面注入器
+  console.log(`Token Lens 界面注入器
 
 用法：
   node ui-inject.mjs --watch        连接、注入并监听配置变化

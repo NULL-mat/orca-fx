@@ -2,11 +2,17 @@ import { existsSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { DashboardSnapshot, DatasetDiagnostics, SnapshotFilters } from '../protocol'
+import type {
+  DashboardSnapshot,
+  DatasetDiagnostics,
+  SnapshotFilters,
+  StatusTotals
+} from '../protocol'
 import {
   buildSnapshot,
   mergeProviderTurns,
   mergeTurns,
+  summarizeDataset,
   summarizeTurns,
   type Dataset,
   type RawTurn
@@ -24,9 +30,37 @@ type SqliteDatabase = {
   prepare(sql: string): SqliteStatement
   close(): void
 }
-type DatabaseSyncCtor = new (path: string, options?: { readOnly?: boolean }) => SqliteDatabase
+export type DatabaseSyncCtor = new (
+  path: string,
+  options?: { readOnly?: boolean }
+) => SqliteDatabase
 
-const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: DatabaseSyncCtor }
+let sqliteModule: { DatabaseSync: DatabaseSyncCtor } | null | undefined
+let sqliteLoadError: string | null = null
+
+/**
+ * Load `node:sqlite` lazily so a Node build without it cannot crash the worker
+ * at import time. Mirrors the vendored parser's `hasSqlite` degradation.
+ */
+function loadSqlite(): DatabaseSyncCtor | null {
+  if (sqliteModule !== undefined) return sqliteModule?.DatabaseSync ?? null
+  try {
+    const loaded = require('node:sqlite') as { DatabaseSync?: unknown }
+    if (typeof loaded.DatabaseSync === 'function') {
+      sqliteModule = { DatabaseSync: loaded.DatabaseSync as DatabaseSyncCtor }
+      return sqliteModule.DatabaseSync
+    }
+    sqliteLoadError = 'node:sqlite does not export DatabaseSync'
+  } catch (error) {
+    sqliteLoadError = error instanceof Error ? error.message : String(error)
+  }
+  sqliteModule = null
+  return null
+}
+
+export function sqliteAvailable(): boolean {
+  return loadSqlite() !== null
+}
 
 type SessionRecord = {
   provider?: unknown
@@ -46,16 +80,26 @@ type SessionRow = {
   record_json: string
 }
 
+type ContextUsage = {
+  used?:
+    | {
+        usage?: Record<string, unknown> | null
+        usedTokens?: unknown
+        windowTokens?: unknown
+      }
+    | null
+  window?: { tokens?: unknown } | null
+}
+
 type TurnBody = {
   turnId?: unknown
   state?: unknown
   outcome?: unknown
   startedAt?: unknown
   completedAt?: unknown
-  contextUsage?: {
-    used?: { usage?: Record<string, unknown> } | null
-    window?: { tokens?: unknown } | null
-  } | null
+  /** Whole-request wall time, when Orca records it (throttled providers). */
+  durationMs?: unknown
+  contextUsage?: ContextUsage | null
 }
 
 type TurnItem = {
@@ -70,10 +114,15 @@ type ExtractedTurnRow = {
   turn_id: unknown
   started_at: unknown
   completed_at: unknown
+  duration_ms: unknown
   input_tokens: unknown
   cache_read_tokens: unknown
   cache_creation_tokens: unknown
   output_tokens: unknown
+  ctx_used_tokens: unknown
+  ctx_used_window_tokens: unknown
+  ctx_window_tokens: unknown
+  has_usage: unknown
   state: unknown
   outcome: unknown
 }
@@ -93,9 +142,22 @@ type TurnRead = {
   lastRowId: number | null
   /** True when the read had to fall back to a full scan. */
   full: boolean
+  /** True when a full read reached the journal turn cap. */
+  truncated: boolean
 }
 
-const CACHE_TTL_MS = 10_000
+export type ReadDatasetOptions = {
+  /** Test seam: pass null to exercise the `sqlite-unavailable` path. */
+  databaseSync?: DatabaseSyncCtor | null
+  /** Override the cache TTL in milliseconds (tests only). */
+  ttlMs?: number
+  /** Override the journal turn cap (tests only). */
+  turnLimit?: number
+}
+
+/** Default journal turn cap; exported for diagnostics and tests. */
+export const TURN_LIMIT = 5000
+const DEFAULT_TURN_LIMIT = TURN_LIMIT
 /**
  * Journal items are append-only in normal use, but turn rows can be updated
  * after their first insert. Re-read a small rowid overlap on every
@@ -103,9 +165,27 @@ const CACHE_TTL_MS = 10_000
  */
 const FULL_REFRESH_MS = 5 * 60_000
 const INCREMENTAL_OVERLAP_ROWS = 200
-const TURN_LIMIT = 5000
 const INCREMENTAL_LIMIT = 10_000
 const USAGE_PATH = '$.body.contextUsage.used.usage'
+/** A turn with either per-turn usage or a reported context occupancy. */
+const TURN_PREDICATE = `kind = 'turn' AND (json_type(payload_json, '${USAGE_PATH}') = 'object' OR json_type(payload_json, '$.body.contextUsage.used.usedTokens') IN ('integer', 'real'))`
+
+/**
+ * The cache must outlive at least two refresh ticks, otherwise every 15s
+ * refresh would leave the cache immediately and rescan the 139 MB journal.
+ */
+const MIN_CACHE_TTL_MS = 30_000
+let refreshSeconds = 15
+
+/** Called by the worker when `refreshSeconds` is read or changes. */
+export function setRefreshSeconds(value: unknown): void {
+  const number = Number(value)
+  refreshSeconds = Number.isFinite(number) ? Math.min(300, Math.max(5, number)) : 15
+}
+
+export function cacheTtlMs(seconds: number = refreshSeconds): number {
+  return Math.max(MIN_CACHE_TTL_MS, Math.round(seconds * 2000))
+}
 
 type CacheEntry = {
   stamp: string
@@ -118,6 +198,9 @@ type CacheEntry = {
   maxRowId: number
   fullReadAt: number
   generatedAt: number
+  journalTurns: number
+  turnLimit: number
+  truncated: boolean
 }
 
 type Counters = {
@@ -191,6 +274,15 @@ function asTimestamp(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 }
 
+function asDuration(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+}
+
+/** Context counts may legitimately be zero, unlike token usage. */
+function asCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+}
+
 /**
  * Orca stores the model for ACP agents (Antigravity) in the latest
  * `providerHandleChain[].handle.resumeCursor` JSON, not in `options.model`.
@@ -214,7 +306,11 @@ function resolveModel(record: SessionRecord): string | null {
   return null
 }
 
-function unavailableDataset(dbPath: string, reason: string): Dataset {
+function unavailableDataset(
+  dbPath: string,
+  reason: string,
+  turnLimit: number = DEFAULT_TURN_LIMIT
+): Dataset {
   return {
     available: false,
     reason,
@@ -223,7 +319,10 @@ function unavailableDataset(dbPath: string, reason: string): Dataset {
     sessions: 0,
     items: 0,
     workspaceCount: 0,
-    turns: []
+    turns: [],
+    journalTurns: 0,
+    turnLimit,
+    truncated: false
   }
 }
 
@@ -264,6 +363,9 @@ function idleDiagnostics(dbPath: string): DatasetDiagnostics {
     turns: 0,
     items: 0,
     sessions: 0,
+    turnsLoaded: 0,
+    turnLimit: DEFAULT_TURN_LIMIT,
+    truncated: false,
     error: null
   }
 }
@@ -321,8 +423,57 @@ function readSessionRows(db: SqliteDatabase): Map<string, SessionInfo> {
   return parseSessionRows(rows)
 }
 
+function usageTokenCount(usage: Record<string, unknown> | null | undefined, key: string): number {
+  return asTokenCount(usage?.[key])
+}
+
+function usageContextUsed(usage: Record<string, unknown> | null | undefined): number | null {
+  if (!usage) return null
+  const input = usageTokenCount(usage, 'inputTokens')
+  const cacheRead = usageTokenCount(usage, 'cacheReadInputTokens')
+  const cacheCreation = usageTokenCount(usage, 'cacheCreationInputTokens')
+  return input + cacheRead + cacheCreation
+}
+
+function contextFromUsage(contextUsage: ContextUsage | null | undefined): {
+  hasUsage: boolean
+  used: number | null
+  window: number | null
+} {
+  const usage = contextUsage?.used?.usage
+  const hasUsage = Boolean(usage && typeof usage === 'object')
+  const reportedUsed = asCount(contextUsage?.used?.usedTokens)
+  const window =
+    asCount(contextUsage?.used?.windowTokens) ?? asCount(contextUsage?.window?.tokens)
+  return {
+    hasUsage,
+    used: reportedUsed ?? (hasUsage ? usageContextUsed(usage) : null),
+    window
+  }
+}
+
+function durationFrom(startedAt: number | null, completedAt: number | null): number | null {
+  return startedAt !== null && completedAt !== null && completedAt >= startedAt
+    ? completedAt - startedAt
+    : null
+}
+
 function turnFromExtracted(row: ExtractedTurnRow, sessions: Map<string, SessionInfo>): RawTurn {
   const info = sessions.get(row.session_id)
+  // SQLite JSON1 reports a missing `usage` object as has_usage = 0; `report`
+  // turns still carry usedTokens/windowTokens and join counts/context.
+  const hasUsage = Number(row.has_usage) === 1
+  const inputTokens = asTokenCount(row.input_tokens)
+  const cacheReadTokens = asTokenCount(row.cache_read_tokens)
+  const cacheCreationTokens = asTokenCount(row.cache_creation_tokens)
+  const startedAt = asTimestamp(row.started_at)
+  const completedAt = asTimestamp(row.completed_at)
+  const usageUsed = hasUsage
+    ? inputTokens + cacheReadTokens + cacheCreationTokens
+    : null
+  const contextUsed = asCount(row.ctx_used_tokens) ?? usageUsed
+  const contextWindow = asCount(row.ctx_used_window_tokens) ?? asCount(row.ctx_window_tokens)
+
   return {
     id: row.item_id,
     sessionId: row.session_id,
@@ -330,11 +481,17 @@ function turnFromExtracted(row: ExtractedTurnRow, sessions: Map<string, SessionI
     provider: info?.provider ?? null,
     model: info?.model ?? null,
     workspaceId: info?.workspaceId ?? null,
-    startedAt: asTimestamp(row.started_at),
-    completedAt: asTimestamp(row.completed_at),
-    inputTokens: asTokenCount(row.input_tokens),
-    cacheReadTokens: asTokenCount(row.cache_read_tokens),
-    cacheCreationTokens: asTokenCount(row.cache_creation_tokens),
+    startedAt,
+    completedAt,
+    durationMs: asDuration(row.duration_ms) ?? durationFrom(startedAt, completedAt),
+    ttftMs: null,
+    streamingMs: null,
+    hasUsage,
+    contextUsedTokens: contextUsed,
+    contextWindowTokens: contextWindow,
+    inputTokens,
+    cacheReadTokens,
+    cacheCreationTokens,
     outputTokens: asTokenCount(row.output_tokens),
     state: asString(row.state),
     outcome: asString(row.outcome)
@@ -353,10 +510,17 @@ function turnFromPayload(row: PayloadTurnRow, sessions: Map<string, SessionInfo>
   const body = item.body
   if (!body) return null
 
-  const usage = body.contextUsage?.used?.usage
-  if (!usage || typeof usage !== 'object') return null
+  const context = contextFromUsage(body.contextUsage)
+  if (!context.hasUsage && context.used === null && context.window === null) return null
 
+  const usage = body.contextUsage?.used?.usage
   const info = sessions.get(row.session_id)
+  const startedAt = asTimestamp(body.startedAt)
+  const completedAt = asTimestamp(body.completedAt)
+  const inputTokens = usageTokenCount(usage, 'inputTokens')
+  const cacheReadTokens = usageTokenCount(usage, 'cacheReadInputTokens')
+  const cacheCreationTokens = usageTokenCount(usage, 'cacheCreationInputTokens')
+
   return {
     id: row.item_id,
     sessionId: row.session_id,
@@ -364,12 +528,18 @@ function turnFromPayload(row: PayloadTurnRow, sessions: Map<string, SessionInfo>
     provider: info?.provider ?? null,
     model: info?.model ?? null,
     workspaceId: info?.workspaceId ?? null,
-    startedAt: asTimestamp(body.startedAt),
-    completedAt: asTimestamp(body.completedAt),
-    inputTokens: asTokenCount(usage.inputTokens),
-    cacheReadTokens: asTokenCount(usage.cacheReadInputTokens),
-    cacheCreationTokens: asTokenCount(usage.cacheCreationInputTokens),
-    outputTokens: asTokenCount(usage.outputTokens),
+    startedAt,
+    completedAt,
+    durationMs: asDuration(body.durationMs) ?? durationFrom(startedAt, completedAt),
+    ttftMs: null,
+    streamingMs: null,
+    hasUsage: context.hasUsage,
+    contextUsedTokens: context.used,
+    contextWindowTokens: context.window,
+    inputTokens,
+    cacheReadTokens,
+    cacheCreationTokens,
+    outputTokens: usageTokenCount(usage, 'outputTokens'),
     state: asString(body.state),
     outcome: asString(body.outcome)
   }
@@ -402,22 +572,27 @@ function countRowsAfter(db: SqliteDatabase, rowId: number): number {
   }
 }
 
-function readExtractedRows(db: SqliteDatabase, fromRowId: number | null): ExtractedTurnRow[] {
-  const where =
-    fromRowId === null
-      ? `kind = 'turn' AND json_type(payload_json, '${USAGE_PATH}') = 'object'`
-      : `rowid > ? AND kind = 'turn' AND json_type(payload_json, '${USAGE_PATH}') = 'object'`
+function readExtractedRows(
+  db: SqliteDatabase,
+  fromRowId: number | null,
+  limit: number
+): ExtractedTurnRow[] {
+  const where = fromRowId === null ? TURN_PREDICATE : `rowid > ? AND ${TURN_PREDICATE}`
   const order = fromRowId === null ? 'sequence DESC' : 'rowid ASC'
-  const limit = fromRowId === null ? TURN_LIMIT : INCREMENTAL_LIMIT
   const statement = db.prepare(
     `SELECT rowid AS row_id, session_id, item_id,
        json_extract(payload_json, '$.body.turnId') AS turn_id,
        json_extract(payload_json, '$.body.startedAt') AS started_at,
        json_extract(payload_json, '$.body.completedAt') AS completed_at,
+       json_extract(payload_json, '$.body.durationMs') AS duration_ms,
        json_extract(payload_json, '$.body.contextUsage.used.usage.inputTokens') AS input_tokens,
        json_extract(payload_json, '$.body.contextUsage.used.usage.cacheReadInputTokens') AS cache_read_tokens,
        json_extract(payload_json, '$.body.contextUsage.used.usage.cacheCreationInputTokens') AS cache_creation_tokens,
        json_extract(payload_json, '$.body.contextUsage.used.usage.outputTokens') AS output_tokens,
+       json_extract(payload_json, '$.body.contextUsage.used.usedTokens') AS ctx_used_tokens,
+       json_extract(payload_json, '$.body.contextUsage.used.windowTokens') AS ctx_used_window_tokens,
+       json_extract(payload_json, '$.body.contextUsage.window.tokens') AS ctx_window_tokens,
+       json_type(payload_json, '${USAGE_PATH}') = 'object' AS has_usage,
        json_extract(payload_json, '$.body.state') AS state,
        json_extract(payload_json, '$.body.outcome') AS outcome
      FROM journal_items
@@ -430,13 +605,16 @@ function readExtractedRows(db: SqliteDatabase, fromRowId: number | null): Extrac
   ) as ExtractedTurnRow[]
 }
 
-function readPayloadRows(db: SqliteDatabase, fromRowId: number | null): PayloadTurnRow[] {
+function readPayloadRows(
+  db: SqliteDatabase,
+  fromRowId: number | null,
+  limit: number
+): PayloadTurnRow[] {
   const where =
     fromRowId === null
       ? `kind = 'turn' AND payload_json LIKE '%contextUsage%'`
       : `rowid > ? AND kind = 'turn' AND payload_json LIKE '%contextUsage%'`
   const order = fromRowId === null ? 'sequence DESC' : 'rowid ASC'
-  const limit = fromRowId === null ? TURN_LIMIT : INCREMENTAL_LIMIT
   const statement = db.prepare(
     `SELECT rowid AS row_id, session_id, item_id, payload_json
      FROM journal_items
@@ -448,14 +626,14 @@ function readPayloadRows(db: SqliteDatabase, fromRowId: number | null): PayloadT
 }
 
 /** Last-resort read for a future WITHOUT ROWID schema change. */
-function readLegacyRows(db: SqliteDatabase): PayloadTurnRow[] {
+function readLegacyRows(db: SqliteDatabase, limit: number): PayloadTurnRow[] {
   return db
     .prepare(
       `SELECT session_id, item_id, payload_json
        FROM journal_items
        WHERE kind = 'turn' AND payload_json LIKE '%contextUsage%'
        ORDER BY sequence DESC
-       LIMIT ${TURN_LIMIT}`
+       LIMIT ${limit}`
     )
     .all() as PayloadTurnRow[]
 }
@@ -479,23 +657,26 @@ function highestRowId(rows: { row_id?: number | null }[]): number | null {
 function readTurns(
   db: SqliteDatabase,
   sessions: Map<string, SessionInfo>,
-  fromRowId: number | null
+  fromRowId: number | null,
+  turnLimit: number
 ): TurnRead {
+  const limit = fromRowId === null ? turnLimit : INCREMENTAL_LIMIT
   try {
-    const rows = readExtractedRows(db, fromRowId)
+    const rows = readExtractedRows(db, fromRowId, limit)
     return {
       ok: true,
       rows: rows.map((row) => turnFromExtracted(row, sessions)),
       rowsRead: rows.length,
       lastRowId: highestRowId(rows),
-      full: false
+      full: false,
+      truncated: fromRowId === null && rows.length >= turnLimit
     }
   } catch {
     // JSON1 or an individual payload was not usable; try the LIKE query.
   }
 
   try {
-    const rows = readPayloadRows(db, fromRowId)
+    const rows = readPayloadRows(db, fromRowId, limit)
     return {
       ok: true,
       rows: rows
@@ -503,14 +684,15 @@ function readTurns(
         .filter((turn): turn is RawTurn => turn !== null),
       rowsRead: rows.length,
       lastRowId: highestRowId(rows),
-      full: false
+      full: false,
+      truncated: fromRowId === null && rows.length >= turnLimit
     }
   } catch {
     // rowid is not available; fall through to the legacy full read.
   }
 
   try {
-    const rows = readLegacyRows(db)
+    const rows = readLegacyRows(db, turnLimit)
     return {
       ok: true,
       rows: rows
@@ -518,10 +700,18 @@ function readTurns(
         .filter((turn): turn is RawTurn => turn !== null),
       rowsRead: rows.length,
       lastRowId: null,
-      full: true
+      full: true,
+      truncated: rows.length >= turnLimit
     }
   } catch {
-    return { ok: false, rows: [], rowsRead: 0, lastRowId: null, full: true }
+    return {
+      ok: false,
+      rows: [],
+      rowsRead: 0,
+      lastRowId: null,
+      full: true,
+      truncated: false
+    }
   }
 }
 
@@ -534,22 +724,52 @@ function readAntigravity(dataDir: string): RawTurn[] {
   }
 }
 
+/** Build the merged dataset from journal turns and Antigravity turns. */
+function buildDataset(
+  dbPath: string,
+  generatedAt: number,
+  items: number,
+  baseTurns: RawTurn[],
+  turnLimit: number,
+  truncated: boolean
+): Dataset {
+  const merged = mergeProviderTurns(baseTurns, readAntigravity(resolveOrcaDataDir()))
+  const summary = summarizeTurns(merged)
+  return {
+    available: true,
+    dbPath,
+    generatedAt,
+    sessions: summary.sessions,
+    items,
+    workspaceCount: summary.workspaceCount,
+    turns: merged,
+    journalTurns: baseTurns.length,
+    turnLimit,
+    truncated
+  }
+}
+
 /**
  * Read Orca's own agent session database in read-only mode.
  *
  * The first read loads the journal once. Later reads are keyed by the database
  * and WAL file stamps:
  *   - unchanged stamp inside the TTL: return the cached dataset;
- *   - unchanged stamp after the TTL: refresh only the Antigravity databases;
+ *   - unchanged stamp after the TTL: refresh only the Antigravity databases,
+ *     without reopening the journal (`mode: 'refresh'`, not a cache hit);
  *   - changed stamp: read just the new rowids and merge, with a periodic full
  *     refresh so late updates and deletions are reconciled.
  *
  * The database belongs to Orca: this module never writes to it.
  */
-export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Dataset {
+export function readDataset(
+  dbPath: string = resolveOrcaSessionDbPath(),
+  options: ReadDatasetOptions = {}
+): Dataset {
   const startedAt = Date.now()
   const counter = countersFor(dbPath)
   const cached = cache.get(dbPath)
+  const turnLimit = Math.max(1, Math.floor(options.turnLimit ?? DEFAULT_TURN_LIMIT))
 
   if (!existsSync(dbPath)) {
     cache.delete(dbPath)
@@ -566,18 +786,47 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
       turns: 0,
       items: 0,
       sessions: 0,
+      turnsLoaded: 0,
+      turnLimit,
+      truncated: false,
       error: reason
     })
-    return unavailableDataset(dbPath, reason)
+    return unavailableDataset(dbPath, reason, turnLimit)
+  }
+
+  const DatabaseSyncCtor =
+    options.databaseSync === undefined ? loadSqlite() : options.databaseSync
+  if (!DatabaseSyncCtor) {
+    cache.delete(dbPath)
+    const reason = 'sqlite-unavailable'
+    recordDiagnostics(dbPath, counter, {
+      mode: 'unavailable',
+      cacheHit: false,
+      lastReadAt: startedAt,
+      lastQueryMs: 0,
+      lastTotalMs: 0,
+      lastRowsRead: 0,
+      newRows: 0,
+      maxRowId: null,
+      turns: 0,
+      items: 0,
+      sessions: 0,
+      turnsLoaded: 0,
+      turnLimit,
+      truncated: false,
+      error: sqliteLoadError ?? reason
+    })
+    return unavailableDataset(dbPath, reason, turnLimit)
   }
 
   const stamp = databaseStamp(dbPath)
+  const ttl = options.ttlMs ?? cacheTtlMs()
 
   if (
     cached &&
     cached.stamp === stamp &&
     cached.lastRowId >= cached.maxRowId &&
-    startedAt - cached.generatedAt < CACHE_TTL_MS
+    startedAt - cached.generatedAt < ttl
   ) {
     counter.cacheHits += 1
     recordDiagnostics(dbPath, counter, {
@@ -592,6 +841,9 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
       turns: cached.dataset.turns.length,
       items: cached.items,
       sessions: cached.dataset.sessions,
+      turnsLoaded: cached.journalTurns,
+      turnLimit: cached.turnLimit,
+      truncated: cached.truncated,
       error: null
     })
     return cached.dataset
@@ -601,34 +853,40 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
 
   // The main journal stamp did not move. Orca's Antigravity conversation
   // databases live outside it, so refresh those without reopening 139 MB.
+  // This branch re-derives merged turns, so it is reported as `refresh`, not
+  // as a cache hit (the audit flagged `mode: refresh, cacheHit: true`).
   if (cached && cached.stamp === stamp && cached.lastRowId >= cached.maxRowId) {
-    counter.cacheHits += 1
     counter.antigravityRefresh += 1
-    const merged = mergeProviderTurns(cached.baseTurns, readAntigravity(resolveOrcaDataDir()))
-    const summary = summarizeTurns(merged)
     const generatedAt = Date.now()
-    const dataset: Dataset = {
-      available: true,
+    const dataset = buildDataset(
       dbPath,
       generatedAt,
-      sessions: summary.sessions,
-      items: cached.items,
-      workspaceCount: summary.workspaceCount,
-      turns: merged
-    }
-    cache.set(dbPath, { ...cached, dataset, generatedAt })
+      cached.items,
+      cached.baseTurns,
+      cached.turnLimit,
+      cached.truncated
+    )
+    cache.set(dbPath, {
+      ...cached,
+      dataset,
+      generatedAt,
+      journalTurns: cached.baseTurns.length
+    })
     recordDiagnostics(dbPath, counter, {
       mode: 'refresh',
-      cacheHit: true,
+      cacheHit: false,
       lastReadAt: generatedAt,
       lastQueryMs: 0,
       lastTotalMs: performance.now() - totalStarted,
       lastRowsRead: 0,
       newRows: 0,
       maxRowId: cached.maxRowId,
-      turns: merged.length,
+      turns: dataset.turns.length,
       items: cached.items,
-      sessions: summary.sessions,
+      sessions: dataset.sessions,
+      turnsLoaded: cached.baseTurns.length,
+      turnLimit: cached.turnLimit,
+      truncated: cached.truncated,
       error: null
     })
     return dataset
@@ -640,7 +898,7 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
   let mode: DatasetDiagnostics['mode'] = 'full'
 
   try {
-    db = new DatabaseSync(dbPath, { readOnly: true })
+    db = new DatabaseSyncCtor(dbPath, { readOnly: true })
     db.exec('PRAGMA query_only = ON; PRAGMA busy_timeout = 2000;')
 
     const queryStarted = performance.now()
@@ -660,10 +918,11 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
     let lastRowId: number
     let rowsRead: number
     let newRows: number
+    let truncated: boolean
 
     if (canIncrement && cached) {
       const from = Math.max(0, cached.lastRowId - INCREMENTAL_OVERLAP_ROWS)
-      let read = readTurns(db, sessions, from)
+      let read = readTurns(db, sessions, from, turnLimit)
 
       if (read.ok && !read.full) {
         baseTurns = mergeTurns(cached.baseTurns, read.rows)
@@ -679,45 +938,39 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
             : (maxRowId ?? cached.lastRowId)
         rowsRead = read.rowsRead
         mode = 'incremental'
+        // A capped full read stays truncated even as new rows stream in.
+        truncated = cached.truncated
         counter.incrementalReads += 1
       } else {
         // The incremental query degraded to a full scan; rebuild coherently.
-        read = readTurns(db, sessions, null)
+        read = readTurns(db, sessions, null, turnLimit)
         if (!read.ok) throw new Error('journal-read-failed')
         baseTurns = read.rows
         items = readItemCount(db)
         lastRowId = read.full ? 0 : (maxRowId ?? 0)
         rowsRead = read.rowsRead
         newRows = read.rows.length
+        truncated = read.truncated
         mode = 'full'
         counter.fullReads += 1
       }
     } else {
-      const read = readTurns(db, sessions, null)
+      const read = readTurns(db, sessions, null, turnLimit)
       if (!read.ok) throw new Error('journal-read-failed')
       baseTurns = read.rows
       items = readItemCount(db)
       lastRowId = read.full ? 0 : (maxRowId ?? 0)
       rowsRead = read.rowsRead
       newRows = read.rows.length
+      truncated = read.truncated
       mode = 'full'
       counter.fullReads += 1
     }
 
     queryMs = performance.now() - queryStarted
 
-    const merged = mergeProviderTurns(baseTurns, readAntigravity(resolveOrcaDataDir()))
-    const summary = summarizeTurns(merged)
     const generatedAt = Date.now()
-    const dataset: Dataset = {
-      available: true,
-      dbPath,
-      generatedAt,
-      sessions: summary.sessions,
-      items,
-      workspaceCount: summary.workspaceCount,
-      turns: merged
-    }
+    const dataset = buildDataset(dbPath, generatedAt, items, baseTurns, turnLimit, truncated)
 
     cache.set(dbPath, {
       stamp,
@@ -727,7 +980,10 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
       lastRowId,
       maxRowId: maxRowId ?? lastRowId,
       fullReadAt: mode === 'incremental' && cached ? cached.fullReadAt : generatedAt,
-      generatedAt
+      generatedAt,
+      journalTurns: baseTurns.length,
+      turnLimit,
+      truncated
     })
     recordDiagnostics(dbPath, counter, {
       mode,
@@ -738,9 +994,12 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
       lastRowsRead: rowsRead,
       newRows,
       maxRowId: maxRowId ?? null,
-      turns: merged.length,
+      turns: dataset.turns.length,
       items,
-      sessions: summary.sessions,
+      sessions: dataset.sessions,
+      turnsLoaded: baseTurns.length,
+      turnLimit,
+      truncated,
       error: null
     })
     return dataset
@@ -757,12 +1016,15 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
       turns: cached?.dataset.turns.length ?? 0,
       items: cached?.items ?? 0,
       sessions: cached?.dataset.sessions ?? 0,
+      turnsLoaded: cached?.journalTurns ?? 0,
+      turnLimit: cached?.turnLimit ?? turnLimit,
+      truncated: cached?.truncated ?? false,
       error: message
     })
     // A transient failure (WAL lock, schema change) should not blank the
     // dashboard while a recently read dataset is still available.
     if (cached) return cached.dataset
-    return unavailableDataset(dbPath, message)
+    return unavailableDataset(dbPath, message, turnLimit)
   } finally {
     try {
       db?.close()
@@ -774,7 +1036,19 @@ export function readDataset(dbPath: string = resolveOrcaSessionDbPath()): Datase
 
 export function readSnapshot(
   filters: SnapshotFilters = {},
-  dbPath: string = resolveOrcaSessionDbPath()
+  dbPath: string = resolveOrcaSessionDbPath(),
+  options: ReadDatasetOptions = {}
 ): DashboardSnapshot {
-  return buildSnapshot(readDataset(dbPath), filters)
+  return buildSnapshot(readDataset(dbPath, options), filters)
+}
+
+/**
+ * Status-bar path: the cached dataset plus a linear token/cost sum. It avoids
+ * building request rows, distributions, options and sorts on every refresh.
+ */
+export function readTotals(
+  dbPath: string = resolveOrcaSessionDbPath(),
+  options: ReadDatasetOptions = {}
+): StatusTotals {
+  return summarizeDataset(readDataset(dbPath, options))
 }
