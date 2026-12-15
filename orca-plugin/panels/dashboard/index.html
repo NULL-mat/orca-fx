@@ -2,6 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Agy Powertools</title>
     <style>
@@ -28,17 +29,89 @@
         background: var(--orca-background);
       }
 
-      header {
+      body.drawer-open {
+        overflow: hidden;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .skip-link {
+        position: absolute;
+        top: -40px;
+        left: 8px;
+        z-index: 60;
+        padding: 6px 10px;
+        border: 1px solid var(--orca-border);
+        border-radius: 6px;
+        color: var(--orca-foreground);
+        background: var(--orca-background);
+      }
+
+      .skip-link:focus {
+        top: 8px;
+      }
+
+      button {
+        padding: 4px 10px;
+        border: 1px solid var(--orca-border);
+        border-radius: 6px;
+        color: var(--orca-foreground);
+        background: var(--orca-muted);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:hover:not(:disabled) {
+        border-color: var(--orca-accent);
+      }
+
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      .tab:focus-visible,
+      tr.request-row:focus-visible {
+        outline: 2px solid var(--orca-ring, var(--orca-accent));
+        outline-offset: 1px;
+      }
+
+      .topbar {
         position: sticky;
         top: 0;
-        z-index: 2;
+        z-index: 20;
+        background: var(--orca-background);
+        border-bottom: 1px solid var(--orca-border);
+      }
+
+      .app-header {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
-        padding: 14px 16px 8px;
-        background: var(--orca-background);
-        border-bottom: 1px solid var(--orca-border);
+        padding: 10px 14px 6px;
+      }
+
+      .brand {
+        min-width: 0;
       }
 
       h1 {
@@ -69,44 +142,53 @@
       .actions {
         display: flex;
         flex: none;
+        flex-wrap: wrap;
         gap: 6px;
       }
 
-      button {
-        padding: 4px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: 6px;
-        color: var(--orca-foreground);
-        background: var(--orca-muted);
+      .tabs {
+        display: flex;
+        gap: 2px;
+        padding: 0 14px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        border-top: 1px solid var(--orca-border);
+      }
+
+      .tab {
+        flex: none;
+        padding: 6px 9px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        color: var(--orca-muted-foreground);
+        background: transparent;
         font: inherit;
         cursor: pointer;
+        white-space: nowrap;
       }
 
-      button:hover:not(:disabled) {
-        border-color: var(--orca-accent);
+      .tab:hover:not(:disabled) {
+        color: var(--orca-foreground);
+        border-color: transparent;
+        border-bottom-color: var(--orca-border);
       }
 
-      button:disabled {
-        cursor: default;
-        opacity: 0.6;
+      .tab[aria-selected="true"] {
+        color: var(--orca-foreground);
+        border-bottom-color: var(--orca-accent);
+        font-weight: 600;
       }
 
-      main {
-        padding: 0 16px;
-      }
-
-      section {
-        margin-top: 12px;
-      }
-
-      .filters {
+      .filterbar {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--powertools-gap);
-        margin-top: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        gap: 8px;
+        align-items: end;
+        padding: 8px 14px 10px;
       }
 
-      .filters label {
+      .filter-field {
         display: grid;
         gap: 3px;
         min-width: 0;
@@ -114,15 +196,34 @@
         font-size: 11px;
       }
 
-      .filters .search {
-        grid-column: 1 / -1;
+      .filter-field > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 28px;
+      }
+
+      .load-state {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--orca-muted-foreground);
+        font-size: 11px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       select,
-      input {
+      input,
+      textarea {
         width: 100%;
         min-width: 0;
-        padding: 4px 6px;
+        padding: 3px 6px;
         border: 1px solid var(--orca-border);
         border-radius: 6px;
         color: var(--orca-foreground);
@@ -130,21 +231,55 @@
         font: inherit;
       }
 
-      select:focus,
-      input:focus {
-        outline: 1px solid var(--orca-accent);
-        outline-offset: -1px;
+      select,
+      input {
+        min-height: 28px;
+      }
+
+      textarea {
+        resize: vertical;
+      }
+
+      .error {
+        margin: 10px 14px 0;
+        padding: 8px 10px;
+        border: 1px solid var(--orca-border);
+        border-radius: var(--powertools-radius);
+        color: var(--orca-foreground);
+        background: var(--orca-muted);
+        font-size: 12px;
+      }
+
+      main {
+        padding: 0 14px;
+      }
+
+      .view {
+        padding-top: 10px;
+      }
+
+      .view:focus-visible {
+        outline: none;
+      }
+
+      .block {
+        margin-top: 12px;
+      }
+
+      .hint {
+        margin: 4px 0 0;
+        color: var(--orca-muted-foreground);
+        font-size: 11px;
       }
 
       .cards {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
         gap: var(--powertools-gap);
-        margin-top: 12px;
       }
 
       .card {
-        padding: 8px 10px;
+        padding: 7px 9px;
         border: 1px solid var(--orca-border);
         border-radius: var(--powertools-radius);
         background: var(--orca-muted);
@@ -152,7 +287,7 @@
 
       .card .value {
         overflow: hidden;
-        font-size: 17px;
+        font-size: 16px;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         text-overflow: ellipsis;
@@ -175,7 +310,7 @@
       #chart {
         display: block;
         width: 100%;
-        height: 96px;
+        height: 110px;
       }
 
       .bar-rect {
@@ -185,6 +320,71 @@
 
       .bar-rect:hover {
         opacity: 1;
+      }
+
+      .heatmap-wrap {
+        padding: 8px 10px;
+        border: 1px solid var(--orca-border);
+        border-radius: var(--powertools-radius);
+        background: var(--orca-muted);
+      }
+
+      .heatmap {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 3px;
+      }
+
+      .heat-cell {
+        aspect-ratio: 1;
+        min-width: 0;
+        border-radius: 2px;
+        background: var(--orca-background);
+        box-shadow: inset 0 0 0 1px var(--orca-border);
+      }
+
+      .heat-cell.l1 {
+        background: color-mix(in srgb, var(--orca-accent) 25%, var(--orca-background));
+      }
+
+      .heat-cell.l2 {
+        background: color-mix(in srgb, var(--orca-accent) 42%, var(--orca-background));
+      }
+
+      .heat-cell.l3 {
+        background: color-mix(in srgb, var(--orca-accent) 60%, var(--orca-background));
+      }
+
+      .heat-cell.l4 {
+        background: color-mix(in srgb, var(--orca-accent) 78%, var(--orca-background));
+      }
+
+      .heat-cell.l5 {
+        background: var(--orca-accent);
+      }
+
+      .heatmap-legend {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 3px;
+        margin-top: 6px;
+        color: var(--orca-muted-foreground);
+        font-size: 10px;
+      }
+
+      .heatmap-legend .heat-cell {
+        width: 12px;
+        height: 12px;
+        aspect-ratio: auto;
+      }
+
+      .heatmap-legend span:first-child {
+        margin-right: 2px;
+      }
+
+      .heatmap-legend span:last-child {
+        margin-left: 2px;
       }
 
       .grid {
@@ -225,8 +425,15 @@
         background: var(--orca-accent);
       }
 
+      .empty {
+        padding: 10px;
+        color: var(--orca-muted-foreground);
+        text-align: center;
+      }
+
       .table-wrap {
-        overflow-x: auto;
+        overflow: auto;
+        max-height: 62vh;
         border: 1px solid var(--orca-border);
         border-radius: var(--powertools-radius);
       }
@@ -240,13 +447,16 @@
 
       th,
       td {
-        padding: 5px 8px;
+        padding: 5px 7px;
         border-bottom: 1px solid var(--orca-border);
         text-align: left;
         white-space: nowrap;
       }
 
       th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
         color: var(--orca-muted-foreground);
         font-weight: 500;
         background: var(--orca-muted);
@@ -256,64 +466,117 @@
         border-bottom: 0;
       }
 
+      tr.request-row {
+        cursor: pointer;
+      }
+
+      tr.request-row:hover td {
+        background: var(--orca-muted);
+      }
+
+      tr.request-row:focus-visible {
+        outline-offset: -2px;
+      }
+
       .num {
         text-align: right;
       }
 
-      .empty {
-        padding: 10px 0;
-        color: var(--orca-muted-foreground);
+      .link-button {
+        padding: 1px 7px;
+        border-radius: 4px;
+        font-size: 11px;
       }
 
-      .error {
-        margin-top: 12px;
+      .section-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .section-head h2 {
+        margin-bottom: 0;
+      }
+
+      .pager {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 8px;
+        color: var(--orca-muted-foreground);
+        font-size: 11px;
+      }
+
+      .page-info {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .share-cell {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 110px;
+      }
+
+      .share-cell .track {
+        flex: 1;
+        min-width: 40px;
+      }
+
+      .share-cell .bar-value {
+        flex: none;
+      }
+
+      .settings-searchbar {
+        display: flex;
+        gap: 8px;
+        align-items: end;
+        margin-bottom: 10px;
+      }
+
+      .settings-searchbar .filter-field {
+        flex: 1;
+      }
+
+      .settings-grid {
+        display: grid;
+        gap: 10px;
+      }
+
+      .settings-group {
         padding: 8px 10px;
         border: 1px solid var(--orca-border);
         border-radius: var(--powertools-radius);
-        color: var(--orca-foreground);
-        font-size: 12px;
+        background: var(--orca-background);
       }
 
-      .tabs {
+      .group-head {
         display: flex;
-        gap: 4px;
-        padding: 8px 16px 0;
-        border-bottom: 1px solid var(--orca-border);
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
       }
 
-      .tab {
-        padding: 5px 10px;
-        border: 1px solid transparent;
-        border-bottom: 0;
-        border-radius: 6px 6px 0 0;
-        color: var(--orca-muted-foreground);
-        background: transparent;
-        font: inherit;
-        cursor: pointer;
-      }
-
-      .tab[aria-selected="true"] {
-        color: var(--orca-foreground);
-        background: var(--orca-muted);
-        border-color: var(--orca-border);
-      }
-
-      main[hidden] {
-        display: none !important;
+      .group-title {
+        margin: 0;
       }
 
       .ui-status {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-top: 12px;
-        padding: 8px 10px;
+        padding: 7px 9px;
         border: 1px solid var(--orca-border);
         border-radius: var(--powertools-radius);
         background: var(--orca-muted);
       }
 
       .ui-dot {
+        flex: none;
         width: 8px;
         height: 8px;
         border-radius: 50%;
@@ -343,7 +606,6 @@
       .ui-toggles {
         display: grid;
         gap: 6px;
-        margin-top: 8px;
       }
 
       .ui-toggle {
@@ -351,7 +613,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 7px 10px;
+        padding: 6px 9px;
         border: 1px solid var(--orca-border);
         border-radius: var(--powertools-radius);
         background: var(--orca-background);
@@ -368,29 +630,18 @@
       }
 
       .ui-toggle input[type="checkbox"] {
+        flex: none;
         width: 16px;
         height: 16px;
+        min-height: 0;
         accent-color: var(--orca-accent);
-      }
-
-      .ui-details {
-        margin-top: 10px;
-        padding: 8px 10px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
-        background: var(--orca-background);
-      }
-
-      .ui-details summary {
-        cursor: pointer;
-        font-weight: 600;
       }
 
       .ui-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
-        margin-top: 8px;
+        margin-top: 4px;
       }
 
       .ui-field {
@@ -409,12 +660,6 @@
       .ui-field input[type="color"] {
         width: 100%;
         min-width: 0;
-        padding: 4px 6px;
-        border: 1px solid var(--orca-border);
-        border-radius: 6px;
-        color: var(--orca-foreground);
-        background: var(--orca-background);
-        font: inherit;
       }
 
       .ui-field input[type="color"] {
@@ -422,14 +667,42 @@
         padding: 2px;
       }
 
-      .ui-field input[type="range"] {
-        width: 100%;
+      .range-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .range-row input[type="range"] {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        min-height: 0;
+        padding: 0;
         accent-color: var(--orca-accent);
       }
 
-      .ui-value {
-        color: var(--orca-muted-foreground);
-        font-variant-numeric: tabular-nums;
+      .range-row input[type="number"] {
+        flex: none;
+        width: 68px;
+        min-height: 26px;
+        padding: 2px 4px;
+        text-align: right;
+      }
+
+      .ui-check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--orca-foreground);
+      }
+
+      .ui-check input[type="checkbox"] {
+        flex: none;
+        width: 15px;
+        height: 15px;
+        min-height: 0;
+        accent-color: var(--orca-accent);
       }
 
       .ui-swatches {
@@ -440,8 +713,8 @@
       }
 
       .ui-swatch {
-        width: 20px;
-        height: 20px;
+        width: 22px;
+        height: 22px;
         padding: 0;
         border: 2px solid transparent;
         border-radius: 50%;
@@ -454,12 +727,6 @@
         box-shadow: 0 0 0 1px var(--orca-foreground);
       }
 
-      .ui-reset-row {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 6px;
-      }
-
       .ui-reset {
         padding: 2px 8px;
         font-size: 11px;
@@ -467,15 +734,11 @@
 
       .ui-textarea {
         width: 100%;
-        min-height: 120px;
-        margin-top: 6px;
+        min-height: 110px;
         padding: 8px;
-        border: 1px solid var(--orca-border);
-        border-radius: var(--powertools-radius);
         color: var(--orca-foreground);
         background: var(--orca-background);
         font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
-        resize: vertical;
       }
 
       .ui-row {
@@ -503,8 +766,40 @@
         font-size: 11px;
       }
 
-      footer {
-        padding: 12px 16px 0;
+      .about-table td {
+        white-space: normal;
+      }
+
+      .about-table th {
+        position: static;
+      }
+
+      .heatmap .empty {
+        grid-column: 1 / -1;
+      }
+
+      .about-table th[scope="row"] {
+        width: 110px;
+        color: var(--orca-muted-foreground);
+        font-weight: 500;
+      }
+
+      .about-table .ui-dot {
+        display: inline-block;
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+
+      .code-inline {
+        padding: 1px 5px;
+        border: 1px solid var(--orca-border);
+        border-radius: 4px;
+        background: var(--orca-muted);
+        font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      footer.app-footer {
+        padding: 12px 14px 0;
         color: var(--orca-muted-foreground);
         font-size: 11px;
       }
@@ -513,7 +808,7 @@
         position: fixed;
         right: 12px;
         bottom: 12px;
-        z-index: 3;
+        z-index: 55;
         max-width: 80%;
         padding: 6px 10px;
         border: 1px solid var(--orca-border);
@@ -523,280 +818,674 @@
         font-size: 11px;
         box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
       }
+
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgb(0 0 0 / 32%);
+      }
+
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 41;
+        display: flex;
+        flex-direction: column;
+        width: min(420px, 92vw);
+        border-left: 1px solid var(--orca-border);
+        background: var(--orca-background);
+        box-shadow: -8px 0 24px rgb(0 0 0 / 20%);
+      }
+
+      .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--orca-border);
+      }
+
+      .drawer-head h2 {
+        margin: 0;
+        color: var(--orca-foreground);
+        font-size: 13px;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+
+      .drawer-body {
+        flex: 1;
+        padding: 10px 12px;
+        overflow: auto;
+      }
+
+      .drawer-foot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        padding: 8px 12px;
+        border-top: 1px solid var(--orca-border);
+      }
+
+      .detail-list {
+        display: grid;
+        gap: 6px;
+        margin: 0;
+      }
+
+      .detail-row {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .detail-row dt {
+        color: var(--orca-muted-foreground);
+      }
+
+      .detail-row dd {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (min-width: 720px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 480px) {
+        .app-header {
+          padding: 8px 10px 6px;
+        }
+
+        .tabs {
+          padding: 0 10px;
+        }
+
+        .filterbar {
+          grid-template-columns: 1fr;
+          padding: 8px 10px;
+        }
+
+        .filter-actions {
+          justify-content: space-between;
+        }
+
+        main {
+          padding: 0 10px;
+        }
+
+        .error {
+          margin: 8px 10px 0;
+        }
+
+        .cards {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .card .value {
+          font-size: 15px;
+        }
+
+        .ui-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .ui-field-wide {
+          grid-column: auto;
+        }
+
+        .drawer {
+          width: 100vw;
+          border-left: 0;
+        }
+
+        .detail-row {
+          grid-template-columns: 1fr;
+          gap: 1px;
+        }
+
+        .section-head {
+          flex-direction: column;
+        }
+
+        footer.app-footer {
+          padding: 10px 10px 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          scroll-behavior: auto !important;
+        }
+      }
     </style>
   </head>
   <body>
-    <header>
-      <div>
-        <h1 data-i18n="title">Agy Powertools</h1>
-        <p class="subtitle" id="subtitle" data-i18n="subtitle">本地用量与上下文遥测</p>
-      </div>
-      <div class="actions">
-        <button id="export" type="button" data-i18n="export">导出 CSV</button>
-        <button id="refresh" type="button" data-i18n="refresh">刷新</button>
-      </div>
-    </header>
+    <a class="skip-link" href="#mainContent" data-i18n="skipToContent">跳到主要内容</a>
 
-    <nav class="tabs" role="tablist">
-      <button id="tabUsage" class="tab" type="button" role="tab" aria-selected="true" data-i18n="tabUsage">用量</button>
-      <button id="tabAppearance" class="tab" type="button" role="tab" aria-selected="false" data-i18n="tabAppearance">界面</button>
-    </nav>
+    <div class="topbar">
+      <header class="app-header">
+        <div class="brand">
+          <h1 data-i18n="title">Agy Powertools</h1>
+          <p class="subtitle" id="subtitle" data-i18n="subtitle">本地用量与上下文遥测</p>
+        </div>
+        <div class="actions">
+          <button id="export" type="button" data-i18n="export">导出 CSV</button>
+          <button id="refresh" type="button" data-i18n="refresh">刷新</button>
+        </div>
+      </header>
 
-    <main id="usageView">
-      <section id="error" class="error" hidden></section>
+      <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="tabsLabel" aria-label="面板页签">
+        <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-overview" data-tab="overview" data-i18n="tabOverview">概览</button>
+        <button id="tab-requests" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-requests" data-tab="requests" tabindex="-1" data-i18n="tabRequests">请求</button>
+        <button id="tab-models" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-models" data-tab="models" tabindex="-1" data-i18n="tabModels">模型</button>
+        <button id="tab-workspaces" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-workspaces" data-tab="workspaces" tabindex="-1" data-i18n="tabWorkspaces">工作区</button>
+        <button id="tab-settings" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-settings" data-tab="settings" tabindex="-1" data-i18n="tabSettings">设置</button>
+        <button id="tab-about" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-tab="about" tabindex="-1" data-i18n="tabAbout">关于</button>
+      </nav>
 
-      <section class="filters">
-        <label>
+      <div class="filterbar" id="filterbar">
+        <label class="filter-field">
           <span data-i18n="range">范围</span>
           <select id="range"></select>
         </label>
-        <label>
+        <label class="filter-field">
           <span data-i18n="provider">Provider</span>
           <select id="provider"></select>
         </label>
-        <label>
+        <label class="filter-field">
           <span data-i18n="model">模型</span>
           <select id="model"></select>
         </label>
-        <label>
+        <label class="filter-field">
           <span data-i18n="workspace">工作区</span>
           <select id="workspace"></select>
         </label>
-        <label class="search">
+        <label class="filter-field">
           <span data-i18n="search">搜索</span>
           <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" />
         </label>
-      </section>
-
-      <section class="cards" id="cards"></section>
-
-      <section>
-        <h2 data-i18n="byDay">每日 Token</h2>
-        <div class="chart-wrap">
-          <svg id="chart" viewBox="0 0 360 96" preserveAspectRatio="none" role="img"></svg>
+        <div class="filter-actions">
+          <button id="resetFilters" type="button" data-i18n="resetFilters">重置筛选</button>
+          <span id="loadState" class="load-state" role="status" aria-live="polite"></span>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <div class="grid">
-        <section>
-          <h2 data-i18n="byProvider">按 Provider</h2>
-          <div id="providers" class="bars"></div>
+    <section id="error" class="error" role="alert" hidden></section>
+
+    <main id="mainContent">
+      <div id="view-overview" class="view" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+        <section class="cards" id="cards" aria-label="汇总"></section>
+
+        <section class="block">
+          <h2 data-i18n="byDay">每日 Token</h2>
+          <div class="chart-wrap">
+            <svg id="chart" viewBox="0 0 360 110" preserveAspectRatio="none" role="img"></svg>
+          </div>
         </section>
-        <section>
+
+        <section class="block">
+          <h2 data-i18n="heatmap">30 天 Token 热力图</h2>
+          <div class="heatmap-wrap">
+            <div id="heatmap" class="heatmap"></div>
+            <div class="heatmap-legend" aria-hidden="true">
+              <span data-i18n="heatmapLegendLess">少</span>
+              <span class="heat-cell l0"></span>
+              <span class="heat-cell l1"></span>
+              <span class="heat-cell l2"></span>
+              <span class="heat-cell l3"></span>
+              <span class="heat-cell l4"></span>
+              <span class="heat-cell l5"></span>
+              <span data-i18n="heatmapLegendMore">多</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid">
+          <section class="block">
+            <h2 data-i18n="byProvider">按 Provider</h2>
+            <div id="providerBars" class="bars"></div>
+          </section>
+          <section class="block">
+            <h2 data-i18n="byModel">按模型</h2>
+            <div id="modelBars" class="bars"></div>
+          </section>
+          <section class="block">
+            <h2 data-i18n="byWorkspace">按工作区</h2>
+            <div id="workspaceBars" class="bars"></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="view-requests" class="view" role="tabpanel" aria-labelledby="tab-requests" tabindex="0" hidden>
+        <section class="block">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="requestsTitle">请求明细</h2>
+              <p class="hint" data-i18n="requestsHint">点击行查看详情；最多加载 200 条请求。</p>
+            </div>
+            <div class="actions">
+              <button id="requestExport" type="button" data-i18n="export">导出 CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only" data-i18n="requestsTitle">请求明细</caption>
+              <thead>
+                <tr>
+                  <th data-i18n="time">时间</th>
+                  <th data-i18n="provider">Provider</th>
+                  <th data-i18n="model">模型</th>
+                  <th data-i18n="workspace">工作区</th>
+                  <th class="num" data-i18n="input">输入</th>
+                  <th class="num" data-i18n="cacheRead">缓存读</th>
+                  <th class="num" data-i18n="output">输出</th>
+                  <th class="num" data-i18n="duration">耗时</th>
+                  <th class="num" data-i18n="tps">tok/s</th>
+                  <th class="num" data-i18n="cost">费用</th>
+                  <th><span class="sr-only" data-i18n="details">详情</span></th>
+                </tr>
+              </thead>
+              <tbody id="recent"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button id="prevPage" type="button" data-i18n="prevPage">上一页</button>
+            <span id="pageInfo" class="page-info"></span>
+            <button id="nextPage" type="button" data-i18n="nextPage">下一页</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="view-models" class="view" role="tabpanel" aria-labelledby="tab-models" tabindex="0" hidden>
+        <section class="block">
+          <h2 data-i18n="modelsTitle">模型统计</h2>
+          <p class="hint" data-i18n="modelCacheNote">缓存命中基于已加载的请求明细。</p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only" data-i18n="modelsTitle">模型统计</caption>
+              <thead>
+                <tr>
+                  <th data-i18n="model">模型</th>
+                  <th class="num" data-i18n="requests">请求</th>
+                  <th class="num" data-i18n="totalTokens">总 Token</th>
+                  <th class="num" data-i18n="cost">费用</th>
+                  <th class="num" data-i18n="cacheHit">缓存命中</th>
+                </tr>
+              </thead>
+              <tbody id="modelTable"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="block">
           <h2 data-i18n="byModel">按模型</h2>
-          <div id="models" class="bars"></div>
+          <div id="modelBarsDetail" class="bars"></div>
         </section>
-        <section>
+      </div>
+
+      <div id="view-workspaces" class="view" role="tabpanel" aria-labelledby="tab-workspaces" tabindex="0" hidden>
+        <section class="block">
+          <h2 data-i18n="workspacesTitle">工作区统计</h2>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only" data-i18n="workspacesTitle">工作区统计</caption>
+              <thead>
+                <tr>
+                  <th data-i18n="workspace">工作区</th>
+                  <th class="num" data-i18n="requests">请求</th>
+                  <th class="num" data-i18n="totalTokens">总 Token</th>
+                  <th class="num" data-i18n="cost">费用</th>
+                  <th data-i18n="share">占比</th>
+                </tr>
+              </thead>
+              <tbody id="workspaceTable"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="block">
           <h2 data-i18n="byWorkspace">按工作区</h2>
-          <div id="workspaces" class="bars"></div>
+          <div id="workspaceBarsDetail" class="bars"></div>
         </section>
       </div>
 
-      <section>
-        <h2 data-i18n="recent">最近请求</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th data-i18n="time">时间</th>
-                <th data-i18n="provider">Provider</th>
-                <th data-i18n="model">模型</th>
-                <th data-i18n="workspace">工作区</th>
-                <th class="num" data-i18n="input">输入</th>
-                <th class="num" data-i18n="cacheRead">缓存读</th>
-                <th class="num" data-i18n="output">输出</th>
-                <th class="num" data-i18n="duration">耗时</th>
-                <th class="num" data-i18n="tps">tok/s</th>
-                <th class="num" data-i18n="cost">费用</th>
-              </tr>
-            </thead>
-            <tbody id="recent"></tbody>
-          </table>
+      <div id="view-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+        <div class="settings-searchbar">
+          <label class="filter-field">
+            <span data-i18n="settingsSearch">搜索设置</span>
+            <input id="settingsSearch" type="search" data-i18n-placeholder="settingsSearchPlaceholder" />
+          </label>
+          <button id="settingsSearchClear" type="button" data-i18n="clear" hidden>清空</button>
         </div>
-      </section>
+        <p id="settingsNoMatch" class="empty" data-i18n="noSettingsMatch" hidden>没有匹配的设置项</p>
+
+        <div class="settings-grid">
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="injectorStatus">注入器状态</h2>
+            </div>
+            <div class="ui-status" data-setting>
+              <span id="uiStatusDot" class="ui-dot"></span>
+              <div class="ui-status-text">
+                <strong id="uiStatusTitle">—</strong>
+                <span id="uiStatusDetail">—</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="tweaks">界面开关</h2>
+              <button type="button" class="ui-reset" data-reset="toggles" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-toggles">
+              <label class="ui-toggle setting-item" data-setting>
+                <span>
+                  <span data-i18n="compact">紧凑排版</span>
+                  <small data-i18n="compactHint">收紧消息间距与行高</small>
+                </span>
+                <input id="uiCompact" type="checkbox" />
+              </label>
+              <label class="ui-toggle setting-item" data-setting>
+                <span>
+                  <span data-i18n="userBubble">用户气泡</span>
+                  <small data-i18n="userBubbleHint">为用户消息添加底色、圆角与阴影</small>
+                </span>
+                <input id="uiUserBubble" type="checkbox" />
+              </label>
+              <label class="ui-toggle setting-item" data-setting>
+                <span>
+                  <span data-i18n="composerBeam">输入框流光</span>
+                  <small data-i18n="composerBeamHint">Agent 工作时沿输入框旋转</small>
+                </span>
+                <input id="uiComposerBeam" type="checkbox" />
+              </label>
+              <label class="ui-toggle setting-item" data-setting>
+                <span>
+                  <span data-i18n="sidebarBeam">侧栏运行流光</span>
+                  <small data-i18n="sidebarBeamHint">正在运行的会话显示扫光边框</small>
+                </span>
+                <input id="uiSidebarBeam" type="checkbox" />
+              </label>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="beamOptions">输入框流光选项</h2>
+              <button type="button" class="ui-reset" data-reset="beam" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiBeamPalette" data-i18n="palette">配色</label>
+                <select id="uiBeamPalette"></select>
+                <div id="uiBeamSwatches" class="ui-swatches"></div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamWidth" data-i18n="beamWidth">粗细</label>
+                <div class="range-row">
+                  <input id="uiBeamWidth" type="range" min="1" max="4" step="1" aria-label="粗细" />
+                  <input id="uiBeamWidthValue" type="number" min="1" max="4" step="1" aria-label="粗细数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamSpeed" data-i18n="beamSpeed">速度</label>
+                <div class="range-row">
+                  <input id="uiBeamSpeed" type="range" min="0.25" max="2" step="0.25" aria-label="速度" />
+                  <input id="uiBeamSpeedValue" type="number" min="0.25" max="2" step="0.25" aria-label="速度数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiBeamIdleFade" type="checkbox" />
+                  <span data-i18n="beamIdleFade">空闲淡出</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="sidebarOptions">侧栏流光选项</h2>
+              <button type="button" class="ui-reset" data-reset="sidebar" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSidebarStyle" data-i18n="sidebarStyle">样式</label>
+                <select id="uiSidebarStyle"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSidebarPalette" data-i18n="palette">配色</label>
+                <select id="uiSidebarPalette"></select>
+                <div id="uiSidebarSwatches" class="ui-swatches"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="compactOptions">紧凑排版选项</h2>
+              <button type="button" class="ui-reset" data-reset="compact" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCompactFontSize" data-i18n="fontSize">字号</label>
+                <div class="range-row">
+                  <input id="uiCompactFontSize" type="range" min="12" max="18" step="1" aria-label="字号" />
+                  <input id="uiCompactFontSizeValue" type="number" min="12" max="18" step="1" aria-label="字号数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCompactLineHeight" data-i18n="lineHeight">行高</label>
+                <div class="range-row">
+                  <input id="uiCompactLineHeight" type="range" min="1.2" max="1.8" step="0.05" aria-label="行高" />
+                  <input id="uiCompactLineHeightValue" type="number" min="1.2" max="1.8" step="0.05" aria-label="行高数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCompactFontWeight" data-i18n="fontWeight">字重</label>
+                <div class="range-row">
+                  <input id="uiCompactFontWeight" type="range" min="300" max="700" step="100" aria-label="字重" />
+                  <input id="uiCompactFontWeightValue" type="number" min="300" max="700" step="100" aria-label="字重数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCompactCodeFontSize" data-i18n="codeFontSize">代码字号</label>
+                <div class="range-row">
+                  <input id="uiCompactCodeFontSize" type="range" min="10" max="16" step="1" aria-label="代码字号" />
+                  <input id="uiCompactCodeFontSizeValue" type="number" min="10" max="16" step="1" aria-label="代码字号数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCompactGap" data-i18n="messageGap">消息间距</label>
+                <div class="range-row">
+                  <input id="uiCompactGap" type="range" min="0" max="12" step="1" aria-label="消息间距" />
+                  <input id="uiCompactGapValue" type="number" min="0" max="12" step="1" aria-label="消息间距数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCompactParagraphGap" data-i18n="paragraphGap">段落间距</label>
+                <div class="range-row">
+                  <input id="uiCompactParagraphGap" type="range" min="0" max="0.6" step="0.05" aria-label="段落间距" />
+                  <input id="uiCompactParagraphGapValue" type="number" min="0" max="0.6" step="0.05" aria-label="段落间距数值" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="bubbleOptions">气泡选项</h2>
+              <button type="button" class="ui-reset" data-reset="bubble" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiBubblePreset" data-i18n="bubblePreset">预设</label>
+                <select id="uiBubblePreset"></select>
+                <div id="uiBubbleSwatches" class="ui-swatches"></div>
+              </div>
+              <div class="ui-field setting-item" id="uiBubbleColorField" data-setting>
+                <label for="uiBubbleColor" data-i18n="bubbleColor">自定义颜色</label>
+                <input id="uiBubbleColor" type="color" />
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBubbleOpacity" data-i18n="bubbleOpacity">不透明度</label>
+                <div class="range-row">
+                  <input id="uiBubbleOpacity" type="range" min="0" max="100" step="1" aria-label="不透明度" />
+                  <input id="uiBubbleOpacityValue" type="number" min="0" max="100" step="1" aria-label="不透明度数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiBubbleBorder" type="checkbox" />
+                  <span data-i18n="bubbleBorder">显示描边</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="customCss">自定义 CSS</h2>
+            </div>
+            <div class="ui-field ui-field-wide setting-item" data-setting>
+              <label class="sr-only" for="uiCustomCss" data-i18n="customCss">自定义 CSS</label>
+              <textarea id="uiCustomCss" class="ui-textarea" spellcheck="false" data-i18n-placeholder="customCssPlaceholder"></textarea>
+            </div>
+            <div class="ui-row">
+              <button id="uiApply" type="button" data-i18n="apply">应用</button>
+              <button id="uiRemove" type="button" data-i18n="remove">移除界面修改</button>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="configIo">配置导入导出</h2>
+            </div>
+            <p class="ui-hint" data-i18n="configIoHint">导出当前界面配置到文本框，或粘贴 JSON 后导入。</p>
+            <div class="ui-row">
+              <button id="uiExportJson" type="button" data-i18n="exportJson">导出到文本框</button>
+              <button id="uiCopyJson" type="button" data-i18n="copyJsonConfig">复制配置 JSON</button>
+              <button id="uiImportJson" type="button" data-i18n="importJson">导入 JSON</button>
+            </div>
+            <div class="ui-field ui-field-wide setting-item" data-setting>
+              <label class="sr-only" for="uiConfigJson" data-i18n="configIo">配置导入导出</label>
+              <textarea id="uiConfigJson" class="ui-textarea" spellcheck="false" data-i18n-placeholder="configJsonPlaceholder"></textarea>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="howTo">后台注入</h2>
+              <button id="uiCopy" type="button" data-i18n="copyCommand">复制启动命令</button>
+            </div>
+            <p class="ui-hint" data-i18n="howToHint" data-setting>
+              注入由插件后台线程自动完成，无需终端；不会自动重启 Orca。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会为桌面和开始菜单的 Orca 快捷方式追加该参数，正常双击图标即可。
+            </p>
+            <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
+            <p class="ui-hint" data-i18n="howToHint2">
+              如果面板显示未连接，说明当前 Orca 没有调试端口；退出后用已追加参数的 Orca 图标重新打开即可，Orca 不会因此自动退出。
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <div id="view-about" class="view" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
+        <section class="block">
+          <h2 data-i18n="aboutTitle">关于 Powertools</h2>
+          <div class="table-wrap">
+            <table class="about-table">
+              <caption class="sr-only" data-i18n="aboutTitle">关于 Powertools</caption>
+              <tbody>
+                <tr>
+                  <th scope="row" data-i18n="version">版本</th>
+                  <td id="aboutVersion">0.1.0</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="pluginKey">插件 ID</th>
+                  <td><span class="code-inline">local.agy-powertools</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="publisher">发布者</th>
+                  <td>local<br /><span class="hint" data-i18n="publisherNote">由安装来源决定（本地文件夹为 local）</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="requiredOrca">所需 Orca</th>
+                  <td><span class="code-inline">&gt;=1.4.310</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="selectorBaseline">选择器基准</th>
+                  <td><span class="code-inline">Orca 1.4.310</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="hostApi">Host API</th>
+                  <td id="aboutHostApi">—</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="injectorStatus">注入器状态</th>
+                  <td>
+                    <span id="aboutStatusDot" class="ui-dot"></span>
+                    <span id="aboutStatusTitle">—</span>
+                    <span id="aboutStatusDetail" class="hint"></span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="selectorsTitle">注入选择器</h2>
+          <p class="hint" data-i18n="selectorNote">
+            主界面注入选择器基于 Orca 1.4.310（如 data-native-chat-*、data-worktree-card-surface、data-native-chat-working）。Orca 升级后若界面属性变化，需更新 tools/powertools-ui.css。
+          </p>
+          <code class="ui-code">data-native-chat-* · data-worktree-card-surface · data-native-chat-working</code>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="dataSource">数据来源</h2>
+          <p class="hint" data-i18n="dataSourceNote">只读读取 Orca 本地会话数据库；不写入任何 Orca 文件，也不读取凭据。</p>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="pluginFeatures">功能</h2>
+          <p class="hint" data-i18n="pluginFeaturesNote">用量遥测、CSV 导出、输入框流光、侧栏流光、紧凑排版、用户气泡与自定义 CSS。</p>
+        </section>
+      </div>
     </main>
 
-    <main id="appearanceView" hidden>
-      <div class="ui-status">
-        <span id="uiStatusDot" class="ui-dot"></span>
-        <div class="ui-status-text">
-          <strong id="uiStatusTitle">—</strong>
-          <span id="uiStatusDetail">—</span>
-        </div>
+    <footer id="footer" class="app-footer"></footer>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+    <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+      <div class="drawer-head">
+        <h2 id="drawerTitle" data-i18n="requestDetail">请求详情</h2>
+        <button id="drawerClose" type="button" data-i18n="close">关闭</button>
       </div>
-
-      <h2 data-i18n="tweaks">界面开关</h2>
-      <div class="ui-toggles">
-        <label class="ui-toggle">
-          <span>
-            <span data-i18n="compact">紧凑排版</span>
-            <small data-i18n="compactHint">收紧消息间距与行高</small>
-          </span>
-          <input id="uiCompact" type="checkbox" />
-        </label>
-        <label class="ui-toggle">
-          <span>
-            <span data-i18n="userBubble">用户气泡</span>
-            <small data-i18n="userBubbleHint">为用户消息添加底色、圆角与阴影</small>
-          </span>
-          <input id="uiUserBubble" type="checkbox" />
-        </label>
-        <label class="ui-toggle">
-          <span>
-            <span data-i18n="composerBeam">输入框流光</span>
-            <small data-i18n="composerBeamHint">Agent 工作时沿输入框旋转</small>
-          </span>
-          <input id="uiComposerBeam" type="checkbox" />
-        </label>
-        <label class="ui-toggle">
-          <span>
-            <span data-i18n="sidebarBeam">侧栏运行流光</span>
-            <small data-i18n="sidebarBeamHint">正在运行的会话显示扫光边框</small>
-          </span>
-          <input id="uiSidebarBeam" type="checkbox" />
-        </label>
+      <div id="drawerBody" class="drawer-body"></div>
+      <div class="drawer-foot">
+        <button id="drawerCopy" type="button" data-i18n="copyJson">复制 JSON</button>
       </div>
-
-      <details class="ui-details" open>
-        <summary data-i18n="beamOptions">输入框流光选项</summary>
-        <div class="ui-grid">
-          <label class="ui-field ui-field-wide">
-            <span data-i18n="palette">配色</span>
-            <select id="uiBeamPalette"></select>
-            <div id="uiBeamSwatches" class="ui-swatches" aria-hidden="true"></div>
-          </label>
-          <label class="ui-field">
-            <span data-i18n="beamWidth">粗细</span>
-            <input id="uiBeamWidth" type="range" min="1" max="4" step="1" />
-            <span id="uiBeamWidthValue" class="ui-value">2px</span>
-          </label>
-          <label class="ui-field ui-field-wide">
-            <span data-i18n="beamSpeed">速度</span>
-            <input id="uiBeamSpeed" type="range" min="0.25" max="2" step="0.25" />
-            <span id="uiBeamSpeedValue" class="ui-value">1x</span>
-          </label>
-          <label class="ui-field ui-field-wide">
-            <span>
-              <input id="uiBeamIdleFade" type="checkbox" />
-              <span data-i18n="beamIdleFade">空闲淡出</span>
-            </span>
-          </label>
-        </div>
-        <div class="ui-reset-row">
-          <button type="button" class="ui-reset" data-reset="beam" data-i18n="resetGroup">重置本组</button>
-        </div>
-      </details>
-
-      <details class="ui-details">
-        <summary data-i18n="sidebarOptions">侧栏流光选项</summary>
-        <div class="ui-grid">
-          <label class="ui-field">
-            <span data-i18n="sidebarStyle">样式</span>
-            <select id="uiSidebarStyle"></select>
-          </label>
-          <label class="ui-field">
-            <span data-i18n="palette">配色</span>
-            <select id="uiSidebarPalette"></select>
-            <div id="uiSidebarSwatches" class="ui-swatches" aria-hidden="true"></div>
-          </label>
-        </div>
-        <div class="ui-reset-row">
-          <button type="button" class="ui-reset" data-reset="sidebar" data-i18n="resetGroup">重置本组</button>
-        </div>
-      </details>
-
-      <details class="ui-details">
-        <summary data-i18n="compactOptions">紧凑排版选项</summary>
-        <div class="ui-grid">
-          <label class="ui-field">
-            <span data-i18n="fontSize">字号</span>
-            <input id="uiCompactFontSize" type="range" min="12" max="18" step="1" />
-            <span id="uiCompactFontSizeValue" class="ui-value">13px</span>
-          </label>
-          <label class="ui-field">
-            <span data-i18n="lineHeight">行高</span>
-            <input id="uiCompactLineHeight" type="range" min="1.2" max="1.8" step="0.05" />
-            <span id="uiCompactLineHeightValue" class="ui-value">1.30</span>
-          </label>
-          <label class="ui-field">
-            <span data-i18n="fontWeight">字重</span>
-            <input id="uiCompactFontWeight" type="range" min="300" max="700" step="100" />
-            <span id="uiCompactFontWeightValue" class="ui-value">400</span>
-          </label>
-          <label class="ui-field">
-            <span data-i18n="codeFontSize">代码字号</span>
-            <input id="uiCompactCodeFontSize" type="range" min="10" max="16" step="1" />
-            <span id="uiCompactCodeFontSizeValue" class="ui-value">12px</span>
-          </label>
-          <label class="ui-field">
-            <span data-i18n="messageGap">消息间距</span>
-            <input id="uiCompactGap" type="range" min="0" max="12" step="1" />
-            <span id="uiCompactGapValue" class="ui-value">4px</span>
-          </label>
-          <label class="ui-field">
-            <span data-i18n="paragraphGap">段落间距</span>
-            <input id="uiCompactParagraphGap" type="range" min="0" max="0.6" step="0.05" />
-            <span id="uiCompactParagraphGapValue" class="ui-value">0.25em</span>
-          </label>
-        </div>
-        <div class="ui-reset-row">
-          <button type="button" class="ui-reset" data-reset="compact" data-i18n="resetGroup">重置本组</button>
-        </div>
-      </details>
-
-      <details class="ui-details">
-        <summary data-i18n="bubbleOptions">气泡选项</summary>
-        <div class="ui-grid">
-          <label class="ui-field ui-field-wide">
-            <span data-i18n="bubblePreset">预设</span>
-            <select id="uiBubblePreset"></select>
-            <div id="uiBubbleSwatches" class="ui-swatches" aria-hidden="true"></div>
-          </label>
-          <label class="ui-field" id="uiBubbleColorField">
-            <span data-i18n="bubbleColor">自定义颜色</span>
-            <input id="uiBubbleColor" type="color" />
-          </label>
-          <label class="ui-field ui-field-wide">
-            <span data-i18n="bubbleOpacity">不透明度</span>
-            <input id="uiBubbleOpacity" type="range" min="0" max="100" step="1" />
-            <span id="uiBubbleOpacityValue" class="ui-value">35%</span>
-          </label>
-          <label class="ui-field ui-field-wide">
-            <span>
-              <input id="uiBubbleBorder" type="checkbox" />
-              <span data-i18n="bubbleBorder">显示描边</span>
-            </span>
-          </label>
-        </div>
-        <div class="ui-reset-row">
-          <button type="button" class="ui-reset" data-reset="bubble" data-i18n="resetGroup">重置本组</button>
-        </div>
-      </details>
-
-      <h2 data-i18n="customCss">自定义 CSS</h2>
-      <textarea id="uiCustomCss" class="ui-textarea" spellcheck="false" data-i18n-placeholder="customCssPlaceholder"></textarea>
-      <div class="ui-row">
-        <button id="uiApply" type="button" data-i18n="apply">应用</button>
-        <button id="uiCopy" type="button" data-i18n="copyCommand">复制启动命令</button>
-        <button id="uiRemove" type="button" data-i18n="remove">移除界面修改</button>
-      </div>
-
-      <h2 data-i18n="howTo">如何启用</h2>
-      <p class="ui-hint" data-i18n="howToHint">
-        主界面修改通过本地 CDP 注入。先关闭 Orca，再运行下面的命令启动带调试端口的 Orca：
-      </p>
-      <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
-      <p class="ui-hint" data-i18n="howToHint2">
-        首次启动可加 --launch；如果 Orca 已经在运行但没有调试端口，需要先退出再启动。移除时运行 --remove。
-      </p>
-    </main>
-
-    <footer id="footer"></footer>
-    <div id="notice" class="notice" hidden></div>
+    </aside>
 
     <script>
       const frame = window.orca
       const byId = (id) => document.getElementById(id)
+
+      const PLUGIN_VERSION = '0.1.0'
+      const REQUEST_LIMIT = 200
+      const PAGE_SIZE = 50
+      const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
+      const TABS = DATA_TABS.concat(['settings', 'about'])
 
       const MESSAGES = {
         'zh-CN': {
@@ -804,12 +1493,23 @@
           subtitle: '本地用量与上下文遥测',
           refresh: '刷新',
           export: '导出 CSV',
+          skipToContent: '跳到主要内容',
+          tabsLabel: '面板页签',
+          tabOverview: '概览',
+          tabRequests: '请求',
+          tabModels: '模型',
+          tabWorkspaces: '工作区',
+          tabSettings: '设置',
+          tabAbout: '关于',
           range: '范围',
           provider: 'Provider',
           model: '模型',
           workspace: '工作区',
           search: '搜索',
           searchPlaceholder: '模型 / 工作区 / 会话',
+          resetFilters: '重置筛选',
+          loading: '加载中…',
+          loadedAt: '更新于',
           all: '全部',
           today: '今天',
           last24h: '24 小时',
@@ -835,28 +1535,173 @@
           time: '时间',
           duration: '耗时',
           tps: 'tok/s',
+          requestsTitle: '请求明细',
+          requestsHint: '点击行查看详情；最多加载 200 条请求。',
+          details: '详情',
+          copyJson: '复制 JSON',
+          close: '关闭',
+          requestDetail: '请求详情',
+          emptyRequests: '没有匹配的请求',
+          page: '第',
+          prevPage: '上一页',
+          nextPage: '下一页',
+          modelsTitle: '模型统计',
+          modelCacheNote: '缓存命中基于已加载的请求明细。',
+          workspacesTitle: '工作区统计',
+          share: '占比',
+          heatmap: '30 天 Token 热力图',
+          heatmapLegendLess: '少',
+          heatmapLegendMore: '多',
+          emptyHeatmap: '暂无每日数据',
+          settingsSearch: '搜索设置',
+          settingsSearchPlaceholder: '搜索设置项…',
+          clear: '清空',
+          noSettingsMatch: '没有匹配的设置项',
+          injectorStatus: '注入器状态',
+          tweaks: '界面开关',
+          compact: '紧凑排版',
+          compactHint: '收紧消息间距与行高',
+          userBubble: '用户气泡',
+          userBubbleHint: '为用户消息添加底色、圆角与阴影',
+          composerBeam: '输入框流光',
+          composerBeamHint: 'Agent 工作时沿输入框旋转',
+          sidebarBeam: '侧栏运行流光',
+          sidebarBeamHint: '正在运行的会话显示扫光边框',
+          beamOptions: '输入框流光选项',
+          sidebarOptions: '侧栏流光选项',
+          compactOptions: '紧凑排版选项',
+          bubbleOptions: '气泡选项',
+          palette: '配色',
+          beamWidth: '粗细',
+          beamWidthValue: '粗细数值',
+          beamSpeed: '速度',
+          beamSpeedValue: '速度数值',
+          beamIdleFade: '空闲淡出',
+          sidebarStyle: '样式',
+          fontSize: '字号',
+          fontSizeValue: '字号数值',
+          lineHeight: '行高',
+          lineHeightValue: '行高数值',
+          fontWeight: '字重',
+          fontWeightValue: '字重数值',
+          codeFontSize: '代码字号',
+          codeFontSizeValue: '代码字号数值',
+          messageGap: '消息间距',
+          messageGapValue: '消息间距数值',
+          paragraphGap: '段落间距',
+          paragraphGapValue: '段落间距数值',
+          bubblePreset: '预设',
+          bubbleColor: '自定义颜色',
+          bubbleOpacity: '不透明度',
+          bubbleOpacityValue: '不透明度数值',
+          bubbleBorder: '显示描边',
+          resetGroup: '重置本组',
+          customCss: '自定义 CSS',
+          customCssPlaceholder: '例如：.native-chat-appearance { --chat-content-max-width: 900px; }',
+          apply: '应用',
+          remove: '移除界面修改',
+          howTo: '后台注入',
+          howToHint:
+            '注入由插件后台线程自动完成，无需终端；不会自动重启 Orca。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会为桌面和开始菜单的 Orca 快捷方式追加该参数，正常双击图标即可。',
+          howToHint2:
+            '如果面板显示未连接，说明当前 Orca 没有调试端口；退出后用已追加参数的 Orca 图标重新打开即可，Orca 不会因此自动退出。',
+          copyCommand: '复制启动命令',
+          connected: '注入器已连接',
+          disconnected: '注入器未连接',
+          disconnectedHint: '注入器未连接；请用带调试端口的 Orca 启动，见下方说明。',
+          targets: '个目标',
+          applied: '已应用',
+          never: '尚未应用',
+          injectorMissing: '未找到注入器脚本',
+          configIo: '配置导入导出',
+          configIoHint: '导出当前界面配置到文本框，或粘贴 JSON 后导入。',
+          exportJson: '导出到文本框',
+          copyJsonConfig: '复制配置 JSON',
+          importJson: '导入 JSON',
+          configJsonPlaceholder: '{ "compact": true, "beamPalette": "aurora" }',
+          importDone: '配置已导入',
+          importEmpty: '没有可导入的配置字段',
+          importFailed: '导入失败',
+          jsonCopied: 'JSON 已复制',
+          configExported: '已导出到文本框',
+          aboutTitle: '关于 Powertools',
+          version: '版本',
+          pluginKey: '插件 ID',
+          publisher: '发布者',
+          publisherNote: '由安装来源决定（本地文件夹为 local）',
+          requiredOrca: '所需 Orca',
+          selectorBaseline: '选择器基准',
+          hostApi: 'Host API',
+          selectorsTitle: '注入选择器',
+          selectorNote:
+            '主界面注入选择器基于 Orca 1.4.310（如 data-native-chat-*、data-worktree-card-surface、data-native-chat-working）。Orca 升级后若界面属性变化，需更新 tools/powertools-ui.css。',
+          dataSource: '数据来源',
+          dataSourceNote: '只读读取 Orca 本地会话数据库；不写入任何 Orca 文件，也不读取凭据。',
+          pluginFeatures: '功能',
+          pluginFeaturesNote: '用量遥测、CSV 导出、输入框流光、侧栏流光、紧凑排版、用户气泡与自定义 CSS。',
+          paletteAurora: '极光',
+          paletteGemini: 'Gemini',
+          paletteColorful: '多彩',
+          paletteNeon: '霓虹',
+          paletteAccent: '强调色',
+          paletteQuota: '额度',
+          paletteSync: '同步',
+          styleSweep: '底部扫光',
+          stylePulseInner: '内发光脉冲',
+          stylePulseOutside: '外发光脉冲',
+          presetOcean: '海洋蓝',
+          presetAccent: '靛蓝',
+          presetSlate: '石板灰',
+          presetSage: '鼠尾草',
+          presetSand: '沙金',
+          presetPlum: '梅紫',
+          presetCustom: '自定义',
           noData: '暂无数据',
           readOnly: '只读读取 Orca 本地会话数据库',
           readFailed: '读取失败',
           costUnknown: '—',
           exportEmpty: '没有可导出的数据',
-          saved: 'CSV 已保存',
-          copied: 'CSV 已复制到剪贴板',
+          saved: '已保存',
+          csvSaved: 'CSV 已保存',
+          csvCopied: 'CSV 已复制到剪贴板',
+          copied: '已复制到剪贴板',
+          copyFailed: '复制失败',
+          removed: '已关闭全部界面修改',
           showing: '显示',
           of: '/',
-          requestsUnit: '条请求'
+          requestsUnit: '条请求',
+          filteredTotal: '筛选后',
+          sessionId: '会话 ID',
+          turnId: '轮次 ID',
+          requestId: '请求 ID',
+          workspaceId: '工作区 ID',
+          stateLabel: '状态',
+          outcome: '结果',
+          startTime: '开始时间',
+          endTime: '完成时间'
         },
         en: {
           title: 'Agy Powertools',
           subtitle: 'Local usage and context telemetry',
           refresh: 'Refresh',
           export: 'Export CSV',
+          skipToContent: 'Skip to main content',
+          tabsLabel: 'Panel sections',
+          tabOverview: 'Overview',
+          tabRequests: 'Requests',
+          tabModels: 'Models',
+          tabWorkspaces: 'Workspaces',
+          tabSettings: 'Settings',
+          tabAbout: 'About',
           range: 'Range',
           provider: 'Provider',
           model: 'Model',
           workspace: 'Workspace',
           search: 'Search',
           searchPlaceholder: 'Model / workspace / session',
+          resetFilters: 'Reset filters',
+          loading: 'Loading…',
+          loadedAt: 'Updated',
           all: 'All',
           today: 'Today',
           last24h: '24 hours',
@@ -882,122 +1727,155 @@
           time: 'Time',
           duration: 'Duration',
           tps: 'tok/s',
+          requestsTitle: 'Request details',
+          requestsHint: 'Click a row for details; up to 200 requests are loaded.',
+          details: 'Details',
+          copyJson: 'Copy JSON',
+          close: 'Close',
+          requestDetail: 'Request details',
+          emptyRequests: 'No matching requests',
+          page: 'Page',
+          prevPage: 'Previous',
+          nextPage: 'Next',
+          modelsTitle: 'Model breakdown',
+          modelCacheNote: 'Cache hit is derived from the loaded request rows.',
+          workspacesTitle: 'Workspace breakdown',
+          share: 'Share',
+          heatmap: '30-day token heatmap',
+          heatmapLegendLess: 'Less',
+          heatmapLegendMore: 'More',
+          emptyHeatmap: 'No daily data',
+          settingsSearch: 'Search settings',
+          settingsSearchPlaceholder: 'Search settings…',
+          clear: 'Clear',
+          noSettingsMatch: 'No matching settings',
+          injectorStatus: 'Injector status',
+          tweaks: 'UI toggles',
+          compact: 'Compact layout',
+          compactHint: 'Tighten message spacing and line height',
+          userBubble: 'User bubble',
+          userBubbleHint: 'Add a surface, radius and shadow to your messages',
+          composerBeam: 'Composer beam',
+          composerBeamHint: 'Spin a beam around the composer while an agent works',
+          sidebarBeam: 'Running session beam',
+          sidebarBeamHint: 'Sweep a border around running sessions',
+          beamOptions: 'Composer beam options',
+          sidebarOptions: 'Sidebar beam options',
+          compactOptions: 'Compact options',
+          bubbleOptions: 'Bubble options',
+          palette: 'Palette',
+          beamWidth: 'Width',
+          beamWidthValue: 'Width value',
+          beamSpeed: 'Speed',
+          beamSpeedValue: 'Speed value',
+          beamIdleFade: 'Fade when idle',
+          sidebarStyle: 'Style',
+          fontSize: 'Font size',
+          fontSizeValue: 'Font size value',
+          lineHeight: 'Line height',
+          lineHeightValue: 'Line height value',
+          fontWeight: 'Font weight',
+          fontWeightValue: 'Font weight value',
+          codeFontSize: 'Code font size',
+          codeFontSizeValue: 'Code font size value',
+          messageGap: 'Message gap',
+          messageGapValue: 'Message gap value',
+          paragraphGap: 'Paragraph gap',
+          paragraphGapValue: 'Paragraph gap value',
+          bubblePreset: 'Preset',
+          bubbleColor: 'Custom color',
+          bubbleOpacity: 'Opacity',
+          bubbleOpacityValue: 'Opacity value',
+          bubbleBorder: 'Show border',
+          resetGroup: 'Reset group',
+          customCss: 'Custom CSS',
+          customCssPlaceholder:
+            'For example: .native-chat-appearance { --chat-content-max-width: 900px; }',
+          apply: 'Apply',
+          remove: 'Remove UI tweaks',
+          howTo: 'Background injection',
+          howToHint:
+            'Injection runs in a plugin background thread; no terminal is needed, and Orca is never restarted automatically. The main-UI effects need Orca started with --remote-debugging-port=0: the installer adds that flag to the desktop and Start-menu Orca shortcuts, so launching Orca normally is enough.',
+          howToHint2:
+            'If the panel says disconnected, this Orca has no debug port; quit and reopen it from the updated Orca shortcut. Orca will not exit by itself.',
+          copyCommand: 'Copy launch command',
+          connected: 'Injector connected',
+          disconnected: 'Injector not connected',
+          disconnectedHint: 'Injector not connected; start Orca with the debug port. See the notes below.',
+          targets: 'target(s)',
+          applied: 'Applied',
+          never: 'Never',
+          injectorMissing: 'Injector script not found',
+          configIo: 'Config import & export',
+          configIoHint: 'Export the current UI config to the textarea, or paste JSON and import.',
+          exportJson: 'Export to textarea',
+          copyJsonConfig: 'Copy config JSON',
+          importJson: 'Import JSON',
+          configJsonPlaceholder: '{ "compact": true, "beamPalette": "aurora" }',
+          importDone: 'Config imported',
+          importEmpty: 'No importable config fields',
+          importFailed: 'Import failed',
+          jsonCopied: 'JSON copied',
+          configExported: 'Exported to the textarea',
+          aboutTitle: 'About Powertools',
+          version: 'Version',
+          pluginKey: 'Plugin key',
+          publisher: 'Publisher',
+          publisherNote: 'Derived from the install source (local for a local folder)',
+          requiredOrca: 'Required Orca',
+          selectorBaseline: 'Selector baseline',
+          hostApi: 'Host API',
+          selectorsTitle: 'Injection selectors',
+          selectorNote:
+            'Injection selectors target Orca 1.4.310 (e.g. data-native-chat-*, data-worktree-card-surface, data-native-chat-working). If Orca changes its DOM, update tools/powertools-ui.css.',
+          dataSource: 'Data source',
+          dataSourceNote:
+            "Read-only access to Orca's local session database; no Orca files are written and no credentials are read.",
+          pluginFeatures: 'Features',
+          pluginFeaturesNote:
+            'Usage telemetry, CSV export, composer beam, sidebar beam, compact layout, user bubbles and custom CSS.',
+          paletteAurora: 'Aurora',
+          paletteGemini: 'Gemini',
+          paletteColorful: 'Colorful',
+          paletteNeon: 'Neon',
+          paletteAccent: 'Accent',
+          paletteQuota: 'Quota',
+          paletteSync: 'Sync',
+          styleSweep: 'Bottom sweep',
+          stylePulseInner: 'Inner pulse',
+          stylePulseOutside: 'Outer pulse',
+          presetOcean: 'Ocean',
+          presetAccent: 'Indigo',
+          presetSlate: 'Slate',
+          presetSage: 'Sage',
+          presetSand: 'Sand',
+          presetPlum: 'Plum',
+          presetCustom: 'Custom',
           noData: 'No data',
-          readOnly: 'Read-only view of Orca’s local session database',
+          readOnly: "Read-only view of Orca's local session database",
           readFailed: 'Read failed',
           costUnknown: '—',
           exportEmpty: 'Nothing to export',
-          saved: 'CSV saved',
-          copied: 'CSV copied to the clipboard',
+          saved: 'Saved',
+          csvSaved: 'CSV saved',
+          csvCopied: 'CSV copied to the clipboard',
+          copied: 'Copied to the clipboard',
+          copyFailed: 'Copy failed',
+          removed: 'All UI tweaks removed',
           showing: 'Showing',
           of: 'of',
-          requestsUnit: 'requests'
+          requestsUnit: 'requests',
+          filteredTotal: 'Filtered',
+          sessionId: 'Session ID',
+          turnId: 'Turn ID',
+          requestId: 'Request ID',
+          workspaceId: 'Workspace ID',
+          stateLabel: 'State',
+          outcome: 'Outcome',
+          startTime: 'Started',
+          endTime: 'Completed'
         }
       }
-
-      Object.assign(MESSAGES['zh-CN'], {
-        tabUsage: '用量',
-        tabAppearance: '界面',
-        tweaks: '界面开关',
-        compact: '紧凑排版',
-        compactHint: '收紧消息间距与行高',
-        userBubble: '用户气泡',
-        userBubbleHint: '为用户消息添加底色、圆角与阴影',
-        composerBeam: '输入框流光',
-        composerBeamHint: 'Agent 工作时沿输入框旋转',
-        sidebarBeam: '运行会话流光',
-        sidebarBeamHint: '正在运行的会话显示扫光边框',
-        customCss: '自定义 CSS',
-        customCssPlaceholder: '例如：.native-chat-appearance { --chat-content-max-width: 900px; }',
-        apply: '应用',
-        copyCommand: '复制启动命令',
-        remove: '移除界面修改',
-        howTo: '后台注入',
-        howToHint: '注入由插件后台线程自动完成，无需终端；不会自动重启 Orca。请使用桌面 Orca (Powertools) 快捷方式启动，确保带 --remote-debugging-port=0。',
-        howToHint2: '如果面板显示未连接，说明 Orca 是普通启动的；退出后用桌面快捷方式重新打开即可，正常不会再自动退出。',
-        connected: '注入器已连接',
-        disconnected: '注入器未连接',
-        targets: '个目标',
-        applied: '已应用',
-        never: '尚未应用',
-        saved: '已保存',
-        copied: '命令已复制',
-        copyFailed: '复制失败',
-        removed: '已关闭全部界面修改',
-        injectorMissing: '未找到注入器脚本',
-        beamOptions: '输入框流光选项',
-        sidebarOptions: '侧栏流光选项',
-        compactOptions: '紧凑排版选项',
-        bubbleOptions: '气泡选项',
-        palette: '配色',
-        beamWidth: '粗细',
-        beamSpeed: '速度',
-        sidebarStyle: '样式',
-        fontSize: '字号',
-        lineHeight: '行高',
-        messageGap: '消息间距',
-        paragraphGap: '段落间距',
-        bubblePreset: '预设',
-        bubbleColor: '自定义颜色',
-        bubbleOpacity: '不透明度',
-        bubbleBorder: '显示描边',
-        resetGroup: '重置本组',
-        beamIdleFade: '空闲淡出',
-        fontWeight: '字重',
-        codeFontSize: '代码字号'
-      })
-
-      Object.assign(MESSAGES.en, {
-        tabUsage: 'Usage',
-        tabAppearance: 'UI',
-        tweaks: 'UI tweaks',
-        compact: 'Compact layout',
-        compactHint: 'Tighten message spacing and line height',
-        userBubble: 'User bubble',
-        userBubbleHint: 'Add a surface, radius and shadow to your messages',
-        composerBeam: 'Composer beam',
-        composerBeamHint: 'Spin a beam around the composer while an agent works',
-        sidebarBeam: 'Running session beam',
-        sidebarBeamHint: 'Sweep a border around running sessions',
-        customCss: 'Custom CSS',
-        customCssPlaceholder: 'For example: .native-chat-appearance { --chat-content-max-width: 900px; }',
-        apply: 'Apply',
-        copyCommand: 'Copy launch command',
-        remove: 'Remove UI tweaks',
-        howTo: 'Background injection',
-        howToHint: 'Injection runs in a plugin background thread; no terminal is needed, and Orca is never restarted automatically. Start Orca from the desktop Orca (Powertools) shortcut so it has --remote-debugging-port=0.',
-        howToHint2: 'If the panel says disconnected, Orca was started normally; quit and reopen it from the desktop shortcut. It will not exit by itself.',
-        connected: 'Injector connected',
-        disconnected: 'Injector not connected',
-        targets: 'target(s)',
-        applied: 'Applied',
-        never: 'Never',
-        saved: 'Saved',
-        copied: 'Command copied',
-        copyFailed: 'Copy failed',
-        removed: 'All UI tweaks removed',
-        injectorMissing: 'Injector script not found',
-        beamOptions: 'Composer beam options',
-        sidebarOptions: 'Sidebar beam options',
-        compactOptions: 'Compact options',
-        bubbleOptions: 'Bubble options',
-        palette: 'Palette',
-        beamWidth: 'Width',
-        beamSpeed: 'Speed',
-        sidebarStyle: 'Style',
-        fontSize: 'Font size',
-        lineHeight: 'Line height',
-        messageGap: 'Message gap',
-        paragraphGap: 'Paragraph gap',
-        bubblePreset: 'Preset',
-        bubbleColor: 'Custom color',
-        bubbleOpacity: 'Opacity',
-        bubbleBorder: 'Show border',
-        resetGroup: 'Reset group',
-        beamIdleFade: 'Fade when idle',
-        fontWeight: 'Font weight',
-        codeFontSize: 'Code font size'
-      })
 
       const RANGE_OPTIONS = [
         ['all', 'all'],
@@ -1008,38 +1886,45 @@
       ]
 
       const BEAM_PALETTE_OPTIONS = [
-        ['aurora', '极光'],
-        ['gemini', 'Gemini'],
-        ['colorful', '多彩'],
-        ['neon', '霓虹'],
-        ['accent', '强调色'],
-        ['quota', '额度']
+        ['aurora', 'paletteAurora'],
+        ['gemini', 'paletteGemini'],
+        ['colorful', 'paletteColorful'],
+        ['neon', 'paletteNeon'],
+        ['accent', 'paletteAccent'],
+        ['quota', 'paletteQuota']
       ]
 
       const SIDEBAR_STYLE_OPTIONS = [
-        ['sweep', '底部扫光'],
-        ['pulse-inner', '内发光脉冲'],
-        ['pulse-outside', '外发光脉冲']
+        ['sweep', 'styleSweep'],
+        ['pulse-inner', 'stylePulseInner'],
+        ['pulse-outside', 'stylePulseOutside']
       ]
 
       const SIDEBAR_PALETTE_OPTIONS = [
-        ['sync', '同步'],
-        ['gemini', 'Gemini'],
-        ['aurora', '极光'],
-        ['colorful', '多彩'],
-        ['neon', '霓虹'],
-        ['accent', '强调色']
+        ['sync', 'paletteSync'],
+        ['gemini', 'paletteGemini'],
+        ['aurora', 'paletteAurora'],
+        ['colorful', 'paletteColorful'],
+        ['neon', 'paletteNeon'],
+        ['accent', 'paletteAccent']
       ]
 
       const BUBBLE_PRESET_OPTIONS = [
-        ['ocean', '海洋蓝'],
-        ['accent', '靛蓝'],
-        ['slate', '石板灰'],
-        ['sage', '鼠尾草'],
-        ['sand', '沙金'],
-        ['plum', '梅紫'],
-        ['custom', '自定义']
+        ['ocean', 'presetOcean'],
+        ['accent', 'presetAccent'],
+        ['slate', 'presetSlate'],
+        ['sage', 'presetSage'],
+        ['sand', 'presetSand'],
+        ['plum', 'presetPlum'],
+        ['custom', 'presetCustom']
       ]
+
+      const OPTION_LABEL_KEYS = new Map([
+        ...BEAM_PALETTE_OPTIONS,
+        ...SIDEBAR_STYLE_OPTIONS,
+        ...SIDEBAR_PALETTE_OPTIONS,
+        ...BUBBLE_PRESET_OPTIONS
+      ])
 
       const BEAM_SWATCHES = {
         gemini: 'linear-gradient(135deg, #4285f4, #9b72cb, #d96570)',
@@ -1070,6 +1955,12 @@
       }
 
       const RESET_DEFAULTS = {
+        toggles: {
+          compact: false,
+          userBubble: false,
+          composerBeam: false,
+          sidebarBeam: false
+        },
         beam: {
           beamPalette: 'aurora',
           beamSpeed: 1,
@@ -1096,22 +1987,71 @@
         }
       }
 
+      const UI_CONFIG_KEYS = [
+        'compact',
+        'userBubble',
+        'composerBeam',
+        'sidebarBeam',
+        'customCss',
+        'beamPalette',
+        'beamSpeed',
+        'beamWidth',
+        'beamIdleFade',
+        'sidebarStyle',
+        'sidebarPalette',
+        'compactFontSize',
+        'compactLineHeight',
+        'compactFontWeight',
+        'compactCodeFontSize',
+        'compactGap',
+        'compactParagraphGap',
+        'bubblePreset',
+        'bubbleColor',
+        'bubbleOpacity',
+        'bubbleBorder'
+      ]
+
+      const ARIA_LABELS = {
+        uiBeamWidth: 'beamWidth',
+        uiBeamWidthValue: 'beamWidthValue',
+        uiBeamSpeed: 'beamSpeed',
+        uiBeamSpeedValue: 'beamSpeedValue',
+        uiCompactFontSize: 'fontSize',
+        uiCompactFontSizeValue: 'fontSizeValue',
+        uiCompactLineHeight: 'lineHeight',
+        uiCompactLineHeightValue: 'lineHeightValue',
+        uiCompactFontWeight: 'fontWeight',
+        uiCompactFontWeightValue: 'fontWeightValue',
+        uiCompactCodeFontSize: 'codeFontSize',
+        uiCompactCodeFontSizeValue: 'codeFontSizeValue',
+        uiCompactGap: 'messageGap',
+        uiCompactGapValue: 'messageGapValue',
+        uiCompactParagraphGap: 'paragraphGap',
+        uiCompactParagraphGapValue: 'paragraphGapValue',
+        uiBubbleOpacity: 'bubbleOpacity',
+        uiBubbleOpacityValue: 'bubbleOpacityValue'
+      }
+
       const state = {
         snapshot: null,
         ui: null,
-        tab: 'usage',
+        tab: 'overview',
         filters: { range: 'all', provider: 'all', model: 'all', workspace: 'all', search: '' },
         language: 'zh-CN',
         currency: 'USD',
         usdToCny: 7.2,
         refreshSeconds: 15,
         timer: null,
-        loading: false
+        loading: false,
+        page: 1,
+        detail: null,
+        settingsQuery: ''
       }
 
       let noticeTimer = null
       let searchTimer = null
       let uiSaveTimer = null
+      let drawerReturnFocus = null
 
       const numberFormat = new Intl.NumberFormat()
       const compactFormat = new Intl.NumberFormat('en-US', {
@@ -1123,7 +2063,16 @@
       const formatCount = (value) => numberFormat.format(Number.isFinite(value) ? value : 0)
       const formatCompact = (value) =>
         compactFormat.format(Number.isFinite(value) ? value : 0)
-      const formatTime = (value) => (value ? new Date(value).toLocaleString() : '—')
+      const formatTime = (value) => (value ? new Date(value).toLocaleString(state.language) : '—')
+      const formatShortTime = (value) =>
+        value
+          ? new Date(value).toLocaleString(state.language, {
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          : '—'
       const formatDuration = (value) =>
         value === null || value === undefined ? '—' : `${(value / 1000).toFixed(1)}s`
       const formatTps = (value) =>
@@ -1152,6 +2101,18 @@
         return node
       }
 
+      function svgNode(tag) {
+        return document.createElementNS('http://www.w3.org/2000/svg', tag)
+      }
+
+      function emptyRow(body, colSpan) {
+        const row = document.createElement('tr')
+        const cell = element('td', 'empty', t('noData'))
+        cell.colSpan = colSpan
+        row.append(cell)
+        return row
+      }
+
       function applyI18n() {
         document.documentElement.lang = state.language
         for (const node of document.querySelectorAll('[data-i18n]')) {
@@ -1159,6 +2120,13 @@
         }
         for (const node of document.querySelectorAll('[data-i18n-placeholder]')) {
           node.placeholder = t(node.dataset.i18nPlaceholder)
+        }
+        for (const node of document.querySelectorAll('[data-i18n-aria]')) {
+          node.setAttribute('aria-label', t(node.dataset.i18nAria))
+        }
+        for (const [id, key] of Object.entries(ARIA_LABELS)) {
+          const node = byId(id)
+          if (node) node.setAttribute('aria-label', t(key))
         }
       }
 
@@ -1176,6 +2144,26 @@
         const box = byId('error')
         box.hidden = false
         box.textContent = `${t('readFailed')}: ${error?.message ?? String(error)}`
+      }
+
+      function clearError() {
+        const box = byId('error')
+        box.hidden = true
+        box.textContent = ''
+      }
+
+      function setBusy(busy) {
+        state.loading = busy
+        for (const view of DATA_TABS) {
+          const node = byId(`view-${view}`)
+          if (node) node.setAttribute('aria-busy', busy ? 'true' : 'false')
+        }
+        const loadState = byId('loadState')
+        loadState.textContent = busy
+          ? t('loading')
+          : state.snapshot
+            ? `${t('loadedAt')} ${new Date(state.snapshot.generatedAt).toLocaleTimeString(state.language)}`
+            : ''
       }
 
       function buildRangeOptions() {
@@ -1203,6 +2191,27 @@
           workspace: byId('workspace').value,
           search: byId('search').value
         }
+      }
+
+      function fillFilterSelects(snapshot) {
+        state.filters.provider = fillSelect(
+          'provider',
+          snapshot.options.providers.map((value) => ({ value, label: value })),
+          state.filters.provider,
+          t('all')
+        )
+        state.filters.model = fillSelect(
+          'model',
+          snapshot.options.models.map((value) => ({ value, label: value })),
+          state.filters.model,
+          t('all')
+        )
+        state.filters.workspace = fillSelect(
+          'workspace',
+          snapshot.options.workspaces.map((item) => ({ value: item.id, label: item.name })),
+          state.filters.workspace,
+          t('all')
+        )
       }
 
       function card(label, value) {
@@ -1258,9 +2267,10 @@
       function renderChart(byDay) {
         const svg = byId('chart')
         svg.replaceChildren()
+        svg.setAttribute('aria-label', t('byDay'))
         const days = byDay.slice(-30)
         if (!days.length) {
-          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+          const text = svgNode('text')
           text.setAttribute('x', '50%')
           text.setAttribute('y', '50%')
           text.setAttribute('text-anchor', 'middle')
@@ -1272,8 +2282,8 @@
         }
 
         const width = 360
-        const height = 96
-        const pad = 6
+        const height = 110
+        const pad = 8
         const max = Math.max(...days.map((day) => day.tokens), 1)
         const slot = (width - pad * 2) / days.length
         const barWidth = Math.max(1, slot * 0.68)
@@ -1282,36 +2292,190 @@
           const barHeight = Math.max(1, (day.tokens / max) * (height - pad * 2))
           const x = pad + index * slot + (slot - barWidth) / 2
           const y = height - pad - barHeight
-          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+          const rect = svgNode('rect')
           rect.setAttribute('x', x.toFixed(1))
           rect.setAttribute('y', y.toFixed(1))
           rect.setAttribute('width', barWidth.toFixed(1))
           rect.setAttribute('height', barHeight.toFixed(1))
           rect.setAttribute('rx', '1.5')
           rect.setAttribute('class', 'bar-rect')
-          const title = document.createElementNS('http://www.w3.org/2000/svg', 'title')
+          const title = svgNode('title')
           title.textContent = `${day.day} · ${formatCompact(day.tokens)} tokens · ${day.requests} ${t('requestsUnit')}`
           rect.append(title)
           svg.append(rect)
         }
       }
 
-      function renderTable(rows) {
-        const body = byId('recent')
-        body.replaceChildren()
-        if (!rows.length) {
-          const row = document.createElement('tr')
-          const cell = element('td', 'empty', t('noData'))
-          cell.colSpan = 10
-          row.append(cell)
-          body.append(row)
+      function localDayKey(date) {
+        const month = String(date.getMonth() + 1).padStart(2, '0')
+        const day = String(date.getDate()).padStart(2, '0')
+        return `${date.getFullYear()}-${month}-${day}`
+      }
+
+      function renderHeatmap(byDay) {
+        const container = byId('heatmap')
+        container.replaceChildren()
+        if (!byDay.length) {
+          container.append(element('p', 'empty', t('emptyHeatmap')))
           return
         }
 
-        for (const item of rows) {
+        const byDayMap = new Map(byDay.map((day) => [day.day, day]))
+        const today = new Date()
+        today.setHours(0, 0, 0, 0)
+        const cells = []
+        let max = 1
+        for (let offset = 29; offset >= 0; offset -= 1) {
+          const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset)
+          const key = localDayKey(date)
+          const stat = byDayMap.get(key)
+          const cell = {
+            key,
+            tokens: Number(stat?.tokens) || 0,
+            requests: Number(stat?.requests) || 0
+          }
+          cells.push(cell)
+          max = Math.max(max, cell.tokens)
+        }
+
+        for (const cell of cells) {
+          const ratio = cell.tokens / max
+          const level =
+            cell.tokens <= 0
+              ? 0
+              : ratio <= 0.2
+                ? 1
+                : ratio <= 0.4
+                  ? 2
+                  : ratio <= 0.6
+                    ? 3
+                    : ratio <= 0.8
+                      ? 4
+                      : 5
+          const node = element('div', `heat-cell l${level}`)
+          node.setAttribute('role', 'img')
+          const label = `${cell.key} · ${formatCompact(cell.tokens)} tokens · ${formatCount(cell.requests)} ${t('requestsUnit')}`
+          node.title = label
+          node.setAttribute('aria-label', label)
+          container.append(node)
+        }
+      }
+
+      function modelCacheStats(rows) {
+        const stats = new Map()
+        for (const row of rows) {
+          const key = row.model ?? 'unknown'
+          const entry = stats.get(key) ?? { read: 0, base: 0 }
+          entry.read += row.cacheReadTokens
+          entry.base += row.inputTokens + row.cacheReadTokens
+          stats.set(key, entry)
+        }
+        return stats
+      }
+
+      function renderModelTable(snapshot) {
+        const body = byId('modelTable')
+        body.replaceChildren()
+        if (!snapshot.byModel.length) {
+          body.append(emptyRow(body, 5))
+          return
+        }
+
+        const cache = modelCacheStats(snapshot.requests)
+        for (const stat of snapshot.byModel) {
           const row = document.createElement('tr')
+          const hit = cache.get(stat.model)
+          const hitText = hit && hit.base > 0 ? formatPercent(hit.read / hit.base) : '—'
           const cells = [
-            [formatTime(item.completedAt ?? item.startedAt), ''],
+            [stat.model, ''],
+            [formatCount(stat.requests), 'num'],
+            [formatCompact(stat.tokens), 'num'],
+            [formatCost(stat.costUsd), 'num'],
+            [hitText, 'num']
+          ]
+          for (const [text, className] of cells) {
+            const cell = element('td', className, text)
+            if (String(text).length > 12) cell.title = String(text)
+            row.append(cell)
+          }
+          row.lastChild.title = t('modelCacheNote')
+          body.append(row)
+        }
+      }
+
+      function renderWorkspaceTable(snapshot) {
+        const body = byId('workspaceTable')
+        body.replaceChildren()
+        if (!snapshot.byWorkspace.length) {
+          body.append(emptyRow(body, 5))
+          return
+        }
+
+        const total = snapshot.totals.totalTokens || 1
+        for (const stat of snapshot.byWorkspace) {
+          const row = document.createElement('tr')
+          const share = Math.max(0, Math.min(1, stat.tokens / total))
+          const cells = [
+            [stat.workspaceName ?? stat.workspaceId ?? '—', ''],
+            [formatCount(stat.requests), 'num'],
+            [formatCompact(stat.tokens), 'num'],
+            [formatCost(stat.costUsd), 'num']
+          ]
+          for (const [text, className] of cells) {
+            const cell = element('td', className, text)
+            if (String(text).length > 12) cell.title = String(text)
+            row.append(cell)
+          }
+
+          const shareCell = element('td')
+          const shareWrap = element('div', 'share-cell')
+          const track = element('div', 'track')
+          const fill = element('div', 'fill')
+          fill.style.width = `${Math.round(share * 100)}%`
+          track.append(fill)
+          shareWrap.append(track, element('span', 'bar-value', `${(share * 100).toFixed(1)}%`))
+          shareCell.append(shareWrap)
+          row.append(shareCell)
+          body.append(row)
+        }
+      }
+
+      function renderRequests(snapshot) {
+        const body = byId('recent')
+        body.replaceChildren()
+        const rows = snapshot.requests
+        const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+        state.page = Math.min(pages, Math.max(1, state.page))
+        const start = (state.page - 1) * PAGE_SIZE
+
+        if (!rows.length) {
+          body.append(emptyRow(body, 11))
+          byId('prevPage').disabled = true
+          byId('nextPage').disabled = true
+          byId('pageInfo').textContent = `${t('showing')} 0 ${t('requestsUnit')}`
+          return
+        }
+
+        const visible = rows.slice(start, start + PAGE_SIZE)
+        for (const item of visible) {
+          const row = document.createElement('tr')
+          row.className = 'request-row'
+          row.tabIndex = 0
+          row.setAttribute(
+            'aria-label',
+            `${t('details')}: ${item.model ?? '—'} · ${formatShortTime(item.completedAt ?? item.startedAt)}`
+          )
+          row.addEventListener('click', () => openDetail(item, row))
+          row.addEventListener('keydown', (event) => {
+            if (event.target !== row) return
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              openDetail(item, row)
+            }
+          })
+
+          const cells = [
+            [formatShortTime(item.completedAt ?? item.startedAt), ''],
             [item.provider ?? '—', ''],
             [item.model ?? '—', ''],
             [item.workspaceName ?? '—', ''],
@@ -1324,74 +2488,75 @@
           ]
           for (const [text, className] of cells) {
             const cell = element('td', className, text)
-            if (text && String(text).length > 12) cell.title = String(text)
+            if (String(text).length > 12) cell.title = String(text)
             row.append(cell)
           }
+          row.firstChild.title = formatTime(item.completedAt ?? item.startedAt)
+
+          const actionCell = element('td')
+          const action = element('button', 'link-button', t('details'))
+          action.type = 'button'
+          action.setAttribute('aria-label', `${t('details')}: ${item.model ?? '—'}`)
+          action.addEventListener('click', (event) => {
+            event.stopPropagation()
+            openDetail(item, action)
+          })
+          actionCell.append(action)
+          row.append(actionCell)
           body.append(row)
         }
+
+        byId('prevPage').disabled = state.page <= 1
+        byId('nextPage').disabled = state.page >= pages
+        byId('pageInfo').textContent = `${t('page')} ${state.page} / ${pages} · ${rows.length} ${t('requestsUnit')}`
       }
 
       function render(snapshot) {
         byId('subtitle').textContent = snapshot.available
-          ? `${snapshot.dbPath} · ${new Date(snapshot.generatedAt).toLocaleTimeString()} · ${snapshot.range.key}`
+          ? `${snapshot.dbPath} · ${new Date(snapshot.generatedAt).toLocaleTimeString(state.language)} · ${snapshot.range.key}`
           : `${t('readFailed')}: ${snapshot.dbPath}`
 
-        const error = byId('error')
-        error.hidden = snapshot.available
-        error.textContent = snapshot.available
-          ? ''
-          : `${t('readFailed')}: ${snapshot.reason ?? 'unknown'}`
+        if (snapshot.available) clearError()
+        else showError(snapshot.reason ?? 'unknown')
 
         renderCards(snapshot)
         renderChart(snapshot.byDay)
-        renderBars('providers', snapshot.byProvider, 'provider', 'tokens')
-        renderBars('models', snapshot.byModel, 'model', 'tokens')
-        renderBars('workspaces', snapshot.byWorkspace, 'workspaceName', 'tokens')
-        renderTable(snapshot.requests)
+        renderHeatmap(snapshot.byDay)
+        renderBars('providerBars', snapshot.byProvider, 'provider', 'tokens')
+        renderBars('modelBars', snapshot.byModel, 'model', 'tokens')
+        renderBars('workspaceBars', snapshot.byWorkspace, 'workspaceName', 'tokens')
+        renderModelTable(snapshot)
+        renderBars('modelBarsDetail', snapshot.byModel, 'model', 'tokens')
+        renderWorkspaceTable(snapshot)
+        renderBars('workspaceBarsDetail', snapshot.byWorkspace, 'workspaceName', 'tokens')
+        renderRequests(snapshot)
 
         byId('footer').textContent = snapshot.available
           ? `${t('showing')} ${snapshot.requests.length} ${t('of')} ${formatCount(snapshot.totals.requests)} ${t('requestsUnit')} · ${t('readOnly')} · ${formatCount(snapshot.items)} journal`
           : t('readOnly')
       }
 
-      function fillFilterSelects(snapshot) {
-        state.filters.provider = fillSelect(
-          'provider',
-          snapshot.options.providers.map((value) => ({ value, label: value })),
-          state.filters.provider,
-          t('all')
-        )
-        state.filters.model = fillSelect(
-          'model',
-          snapshot.options.models.map((value) => ({ value, label: value })),
-          state.filters.model,
-          t('all')
-        )
-        state.filters.workspace = fillSelect(
-          'workspace',
-          snapshot.options.workspaces.map((item) => ({ value: item.id, label: item.name })),
-          state.filters.workspace,
-          t('all')
-        )
-      }
-
       async function load(manual = false) {
         if (state.loading) return
-        state.loading = true
+        setBusy(true)
         const refresh = byId('refresh')
         if (manual) {
           refresh.disabled = true
-          refresh.textContent = t('refresh') + '…'
+          refresh.textContent = `${t('refresh')}…`
         }
         try {
-          const snapshot = await frame.plugin.request('dashboard.snapshot', { ...state.filters })
+          const snapshot = await frame.plugin.request('dashboard.snapshot', {
+            ...state.filters,
+            limit: REQUEST_LIMIT
+          })
           state.snapshot = snapshot
           fillFilterSelects(snapshot)
           render(snapshot)
         } catch (error) {
           showError(error)
+          if (!state.snapshot) byId('footer').textContent = t('readOnly')
         } finally {
-          state.loading = false
+          setBusy(false)
           refresh.disabled = false
           refresh.textContent = t('refresh')
         }
@@ -1420,7 +2585,7 @@
         if (state.timer) clearInterval(state.timer)
         state.timer = setInterval(() => {
           if (document.hidden) return
-          if (state.tab === 'usage') void load()
+          if (DATA_TABS.includes(state.tab)) void load()
           else void loadUi()
         }, state.refreshSeconds * 1000)
       }
@@ -1478,10 +2643,10 @@
               mimeType: 'text/csv',
               data: csv
             })
-            if (result.status === 'saved') notify(t('saved'))
+            if (result.status === 'saved') notify(t('csvSaved'))
           } else if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(csv)
-            notify(t('copied'))
+            notify(t('csvCopied'))
           } else {
             notify(t('exportEmpty'))
           }
@@ -1490,18 +2655,63 @@
         }
       }
 
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text)
+            return true
+          }
+        } catch {
+          // Fall through to the legacy path.
+        }
+        try {
+          const textarea = document.createElement('textarea')
+          textarea.value = text
+          textarea.setAttribute('readonly', '')
+          textarea.style.position = 'fixed'
+          textarea.style.opacity = '0'
+          document.body.append(textarea)
+          textarea.select()
+          const copied = document.execCommand('copy')
+          textarea.remove()
+          return copied
+        } catch {
+          return false
+        }
+      }
+
+      function renderInjectorStatus(status) {
+        const applied = status.appliedAt
+          ? new Date(status.appliedAt).toLocaleString(state.language)
+          : t('never')
+        const title = status.connected ? t('connected') : t('disconnected')
+        const detail = status.connected
+          ? `${status.targets} ${t('targets')} · ${t('applied')} ${applied}${status.version ? ` · v${status.version}` : ''}`
+          : status.error || t('disconnectedHint')
+
+        for (const [dotId, titleId, detailId] of [
+          ['uiStatusDot', 'uiStatusTitle', 'uiStatusDetail'],
+          ['aboutStatusDot', 'aboutStatusTitle', 'aboutStatusDetail']
+        ]) {
+          byId(dotId).className = `ui-dot${status.connected ? ' on' : ''}`
+          byId(titleId).textContent = title
+          byId(detailId).textContent = detail
+        }
+      }
+
+      function setRange(rangeId, numberId, value) {
+        const text = String(value)
+        const range = byId(rangeId)
+        const number = byId(numberId)
+        if (document.activeElement !== range) range.value = text
+        if (document.activeElement !== number) number.value = text
+      }
+
       function renderUi(stateData) {
         state.ui = stateData
         const { config, status, injectorPath, launchCommand } = stateData
 
-        byId('uiStatusDot').className = `ui-dot${status.connected ? ' on' : ''}`
-        byId('uiStatusTitle').textContent = status.connected ? t('connected') : t('disconnected')
-        const applied = status.appliedAt
-          ? new Date(status.appliedAt).toLocaleTimeString()
-          : t('never')
-        byId('uiStatusDetail').textContent = status.connected
-          ? `${status.targets} ${t('targets')} · ${t('applied')} ${applied}`
-          : status.error || t('howToHint')
+        renderInjectorStatus(status)
 
         const ids = {
           compact: 'uiCompact',
@@ -1513,53 +2723,43 @@
           byId(id).checked = config[key] === true
         }
 
-        const setRange = (id, valueId, value, suffix = '') => {
-          const input = byId(id)
-          if (document.activeElement !== input) input.value = String(value)
-          byId(valueId).textContent = `${value}${suffix}`
-        }
         byId('uiBeamPalette').value = config.beamPalette
-        setRange('uiBeamWidth', 'uiBeamWidthValue', config.beamWidth, 'px')
-        setRange('uiBeamSpeed', 'uiBeamSpeedValue', config.beamSpeed, 'x')
+        setRange('uiBeamWidth', 'uiBeamWidthValue', config.beamWidth)
+        setRange('uiBeamSpeed', 'uiBeamSpeedValue', config.beamSpeed)
         byId('uiBeamIdleFade').checked = config.beamIdleFade === true
         byId('uiSidebarStyle').value = config.sidebarStyle
         byId('uiSidebarPalette').value = config.sidebarPalette
-        setRange('uiCompactFontSize', 'uiCompactFontSizeValue', config.compactFontSize, 'px')
-        setRange(
-          'uiCompactLineHeight',
-          'uiCompactLineHeightValue',
-          Number(config.compactLineHeight).toFixed(2)
-        )
-        setRange(
-          'uiCompactFontWeight',
-          'uiCompactFontWeightValue',
-          config.compactFontWeight
-        )
+        setRange('uiCompactFontSize', 'uiCompactFontSizeValue', config.compactFontSize)
+        setRange('uiCompactLineHeight', 'uiCompactLineHeightValue', config.compactLineHeight)
+        setRange('uiCompactFontWeight', 'uiCompactFontWeightValue', config.compactFontWeight)
         setRange(
           'uiCompactCodeFontSize',
           'uiCompactCodeFontSizeValue',
-          config.compactCodeFontSize,
-          'px'
+          config.compactCodeFontSize
         )
-        setRange('uiCompactGap', 'uiCompactGapValue', config.compactGap, 'px')
+        setRange('uiCompactGap', 'uiCompactGapValue', config.compactGap)
         setRange(
           'uiCompactParagraphGap',
           'uiCompactParagraphGapValue',
-          Number(config.compactParagraphGap).toFixed(2),
-          'em'
+          config.compactParagraphGap
         )
         byId('uiBubblePreset').value = config.bubblePreset
         byId('uiBubbleColor').value = config.bubbleColor
-        setRange('uiBubbleOpacity', 'uiBubbleOpacityValue', config.bubbleOpacity, '%')
+        setRange('uiBubbleOpacity', 'uiBubbleOpacityValue', config.bubbleOpacity)
         byId('uiBubbleBorder').checked = config.bubbleBorder === true
         byId('uiBubbleColorField').hidden = config.bubblePreset !== 'custom'
 
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
         })
-        renderSwatches('uiSidebarSwatches', SIDEBAR_SWATCHES, config.sidebarPalette, (value) => {
-          void saveUi({ sidebarPalette: value })
-        })
+        renderSwatches(
+          'uiSidebarSwatches',
+          SIDEBAR_SWATCHES,
+          config.sidebarPalette,
+          (value) => {
+            void saveUi({ sidebarPalette: value })
+          }
+        )
         renderSwatches('uiBubbleSwatches', BUBBLE_SWATCHES, config.bubblePreset, (value) => {
           void saveUi({ bubblePreset: value })
         })
@@ -1570,6 +2770,9 @@
         byId('uiCommand').textContent =
           launchCommand ||
           (injectorPath ? `node "${injectorPath}" --watch` : t('injectorMissing'))
+        byId('aboutVersion').textContent = PLUGIN_VERSION
+
+        if (state.settingsQuery) filterSettings()
       }
 
       async function loadUi() {
@@ -1580,28 +2783,20 @@
         }
       }
 
-      async function saveUi(patch) {
+      async function saveUi(patch, options = {}) {
         try {
           renderUi(await frame.plugin.request('ui.set', patch))
-          notify(t('saved'))
+          if (!options.silent) notify(t('saved'))
+          return true
         } catch (error) {
           notify(`${t('disconnected')}: ${error?.message ?? String(error)}`)
+          return false
         }
       }
 
-      async function copyCommand() {
-        const text = byId('uiCommand').textContent
-        try {
-          await navigator.clipboard.writeText(text)
-          notify(t('copied'))
-        } catch {
-          notify(t('copyFailed'))
-        }
-      }
-
-      function fillUiSelect(id, options) {
-        const select = byId(id)
-        select.replaceChildren(...options.map(([value, label]) => option(value, label)))
+      function swatchLabel(value) {
+        const key = OPTION_LABEL_KEYS.get(value)
+        return key ? t(key) : value
       }
 
       function renderSwatches(containerId, swatches, current, onPick) {
@@ -1612,19 +2807,37 @@
           button.type = 'button'
           button.className = 'ui-swatch'
           button.style.background = background
-          button.title = value
-          button.setAttribute('aria-label', value)
+          const label = swatchLabel(value)
+          button.title = label
+          button.setAttribute('aria-label', label)
           button.setAttribute('aria-pressed', String(value === current))
           button.addEventListener('click', () => onPick(value))
           container.append(button)
         }
       }
 
+      function fillUiSelect(id, options) {
+        const select = byId(id)
+        select.replaceChildren(...options.map(([value, label]) => option(value, label)))
+      }
+
       function buildUiOptions() {
-        fillUiSelect('uiBeamPalette', BEAM_PALETTE_OPTIONS)
-        fillUiSelect('uiSidebarStyle', SIDEBAR_STYLE_OPTIONS)
-        fillUiSelect('uiSidebarPalette', SIDEBAR_PALETTE_OPTIONS)
-        fillUiSelect('uiBubblePreset', BUBBLE_PRESET_OPTIONS)
+        fillUiSelect(
+          'uiBeamPalette',
+          BEAM_PALETTE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiSidebarStyle',
+          SIDEBAR_STYLE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiSidebarPalette',
+          SIDEBAR_PALETTE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiBubblePreset',
+          BUBBLE_PRESET_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
       }
 
       function scheduleUiSave(patch) {
@@ -1632,19 +2845,350 @@
         uiSaveTimer = setTimeout(() => void saveUi(patch), 180)
       }
 
-      function bindRange(id, valueId, key, format) {
-        const input = byId(id)
-        input.addEventListener('input', () => {
-          byId(valueId).textContent = format(input.value)
-          scheduleUiSave({ [key]: Number(input.value) })
+      function bindRange(rangeId, numberId, key, min, max, step) {
+        const range = byId(rangeId)
+        const number = byId(numberId)
+        const clamp = (raw) => {
+          if (raw === '' || raw === null || raw === undefined) return null
+          const parsed = Number(raw)
+          if (!Number.isFinite(parsed)) return null
+          let value = Math.min(max, Math.max(min, parsed))
+          value = step >= 1 ? Math.round(value) : Math.round(value / step) * step
+          return Number(value.toFixed(4))
+        }
+
+        range.addEventListener('input', () => {
+          number.value = range.value
+          scheduleUiSave({ [key]: Number(range.value) })
         })
-        input.addEventListener('change', () => {
+        range.addEventListener('change', () => {
           clearTimeout(uiSaveTimer)
-          void saveUi({ [key]: Number(input.value) })
+          const value = clamp(range.value)
+          if (value !== null) void saveUi({ [key]: value })
+        })
+        number.addEventListener('input', () => {
+          const value = clamp(number.value)
+          if (value === null) return
+          range.value = String(value)
+          scheduleUiSave({ [key]: value })
+        })
+        number.addEventListener('change', () => {
+          clearTimeout(uiSaveTimer)
+          const value = clamp(number.value)
+          if (value === null) {
+            number.value = range.value
+            return
+          }
+          range.value = String(value)
+          number.value = String(value)
+          void saveUi({ [key]: value })
         })
       }
 
-      function bindUiOptions() {
+      function filterSettings() {
+        const query = byId('settingsSearch').value.trim().toLowerCase()
+        state.settingsQuery = query
+        byId('settingsSearchClear').hidden = !query
+        let anyVisible = false
+
+        for (const group of document.querySelectorAll('.settings-group')) {
+          const title = (group.querySelector('.group-title')?.textContent ?? '').toLowerCase()
+          const items = group.querySelectorAll('[data-setting]')
+          let visible = 0
+          for (const item of items) {
+            const available =
+              item.id !== 'uiBubbleColorField' || state.ui?.config.bubblePreset === 'custom'
+            const haystack = `${title} ${item.textContent ?? ''}`.toLowerCase()
+            const show = available && (!query || haystack.includes(query))
+            item.hidden = !show
+            if (show) visible += 1
+          }
+          const showGroup = !query || (items.length > 0 ? visible > 0 : title.includes(query))
+          group.hidden = !showGroup
+          if (showGroup) anyVisible = true
+        }
+
+        byId('settingsNoMatch').hidden = anyVisible
+      }
+
+      function configJson() {
+        const config = state.ui?.config ?? {}
+        const clean = {}
+        for (const key of UI_CONFIG_KEYS) {
+          if (key in config) clean[key] = config[key]
+        }
+        return JSON.stringify(clean, null, 2)
+      }
+
+      async function exportUiJson() {
+        if (!state.ui) await loadUi()
+        if (!state.ui) {
+          notify(t('disconnected'))
+          return
+        }
+        byId('uiConfigJson').value = configJson()
+        notify(t('configExported'))
+      }
+
+      async function copyConfigJson() {
+        if (!state.ui) await loadUi()
+        if (!state.ui) {
+          notify(t('disconnected'))
+          return
+        }
+        notify((await copyText(configJson())) ? t('jsonCopied') : t('copyFailed'))
+      }
+
+      async function importUiJson() {
+        const text = byId('uiConfigJson').value.trim()
+        if (!text) {
+          notify(t('importEmpty'))
+          return
+        }
+        let parsed
+        try {
+          parsed = JSON.parse(text)
+        } catch (error) {
+          notify(`${t('importFailed')}: ${error?.message ?? String(error)}`)
+          return
+        }
+        const source =
+          parsed &&
+          typeof parsed === 'object' &&
+          !Array.isArray(parsed) &&
+          parsed.config &&
+          typeof parsed.config === 'object'
+            ? parsed.config
+            : parsed
+        if (!source || typeof source !== 'object' || Array.isArray(source)) {
+          notify(t('importFailed'))
+          return
+        }
+
+        const patch = {}
+        for (const key of UI_CONFIG_KEYS) {
+          if (key in source) patch[key] = source[key]
+        }
+        if (!Object.keys(patch).length) {
+          notify(t('importEmpty'))
+          return
+        }
+        const saved = await saveUi(patch, { silent: true })
+        notify(saved ? t('importDone') : t('importFailed'))
+      }
+
+      async function copyCommand() {
+        const text = byId('uiCommand').textContent
+        notify((await copyText(text)) ? t('copied') : t('copyFailed'))
+      }
+
+      function openDetail(item, trigger) {
+        state.detail = item
+        drawerReturnFocus =
+          trigger ??
+          (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+        byId('drawerBody').replaceChildren(buildDetail(item))
+        for (const root of [byId('mainContent'), document.querySelector('.topbar'), byId('footer')]) {
+          if (root) root.inert = true
+        }
+        byId('drawer').hidden = false
+        byId('drawerBackdrop').hidden = false
+        document.body.classList.add('drawer-open')
+        document.addEventListener('keydown', onDrawerKeydown)
+        byId('drawerClose').focus()
+      }
+
+      function closeDetail() {
+        byId('drawer').hidden = true
+        byId('drawerBackdrop').hidden = true
+        for (const root of [byId('mainContent'), document.querySelector('.topbar'), byId('footer')]) {
+          if (root) root.inert = false
+        }
+        document.body.classList.remove('drawer-open')
+        document.removeEventListener('keydown', onDrawerKeydown)
+        state.detail = null
+        if (drawerReturnFocus && typeof drawerReturnFocus.focus === 'function') {
+          drawerReturnFocus.focus()
+        }
+        drawerReturnFocus = null
+      }
+
+      function onDrawerKeydown(event) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          closeDetail()
+          return
+        }
+        if (event.key !== 'Tab') return
+
+        const focusable = [
+          ...byId('drawer').querySelectorAll(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        ].filter((node) => !node.disabled && !node.hidden && node.offsetParent !== null)
+        if (!focusable.length) {
+          event.preventDefault()
+          return
+        }
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+
+      function buildDetail(item) {
+        const list = element('dl', 'detail-list')
+        const add = (labelKey, value) => {
+          const row = element('div', 'detail-row')
+          row.append(
+            element('dt', '', t(labelKey)),
+            element('dd', '', value === null || value === undefined || value === '' ? '—' : String(value))
+          )
+          list.append(row)
+        }
+
+        add('requestId', item.id)
+        add('time', formatTime(item.completedAt ?? item.startedAt))
+        add('startTime', formatTime(item.startedAt))
+        add('endTime', formatTime(item.completedAt))
+        add('provider', item.provider ?? '—')
+        add('model', item.model ?? '—')
+        add('workspace', item.workspaceName ?? '—')
+        add('workspaceId', item.workspaceId ?? '—')
+        add('sessionId', item.sessionId)
+        add('turnId', item.turnId ?? '—')
+        add('input', formatCount(item.inputTokens))
+        add('cacheRead', formatCount(item.cacheReadTokens))
+        add('cacheCreation', formatCount(item.cacheCreationTokens))
+        add('output', formatCount(item.outputTokens))
+        add('totalTokens', formatCount(item.totalTokens))
+        add('cacheHit', formatPercent(item.cacheHitRate))
+        add('duration', formatDuration(item.durationMs))
+        add('tps', formatTps(item.tps))
+        add('cost', formatCost(item.costUsd))
+        add('stateLabel', item.state ?? '—')
+        add('outcome', item.outcome ?? '—')
+        return list
+      }
+
+      function switchTab(tab, refresh = true) {
+        const next = TABS.includes(tab) ? tab : 'overview'
+        state.tab = next
+        const isData = DATA_TABS.includes(next)
+
+        for (const name of TABS) {
+          const button = byId(`tab-${name}`)
+          const active = name === next
+          button.setAttribute('aria-selected', active ? 'true' : 'false')
+          button.tabIndex = active ? 0 : -1
+          byId(`view-${name}`).hidden = !active
+        }
+
+        byId('filterbar').hidden = !isData
+        byId('export').hidden = !isData
+        if (!refresh) return
+        if (isData) void load()
+        else void loadUi()
+      }
+
+      function bindTabKeys() {
+        for (const name of TABS) {
+          const button = byId(`tab-${name}`)
+          button.addEventListener('click', () => switchTab(name))
+          button.addEventListener('keydown', (event) => {
+            const index = TABS.indexOf(name)
+            let target = null
+            if (event.key === 'ArrowRight') target = TABS[(index + 1) % TABS.length]
+            else if (event.key === 'ArrowLeft') target = TABS[(index - 1 + TABS.length) % TABS.length]
+            else if (event.key === 'Home') target = TABS[0]
+            else if (event.key === 'End') target = TABS[TABS.length - 1]
+            if (!target) return
+            event.preventDefault()
+            switchTab(target)
+            byId(`tab-${target}`).focus()
+          })
+        }
+      }
+
+      function onFiltersChanged() {
+        readFilters()
+        state.page = 1
+        void load()
+      }
+
+      function bindEvents() {
+        buildUiOptions()
+        bindTabKeys()
+
+        byId('refresh').addEventListener('click', () => {
+          if (DATA_TABS.includes(state.tab)) void load(true)
+          else void loadUi()
+        })
+        byId('export').addEventListener('click', () => void exportCsv())
+        byId('requestExport').addEventListener('click', () => void exportCsv())
+
+        for (const id of ['range', 'provider', 'model', 'workspace']) {
+          byId(id).addEventListener('change', onFiltersChanged)
+        }
+
+        byId('search').addEventListener('input', () => {
+          clearTimeout(searchTimer)
+          searchTimer = setTimeout(onFiltersChanged, 250)
+        })
+
+        byId('resetFilters').addEventListener('click', () => {
+          byId('range').value = 'all'
+          byId('provider').value = 'all'
+          byId('model').value = 'all'
+          byId('workspace').value = 'all'
+          byId('search').value = ''
+          onFiltersChanged()
+        })
+
+        byId('prevPage').addEventListener('click', () => {
+          if (!state.snapshot) return
+          state.page = Math.max(1, state.page - 1)
+          renderRequests(state.snapshot)
+        })
+        byId('nextPage').addEventListener('click', () => {
+          if (!state.snapshot) return
+          const pages = Math.max(1, Math.ceil(state.snapshot.requests.length / PAGE_SIZE))
+          state.page = Math.min(pages, state.page + 1)
+          renderRequests(state.snapshot)
+        })
+
+        byId('drawerClose').addEventListener('click', closeDetail)
+        byId('drawerBackdrop').addEventListener('click', closeDetail)
+        byId('drawerCopy').addEventListener('click', async () => {
+          if (!state.detail) return
+          const copied = await copyText(JSON.stringify(state.detail, null, 2))
+          notify(copied ? t('jsonCopied') : t('copyFailed'))
+        })
+
+        byId('settingsSearch').addEventListener('input', filterSettings)
+        byId('settingsSearchClear').addEventListener('click', () => {
+          byId('settingsSearch').value = ''
+          filterSettings()
+          byId('settingsSearch').focus()
+        })
+
+        const toggles = {
+          compact: 'uiCompact',
+          userBubble: 'uiUserBubble',
+          composerBeam: 'uiComposerBeam',
+          sidebarBeam: 'uiSidebarBeam'
+        }
+        for (const [key, id] of Object.entries(toggles)) {
+          byId(id).addEventListener('change', (event) => {
+            void saveUi({ [key]: event.target.checked })
+          })
+        }
+
         byId('uiBeamPalette').addEventListener('change', (event) => {
           void saveUi({ beamPalette: event.target.value })
         })
@@ -1663,133 +3207,81 @@
         byId('uiBubbleBorder').addEventListener('change', (event) => {
           void saveUi({ bubbleBorder: event.target.checked })
         })
-
-        bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', (value) => `${value}px`)
-        bindRange('uiBeamSpeed', 'uiBeamSpeedValue', 'beamSpeed', (value) => `${value}x`)
         byId('uiBeamIdleFade').addEventListener('change', (event) => {
           void saveUi({ beamIdleFade: event.target.checked })
         })
-        bindRange(
-          'uiCompactFontSize',
-          'uiCompactFontSizeValue',
-          'compactFontSize',
-          (value) => `${value}px`
-        )
-        bindRange(
-          'uiCompactLineHeight',
-          'uiCompactLineHeightValue',
-          'compactLineHeight',
-          (value) => Number(value).toFixed(2)
-        )
-        bindRange(
-          'uiCompactFontWeight',
-          'uiCompactFontWeightValue',
-          'compactFontWeight',
-          (value) => String(value)
-        )
+
+        bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
+        bindRange('uiBeamSpeed', 'uiBeamSpeedValue', 'beamSpeed', 0.25, 2, 0.25)
+        bindRange('uiCompactFontSize', 'uiCompactFontSizeValue', 'compactFontSize', 12, 18, 1)
+        bindRange('uiCompactLineHeight', 'uiCompactLineHeightValue', 'compactLineHeight', 1.2, 1.8, 0.05)
+        bindRange('uiCompactFontWeight', 'uiCompactFontWeightValue', 'compactFontWeight', 300, 700, 100)
         bindRange(
           'uiCompactCodeFontSize',
           'uiCompactCodeFontSizeValue',
           'compactCodeFontSize',
-          (value) => `${value}px`
+          10,
+          16,
+          1
         )
-        bindRange('uiCompactGap', 'uiCompactGapValue', 'compactGap', (value) => `${value}px`)
+        bindRange('uiCompactGap', 'uiCompactGapValue', 'compactGap', 0, 12, 1)
         bindRange(
           'uiCompactParagraphGap',
           'uiCompactParagraphGapValue',
           'compactParagraphGap',
-          (value) => `${Number(value).toFixed(2)}em`
+          0,
+          0.6,
+          0.05
         )
-        bindRange(
-          'uiBubbleOpacity',
-          'uiBubbleOpacityValue',
-          'bubbleOpacity',
-          (value) => `${value}%`
-        )
+        bindRange('uiBubbleOpacity', 'uiBubbleOpacityValue', 'bubbleOpacity', 0, 100, 1)
+
         for (const button of document.querySelectorAll('[data-reset]')) {
           button.addEventListener('click', () => {
             void saveUi(RESET_DEFAULTS[button.dataset.reset] ?? {})
           })
         }
-      }
 
-      function switchTab(tab, refresh = true) {
-        state.tab = tab
-        const usage = tab === 'usage'
-        byId('tabUsage').setAttribute('aria-selected', usage ? 'true' : 'false')
-        byId('tabAppearance').setAttribute('aria-selected', usage ? 'false' : 'true')
-        byId('usageView').hidden = !usage
-        byId('appearanceView').hidden = usage
-        byId('export').style.display = usage ? '' : 'none'
-        if (!refresh) return
-        if (usage) void load()
-        else void loadUi()
-      }
-
-      function bindEvents() {
-        buildUiOptions()
-        byId('tabUsage').addEventListener('click', () => switchTab('usage'))
-        byId('tabAppearance').addEventListener('click', () => switchTab('appearance'))
-
-        byId('refresh').addEventListener('click', () => {
-          if (state.tab === 'usage') void load(true)
-          else void loadUi()
-        })
-        byId('export').addEventListener('click', () => void exportCsv())
-
-        for (const id of ['range', 'provider', 'model', 'workspace']) {
-          byId(id).addEventListener('change', () => {
-            readFilters()
-            void load()
-          })
-        }
-
-        byId('search').addEventListener('input', () => {
-          clearTimeout(searchTimer)
-          searchTimer = setTimeout(() => {
-            readFilters()
-            void load()
-          }, 250)
-        })
-
-        const uiToggles = {
-          compact: 'uiCompact',
-          userBubble: 'uiUserBubble',
-          composerBeam: 'uiComposerBeam',
-          sidebarBeam: 'uiSidebarBeam'
-        }
-        for (const [key, id] of Object.entries(uiToggles)) {
-          byId(id).addEventListener('change', (event) => {
-            void saveUi({ [key]: event.target.checked })
-          })
-        }
-        bindUiOptions()
         byId('uiApply').addEventListener('click', () => {
           void saveUi({ customCss: byId('uiCustomCss').value })
         })
-        byId('uiCopy').addEventListener('click', () => void copyCommand())
         byId('uiRemove').addEventListener('click', () => {
-          void saveUi({
-            compact: false,
-            userBubble: false,
-            composerBeam: false,
-            sidebarBeam: false,
-            customCss: ''
-          }).then(() => notify(t('removed')))
+          void saveUi(
+            {
+              compact: false,
+              userBubble: false,
+              composerBeam: false,
+              sidebarBeam: false,
+              customCss: ''
+            },
+            { silent: true }
+          ).then((saved) => {
+            if (saved) notify(t('removed'))
+          })
         })
+        byId('uiCopy').addEventListener('click', () => void copyCommand())
+        byId('uiExportJson').addEventListener('click', () => void exportUiJson())
+        byId('uiCopyJson').addEventListener('click', () => void copyConfigJson())
+        byId('uiImportJson').addEventListener('click', () => void importUiJson())
 
         frame.plugin.on('ui.changed', (next) => renderUi(next))
 
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) return
-          if (state.tab === 'usage') void load()
+          if (DATA_TABS.includes(state.tab)) void load()
           else void loadUi()
         })
 
         frame.settings.onDidChange(() => {
           void loadSettings().then(() => {
+            buildUiOptions()
             restartTimer()
-            if (state.tab === 'usage') void load()
+            if (state.ui) renderUi(state.ui)
+            if (state.snapshot) {
+              fillFilterSelects(state.snapshot)
+              render(state.snapshot)
+            }
+            filterSettings()
+            if (DATA_TABS.includes(state.tab)) void load()
             else void loadUi()
           })
         })
@@ -1799,8 +3291,12 @@
         await loadSettings()
         bindEvents()
         restartTimer()
+        byId('aboutVersion').textContent = PLUGIN_VERSION
+        const api = frame.api
+        byId('aboutHostApi').textContent =
+          api && Number.isFinite(api.major) ? `${api.major}.${api.minor}` : '—'
         await Promise.all([load(), loadUi()])
-        switchTab('usage', false)
+        switchTab(state.tab, false)
       }
 
       void init()
