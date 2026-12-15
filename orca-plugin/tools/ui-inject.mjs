@@ -862,6 +862,15 @@ const BOOTSTRAP_SOURCE = `(() => {
       document.head.append(style);
     }
     style.textContent = css;
+    const syncPaused = () => {
+      root.dataset.powertoolsPaused = document.hidden ? 'on' : 'off';
+    };
+    if (globalThis.__powertoolsVisibilityHandler) {
+      document.removeEventListener('visibilitychange', globalThis.__powertoolsVisibilityHandler);
+    }
+    globalThis.__powertoolsVisibilityHandler = syncPaused;
+    document.addEventListener('visibilitychange', syncPaused, { passive: true });
+    syncPaused();
   } catch {
     /* localStorage can be unavailable; the direct apply still works. */
   }
@@ -919,7 +928,11 @@ export function buildSource(config) {
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
+      if (globalThis.__powertoolsVisibilityHandler) {
+        document.removeEventListener('visibilitychange', globalThis.__powertoolsVisibilityHandler);
+        delete globalThis.__powertoolsVisibilityHandler;
+      }
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsPaused']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -993,6 +1006,15 @@ export function buildSource(config) {
       document.head.append(style);
     }
     style.textContent = ${JSON.stringify(css)};
+    const syncPaused = () => {
+      root.dataset.powertoolsPaused = document.hidden ? 'on' : 'off';
+    };
+    if (globalThis.__powertoolsVisibilityHandler) {
+      document.removeEventListener('visibilitychange', globalThis.__powertoolsVisibilityHandler);
+    }
+    globalThis.__powertoolsVisibilityHandler = syncPaused;
+    document.addEventListener('visibilitychange', syncPaused, { passive: true });
+    syncPaused();
     return true;
   })()
   ;${COMPOSER_OBSERVER_SOURCE}`
@@ -1252,6 +1274,7 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   let lastRelaunch = 0
   let lastFailureAt = 0
   let lastFailureMessage = ''
+  let lastStyleProbe = 0
   // The worker never launches or kills Orca except through maybeAutoRelaunch,
   // which is limited to a cold start and a single attempt.
   const canRestart = !IS_WORKER && (restart || autoRestart)
@@ -1409,7 +1432,8 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     // Re-apply when that happens; an explicit --remove clears both, so this
     // never fights the user's rollback.
     const config = readConfig()
-    if (enabled(config)) {
+    if (enabled(config) && Date.now() - lastStyleProbe >= 10_000) {
+      lastStyleProbe = Date.now()
       for (const client of clients) {
         try {
           const response = await client.send('Runtime.evaluate', {

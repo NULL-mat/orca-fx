@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { buildSource, resolveSkinImage } from '../../tools/ui-inject.mjs'
 
@@ -69,7 +70,18 @@ test('buildSource publishes the skin attribute and image variable', () => {
   })
   assert.match(source, /powertoolsSkin/)
   assert.match(source, /powertoolsBeamTrigger/)
+  assert.match(source, /visibilitychange/)
+  assert.match(source, /powertoolsPaused/)
   assert.match(source, /--pt-skin-image/)
   assert.match(source, /--pt-skin-veil/)
   assert.match(source, /data:image\/svg\+xml/)
+})
+
+test('pauses injected animations only while the page is hidden', () => {
+  const css = readFileSync(
+    new URL('../../tools/powertools-ui.css', import.meta.url),
+    'utf8'
+  )
+  assert.match(css, /data-powertools-paused="on"/)
+  assert.match(css, /animation-play-state:\s*paused/)
 })
