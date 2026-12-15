@@ -9,6 +9,19 @@
  *   --pt-bubble-color / --pt-bubble-opacity / --pt-bubble-border / --pt-bubble-text
  *   --pt-beam-a/b/c / --pt-beam-speed / --pt-beam-width
  *   --pt-sidebar-a/b/c
+ *
+ * Theme contract (verified against the Orca 1.4.310 renderer):
+ *   - --chat-* tokens live on :root / .native-chat-appearance.
+ *   - <html> carries .light / .dark; a chat pane may also pin
+ *     [data-native-chat-scheme="light" | "dark"].
+ *   - --orca-* and plain shadcn-style tokens (--ring, --primary, --background)
+ *     are the panel/main-window fallbacks. If Orca renames a token, the final
+ *     hard-coded value in each var() chain still renders.
+ *
+ * Feature detection: :has() (sidebar card beam) and color-mix() are present in
+ * Orca's Chromium. The tab-level [data-agent-activity-status] ring remains the
+ * fallback when :has() is unavailable. contrast-color() is progressively
+ * enhanced behind @supports; older builds keep the configured bubble ink.
  */
 
 @property --pt-angle {
@@ -17,21 +30,72 @@
   initial-value: 0deg;
 }
 
+/* ---- theme tokens ------------------------------------------------------- */
+
+:root {
+  --pt-glow-strength: 70%;
+  --pt-bubble-shadow-alpha: 35%;
+  --pt-composer-glow-alpha: 22%;
+  --pt-sidebar-glow-alpha: 45%;
+  --pt-focus-ring: var(--chat-focus-ring, var(--ring, var(--orca-ring, #7c9cff)));
+  --pt-link: var(--chat-link, var(--text-link, var(--primary, #7c9cff)));
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
+  --pt-radius: var(--radius, var(--orca-radius, 0.625rem));
+}
+
+/* Orca usually omits .light on <html> in the main window (only .dark is
+   added), so "not dark" is the resilient light-theme selector. */
+html:not(.dark) {
+  --pt-glow-strength: 45%;
+  --pt-bubble-shadow-alpha: 18%;
+  --pt-composer-glow-alpha: 14%;
+  --pt-sidebar-glow-alpha: 30%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
+}
+
+html.dark {
+  --pt-glow-strength: 75%;
+  --pt-bubble-shadow-alpha: 42%;
+  --pt-composer-glow-alpha: 26%;
+  --pt-sidebar-glow-alpha: 50%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #0b0d12)));
+}
+
+/* A chat pane can pin its own scheme independently of <html>. Re-declare the
+   tokens on that wrapper so the glassy effects stay readable in both themes. */
+html[data-powertools-ui="on"] [data-native-chat-scheme="light"] {
+  --pt-glow-strength: 45%;
+  --pt-bubble-shadow-alpha: 18%;
+  --pt-composer-glow-alpha: 14%;
+  --pt-sidebar-glow-alpha: 30%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
+}
+
+html[data-powertools-ui="on"] [data-native-chat-scheme="dark"] {
+  --pt-glow-strength: 75%;
+  --pt-bubble-shadow-alpha: 42%;
+  --pt-composer-glow-alpha: 26%;
+  --pt-sidebar-glow-alpha: 50%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #0b0d12)));
+}
+
 /* ---- compact transcript ------------------------------------------------- */
 
-html[data-powertools-compact="on"] .native-chat-appearance {
+html[data-powertools-compact="on"] :is(.native-chat-appearance, [data-native-chat-root]) {
   --chat-font-size: var(--pt-compact-font-size, 13px) !important;
   --chat-line-height: var(--pt-compact-line-height, 1.3) !important;
   --chat-prose-line-height: var(--pt-compact-line-height, 1.3) !important;
 }
 
 html[data-powertools-compact="on"]
-  .native-chat-appearance
+  :is(.native-chat-appearance, [data-native-chat-root])
   :is(.native-chat-markdown, textarea, [contenteditable="true"]) {
   font-weight: var(--pt-compact-font-weight, 400) !important;
 }
 
-html[data-powertools-compact="on"] .native-chat-appearance :is(code, pre) {
+html[data-powertools-compact="on"]
+  :is(.native-chat-appearance, [data-native-chat-root])
+  :is(code, pre) {
   font-size: var(--pt-compact-code-font-size, 12px) !important;
 }
 
@@ -63,55 +127,201 @@ html[data-powertools-compact="on"] .native-chat-markdown ol {
   margin-bottom: var(--pt-compact-paragraph-gap, 0.2em) !important;
 }
 
+/* Typography polish inside the opt-in compact mode: headings and tables keep
+   their hierarchy without the default generous block spacing. */
+html[data-powertools-compact="on"] .native-chat-markdown :is(h1, h2, h3, h4) {
+  margin-top: calc(var(--pt-compact-paragraph-gap, 0.25em) * 1.6) !important;
+  margin-bottom: calc(var(--pt-compact-paragraph-gap, 0.25em) * 0.8) !important;
+  line-height: 1.25 !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown table {
+  border-collapse: collapse !important;
+  font-size: var(--pt-compact-code-font-size, 12px) !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown :is(th, td) {
+  padding: 0.2em 0.5em !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown :is(blockquote, pre) {
+  margin-block: var(--pt-compact-paragraph-gap, 0.25em) !important;
+}
+
 /* ---- user message bubble ------------------------------------------------ */
 
 html[data-powertools-bubble="on"]
   [data-native-chat-message-author="user"]
   [class*="bg-chat-user-surface"] {
+  /* Estimate the colour actually seen: the configured tint composited over
+     the chat canvas. contrast-color() (below) uses this for readable ink. */
+  --pt-bubble-surface: color-mix(
+    in srgb,
+    var(--pt-bubble-color, var(--chat-link, #2563eb)) var(--pt-bubble-opacity, 35%),
+    var(--pt-canvas)
+  );
+  --pt-bubble-ink: var(--pt-bubble-text, #ffffff);
   max-width: 88% !important;
+  min-width: 0;
+  overflow-wrap: anywhere !important;
+  border: 1px solid var(--pt-bubble-border, transparent) !important;
   border-radius: 14px !important;
-  border-color: var(--pt-bubble-border, transparent) !important;
-  color: var(--pt-bubble-text, #ffffff) !important;
+  color: var(--pt-bubble-ink) !important;
   background: linear-gradient(
-    135deg,
-    color-mix(
-      in srgb,
-      var(--pt-bubble-color, #2563eb) var(--pt-bubble-opacity, 35%),
-      transparent
-    ),
-    color-mix(
-      in srgb,
-      var(--pt-bubble-color, #2563eb) calc(var(--pt-bubble-opacity, 35%) * 0.65),
-      transparent
+      135deg,
+      color-mix(
+        in srgb,
+        var(--pt-bubble-color, var(--chat-link, #2563eb)) var(--pt-bubble-opacity, 35%),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        var(--pt-bubble-color, var(--chat-link, #2563eb))
+          calc(var(--pt-bubble-opacity, 35%) * 0.65),
+        transparent
+      )
     )
-  ) !important;
+    !important;
   box-shadow:
-    0 4px 18px color-mix(in srgb, var(--pt-bubble-color, #2563eb) 35%, transparent),
+    0 4px 18px
+      color-mix(
+        in srgb,
+        var(--pt-bubble-color, var(--chat-link, #2563eb))
+          var(--pt-bubble-shadow-alpha, 35%),
+        transparent
+      ),
     0 0 0 1px var(--pt-bubble-border, transparent) !important;
+}
+
+/* Fallback ink when contrast-color() is unavailable: a translucent bubble over
+   a light canvas is pale, so dark ink is the safe choice; dark canvases keep
+   the injector's luminance-derived --pt-bubble-text. */
+html:not(.dark)[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--chat-source-foreground, var(--foreground, #111827));
+}
+
+html.dark[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--pt-bubble-text, #ffffff);
+}
+
+html[data-powertools-ui="on"][data-powertools-bubble="on"]
+  [data-native-chat-scheme="light"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--chat-source-foreground, var(--foreground, #111827));
+}
+
+html[data-powertools-ui="on"][data-powertools-bubble="on"]
+  [data-native-chat-scheme="dark"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--pt-bubble-text, #ffffff);
+}
+
+/* Progressive enhancement: pick black or white from the composited surface,
+   so 0-100% opacity and both themes stay legible without JS. */
+@supports (color: contrast-color(red)) {
+  html[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"],
+  html:not(.dark)[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"],
+  html.dark[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"],
+  html[data-powertools-ui="on"][data-powertools-bubble="on"]
+    [data-native-chat-scheme]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"] {
+    --pt-bubble-ink: contrast-color(var(--pt-bubble-surface, #2563eb));
+  }
 }
 
 html[data-powertools-bubble="on"]
   [data-native-chat-message-author="user"]
   [class*="bg-chat-user-surface"]
   * {
-  color: var(--pt-bubble-text, #ffffff) !important;
+  color: var(--pt-bubble-ink) !important;
 }
 
 html[data-powertools-bubble="on"]
   [data-native-chat-message-author="user"]
   [class*="bg-chat-user-surface"]
   a {
-  color: var(--pt-bubble-text, #ffffff) !important;
+  color: inherit !important;
   text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  a:hover {
+  text-decoration-color: currentColor;
 }
 
 html[data-powertools-bubble="on"]
   [data-native-chat-message-author="user"]
   [class*="bg-chat-user-surface"]
   :is(code, pre) {
-  color: var(--pt-bubble-text, #ffffff) !important;
-  background: rgb(255 255 255 / 16%) !important;
-  border-radius: 4px;
+  color: inherit !important;
+  border: 1px solid color-mix(in srgb, var(--pt-bubble-ink) 18%, transparent) !important;
+  border-radius: 5px !important;
+  background: color-mix(in srgb, var(--pt-bubble-ink) 14%, transparent) !important;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  code {
+  padding: 0.05em 0.3em;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  pre {
+  max-width: 100%;
+  padding: 6px 8px;
+  overflow-x: auto;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  pre
+  code {
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  ::selection {
+  color: var(--pt-bubble-ink) !important;
+  background: color-mix(
+    in srgb,
+    var(--pt-bubble-color, var(--chat-link, #2563eb)) 38%,
+    transparent
+  );
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  a:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--pt-focus-ring) !important;
+  outline-offset: 2px;
 }
 
 /* ---- composer beam while the person types -------------------------------- */
@@ -122,13 +332,26 @@ html[data-powertools-composer="on"] .native-chat-composer-card {
      style containment, but let the outer ring paint. */
   contain: layout style !important;
   overflow: visible !important;
+  transition: box-shadow 160ms ease;
 }
 
 html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
   .native-chat-composer-card {
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--pt-beam-a, #7c9cff) 45%, transparent),
-    0 0 20px color-mix(in srgb, var(--pt-beam-b, #c084fc) 22%, transparent) !important;
+    0 0 0 1px
+      color-mix(
+        in srgb,
+        var(--pt-beam-a, var(--pt-link, #7c9cff)) 45%,
+        transparent
+      ),
+    0 0 20px
+      color-mix(
+        in srgb,
+        var(--pt-beam-b, var(--pt-link, #c084fc))
+          var(--pt-composer-glow-alpha, 22%),
+        transparent
+      )
+    !important;
 }
 
 html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
@@ -142,9 +365,9 @@ html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
   background: conic-gradient(
     from var(--pt-angle),
     transparent 0deg,
-    var(--pt-beam-a, #7c9cff) 40deg,
-    var(--pt-beam-b, #c084fc) 80deg,
-    var(--pt-beam-c, #22d3ee) 120deg,
+    var(--pt-beam-a, var(--pt-link, #7c9cff)) 40deg,
+    var(--pt-beam-b, var(--chat-unread, var(--pt-link, #c084fc))) 80deg,
+    var(--pt-beam-c, var(--primary, #22d3ee)) 120deg,
     transparent 170deg 360deg
   );
   -webkit-mask:
@@ -152,7 +375,14 @@ html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--pt-beam-a, #7c9cff) 70%, transparent));
+  filter: drop-shadow(
+    0 0 7px
+      color-mix(
+        in srgb,
+        var(--pt-beam-a, var(--pt-link, #7c9cff)) var(--pt-glow-strength, 70%),
+        transparent
+      )
+  );
   animation: pt-spin calc(3.5s / var(--pt-beam-speed, 1)) linear infinite;
   pointer-events: none;
 }
@@ -160,6 +390,12 @@ html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
 html[data-powertools-composer="on"][data-powertools-composer-typing="on"][data-powertools-composer-idle="on"][data-powertools-beam-idle-fade="on"]
   .native-chat-composer-card::before {
   opacity: 0.18;
+}
+
+html[data-powertools-composer="on"]
+  [data-native-chat-prompt-editor="true"]:focus-visible {
+  outline: 2px solid var(--pt-focus-ring) !important;
+  outline-offset: 2px;
 }
 
 @keyframes pt-spin {
@@ -179,11 +415,22 @@ html[data-powertools-sidebar="on"]
 }
 
 /* The running session card in Orca's left sidebar is the active workspace card
-   ([data-worktree-card-active]); the chat tab is the other session surface. */
+   ([data-worktree-card-active]); the chat tab is the other session surface.
+   Waiting / attention use the same ring with amber tokens (see below). */
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
-  [data-testid="sortable-tab"][data-agent-activity-status="working"]::after,
+  [data-testid="sortable-tab"]:is(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="waiting"],
+    [data-agent-activity-status="attention"]
+  )::after,
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
   body:has([data-agent-activity-status="working"])
+  [data-worktree-card-surface][data-worktree-card-active]::after,
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
+  body:has([data-agent-activity-status="waiting"])
+  [data-worktree-card-surface][data-worktree-card-active]::after,
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
+  body:has([data-agent-activity-status="attention"])
   [data-worktree-card-surface][data-worktree-card-active]::after {
   content: "";
   position: absolute;
@@ -193,25 +440,45 @@ html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
   border-radius: inherit;
   background: linear-gradient(
     112deg,
-    transparent 12%,
-    var(--pt-sidebar-a, #7c9cff) 44%,
-    var(--pt-sidebar-b, #c084fc) 56%,
-    transparent 88%
+    transparent 10%,
+    var(--pt-sidebar-a, var(--pt-link, #7c9cff)) 42%,
+    var(--pt-sidebar-b, var(--primary, #c084fc)) 55%,
+    var(--pt-sidebar-c, var(--chat-unread, #22d3ee)) 68%,
+    transparent 90%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
+  filter: drop-shadow(
+    0 0 5px
+      color-mix(
+        in srgb,
+        var(--pt-sidebar-a, var(--pt-link, #7c9cff))
+          var(--pt-sidebar-glow-alpha, 45%),
+        transparent
+      )
+  );
   animation: pt-sweep 2.6s ease-in-out infinite;
   pointer-events: none;
 }
 
 /* Pulse inner: an inset ring and glow. */
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
-  [data-testid="sortable-tab"][data-agent-activity-status="working"]::after,
+  [data-testid="sortable-tab"]:is(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="waiting"],
+    [data-agent-activity-status="attention"]
+  )::after,
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
   body:has([data-agent-activity-status="working"])
+  [data-worktree-card-surface][data-worktree-card-active]::after,
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
+  body:has([data-agent-activity-status="waiting"])
+  [data-worktree-card-surface][data-worktree-card-active]::after,
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
+  body:has([data-agent-activity-status="attention"])
   [data-worktree-card-surface][data-worktree-card-active]::after {
   content: "";
   position: absolute;
@@ -219,17 +486,33 @@ html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
   z-index: 3;
   border-radius: inherit;
   box-shadow:
-    inset 0 0 0 2px var(--pt-sidebar-a, #7c9cff),
-    inset 0 0 34px color-mix(in srgb, var(--pt-sidebar-b, #c084fc) 35%, transparent);
+    inset 0 0 0 2px var(--pt-sidebar-a, var(--pt-link, #7c9cff)),
+    inset 0 0 34px
+      color-mix(
+        in srgb,
+        var(--pt-sidebar-b, var(--primary, #c084fc))
+          var(--pt-sidebar-glow-alpha, 45%),
+        transparent
+      );
   animation: pt-pulse 2s ease-in-out infinite;
   pointer-events: none;
 }
 
 /* Pulse outside: an outer halo plus an inset ring for clipped cards. */
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
-  [data-testid="sortable-tab"][data-agent-activity-status="working"]::after,
+  [data-testid="sortable-tab"]:is(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="waiting"],
+    [data-agent-activity-status="attention"]
+  )::after,
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
   body:has([data-agent-activity-status="working"])
+  [data-worktree-card-surface][data-worktree-card-active]::after,
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
+  body:has([data-agent-activity-status="waiting"])
+  [data-worktree-card-surface][data-worktree-card-active]::after,
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
+  body:has([data-agent-activity-status="attention"])
   [data-worktree-card-surface][data-worktree-card-active]::after {
   content: "";
   position: absolute;
@@ -237,38 +520,37 @@ html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"
   z-index: 3;
   border-radius: inherit;
   box-shadow:
-    0 0 0 2px var(--pt-sidebar-a, #7c9cff),
-    0 0 26px color-mix(in srgb, var(--pt-sidebar-b, #c084fc) 45%, transparent),
-    inset 0 0 0 1px var(--pt-sidebar-a, #7c9cff);
+    0 0 0 2px var(--pt-sidebar-a, var(--pt-link, #7c9cff)),
+    0 0 26px
+      color-mix(
+        in srgb,
+        var(--pt-sidebar-b, var(--primary, #c084fc))
+          var(--pt-sidebar-glow-alpha, 45%),
+        transparent
+      ),
+    inset 0 0 0 1px var(--pt-sidebar-a, var(--pt-link, #7c9cff));
   animation: pt-pulse 2s ease-in-out infinite;
   pointer-events: none;
 }
 
-/* Waiting / attention uses amber, like the original plugin. */
-html[data-powertools-sidebar="on"]
-  [data-agent-activity-status="waiting"],
-html[data-powertools-sidebar="on"]
-  [data-agent-activity-status="attention"] {
-  --pt-sidebar-a: #f59e0b;
-  --pt-sidebar-b: #fbbf24;
+/* Waiting / attention uses amber, like the original plugin. The tokens are set
+   on both the tab and the active card so every beam style inherits them. */
+html[data-powertools-sidebar="on"] [data-agent-activity-status="waiting"],
+html[data-powertools-sidebar="on"] [data-agent-activity-status="attention"] {
+  --pt-sidebar-a: var(--chat-warning, var(--status-warning, #f59e0b));
+  --pt-sidebar-b: var(--status-warning, var(--chat-warning, #fbbf24));
+  --pt-sidebar-c: var(--chat-warning, var(--status-warning, #f59e0b));
 }
 
 html[data-powertools-sidebar="on"]
   body:has([data-agent-activity-status="waiting"])
-  [data-worktree-card-surface][data-worktree-card-active]::after,
+  [data-worktree-card-surface][data-worktree-card-active],
 html[data-powertools-sidebar="on"]
   body:has([data-agent-activity-status="attention"])
-  [data-worktree-card-surface][data-worktree-card-active]::after {
-  background: linear-gradient(
-    112deg,
-    transparent 12%,
-    #f59e0b 44%,
-    #fbbf24 56%,
-    transparent 88%
-  );
-  box-shadow:
-    inset 0 0 0 2px #f59e0b,
-    inset 0 0 34px rgb(245 158 11 / 35%);
+  [data-worktree-card-surface][data-worktree-card-active] {
+  --pt-sidebar-a: var(--chat-warning, var(--status-warning, #f59e0b));
+  --pt-sidebar-b: var(--status-warning, var(--chat-warning, #fbbf24));
+  --pt-sidebar-c: var(--chat-warning, var(--status-warning, #f59e0b));
 }
 
 @keyframes pt-sweep {
@@ -286,14 +568,59 @@ html[data-powertools-sidebar="on"]
   }
 }
 
+/* ---- focus-visible rings ------------------------------------------------ */
+
+html[data-powertools-ui="on"]
+  :is(.native-chat-appearance, [data-native-chat-root])
+  :is(
+    a,
+    button,
+    [role="button"],
+    [data-native-chat-prompt-editor="true"],
+    [contenteditable="true"],
+    textarea,
+    input,
+    select,
+    summary
+  ):focus-visible {
+  outline: 2px solid var(--pt-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+html[data-powertools-sidebar="on"]
+  [data-worktree-card-surface]:focus-visible {
+  outline: 2px solid var(--pt-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+/* ---- narrow chat panes -------------------------------------------------- */
+
+@media (max-width: 720px) {
+  html[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"] {
+    max-width: 94% !important;
+  }
+
+  html[data-powertools-compact="on"] .native-chat-transcript-inset {
+    padding-inline: 14px !important;
+  }
+}
+
+/* ---- reduced motion ----------------------------------------------------- */
+
 @media (prefers-reduced-motion: reduce) {
   html[data-powertools-composer="on"][data-powertools-composer-typing="on"]
     .native-chat-composer-card::before,
   html[data-powertools-sidebar="on"]
-    [data-testid="sortable-tab"][data-agent-activity-status="working"]::after,
+    [data-testid="sortable-tab"][data-agent-activity-status]::after,
   html[data-powertools-sidebar="on"]
-    body:has([data-agent-activity-status="working"])
+    body:has([data-agent-activity-status])
     [data-worktree-card-surface][data-worktree-card-active]::after {
-    animation: none;
+    animation: none !important;
+  }
+
+  html[data-powertools-composer="on"] .native-chat-composer-card {
+    transition: none !important;
   }
 }
