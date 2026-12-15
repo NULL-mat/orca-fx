@@ -1,8 +1,8 @@
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { DashboardSnapshot, UiState } from './protocol'
+import type { DashboardSnapshot, UiConfig, UiState, UiStatus } from './protocol'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
-import { formatCompact, readSnapshot } from './data/orca-db'
+import { formatCompact, getDatasetDiagnostics, readSnapshot } from './data/orca-db'
 import { readUiConfig, readUiStatus, writeUiConfig } from './ui/config'
 
 const INJECTOR_PATH = fileURLToPath(new URL('../tools/ui-inject.mjs', import.meta.url))
@@ -12,6 +12,8 @@ let timer: ReturnType<typeof setInterval> | undefined
 let disposed = false
 let uiWorker: Worker | undefined
 let uiDisposed = false
+let uiRestartTimer: ReturnType<typeof setTimeout> | undefined
+let uiRestartAttempts = 0
 
 function isChinese(language: unknown): boolean {
   return !String(language ?? '').toLowerCase().startsWith('en')
@@ -44,6 +46,13 @@ function summaryText(snapshot: DashboardSnapshot, language: unknown): string {
 async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {
   try {
     const snapshot = readSnapshot()
+    const diagnostics = getDatasetDiagnostics()
+    const timing =
+      diagnostics.mode === 'idle'
+        ? ''
+        : diagnostics.cacheHit
+          ? ' · 缓存命中'
+          : ` · 读取 ${Math.round(diagnostics.lastQueryMs ?? 0)}ms`
     const text = snapshot.available
       ? `Token ${formatCompact(snapshot.totals.totalTokens)}`
       : 'Token --'
@@ -54,7 +63,7 @@ async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {
       text,
       tone: snapshot.available ? 'accent' : 'neutral',
       tooltip: snapshot.available
-        ? `${snapshot.totals.requests} 次请求 · ${formatCompact(snapshot.totals.totalTokens)} Token${cost}`
+        ? `${snapshot.totals.requests} 次请求 · ${formatCompact(snapshot.totals.totalTokens)} Token${cost}${timing}`
         : 'Powertools：未找到 Orca 会话数据库'
     })
   } catch (error) {
@@ -62,10 +71,17 @@ async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {
   }
 }
 
-function currentUiState(): UiState {
+function withDiagnostics(status: UiStatus): UiStatus {
   return {
-    config: readUiConfig(),
-    status: readUiStatus(),
+    ...status,
+    diagnostics: { ...status.diagnostics, db: getDatasetDiagnostics() }
+  }
+}
+
+function makeUiState(config: UiConfig = readUiConfig()): UiState {
+  return {
+    config,
+    status: withDiagnostics(readUiStatus()),
     injectorPath: INJECTOR_PATH,
     launchCommand: LAUNCH_COMMAND
   }
@@ -75,13 +91,20 @@ async function refreshUiStatusBar(orca: OrcaWorkerApi): Promise<void> {
   try {
     const config = readUiConfig()
     const status = readUiStatus()
+    const diagnostics = getDatasetDiagnostics()
+    const timing =
+      diagnostics.mode === 'idle'
+        ? ''
+        : diagnostics.cacheHit
+          ? ' · 缓存命中'
+          : ` · 读取 ${Math.round(diagnostics.lastQueryMs ?? 0)}ms`
     await orca.host.call('statusBar.update', {
       id: 'ui',
       text: config.compact ? '紧凑' : '界面',
       icon: 'layers',
       tone: status.connected ? 'success' : 'neutral',
       tooltip: status.connected
-        ? `Powertools 界面：已连接 ${status.targets} 个目标`
+        ? `Powertools 界面：已连接 ${status.targets} 个目标${timing}`
         : 'Powertools 界面：注入器未连接'
     })
   } catch (error) {
@@ -91,7 +114,12 @@ async function refreshUiStatusBar(orca: OrcaWorkerApi): Promise<void> {
 
 function startUiWorker(orca: OrcaWorkerApi): void {
   if (uiDisposed || uiWorker) return
+  if (uiRestartTimer !== undefined) {
+    clearTimeout(uiRestartTimer)
+    uiRestartTimer = undefined
+  }
 
+  const startedAt = Date.now()
   const worker = new Worker(INJECTOR_PATH, {
     workerData: { mode: 'worker' }
   })
@@ -100,10 +128,23 @@ function startUiWorker(orca: OrcaWorkerApi): void {
   })
   worker.on('exit', (code) => {
     if (uiWorker === worker) uiWorker = undefined
-    if (!uiDisposed) {
-      orca.log(`UI 注入线程已退出（${code}），3 秒后重启`)
-      setTimeout(() => startUiWorker(orca), 3000)
+    if (uiDisposed) return
+
+    // A clean exit means the injector stopped itself (for example another
+    // instance holds the single-instance lock); do not fight it.
+    if (Date.now() - startedAt > 60_000) uiRestartAttempts = 0
+    if (code === 0) {
+      orca.log('UI 注入线程已正常退出，不再自动重启')
+      return
     }
+
+    uiRestartAttempts += 1
+    const delay = Math.min(30_000, 3000 * uiRestartAttempts)
+    orca.log(`UI 注入线程已退出（${code}），${Math.round(delay / 1000)} 秒后重启`)
+    uiRestartTimer = setTimeout(() => {
+      uiRestartTimer = undefined
+      startUiWorker(orca)
+    }, delay)
   })
   uiWorker = worker
   orca.log('UI 注入线程已启动（无独立终端）')
@@ -116,27 +157,17 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     return summaryText(readSnapshot(), language)
   })
 
-  orca.panels.handle('ui.get', () => currentUiState())
+  orca.panels.handle('ui.get', () => makeUiState())
   orca.panels.handle('ui.set', async (input) => {
     const config = writeUiConfig(input ?? {})
-    const state: UiState = {
-      config,
-      status: readUiStatus(),
-      injectorPath: INJECTOR_PATH,
-      launchCommand: LAUNCH_COMMAND
-    }
+    const state = makeUiState(config)
     orca.panels.post('ui.changed', state)
     await refreshUiStatusBar(orca)
     return state
   })
   orca.panels.handle('ui.toggleCompact', async () => {
     const config = writeUiConfig({ compact: !readUiConfig().compact })
-    const state: UiState = {
-      config,
-      status: readUiStatus(),
-      injectorPath: INJECTOR_PATH,
-      launchCommand: LAUNCH_COMMAND
-    }
+    const state = makeUiState(config)
     orca.panels.post('ui.changed', state)
     await refreshUiStatusBar(orca)
     return state
@@ -162,6 +193,10 @@ export function deactivate(): void {
     clearInterval(timer)
     timer = undefined
   }
+  if (uiRestartTimer !== undefined) {
+    clearTimeout(uiRestartTimer)
+    uiRestartTimer = undefined
+  }
   if (uiWorker) {
     const worker = uiWorker
     uiWorker = undefined
@@ -170,8 +205,11 @@ export function deactivate(): void {
     } catch {
       // The thread may already be gone.
     }
-    setTimeout(() => {
+    // Let the injector remove its styles and release the single-instance lock
+    // before forcing termination.
+    const killTimer = setTimeout(() => {
       void worker.terminate()
-    }, 800)
+    }, 8000)
+    worker.once('exit', () => clearTimeout(killTimer))
   }
 }
