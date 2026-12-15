@@ -3,6 +3,7 @@ import type { DashboardSnapshot, UiConfig, UiState, UiStatus } from './protocol'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { formatCompact, getDatasetDiagnostics, readSnapshot } from './data/orca-db'
+import { readSkinLibrary } from './ui/skins'
 import { readUiConfig, readUiStatus, writeUiConfig } from './ui/config'
 
 const INJECTOR_PATH = fileURLToPath(new URL('../tools/ui-inject.mjs', import.meta.url))
@@ -82,6 +83,7 @@ function makeUiState(config: UiConfig = readUiConfig()): UiState {
   return {
     config,
     status: withDiagnostics(readUiStatus()),
+    skins: readSkinLibrary(),
     injectorPath: INJECTOR_PATH,
     launchCommand: LAUNCH_COMMAND
   }

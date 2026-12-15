@@ -544,9 +544,11 @@
       .settings-grid {
         display: grid;
         gap: 10px;
+        min-width: 0;
       }
 
       .settings-group {
+        min-width: 0;
         padding: 8px 10px;
         border: 1px solid var(--orca-border);
         border-radius: var(--powertools-radius);
@@ -555,6 +557,7 @@
 
       .group-head {
         display: flex;
+        min-width: 0;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
@@ -601,6 +604,7 @@
       .ui-status-text span {
         color: var(--orca-muted-foreground);
         font-size: 11px;
+        overflow-wrap: anywhere;
       }
 
       .ui-toggles {
@@ -688,6 +692,103 @@
         min-height: 26px;
         padding: 2px 4px;
         text-align: right;
+      }
+
+      .skin-file-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .skin-file-row input[type="file"] {
+        flex: 1 1 160px;
+        min-width: 0;
+        font-size: 11px;
+        color: var(--orca-muted-foreground);
+      }
+
+      .skin-gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+        gap: 8px;
+        max-height: 320px;
+        overflow-y: auto;
+        padding: 2px;
+      }
+
+      .skin-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.28));
+        border-radius: 10px;
+        background: var(--orca-card, rgba(128, 128, 128, 0.06));
+        color: inherit;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .skin-card.is-selected {
+        border-color: var(--orca-accent, #7c9cff);
+        box-shadow: 0 0 0 1px var(--orca-accent, #7c9cff);
+      }
+
+      .skin-preview {
+        display: block;
+        height: 54px;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+      }
+
+      .skin-preview-img {
+        width: 100%;
+        object-fit: cover;
+      }
+
+      .skin-preview-none {
+        background-image: repeating-linear-gradient(
+          45deg,
+          rgba(128, 128, 128, 0.16) 0 6px,
+          transparent 6px 12px
+        );
+      }
+
+      .skin-preview-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(128, 128, 128, 0.06);
+        color: var(--orca-muted-foreground);
+        font-size: 20px;
+      }
+
+      .skin-name {
+        overflow: hidden;
+        padding: 4px 6px;
+        font-size: 11px;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .skin-check {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: flex;
+        width: 16px;
+        height: 16px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--orca-accent, #7c9cff);
+        color: var(--orca-accent-foreground, #fff);
+        font-size: 10px;
       }
 
       .ui-check {
@@ -1255,6 +1356,41 @@
 
           <section class="settings-group">
             <div class="group-head">
+              <h2 class="group-title" data-i18n="skinOptions">输入框皮肤</h2>
+              <button type="button" class="ui-reset" data-reset="skin" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiComposerSkin" type="checkbox" />
+                  <span data-i18n="composerSkin">启用皮肤</span>
+                </label>
+                <small data-i18n="composerSkinHint">给输入框铺一层纹理或自定义图片</small>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="skinPreset">皮肤</span>
+                <div id="uiSkinGallery" class="skin-gallery" role="group" aria-label="皮肤库" data-i18n-aria="skinOptions"></div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSkinVeil" data-i18n="skinVeil">遮罩强度</label>
+                <div class="range-row">
+                  <input id="uiSkinVeil" type="range" min="0" max="90" step="1" aria-label="遮罩强度" />
+                  <input id="uiSkinVeilValue" type="number" min="0" max="90" step="1" aria-label="遮罩强度数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiSkinFile" data-i18n="skinImage">自定义图片</label>
+                <div class="skin-file-row">
+                  <input id="uiSkinFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <button id="uiSkinClear" type="button" data-i18n="skinClear">清除</button>
+                </div>
+                <small id="uiSkinFileState" class="ui-hint"></small>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
               <h2 class="group-title" data-i18n="sidebarOptions">侧栏流光选项</h2>
               <button type="button" class="ui-reset" data-reset="sidebar" data-i18n="resetGroup">重置本组</button>
             </div>
@@ -1458,7 +1594,7 @@
 
         <section class="block">
           <h2 data-i18n="pluginFeatures">功能</h2>
-          <p class="hint" data-i18n="pluginFeaturesNote">用量遥测、CSV 导出、输入框流光、侧栏流光、紧凑排版、用户气泡与自定义 CSS。</p>
+          <p class="hint" data-i18n="pluginFeaturesNote">用量遥测、CSV 导出、输入框流光、皮肤库、侧栏流光、紧凑排版、用户气泡与自定义 CSS。</p>
         </section>
       </div>
     </main>
@@ -1485,6 +1621,7 @@
       const PLUGIN_VERSION = '0.1.0'
       const REQUEST_LIMIT = 200
       const PAGE_SIZE = 50
+      const MAX_SKIN_IMAGE_CHARS = 160000
       const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
       const TABS = DATA_TABS.concat(['settings', 'about'])
 
@@ -1566,6 +1703,23 @@
           userBubbleHint: '为用户消息添加底色、圆角与阴影',
           composerBeam: '输入框流光',
           composerBeamHint: 'Agent 工作时沿输入框旋转',
+          composerSkin: '输入框皮肤',
+          composerSkinHint: '给输入框铺一层纹理或自定义图片',
+          skinOptions: '皮肤库',
+          skinPreset: '皮肤',
+          skinPresetNone: '无皮肤',
+          skinPresetFrost: '霜蓝',
+          skinPresetPaper: '纸纹',
+          skinPresetCustom: '自定义图片',
+          skinImage: '自定义图片',
+          skinClear: '清除',
+          skinVeil: '遮罩强度',
+          skinVeilValue: '遮罩强度数值',
+          skinImageStored: '已保存自定义图片',
+          skinImageEmpty: '未选择图片',
+          skinImageTooLarge: '图片过大，请换一张更小的图片',
+          skinImageFailed: '读取图片失败',
+          skinCustomNeedsImage: '自定义预设需要先选择图片',
           sidebarBeam: '侧栏运行流光',
           sidebarBeamHint: '正在运行的会话显示扫光边框',
           beamOptions: '输入框流光选项',
@@ -1640,7 +1794,7 @@
           dataSource: '数据来源',
           dataSourceNote: '只读读取 Orca 本地会话数据库；不写入任何 Orca 文件，也不读取凭据。',
           pluginFeatures: '功能',
-          pluginFeaturesNote: '用量遥测、CSV 导出、输入框流光、侧栏流光、紧凑排版、用户气泡与自定义 CSS。',
+          pluginFeaturesNote: '用量遥测、CSV 导出、输入框流光、皮肤库、侧栏流光、紧凑排版、用户气泡与自定义 CSS。',
           paletteAurora: '极光',
           paletteGemini: 'Gemini',
           paletteColorful: '多彩',
@@ -1759,6 +1913,23 @@
           userBubbleHint: 'Add a surface, radius and shadow to your messages',
           composerBeam: 'Composer beam',
           composerBeamHint: 'Spin a beam around the composer while an agent works',
+          composerSkin: 'Composer skin',
+          composerSkinHint: 'Paint a texture or your own image behind the composer',
+          skinOptions: 'Skin library',
+          skinPreset: 'Skin',
+          skinPresetNone: 'None',
+          skinPresetFrost: 'Frost',
+          skinPresetPaper: 'Paper',
+          skinPresetCustom: 'Custom image',
+          skinImage: 'Custom image',
+          skinClear: 'Clear',
+          skinVeil: 'Veil strength',
+          skinVeilValue: 'Veil strength value',
+          skinImageStored: 'Custom image saved',
+          skinImageEmpty: 'No image selected',
+          skinImageTooLarge: 'Image is too large; choose a smaller one',
+          skinImageFailed: 'Could not read the image',
+          skinCustomNeedsImage: 'Choose an image for the custom preset',
           sidebarBeam: 'Running session beam',
           sidebarBeamHint: 'Sweep a border around running sessions',
           beamOptions: 'Composer beam options',
@@ -1836,7 +2007,7 @@
             "Read-only access to Orca's local session database; no Orca files are written and no credentials are read.",
           pluginFeatures: 'Features',
           pluginFeaturesNote:
-            'Usage telemetry, CSV export, composer beam, sidebar beam, compact layout, user bubbles and custom CSS.',
+            'Usage telemetry, CSV export, composer beam, skin library, sidebar beam, compact layout, user bubbles and custom CSS.',
           paletteAurora: 'Aurora',
           paletteGemini: 'Gemini',
           paletteColorful: 'Colorful',
@@ -1987,6 +2158,12 @@
           bubbleColor: '#2563eb',
           bubbleOpacity: 35,
           bubbleBorder: true
+        },
+        skin: {
+          composerSkin: false,
+          composerSkinPreset: 'frost',
+          composerSkinImage: '',
+          composerSkinVeil: 35
         }
       }
 
@@ -2011,7 +2188,11 @@
         'bubblePreset',
         'bubbleColor',
         'bubbleOpacity',
-        'bubbleBorder'
+        'bubbleBorder',
+        'composerSkin',
+        'composerSkinPreset',
+        'composerSkinImage',
+        'composerSkinVeil'
       ]
 
       const ARIA_LABELS = {
@@ -2032,12 +2213,15 @@
         uiCompactParagraphGap: 'paragraphGap',
         uiCompactParagraphGapValue: 'paragraphGapValue',
         uiBubbleOpacity: 'bubbleOpacity',
-        uiBubbleOpacityValue: 'bubbleOpacityValue'
+        uiBubbleOpacityValue: 'bubbleOpacityValue',
+        uiSkinVeil: 'skinVeil',
+        uiSkinVeilValue: 'skinVeilValue'
       }
 
       const state = {
         snapshot: null,
         ui: null,
+        skins: [],
         tab: 'overview',
         filters: { range: 'all', provider: 'all', model: 'all', workspace: 'all', search: '' },
         language: 'zh-CN',
@@ -2710,8 +2894,90 @@
         if (document.activeElement !== number) number.value = text
       }
 
+      function skinDisplayName(entry) {
+        return state.language.startsWith('en') ? entry.nameEn || entry.name : entry.name
+      }
+
+      function selectSkin(id, veil) {
+        const config = state.ui?.config ?? {}
+        if (id === 'none') {
+          void saveUi({ composerSkinPreset: 'none', composerSkin: false })
+          return
+        }
+        if (id === 'custom') {
+          if (!config.composerSkinImage) {
+            byId('uiSkinFile').click()
+            return
+          }
+          void saveUi({ composerSkinPreset: 'custom', composerSkin: true })
+          return
+        }
+        const patch = { composerSkinPreset: id, composerSkin: true }
+        if (Number.isFinite(veil)) patch.composerSkinVeil = veil
+        void saveUi(patch)
+      }
+
+      function renderSkinGallery() {
+        const gallery = byId('uiSkinGallery')
+        if (!gallery) return
+        const config = state.ui?.config ?? {}
+        const entries = Array.isArray(state.skins) ? state.skins : []
+        const items = [
+          { id: 'none', name: t('skinPresetNone'), image: '' },
+          ...entries.map((entry) => ({
+            id: entry.id,
+            name: skinDisplayName(entry),
+            image: entry.image,
+            veil: entry.veil
+          })),
+          { id: 'custom', name: t('skinPresetCustom'), image: config.composerSkinImage || '' }
+        ]
+        if (
+          config.composerSkinPreset &&
+          !items.some((item) => item.id === config.composerSkinPreset)
+        ) {
+          items.push({
+            id: config.composerSkinPreset,
+            name: config.composerSkinPreset,
+            image: ''
+          })
+        }
+        gallery.replaceChildren(
+          ...items.map((item) => {
+            const card = document.createElement('button')
+            card.type = 'button'
+            card.className = 'skin-card'
+            card.dataset.skinId = item.id
+            const selected = config.composerSkinPreset === item.id
+            card.classList.toggle('is-selected', selected)
+            card.setAttribute('aria-pressed', String(selected))
+            card.setAttribute('aria-label', item.name)
+            const preview = item.image
+              ? document.createElement('img')
+              : element('span', 'skin-preview')
+            if (item.image) {
+              preview.className = 'skin-preview skin-preview-img'
+              preview.alt = ''
+              preview.src = item.image
+            } else {
+              preview.classList.add('skin-preview-empty')
+              if (item.id === 'none') preview.classList.add('skin-preview-none')
+              if (item.id === 'custom') preview.textContent = '+'
+            }
+            const label = element('span', 'skin-name', item.name)
+            card.append(preview, label)
+            if (selected) {
+              card.append(element('span', 'skin-check', '✓'))
+            }
+            card.addEventListener('click', () => selectSkin(item.id, item.veil))
+            return card
+          })
+        )
+      }
+
       function renderUi(stateData) {
         state.ui = stateData
+        state.skins = Array.isArray(stateData.skins) ? stateData.skins : state.skins
         const { config, status, injectorPath, launchCommand } = stateData
 
         renderInjectorStatus(status)
@@ -2751,6 +3017,14 @@
         setRange('uiBubbleOpacity', 'uiBubbleOpacityValue', config.bubbleOpacity)
         byId('uiBubbleBorder').checked = config.bubbleBorder === true
         byId('uiBubbleColorField').hidden = config.bubblePreset !== 'custom'
+        byId('uiComposerSkin').checked = config.composerSkin === true
+        setRange('uiSkinVeil', 'uiSkinVeilValue', config.composerSkinVeil)
+        byId('uiSkinFileState').textContent = config.composerSkinImage
+          ? t('skinImageStored')
+          : config.composerSkinPreset === 'custom'
+            ? t('skinCustomNeedsImage')
+            : t('skinImageEmpty')
+        renderSkinGallery()
 
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
@@ -2841,6 +3115,41 @@
           'uiBubblePreset',
           BUBBLE_PRESET_OPTIONS.map(([value, key]) => [value, t(key)])
         )
+      }
+
+      /**
+       * Downscale an uploaded image and keep the data URL under the worker's
+       * limit. Textures compress well; try WebP first, then JPEG.
+       */
+      async function skinImageDataUrl(file) {
+        let bitmap
+        try {
+          bitmap = await createImageBitmap(file)
+        } catch {
+          return { reason: 'read' }
+        }
+        try {
+          for (const maxWidth of [1400, 1100, 900]) {
+            const scale = Math.min(1, maxWidth / bitmap.width)
+            const canvas = document.createElement('canvas')
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+            const context = canvas.getContext('2d')
+            if (!context) return { reason: 'read' }
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+            for (const quality of [0.82, 0.7, 0.58]) {
+              const webp = canvas.toDataURL('image/webp', quality)
+              if (webp.startsWith('data:image/webp') && webp.length <= MAX_SKIN_IMAGE_CHARS) {
+                return { url: webp }
+              }
+              const jpeg = canvas.toDataURL('image/jpeg', quality)
+              if (jpeg.length <= MAX_SKIN_IMAGE_CHARS) return { url: jpeg }
+            }
+          }
+          return { reason: 'large' }
+        } finally {
+          bitmap.close?.()
+        }
       }
 
       function scheduleUiSave(patch) {
@@ -3184,6 +3493,7 @@
           compact: 'uiCompact',
           userBubble: 'uiUserBubble',
           composerBeam: 'uiComposerBeam',
+          composerSkin: 'uiComposerSkin',
           sidebarBeam: 'uiSidebarBeam'
         }
         for (const [key, id] of Object.entries(toggles)) {
@@ -3213,6 +3523,25 @@
         byId('uiBeamIdleFade').addEventListener('change', (event) => {
           void saveUi({ beamIdleFade: event.target.checked })
         })
+        byId('uiSkinFile').addEventListener('change', async (event) => {
+          const input = event.target
+          const file = input.files?.[0]
+          if (!file) return
+          const result = await skinImageDataUrl(file)
+          input.value = ''
+          if (!result.url) {
+            notify(t(result.reason === 'large' ? 'skinImageTooLarge' : 'skinImageFailed'))
+            return
+          }
+          await saveUi({
+            composerSkin: true,
+            composerSkinPreset: 'custom',
+            composerSkinImage: result.url
+          })
+        })
+        byId('uiSkinClear').addEventListener('click', () => {
+          void saveUi({ composerSkinImage: '', composerSkinPreset: 'frost' })
+        })
 
         bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
         bindRange('uiBeamSpeed', 'uiBeamSpeedValue', 'beamSpeed', 0.25, 2, 0.25)
@@ -3237,6 +3566,7 @@
           0.05
         )
         bindRange('uiBubbleOpacity', 'uiBubbleOpacityValue', 'bubbleOpacity', 0, 100, 1)
+        bindRange('uiSkinVeil', 'uiSkinVeilValue', 'composerSkinVeil', 0, 90, 1)
 
         for (const button of document.querySelectorAll('[data-reset]')) {
           button.addEventListener('click', () => {
@@ -3253,6 +3583,7 @@
               compact: false,
               userBubble: false,
               composerBeam: false,
+              composerSkin: false,
               sidebarBeam: false,
               customCss: ''
             },

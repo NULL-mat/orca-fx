@@ -103,7 +103,19 @@ export type BeamPalette = 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent' |
 export type SidebarBeamStyle = 'sweep' | 'pulse-inner' | 'pulse-outside'
 export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent'
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
-export type ComposerSkinPreset = 'none' | 'frost' | 'paper' | 'custom'
+/** A library id from `skins.json`, `none`, or `custom`. */
+export type ComposerSkinPreset = string
+
+/** One entry in `skins.json`; the image is always a data URL. */
+export type SkinEntry = {
+  id: string
+  name: string
+  nameEn?: string
+  tone?: 'light' | 'dark'
+  /** Recommended veil strength when the skin is picked. */
+  veil?: number
+  image: string
+}
 
 export type DatasetReadMode =
   | 'idle'
@@ -223,6 +235,8 @@ export type UiStatus = {
 export type UiState = {
   config: UiConfig
   status: UiStatus
+  /** Built-in skins from `skins.json`, with data-URL previews. */
+  skins: SkinEntry[]
   /** Absolute path to the standalone injector, for the panel's fallback command. */
   injectorPath: string
   /** Command that launches Orca with the debug port the worker thread needs. */

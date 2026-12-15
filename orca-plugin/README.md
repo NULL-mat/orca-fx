@@ -19,14 +19,22 @@ Orca 版的 Agy Powertools。P1 遥测 MVP 提供**只读**的本地用量与上
   - `请求`：搜索与筛选、请求详情抽屉、复制 JSON、CSV 导出、分页（最多 200 条）。
   - `模型`：模型统计表、模型分布。
   - `工作区`：工作区统计表。
-  - `设置`：四组可调项 + 设置搜索 + 分组重置 + JSON 导入导出：
+  - `设置`：五组可调项 + 设置搜索 + 分组重置 + JSON 导入导出：
     - 输入框流光：输入框有内容时沿边框旋转，清空或发送后停止；6 套配色、0.25x–2x 速度、1–4px 粗细、空闲淡出。
+    - 皮肤库：8 套内置纹理（霜蓝 / 纸纹 / 晨雾 / 樱粉 / 极光 / 石墨 / 深海 / 暮色）+ 自定义图片；遮罩强度 0–90%，点卡片即可应用。
     - 侧栏流光：底部扫光 / 内发光脉冲 / 外发光脉冲 3 种样式、6 套配色；作用在运行中的标签页与当前活动工作区卡片，等待审批琥珀色。
     - 紧凑排版：字号 12–18px、行高 1.2–1.8、字重 300–700、代码字号 10–16px、消息间距 0–12px、段落间距 0–0.6em。
     - 用户气泡：7 套预设 + 自定义颜色、0–100% 不透明度、描边开关、链接/代码对比度。
   - `关于`：版本、插件 key、Orca 选择器基准、注入器诊断。
   - 面板视觉系统位于 `panels/dashboard/visual.css`，跟随 Orca 明暗主题。
 - **状态栏**：`Token` 显示总 Token，`界面` 显示注入器连接状态；点击 `界面` 可快速切换紧凑模式。
+
+### 皮肤库
+
+- 在 `设置 → 输入框皮肤 → 皮肤库` 中点击卡片即可应用；`无皮肤` 关闭，`自定义图片` 打开文件选择器。
+- 浅色皮肤建议 35% 左右遮罩，深色皮肤建议 10–15%；遮罩用当前主题画布色，保证输入文字可读。
+- 内置皮肤在根目录 `skins.json`，每条为 `{ id, name, nameEn, tone, veil, image }`，`image` 使用 `data:image/svg+xml,...`。追加条目后重新打开面板或修改一次界面设置即可看到；单条图片上限 96K 字符、总计 200K，较大的照片请用自定义图片槽。
+- 自定义图片只在面板内压缩（WebP/JPEG，≤160K 字符）并存入本机 `ui-config.json`，不会上传。
 
 ### 主界面注入（非官方，需要重启）
 
@@ -101,6 +109,7 @@ orca plugin dev unload .\orca-plugin
 
 ```text
 orca-plugin.json                # manifest v2, trusted-worker
+skins.json                      # 可编辑的内置皮肤库（id / 名称 / 推荐遮罩 / data URL）
 src/worker.ts                   # activate: RPC、状态栏、UI 配置
 src/protocol.ts                 # 面板 <-> worker 类型
 src/data/orca-db.ts             # 只读读取 agent-session-domain.db
@@ -108,8 +117,9 @@ src/data/antigravity-db.ts      # 只读读取 agy-sessions conversation DB
 src/metrics/aggregate.ts        # 过滤、聚合、分布、请求行
 src/metrics/pricing.ts          # 已知模型单价与费用估算
 src/ui/config.ts                # UI 开关配置与注入器状态文件
+src/ui/skins.ts                 # 皮肤库读取与 IPC 上限校验
 src/vendor/                     # 从 agy-powertools 复制的 Antigravity DB 解析器（MIT）
-panels/dashboard/index.html     # 用量 + 界面（单面板双页签）
+panels/dashboard/index.html     # 用量 + 界面（单面板六页签 + 皮肤库）
 themes/                         # Powertools 石墨 / 纸张 应用主题
 terminal/                       # 同名终端配色
 tools/powertools-ui.css         # 主界面注入的 CSS

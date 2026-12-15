@@ -53,6 +53,7 @@ import { parentPort, threadId, workerData } from 'node:worker_threads'
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const HERE = dirname(SCRIPT_PATH)
 const CSS_PATH = join(HERE, 'powertools-ui.css')
+const SKINS_PATH = join(HERE, '..', 'skins.json')
 const IS_WORKER = workerData?.mode === 'worker'
 const DEFAULT_CONFIG = {
   version: 1,
@@ -519,17 +520,61 @@ function enabled(config) {
   )
 }
 
+let skinLibraryCache = null
+
 /**
- * The image for the current skin. Built-in presets are data URLs too, so the
- * renderer never needs to fetch a plugin resource.
+ * The editable skin library. The panel reads the same file through the
+ * worker; keeping it out of this script means built-ins can be added without
+ * touching the injector. The cache is keyed by the file stamp so a config
+ * change after editing `skins.json` picks up the new entries.
  */
-export function resolveSkinImage(config) {
+export function readSkinLibrary() {
+  try {
+    const stat = statSync(SKINS_PATH)
+    const stamp = `${stat.mtimeMs}:${stat.size}`
+    if (skinLibraryCache && skinLibraryCache.stamp === stamp) {
+      return skinLibraryCache.images
+    }
+    const raw = JSON.parse(readFileSync(SKINS_PATH, 'utf8'))
+    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.skins) ? raw.skins : []
+    const images = new Map()
+    const seen = new Set()
+    let total = 0
+    for (const item of list.slice(0, 32)) {
+      if (!item || typeof item !== 'object') continue
+      const id = typeof item.id === 'string' ? item.id.trim() : ''
+      const image = typeof item.image === 'string' ? item.image : ''
+      if (
+        !/^[a-z0-9][a-z0-9-]*$/.test(id) ||
+        seen.has(id) ||
+        !image.startsWith('data:image/') ||
+        image.length > 96_000 ||
+        total + image.length > 200_000
+      ) {
+        continue
+      }
+      images.set(id, image)
+      seen.add(id)
+      total += image.length
+    }
+    skinLibraryCache = { stamp, images }
+    return images
+  } catch {
+    return skinLibraryCache?.images ?? new Map()
+  }
+}
+
+/**
+ * The image for the current skin. Built-in presets live in `skins.json` and
+ * are data URLs too, so the renderer never fetches a plugin resource.
+ */
+export function resolveSkinImage(config, library = readSkinLibrary()) {
   if (!config || config.composerSkin !== true) return ''
   const preset = config.composerSkinPreset
   if (preset === 'custom') {
     return typeof config.composerSkinImage === 'string' ? config.composerSkinImage : ''
   }
-  return SKIN_PRESETS[preset] ?? ''
+  return library.get(preset) ?? ''
 }
 
 const BEAM_PALETTES = {
@@ -560,14 +605,6 @@ const BUBBLE_PRESETS = {
   custom: '#2563eb'
 }
 
-const svgDataUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-
-/** Built-in composer skins. Both are light textures; the theme canvas veil
- *  keeps text readable in dark themes. */
-const SKIN_PRESETS = {
-  frost: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfdff"/><stop offset=".55" stop-color="#f0f8ff"/><stop offset="1" stop-color="#e6f2ff"/></linearGradient><filter id="s" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".006 .045" numOctaves="4" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .62 0 0 0 0 .95 0 0 0 .5 0"/></filter><filter id="n" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .12 0 0 0 0 .32 0 0 0 0 .52 0 0 0 .16 0"/></filter></defs><rect width="1600" height="600" fill="url(#g)"/><rect width="1600" height="600" filter="url(#s)" opacity=".85"/><rect width="1600" height="600" filter="url(#n)" opacity=".45"/></svg>`),
-  paper: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf7ef"/><stop offset="1" stop-color="#f3ece0"/></linearGradient><filter id="n" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="21" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .22 0"/></filter><filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="turbulence" baseFrequency=".012 .09" numOctaves="3" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .72 0 0 0 0 .62 0 0 0 0 .48 0 0 0 .18 0"/></filter></defs><rect width="1600" height="600" fill="url(#g)"/><rect width="1600" height="600" filter="url(#f)" opacity=".5"/><rect width="1600" height="600" filter="url(#n)" opacity=".4"/></svg>`)
-}
 
 const CSS_VARS = [
   '--pt-compact-font-size',
@@ -1361,6 +1398,30 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       for (const client of clients) client.close()
       clients = []
       await reconnect()
+    }
+
+    // A renderer reload removes the injected <style> but keeps localStorage.
+    // Re-apply when that happens; an explicit --remove clears both, so this
+    // never fights the user's rollback.
+    const config = readConfig()
+    if (enabled(config)) {
+      for (const client of clients) {
+        try {
+          const response = await client.send('Runtime.evaluate', {
+            expression:
+              "({ style: Boolean(document.getElementById('powertools-ui-style')), stored: Boolean(localStorage.getItem('powertools-ui-css')) })",
+            returnByValue: true
+          })
+          const state = evaluateValue(response)
+          if (state && state.style === false && state.stored === true) {
+            await applyToClient(client, config)
+            log('检测到注入样式丢失，已重新注入')
+          }
+        } catch {
+          // A navigation can close the execution context; the next tick
+          // reconnects or retries.
+        }
+      }
     }
   }, 3000)
 

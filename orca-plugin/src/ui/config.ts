@@ -34,7 +34,7 @@ const BUBBLE_PRESETS: BubblePreset[] = [
   'plum',
   'custom'
 ]
-const SKIN_PRESETS: ComposerSkinPreset[] = ['none', 'frost', 'paper', 'custom']
+const SKIN_ID = /^[a-z0-9][a-z0-9-]{0,47}$/
 /** Keep the data URL small enough for the panel IPC and ui-config.json. */
 const MAX_SKIN_IMAGE_CHARS = 160_000
 
@@ -180,11 +180,11 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
     clean.composerSkin = patch.composerSkin
   }
   if (patch.composerSkinPreset !== undefined) {
-    clean.composerSkinPreset = oneOf(
-      patch.composerSkinPreset,
-      SKIN_PRESETS,
-      DEFAULTS.composerSkinPreset
-    )
+    const value =
+      typeof patch.composerSkinPreset === 'string' ? patch.composerSkinPreset.trim() : ''
+    clean.composerSkinPreset = SKIN_ID.test(value)
+      ? (value as ComposerSkinPreset)
+      : DEFAULTS.composerSkinPreset
   }
   if (typeof patch.composerSkinImage === 'string') {
     const image = patch.composerSkinImage
