@@ -52,6 +52,48 @@ export function workspaceName(workspaceId: string | null): string | null {
   return parts.at(-1) ?? workspaceId
 }
 
+/** Stable identity for a journal turn, used when merging incremental reads. */
+export function turnKey(turn: Pick<RawTurn, 'sessionId' | 'id'>): string {
+  return `${turn.sessionId}\u0000${turn.id}`
+}
+
+/** Merge incremental rows into a cached turn list; later rows win. */
+export function mergeTurns(base: readonly RawTurn[], additions: readonly RawTurn[]): RawTurn[] {
+  if (additions.length === 0) return [...base]
+  const merged = new Map<string, RawTurn>()
+  for (const turn of base) merged.set(turnKey(turn), turn)
+  for (const turn of additions) merged.set(turnKey(turn), turn)
+  return [...merged.values()]
+}
+
+/**
+ * Antigravity conversation databases are the preferred source. When any are
+ * present they replace the journal's Antigravity turns so a request is never
+ * counted twice. An empty replacement keeps the journal fallback.
+ */
+export function mergeProviderTurns(
+  base: readonly RawTurn[],
+  replacement: readonly RawTurn[],
+  provider = 'antigravity'
+): RawTurn[] {
+  if (replacement.length === 0) return [...base]
+  return [...base.filter((turn) => turn.provider !== provider), ...replacement]
+}
+
+/** Sessions/workspaces actually represented by a merged turn list. */
+export function summarizeTurns(turns: readonly RawTurn[]): {
+  sessions: number
+  workspaceCount: number
+} {
+  const sessionIds = new Set<string>()
+  const workspaceIds = new Set<string>()
+  for (const turn of turns) {
+    sessionIds.add(turn.sessionId)
+    if (turn.workspaceId) workspaceIds.add(turn.workspaceId)
+  }
+  return { sessions: sessionIds.size, workspaceCount: workspaceIds.size }
+}
+
 function rangeBounds(key: RangeKey, now: number): { from: number | null; to: number | null } {
   const dayStart = new Date(now)
   dayStart.setHours(0, 0, 0, 0)

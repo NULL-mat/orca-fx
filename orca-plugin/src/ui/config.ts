@@ -3,11 +3,14 @@ import { join } from 'node:path'
 import type {
   BeamPalette,
   BubblePreset,
+  ComposerObserverDiagnostics,
+  SelectorDiagnostics,
   SidebarBeamPalette,
   SidebarBeamStyle,
   UiConfig,
   UiPatch,
-  UiStatus
+  UiStatus,
+  UiStatusDiagnostics
 } from '../protocol'
 import { resolveOrcaDataDir } from '../data/orca-db'
 
@@ -169,6 +172,51 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   return clean
 }
 
+function sanitizeObserverDiagnostics(value: unknown): ComposerObserverDiagnostics | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  return {
+    version: typeof raw.version === 'number' ? raw.version : 0,
+    bound: raw.bound === true,
+    scoped: raw.scoped === true,
+    container: typeof raw.container === 'string' ? raw.container : null,
+    containerFallback: raw.containerFallback === true,
+    editorFallback: raw.editorFallback === true,
+    typing: raw.typing === true,
+    idle: raw.idle === true,
+    lastSyncAt: typeof raw.lastSyncAt === 'number' ? raw.lastSyncAt : null,
+    lastReason: typeof raw.lastReason === 'string' ? raw.lastReason : null
+  }
+}
+
+function sanitizeSelectorDiagnostics(value: unknown): SelectorDiagnostics | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  return {
+    checkedAt: typeof raw.checkedAt === 'number' ? raw.checkedAt : 0,
+    editor: raw.editor === true,
+    editorFallback: raw.editorFallback === true,
+    transcript: raw.transcript === true,
+    transcriptFallback: raw.transcriptFallback === true,
+    userMessage: raw.userMessage === true,
+    worktreeCard: raw.worktreeCard === true,
+    working: raw.working === true,
+    statusGlyph: raw.statusGlyph === true,
+    style: raw.style === true,
+    observer: sanitizeObserverDiagnostics(raw.observer),
+    missing: Array.isArray(raw.missing)
+      ? raw.missing.filter((item): item is string => typeof item === 'string').slice(0, 20)
+      : []
+  }
+}
+
+function sanitizeDiagnostics(value: unknown): UiStatusDiagnostics | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const raw = value as Record<string, unknown>
+  if (!Object.prototype.hasOwnProperty.call(raw, 'selectors')) return undefined
+  return { selectors: sanitizeSelectorDiagnostics(raw.selectors) }
+}
+
 export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
   try {
     const raw = JSON.parse(readFileSync(uiConfigPath(env), 'utf8')) as Partial<UiConfig>
@@ -201,12 +249,14 @@ export function writeUiConfig(
 export function readUiStatus(env: NodeJS.ProcessEnv = process.env): UiStatus {
   try {
     const raw = JSON.parse(readFileSync(uiStatusPath(env), 'utf8')) as Partial<UiStatus>
+    const diagnostics = sanitizeDiagnostics(raw.diagnostics)
     return {
       connected: raw.connected === true,
       appliedAt: typeof raw.appliedAt === 'number' ? raw.appliedAt : null,
       targets: typeof raw.targets === 'number' && raw.targets > 0 ? raw.targets : 0,
       error: typeof raw.error === 'string' && raw.error ? raw.error : null,
-      version: typeof raw.version === 'string' ? raw.version : null
+      version: typeof raw.version === 'string' ? raw.version : null,
+      ...(diagnostics ? { diagnostics } : {})
     }
   } catch {
     return { connected: false, appliedAt: null, targets: 0, error: null, version: null }

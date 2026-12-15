@@ -104,6 +104,76 @@ export type SidebarBeamStyle = 'sweep' | 'pulse-inner' | 'pulse-outside'
 export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent'
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
 
+export type DatasetReadMode =
+  | 'idle'
+  | 'cache'
+  | 'refresh'
+  | 'incremental'
+  | 'full'
+  | 'unavailable'
+
+/** Read-only diagnostics for the Orca session database reader. */
+export type DatasetDiagnostics = {
+  dbPath: string
+  mode: DatasetReadMode
+  /** True when the result came from the in-process cache (no journal scan). */
+  cacheHit: boolean
+  cacheHits: number
+  cacheMisses: number
+  incrementalReads: number
+  fullReads: number
+  antigravityRefresh: number
+  lastReadAt: number | null
+  /** Time spent inside SQLite for the last read, in milliseconds. */
+  lastQueryMs: number | null
+  /** Time spent for the whole read including JSON parsing, in milliseconds. */
+  lastTotalMs: number | null
+  lastRowsRead: number
+  newRows: number
+  maxRowId: number | null
+  dbBytes: number | null
+  walBytes: number | null
+  turns: number
+  items: number
+  sessions: number
+  error: string | null
+}
+
+export type ComposerObserverDiagnostics = {
+  version: number
+  bound: boolean
+  scoped: boolean
+  container: string | null
+  containerFallback: boolean
+  editorFallback: boolean
+  typing: boolean
+  idle: boolean
+  lastSyncAt: number | null
+  lastReason: string | null
+}
+
+/** Feature detection for the renderer selectors the injector depends on. */
+export type SelectorDiagnostics = {
+  checkedAt: number
+  editor: boolean
+  editorFallback: boolean
+  transcript: boolean
+  transcriptFallback: boolean
+  userMessage: boolean
+  worktreeCard: boolean
+  working: boolean
+  statusGlyph: boolean
+  style: boolean
+  observer: ComposerObserverDiagnostics | null
+  /** Names of required renderer features that were not found. */
+  missing: string[]
+}
+
+export type UiStatusDiagnostics = {
+  db?: DatasetDiagnostics
+  selectors?: SelectorDiagnostics | null
+}
+
 export type UiConfig = {
   version: 1
   compact: boolean
@@ -138,6 +208,8 @@ export type UiStatus = {
   targets: number
   error: string | null
   version?: string | null
+  /** Read-only diagnostics reported by the worker and the injector. */
+  diagnostics?: UiStatusDiagnostics
 }
 
 export type UiState = {

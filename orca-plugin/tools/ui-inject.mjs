@@ -19,18 +19,36 @@
  *   node ui-inject.mjs --launch       # start Orca with a debug port, then watch
  *   node ui-inject.mjs --restart      # close Orca, start it with a debug port, watch
  *
+ * Only a single injector may run at a time (including the plugin's worker
+ * thread). A lock file in `<userDataDir>/agy-powertools` enforces this.
+ *
  * `--restart` closes Orca and every agent running in it. Use it only when you
- * are ready for the current chat to end.
+ * are ready for the current chat to end. The plugin's worker thread never
+ * launches, relaunches, or kills Orca.
  */
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync, unlinkSync, watchFile, writeFileSync, mkdirSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  utimesSync,
+  watchFile,
+  writeFileSync
+} from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { parentPort, workerData } from 'node:worker_threads'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parentPort, threadId, workerData } from 'node:worker_threads'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const SCRIPT_PATH = fileURLToPath(import.meta.url)
+const HERE = dirname(SCRIPT_PATH)
 const CSS_PATH = join(HERE, 'powertools-ui.css')
+const IS_WORKER = workerData?.mode === 'worker'
 const DEFAULT_CONFIG = {
   version: 1,
   compact: true,
@@ -74,6 +92,18 @@ const DATA_DIR = join(USER_DATA_DIR, 'agy-powertools')
 const CONFIG_PATH = join(DATA_DIR, 'ui-config.json')
 const STATUS_PATH = join(DATA_DIR, 'ui-status.json')
 const PORT_PATH = join(USER_DATA_DIR, 'DevToolsActivePort')
+const LOCK_PATH = join(DATA_DIR, 'ui-inject.lock')
+
+const LOCK_STALE_MS = 45_000
+const LOCK_HEARTBEAT_MS = 10_000
+export const OBSERVER_DEBOUNCE_MS = 90
+export const OBSERVER_IDLE_MS = 1200
+export const OBSERVER_DISCOVERY_MS = 1500
+
+let lockToken = null
+let lockHeartbeat = null
+let lockError = null
+let shutdownRequested = false
 
 const log = (...args) => console.log('[powertools-ui]', ...args)
 
@@ -94,12 +124,46 @@ function readConfig() {
   }
 }
 
+function statusPayload({
+  connected,
+  appliedAt = null,
+  targets = 0,
+  error = null,
+  selectors = null
+}) {
+  return {
+    connected,
+    appliedAt,
+    targets,
+    error,
+    version: process.env.ORCA_APP_VERSION ?? null,
+    diagnostics: { selectors }
+  }
+}
+
 function writeStatus(status) {
+  const temporary = `${STATUS_PATH}.${process.pid}.${threadId}.tmp`
+  const body = `${JSON.stringify(status, null, 2)}\n`
   try {
     if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true })
-    writeFileSync(STATUS_PATH, `${JSON.stringify(status, null, 2)}\n`, 'utf8')
-  } catch (error) {
-    log('写入状态失败：', error instanceof Error ? error.message : String(error))
+    writeFileSync(temporary, body, 'utf8')
+    // Atomic replace so the worker never reads a half-written status.
+    renameSync(temporary, STATUS_PATH)
+  } catch {
+    try {
+      unlinkSync(temporary)
+    } catch {
+      // Nothing to clean up.
+    }
+    try {
+      // Windows can refuse the replace if a reader has the file open briefly.
+      writeFileSync(STATUS_PATH, body, 'utf8')
+    } catch (fallbackError) {
+      log(
+        '写入状态失败：',
+        fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+      )
+    }
   }
 }
 
@@ -110,6 +174,156 @@ function readPort() {
     return Number.isInteger(value) && value > 0 ? value : null
   } catch {
     return null
+  }
+}
+
+function processAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error?.code === 'EPERM'
+  }
+}
+
+function readLock() {
+  try {
+    return JSON.parse(readFileSync(LOCK_PATH, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+function lockAgeMs() {
+  try {
+    return Date.now() - statSync(LOCK_PATH).mtimeMs
+  } catch {
+    return Number.POSITIVE_INFINITY
+  }
+}
+
+function startLockHeartbeat() {
+  if (lockHeartbeat) clearInterval(lockHeartbeat)
+  lockHeartbeat = setInterval(() => {
+    try {
+      const now = new Date()
+      utimesSync(LOCK_PATH, now, now)
+    } catch {
+      // The lock was removed; stale detection will let a new owner take over.
+    }
+  }, LOCK_HEARTBEAT_MS)
+  lockHeartbeat.unref?.()
+}
+
+/**
+ * Acquire the cross-process/thread single-instance lock atomically. A lock is
+ * stale when its owner process is gone or its heartbeat stopped.
+ */
+function tryAcquireLock(role, attempt = 0) {
+  if (lockToken) return true
+  try {
+    mkdirSync(DATA_DIR, { recursive: true })
+  } catch (error) {
+    lockError = `无法创建注入器数据目录：${error instanceof Error ? error.message : String(error)}`
+    log(lockError)
+    return false
+  }
+
+  const token = `${process.pid}:${threadId}:${Date.now()}:${Math.random().toString(16).slice(2)}`
+  try {
+    const fd = openSync(LOCK_PATH, 'wx', 0o600)
+    try {
+      writeFileSync(
+        fd,
+        JSON.stringify({ token, pid: process.pid, threadId, role, startedAt: Date.now() })
+      )
+    } finally {
+      closeSync(fd)
+    }
+    lockToken = token
+    lockError = null
+    startLockHeartbeat()
+    return true
+  } catch (error) {
+    if (error?.code !== 'EEXIST') {
+      lockError = `无法获取注入器锁：${error instanceof Error ? error.message : String(error)}`
+      log(lockError)
+      return false
+    }
+  }
+
+  const holder = readLock()
+  if (holder && holder.pid === process.pid && holder.threadId === threadId) {
+    lockToken = typeof holder.token === 'string' ? holder.token : token
+    startLockHeartbeat()
+    return true
+  }
+
+  const stale = (holder && !processAlive(holder.pid)) || lockAgeMs() > LOCK_STALE_MS
+  if (stale) {
+    try {
+      unlinkSync(LOCK_PATH)
+    } catch {
+      // Another instance may have removed it first.
+    }
+    if (attempt < 2) return tryAcquireLock(role, attempt + 1)
+  }
+  return false
+}
+
+function releaseLock() {
+  if (lockHeartbeat) {
+    clearInterval(lockHeartbeat)
+    lockHeartbeat = null
+  }
+  if (!lockToken) return
+  const token = lockToken
+  lockToken = null
+  const holder = readLock()
+  if (holder && holder.token !== token && !(holder.pid === process.pid && holder.threadId === threadId)) {
+    return
+  }
+  try {
+    unlinkSync(LOCK_PATH)
+  } catch {
+    // Already released.
+  }
+}
+
+async function ensureLock(role, wait) {
+  let warned = false
+  for (;;) {
+    lockError = null
+    if (tryAcquireLock(role)) {
+      log(`已获取注入器单实例锁（${role}）`)
+      return true
+    }
+    if (lockError) return false
+    if (!wait) {
+      log('另一个注入器实例正在运行，当前实例不重复注入')
+      return false
+    }
+    if (!warned) {
+      log('另一个注入器实例正在运行，等待锁释放…')
+      warned = true
+    }
+    await new Promise((done) => setTimeout(done, 5000))
+    if (shutdownRequested) return false
+  }
+}
+
+async function handleWorkerDispose() {
+  if (shutdownRequested) return
+  shutdownRequested = true
+  try {
+    const port = readPort()
+    if (port) await removeAll(port)
+  } catch (error) {
+    log('停用时移除注入失败：', error instanceof Error ? error.message : String(error))
+  } finally {
+    releaseLock()
+    process.exit(0)
   }
 }
 
@@ -263,19 +477,103 @@ function isLightColor(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 150
 }
 
-const COMPOSER_OBSERVER_SOURCE = `(() => {
-  if (window.__powertoolsComposerObserver) {
-    window.__powertoolsComposerObserver.sync();
+/**
+ * Composer observer. The MutationObserver is scoped to the composer container
+ * instead of the whole document. Updates are debounced, the idle fade timer is
+ * preserved, and a light discovery interval re-scopes if Orca replaces the
+ * composer while the app is running.
+ */
+export const COMPOSER_OBSERVER_SOURCE = `(() => {
+  const VERSION = 2;
+  const DEBOUNCE_MS = ${OBSERVER_DEBOUNCE_MS};
+  const IDLE_MS = ${OBSERVER_IDLE_MS};
+  const DISCOVERY_MS = ${OBSERVER_DISCOVERY_MS};
+  const EDITOR_SELECTORS = ['[data-native-chat-prompt-editor="true"]', '[data-native-chat-prompt-editor]'];
+  const CONTAINER_SELECTORS = '[data-native-chat-composer], [data-composer], form';
+  const EVENTS = ['input', 'keyup', 'keydown', 'paste', 'cut', 'compositionend', 'focusin', 'focusout'];
+  const existing = window.__powertoolsComposerObserver;
+  if (existing && existing.version === VERSION) {
+    existing.sync();
     return;
   }
+  existing?.dispose?.();
+
   const root = document.documentElement;
+  let boundEditor = null;
+  let boundContainer = null;
+  let observer = null;
   let scheduled = false;
-  const editor = () => document.querySelector('[data-native-chat-prompt-editor="true"]');
-  const valueOf = (el) =>
-    el ? String(el.textContent || '').replace(/[\\u200b\\u200c\\u200d\\ufeff]/g, '').trim() : '';
+  let debounceTimer = 0;
   let idleTimer = 0;
-  const sync = () => {
-    const hasContent = Boolean(valueOf(editor()));
+  let discoveryTimer = 0;
+  let lastSyncAt = 0;
+  let lastReason = 'init';
+  let editorFallback = false;
+  let containerFallback = false;
+
+  const clean = (value) =>
+    String(value || '').replace(/[\\u200b\\u200c\\u200d\\ufeff]/g, '').trim();
+
+  const findEditor = () => {
+    for (let index = 0; index < EDITOR_SELECTORS.length; index += 1) {
+      const el = document.querySelector(EDITOR_SELECTORS[index]);
+      if (el) return { el, fallback: index > 0 };
+    }
+    return null;
+  };
+
+  const findContainer = (editor) => {
+    const explicit = editor.closest(CONTAINER_SELECTORS);
+    if (explicit) return { el: explicit, fallback: false };
+    let node = editor.parentElement;
+    for (let depth = 0; node && depth < 4 && node !== document.body; depth += 1) {
+      if (node.matches('form, [role="form"]')) return { el: node, fallback: true };
+      node = node.parentElement;
+    }
+    return { el: editor.parentElement || editor, fallback: true };
+  };
+
+  const describe = (el) => {
+    if (!el) return null;
+    const name = el.tagName ? el.tagName.toLowerCase() : 'node';
+    if (el.matches && el.matches('[data-native-chat-composer]')) return name + '[data-native-chat-composer]';
+    if (el.matches && el.matches('[data-composer]')) return name + '[data-composer]';
+    if (el.tagName === 'FORM') return 'form';
+    return name;
+  };
+
+  function unbind() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (boundContainer) {
+      for (const name of EVENTS) boundContainer.removeEventListener(name, onEvent, true);
+    }
+    boundEditor = null;
+    boundContainer = null;
+    containerFallback = false;
+  }
+
+  function sync(reason) {
+    lastReason = reason || lastReason;
+    const found = findEditor();
+    if (!found) {
+      if (boundEditor) unbind();
+      editorFallback = false;
+      root.dataset.powertoolsComposerTyping = 'off';
+      delete root.dataset.powertoolsComposerIdle;
+      lastSyncAt = Date.now();
+      return;
+    }
+
+    editorFallback = found.fallback;
+    if (found.el !== boundEditor || !boundContainer || !boundContainer.isConnected) {
+      bind(found.el);
+      return;
+    }
+
+    const hasContent = Boolean(clean(found.el.textContent));
     root.dataset.powertoolsComposerTyping = hasContent ? 'on' : 'off';
     if (idleTimer) {
       clearTimeout(idleTimer);
@@ -288,41 +586,97 @@ const COMPOSER_OBSERVER_SOURCE = `(() => {
         if (root.dataset.powertoolsComposerTyping === 'on') {
           root.dataset.powertoolsComposerIdle = 'on';
         }
-      }, 1200);
+      }, IDLE_MS);
     } else {
       delete root.dataset.powertoolsComposerIdle;
     }
-  };
-  const schedule = () => {
+    lastSyncAt = Date.now();
+  }
+
+  function schedule(reason) {
+    lastReason = reason || lastReason;
     if (scheduled) return;
     scheduled = true;
-    // A microtask runs even while the window is hidden, where requestAnimationFrame is paused.
-    queueMicrotask(() => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
       scheduled = false;
-      sync();
-    });
-  };
-  const events = ['input', 'keyup', 'keydown', 'paste', 'cut', 'compositionend', 'focusin', 'focusout'];
-  for (const name of events) document.addEventListener(name, schedule, true);
-  const observer = new MutationObserver(schedule);
-  // documentElement exists before body; observing body from an early apply can throw.
-  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-  window.__powertoolsComposerObserver = {
-    sync,
-    dispose() {
-      for (const name of events) document.removeEventListener(name, schedule, true);
-      observer.disconnect();
-      scheduled = false;
-      if (idleTimer) {
-        clearTimeout(idleTimer);
-        idleTimer = 0;
+      debounceTimer = 0;
+      sync(lastReason);
+    }, DEBOUNCE_MS);
+  }
+
+  function onEvent(event) {
+    schedule(event.type);
+  }
+
+  function bind(editor) {
+    unbind();
+    const container = findContainer(editor);
+    boundEditor = editor;
+    boundContainer = container.el;
+    containerFallback = container.fallback;
+    for (const name of EVENTS) boundContainer.addEventListener(name, onEvent, true);
+    observer = new MutationObserver(() => schedule('mutation'));
+    // Scope the observer to the composer container, never the whole document.
+    observer.observe(boundContainer, { childList: true, subtree: true, characterData: true });
+    sync('bind');
+  }
+
+  function discover() {
+    const found = findEditor();
+    if (!found) {
+      if (boundEditor) {
+        unbind();
+        root.dataset.powertoolsComposerTyping = 'off';
+        delete root.dataset.powertoolsComposerIdle;
       }
-      delete root.dataset.powertoolsComposerTyping;
-      delete root.dataset.powertoolsComposerIdle;
-      delete window.__powertoolsComposerObserver;
+      return;
     }
-  };
-  sync();
+    if (found.el !== boundEditor || !boundContainer || !boundContainer.isConnected) {
+      sync('discover');
+    }
+  }
+
+  function diagnostics() {
+    return {
+      version: VERSION,
+      bound: Boolean(boundEditor),
+      scoped: Boolean(observer),
+      container: describe(boundContainer),
+      containerFallback,
+      editorFallback,
+      typing: root.dataset.powertoolsComposerTyping === 'on',
+      idle: root.dataset.powertoolsComposerIdle === 'on',
+      lastSyncAt: lastSyncAt || null,
+      lastReason
+    };
+  }
+
+  const api = { version: VERSION, sync: () => sync('api'), dispose, diagnostics };
+
+  function dispose() {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = 0;
+    }
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = 0;
+    }
+    if (discoveryTimer) {
+      clearInterval(discoveryTimer);
+      discoveryTimer = 0;
+    }
+    unbind();
+    scheduled = false;
+    delete root.dataset.powertoolsComposerTyping;
+    delete root.dataset.powertoolsComposerIdle;
+    if (window.__powertoolsComposerObserver === api) delete window.__powertoolsComposerObserver;
+  }
+
+  window.__powertoolsComposerObserver = api;
+  discoveryTimer = setInterval(discover, DISCOVERY_MS);
+  sync('init');
 })()`
 
 /**
@@ -352,7 +706,47 @@ const BOOTSTRAP_SOURCE = `(() => {
 })()
 ;${COMPOSER_OBSERVER_SOURCE}`
 
-function buildSource(config) {
+/**
+ * Feature detection for the renderer selectors the injector relies on. The
+ * result is written to `ui-status.json` so the worker can expose it through
+ * `ui.get` without any panel HTML changes.
+ */
+export function buildDiagnosticsSource() {
+  return `(() => {
+    const has = (selector) => Boolean(document.querySelector(selector));
+    const editor = has('[data-native-chat-prompt-editor="true"]');
+    const editorFallback = !editor && has('[data-native-chat-prompt-editor]');
+    const transcript = has('[data-native-chat-transcript-column]');
+    const transcriptFallback = !transcript && has('[data-native-chat-transcript]');
+    const userMessage = has('[data-native-chat-message-author="user"]');
+    const worktreeCard = has('[data-worktree-card-surface]');
+    const working = has('[data-native-chat-working="true"]');
+    const statusGlyph = has('[data-status-glyph-ink="working"]');
+    const style = Boolean(document.getElementById('powertools-ui-style'));
+    const observer = window.__powertoolsComposerObserver;
+    const missing = [];
+    if (!editor && !editorFallback) missing.push('composer-editor');
+    if (!transcript && !transcriptFallback) missing.push('transcript');
+    if (!userMessage) missing.push('user-message');
+    if (!worktreeCard) missing.push('worktree-card');
+    return {
+      checkedAt: Date.now(),
+      editor,
+      editorFallback,
+      transcript,
+      transcriptFallback,
+      userMessage,
+      worktreeCard,
+      working,
+      statusGlyph,
+      style,
+      observer: observer && typeof observer.diagnostics === 'function' ? observer.diagnostics() : null,
+      missing
+    };
+  })()`
+}
+
+export function buildSource(config) {
   if (!enabled(config)) {
     return `(() => {
       try {
@@ -433,6 +827,13 @@ function buildSource(config) {
   ;${COMPOSER_OBSERVER_SOURCE}`
 }
 
+function evaluateValue(response) {
+  if (!response || typeof response !== 'object') return undefined
+  const remote = response.result
+  if (!remote || typeof remote !== 'object') return undefined
+  return remote.value
+}
+
 async function applyToClient(client, config) {
   await client.send('Runtime.evaluate', { expression: buildSource(config), returnByValue: true })
   if (enabled(config) && !client.bootstrapAdded) {
@@ -443,30 +844,36 @@ async function applyToClient(client, config) {
       })
       .catch(() => {})
   }
+
+  try {
+    const response = await client.send('Runtime.evaluate', {
+      expression: buildDiagnosticsSource(),
+      returnByValue: true
+    })
+    return evaluateValue(response) ?? null
+  } catch (error) {
+    log(`功能检测失败：${error instanceof Error ? error.message : String(error)}`)
+    return null
+  }
 }
 
 async function connectAll(port, config) {
   const pages = await listPages(port)
   const clients = []
+  let selectors = null
   for (const page of pages) {
     const client = new CdpClient(page.webSocketDebuggerUrl)
     try {
       await client.open()
-      await applyToClient(client, config)
+      const diagnostics = await applyToClient(client, config)
+      if (!selectors && diagnostics) selectors = diagnostics
       clients.push(client)
     } catch (error) {
       client.close()
       log(`目标 ${page.url}：${error instanceof Error ? error.message : String(error)}`)
     }
   }
-  writeStatus({
-    connected: clients.length > 0,
-    appliedAt: Date.now(),
-    targets: clients.length,
-    error: clients.length > 0 ? null : '没有可注入的渲染目标',
-    version: process.env.ORCA_APP_VERSION ?? null
-  })
-  return clients
+  return { clients, selectors }
 }
 
 async function removeAll(port) {
@@ -492,7 +899,15 @@ async function removeAll(port) {
       client.close()
     }
   }
-  writeStatus({ connected: false, appliedAt: Date.now(), targets: 0, error: null, version: process.env.ORCA_APP_VERSION ?? null })
+  writeStatus(
+    statusPayload({
+      connected: false,
+      appliedAt: Date.now(),
+      targets: 0,
+      error: null,
+      selectors: null
+    })
+  )
 }
 
 function orcaExecutable() {
@@ -551,12 +966,15 @@ async function waitForPort(timeoutMs = 30000) {
         // Renderer not ready yet.
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    await new Promise((done) => setTimeout(done, 300))
   }
   throw new Error(`Orca 在 ${timeoutMs}ms 内没有暴露调试端口`)
 }
 
 async function ensurePort({ restart }) {
+  if (IS_WORKER) {
+    throw new Error('worker 注入线程不会自动启动、重启或关闭 Orca')
+  }
   const existing = readPort()
   if (existing) {
     try {
@@ -575,7 +993,7 @@ async function ensurePort({ restart }) {
   }
   if (pid && restart) {
     killOrca(pid)
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await new Promise((done) => setTimeout(done, 1500))
   }
   try {
     unlinkSync(PORT_PATH)
@@ -592,9 +1010,9 @@ async function ensurePort({ restart }) {
  * start the new instance; on Windows the helper is created through WMI.
  */
 function spawnRelaunchHelper() {
+  if (IS_WORKER) return
   const node = process.execPath
-  const script = fileURLToPath(import.meta.url)
-  const inner = `$env:ELECTRON_RUN_AS_NODE='1'\n& '${node.replace(/'/g, "''")}' '${script.replace(/'/g, "''")}' --relaunch-only`
+  const inner = `$env:ELECTRON_RUN_AS_NODE='1'\n& '${node.replace(/'/g, "''")}' '${SCRIPT_PATH.replace(/'/g, "''")}' --relaunch-only`
 
   if (process.platform === 'win32') {
     const encoded = Buffer.from(inner, 'utf16le').toString('base64')
@@ -609,7 +1027,7 @@ function spawnRelaunchHelper() {
     return
   }
 
-  spawn(node, [script, '--relaunch-only'], {
+  spawn(node, [SCRIPT_PATH, '--relaunch-only'], {
     detached: true,
     stdio: 'ignore',
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
@@ -619,15 +1037,20 @@ function spawnRelaunchHelper() {
 async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false }) {
   let clients = []
   let currentPort = null
+  let lastSelectors = null
   let stopping = false
   let lastAutoRestart = 0
   let lastRelaunch = 0
-  const canRestart = restart || autoRestart
+  let lastFailureAt = 0
+  let lastFailureMessage = ''
+  // The plugin worker never launches, relaunches, or kills Orca.
+  const canRestart = !IS_WORKER && (restart || autoRestart)
+  const canRelaunch = !IS_WORKER && autoRelaunch
 
   const connectCurrent = async () => {
     let port = readPort()
     if (!port) {
-      if (autoRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
+      if (canRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
         lastRelaunch = Date.now()
         spawnRelaunchHelper()
         throw new Error('Orca 未带调试端口，正在后台重启 Orca…')
@@ -636,20 +1059,33 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
         port = await ensurePort({ restart: true })
       } else if (launch) {
         port = await ensurePort({ restart: false })
+      } else if (IS_WORKER) {
+        throw new Error('未检测到调试端口；请用带 --remote-debugging-port=0 的快捷方式启动 Orca。')
       } else {
         throw new Error('未检测到调试端口；请用 --restart 或 --launch 启动 Orca。')
       }
     }
 
     try {
-      clients = await connectAll(port, readConfig())
-      if (clients.length === 0 && canRestart) {
+      const result = await connectAll(port, readConfig())
+      clients = result.clients
+      lastSelectors = result.selectors
+      if (clients.length === 0) {
         throw new Error('没有可注入的渲染目标')
       }
       currentPort = port
+      writeStatus(
+        statusPayload({
+          connected: true,
+          appliedAt: Date.now(),
+          targets: clients.length,
+          error: null,
+          selectors: lastSelectors
+        })
+      )
       log(`已连接 ${clients.length} 个渲染目标（端口 ${port}）`)
     } catch (error) {
-      if (autoRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
+      if (canRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
         lastRelaunch = Date.now()
         spawnRelaunchHelper()
         throw new Error('Orca 未带调试端口，正在后台重启 Orca…')
@@ -659,8 +1095,20 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       lastAutoRestart = Date.now()
       log(`端口 ${port} 连接失败，准备重启 Orca：${error instanceof Error ? error.message : String(error)}`)
       port = await ensurePort({ restart: true })
-      clients = await connectAll(port, readConfig())
+      const result = await connectAll(port, readConfig())
+      clients = result.clients
+      lastSelectors = result.selectors
+      if (clients.length === 0) throw new Error('没有可注入的渲染目标')
       currentPort = port
+      writeStatus(
+        statusPayload({
+          connected: true,
+          appliedAt: Date.now(),
+          targets: clients.length,
+          error: null,
+          selectors: lastSelectors
+        })
+      )
       log(`已连接 ${clients.length} 个渲染目标（端口 ${port}）`)
     }
   }
@@ -669,21 +1117,33 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     if (stopping) return
     try {
       await connectCurrent()
+      lastFailureMessage = ''
     } catch (error) {
-      writeStatus({
-        connected: false,
-        appliedAt: null,
-        targets: 0,
-        error: error instanceof Error ? error.message : String(error),
-        version: process.env.ORCA_APP_VERSION ?? null
-      })
-      log(`连接失败：${error instanceof Error ? error.message : String(error)}`)
+      const message = error instanceof Error ? error.message : String(error)
+      const now = Date.now()
+      // Do not rewrite status or spam logs every 3 seconds while Orca runs
+      // without a debug port; report the same failure at most every 30s.
+      if (message !== lastFailureMessage || now - lastFailureAt > 30_000) {
+        lastFailureAt = now
+        lastFailureMessage = message
+        lastSelectors = null
+        writeStatus(
+          statusPayload({
+            connected: false,
+            appliedAt: null,
+            targets: 0,
+            error: message,
+            selectors: null
+          })
+        )
+        log(`连接失败：${message}`)
+      }
     }
   }
 
   await reconnect()
 
-  watchFile(CONFIG_PATH, { interval: 800 }, async () => {
+  const watcher = watchFile(CONFIG_PATH, { interval: 800 }, async () => {
     const next = readConfig()
     log('配置已变化，重新注入')
     if (clients.length === 0) {
@@ -696,23 +1156,27 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
         break
       }
       try {
-        await applyToClient(client, next)
+        const diagnostics = await applyToClient(client, next)
+        if (diagnostics) lastSelectors = diagnostics
       } catch (error) {
         log(`注入失败：${error instanceof Error ? error.message : String(error)}`)
         await reconnect()
         break
       }
     }
-    writeStatus({
-      connected: clients.length > 0,
-      appliedAt: Date.now(),
-      targets: clients.length,
-      error: null,
-      version: process.env.ORCA_APP_VERSION ?? null
-    })
+    writeStatus(
+      statusPayload({
+        connected: clients.length > 0,
+        appliedAt: Date.now(),
+        targets: clients.length,
+        error: null,
+        selectors: lastSelectors
+      })
+    )
   })
 
   const timer = setInterval(async () => {
+    if (stopping) return
     if (clients.length === 0 || clients.some((client) => client.closed)) {
       await reconnect()
       return
@@ -729,13 +1193,18 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   }, 3000)
 
   const stop = () => {
+    if (stopping) return
     stopping = true
     clearInterval(timer)
+    watcher.close?.()
     for (const client of clients) client.close()
+    releaseLock()
+    log('注入器已停止')
     process.exit(0)
   }
-  process.on('SIGINT', stop)
-  process.on('SIGTERM', stop)
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
+  process.once('SIGBREAK', stop)
 }
 
 function usage() {
@@ -754,22 +1223,75 @@ function usage() {
 环境变量：
   ORCA_USER_DATA_PATH   覆盖 Orca 用户数据目录
   ORCA_EXE              覆盖 Orca 可执行文件路径
+
+同一时间只允许一个注入器实例（含插件 worker 线程）。
 `)
 }
 
+function installProcessErrorHandlers() {
+  process.on('exit', releaseLock)
+  const fail = (error) => {
+    const message = error instanceof Error ? error.message : String(error)
+    log('注入器异常：', message)
+    writeStatus(
+      statusPayload({
+        connected: false,
+        appliedAt: null,
+        targets: 0,
+        error: message,
+        selectors: null
+      })
+    )
+    releaseLock()
+    process.exit(1)
+  }
+  process.on('uncaughtException', fail)
+  process.on('unhandledRejection', fail)
+}
+
 async function main() {
-  if (workerData?.mode === 'worker') {
-    parentPort?.on('message', async (message) => {
+  installProcessErrorHandlers()
+
+  if (IS_WORKER) {
+    parentPort?.on('message', (message) => {
       if (message?.type !== 'dispose') return
-      const port = readPort()
-      if (port) await removeAll(port).catch(() => {})
-      process.exit(0)
+      void handleWorkerDispose()
     })
-    // Never relaunch Orca automatically from inside its own plugin worker: a
-    // failed or racing relaunch can make Orca open and exit in a loop. The
-    // worker thread only attaches when Orca already has a debug port; use the
-    // desktop Orca (Powertools) shortcut (or --restart manually) otherwise.
-    await watchLoop({ restart: false, launch: false, autoRestart: false, autoRelaunch: false })
+    // Retry the lock instead of exiting: a standalone injector may be running.
+    const locked = await ensureLock('worker', true)
+    if (!locked) {
+      if (lockError) {
+        writeStatus(
+          statusPayload({
+            connected: false,
+            appliedAt: null,
+            targets: 0,
+            error: lockError,
+            selectors: null
+          })
+        )
+      }
+      releaseLock()
+      return
+    }
+    try {
+      // Never relaunch or kill Orca from inside its own plugin worker.
+      await watchLoop({ restart: false, launch: false, autoRestart: false, autoRelaunch: false })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      log(`注入线程停止：${message}`)
+      writeStatus(
+        statusPayload({
+          connected: false,
+          appliedAt: null,
+          targets: 0,
+          error: message,
+          selectors: null
+        })
+      )
+      releaseLock()
+      process.exitCode = 1
+    }
     return
   }
 
@@ -777,9 +1299,9 @@ async function main() {
   if (args.has('--relaunch-only')) {
     // Give the current chat a moment to receive its final message before the
     // parent Orca process is closed.
-    await new Promise((resolve) => setTimeout(resolve, 5000))
+    await new Promise((done) => setTimeout(done, 5000))
     const port = await ensurePort({ restart: true })
-    console.log(`[powertools-ui] Orca 已带调试端口重启：${port}`)
+    log(`Orca 已带调试端口重启：${port}`)
     return
   }
   if (args.has('--help') || args.has('-h')) {
@@ -802,18 +1324,54 @@ async function main() {
   const launch = args.has('--launch')
   const autoRestart = args.has('--auto-restart')
 
+  const locked = await ensureLock('standalone', false)
+  if (!locked) {
+    releaseLock()
+    process.exitCode = 1
+    return
+  }
+
   if (args.has('--once')) {
-    const port = await ensurePort({ restart })
-    const clients = await connectAll(port, readConfig())
-    log(`已注入 ${clients.length} 个渲染目标`)
-    for (const client of clients) client.close()
+    try {
+      const port = await ensurePort({ restart })
+      const { clients, selectors } = await connectAll(port, readConfig())
+      writeStatus(
+        statusPayload({
+          connected: clients.length > 0,
+          appliedAt: Date.now(),
+          targets: clients.length,
+          error: clients.length > 0 ? null : '没有可注入的渲染目标',
+          selectors
+        })
+      )
+      log(`已注入 ${clients.length} 个渲染目标`)
+      for (const client of clients) client.close()
+    } finally {
+      releaseLock()
+    }
     return
   }
 
   await watchLoop({ restart, launch, autoRestart })
 }
 
-main().catch((error) => {
-  console.error('[powertools-ui]', error instanceof Error ? error.message : String(error))
-  process.exitCode = 1
-})
+const isDirectRun =
+  typeof process.argv[1] === 'string' &&
+  pathToFileURL(resolve(process.argv[1])).href === import.meta.url
+
+if (IS_WORKER || isDirectRun) {
+  main().catch((error) => {
+    console.error('[powertools-ui]', error instanceof Error ? error.message : String(error))
+    writeStatus(
+      statusPayload({
+        connected: false,
+        appliedAt: null,
+        targets: 0,
+        error: error instanceof Error ? error.message : String(error),
+        selectors: null
+      })
+    )
+    releaseLock()
+    process.exitCode = 1
+  })
+}
