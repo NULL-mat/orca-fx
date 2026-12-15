@@ -629,6 +629,13 @@
 
     <script>
       const frame = window.orca
+      const applyTheme = (theme) => {
+        const scheme = theme?.colorScheme
+        if (scheme !== 'light' && scheme !== 'dark') return
+        document.documentElement.classList.toggle('dark', scheme === 'dark')
+        document.documentElement.classList.toggle('light', scheme === 'light')
+      }
+      frame?.on?.('theme', applyTheme)
       const byId = (id) => document.getElementById(id)
 
       /*
