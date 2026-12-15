@@ -2,6 +2,7 @@
 .backups/
 node_modules/
 dist/
+.orca/
 VERIFICATION.md
 scripts/verify-*.mjs
 
