@@ -613,15 +613,6 @@ html[data-powertools-sidebar="on"]
   }
 }
 
-/* P0-safe: pause our injected animations only while the page is hidden
-   (minimized/occluded). Visible rendering is unchanged; the animations resume
-   from the same position when the page becomes visible again. */
-html[data-powertools-paused="on"] .native-chat-composer-card::before,
-html[data-powertools-paused="on"] [data-testid="sortable-tab"]::after,
-html[data-powertools-paused="on"] [data-worktree-card-surface]::after {
-  animation-play-state: paused !important;
-}
-
 /* ---- focus-visible rings ------------------------------------------------ */
 
 html[data-powertools-ui="on"]
