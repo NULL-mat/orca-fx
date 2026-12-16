@@ -106,6 +106,52 @@ test('tabs stay discoverable instead of hiding their scrollbar', () => {
   assert.match(rule[1], /flex-wrap:\s*wrap/)
 })
 
+test('precision instrument identity re-themes v2 without removing it', () => {
+  assert.ok(css.includes('Design system v2'), 'the later v2 system is still present')
+  const start = css.indexOf('Design system v3')
+  const end = css.indexOf('/* ---- reduced motion', start)
+  assert.ok(start > 0 && end > start, 'the v3 identity layer is present')
+  const identity = css.slice(start, end)
+
+  // Panel-owned paper/ink surfaces and the ice/amber dual accent.
+  assert.match(identity, /--ptv-bg:\s*#f6f4ef/)
+  assert.match(identity, /--ptv-ice:\s*#0e6c7a/)
+  assert.match(identity, /--ptv-amber:\s*#8a5a00/)
+  assert.match(identity, /--ptv-bg:\s*#0a0a0b/)
+  assert.match(identity, /--ptv-fg:\s*#e8e5df/)
+  assert.match(identity, /--ptv-ice:\s*#7fd4e6/)
+  assert.match(identity, /--ptv-amber:\s*#d9a441/)
+
+  // Squarer hierarchy: 4/6/10, with pills kept for status only.
+  assert.match(identity, /--ptv-radius-xs:\s*4px/)
+  assert.match(identity, /--ptv-radius-sm:\s*6px/)
+  assert.match(identity, /--ptv-radius:\s*10px/)
+  const tab = identity.match(/\n\.tab\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.match(tab, /border-radius:\s*0/)
+  assert.match(
+    identity,
+    /\.tab\[aria-selected="true"\]::after\s*\{[^}]*background:\s*var\(--ptv-ice\)/
+  )
+
+  // Metrics are one ruled deck, not floating cards.
+  const cards = identity.match(/\n\.cards\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.match(cards, /display:\s*flex/)
+  assert.match(cards, /gap:\s*1px/)
+  const card = identity.match(/\n\.cards \.card\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.match(card, /border:\s*0/)
+  assert.match(card, /border-radius:\s*0/)
+  assert.match(card, /box-shadow:\s*none/)
+
+  // Editorial section labels keep an ice tick; the effects hub is flat.
+  assert.match(
+    identity,
+    /\.section-head h2::before[\s\S]{0,160}background:\s*var\(--ptv-ice\)/
+  )
+  const effect = identity.match(/\n\.effect-card\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.match(effect, /box-shadow:\s*none/)
+  assert.match(effect, /border-radius:\s*8px/)
+})
+
 test('CSV export and the 30-day heatmap are removed', () => {
   for (const token of ['csv', 'CSV', 'exportCsv', 'requestExport', 'heatmap', 'heat-cell']) {
     assert.ok(!html.includes(token), `panel no longer mentions ${token}`)
