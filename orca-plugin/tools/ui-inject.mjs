@@ -49,6 +49,11 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parentPort, threadId, workerData } from 'node:worker_threads'
+import {
+  buildOrbDisposeSource,
+  buildOrbSource,
+  orbEnabled
+} from './thinking-orb-runtime.mjs'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const HERE = dirname(SCRIPT_PATH)
@@ -109,6 +114,15 @@ const DEFAULT_CONFIG = {
   appBackgroundPreset: 'aurora',
   appBackgroundImage: '',
   appBackgroundVeil: 55,
+  orbEnabled: true,
+  orbStyle: 'working',
+  orbSize: 32,
+  orbGravity: false,
+  orbColor: 'coolWhite',
+  orbCustomColor: '#dbeafe',
+  orbSpeed: 1,
+  orbGlow: 62,
+  orbReplaceSpinner: true,
   updatedAt: 0
 }
 
@@ -551,6 +565,7 @@ function enabled(config) {
       config.composerSkin ||
       config.appBackground ||
       config.sidebarBeam ||
+      orbEnabled(config) ||
       String(config.customCss || '').trim()
   )
 }
@@ -2014,6 +2029,7 @@ export function buildDiagnosticsSource() {
     const statusGlyph = has('[data-status-glyph-ink="working"]');
     const style = Boolean(document.getElementById('powertools-ui-style'));
     const observer = window.__powertoolsComposerObserver;
+    const orb = window.__powertoolsOrb;
     const missing = [];
     if (!editor && !editorFallback) missing.push('composer-editor');
     if (!transcript && !transcriptFallback) missing.push('transcript');
@@ -2031,6 +2047,8 @@ export function buildDiagnosticsSource() {
       statusGlyph,
       style,
       observer: observer && typeof observer.diagnostics === 'function' ? observer.diagnostics() : null,
+      orb: orb && typeof orb.diagnostics === 'function' ? orb.diagnostics() : null,
+      orbHost: has('.pt-orb-host'),
       missing
     };
   })()`
@@ -2049,8 +2067,10 @@ export function buildSource(config) {
       window.__powertoolsSendEffect?.dispose?.();
       window.__powertoolsBeamCanvas?.dispose?.();
       document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas').forEach((el) => el.remove());
+      ${buildOrbDisposeSource()};
+      document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -2126,8 +2146,12 @@ export function buildSource(config) {
     ...beamOptions.attrs,
     powertoolsBeamPalette: config.beamPalette,
     powertoolsBubblePreset: config.bubblePreset,
-    powertoolsBeamIdleFade: on(config.beamIdleFade)
+    powertoolsBeamIdleFade: on(config.beamIdleFade),
+    powertoolsOrb: on(orbEnabled(config)),
+    powertoolsOrbStyle: config.orbStyle ?? 'working',
+    powertoolsOrbSpinner: on(orbEnabled(config) && config.orbReplaceSpinner !== false)
   }
+  const orbSource = orbEnabled(config) ? buildOrbSource(config) : buildOrbDisposeSource()
   return `(() => {
     try {
       localStorage.setItem('powertools-ui-css', ${JSON.stringify(css)});
@@ -2148,7 +2172,8 @@ export function buildSource(config) {
   })()
   ;${COMPOSER_OBSERVER_SOURCE}
   ;${SEND_EFFECT_SOURCE}
-  ;${BEAM_CANVAS_SOURCE}`
+  ;${BEAM_CANVAS_SOURCE}
+  ;${orbSource}`
 }
 
 function evaluateValue(response) {

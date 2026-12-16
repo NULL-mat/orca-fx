@@ -399,3 +399,51 @@ test('drops an oversized or malformed background image', () => {
     rmSync(malformed.root, { recursive: true, force: true })
   }
 })
+
+test('reads thinking orb defaults and validates its enums and bounds', () => {
+  const defaults = withConfig({})
+  try {
+    const config = defaults.read()
+    assert.equal(config.orbEnabled, true)
+    assert.equal(config.orbStyle, 'working')
+    assert.equal(config.orbSize, 32)
+    assert.equal(config.orbGravity, false)
+    assert.equal(config.orbColor, 'coolWhite')
+    assert.equal(config.orbSpeed, 1)
+    assert.equal(config.orbGlow, 62)
+  } finally {
+    rmSync(defaults.root, { recursive: true, force: true })
+  }
+
+  const shaped = withConfig({
+    orbStyle: 'shaping',
+    orbSize: 20,
+    orbColor: 'custom',
+    orbCustomColor: '#ABCDEF',
+    orbSpeed: 9,
+    orbGlow: -5,
+    orbReplaceSpinner: false
+  })
+  try {
+    const config = shaped.read()
+    assert.equal(config.orbStyle, 'shaping')
+    assert.equal(config.orbSize, 20)
+    assert.equal(config.orbColor, 'custom')
+    assert.equal(config.orbCustomColor, '#abcdef')
+    assert.equal(config.orbSpeed, 2.5)
+    assert.equal(config.orbGlow, 0)
+    assert.equal(config.orbReplaceSpinner, false)
+  } finally {
+    rmSync(shaped.root, { recursive: true, force: true })
+  }
+
+  const bad = withConfig({ orbStyle: 'wobble', orbSize: 48, orbColor: 'neon' })
+  try {
+    const config = bad.read()
+    assert.equal(config.orbStyle, 'working')
+    assert.equal(config.orbSize, 32)
+    assert.equal(config.orbColor, 'coolWhite')
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})

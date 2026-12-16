@@ -14,6 +14,10 @@ import type {
   ComposerBeamTrigger,
   ComposerSkinPreset,
   ComposerObserverDiagnostics,
+  OrbColor,
+  OrbDiagnostics,
+  OrbSize,
+  OrbStyle,
   SelectorDiagnostics,
   SendEffectStyle,
   SidebarBeamPalette,
@@ -86,6 +90,19 @@ const BUBBLE_PRESETS: BubblePreset[] = [
   'plum',
   'custom'
 ]
+const ORB_STYLES: OrbStyle[] = [
+  'working',
+  'searching',
+  'solving',
+  'listening',
+  'connecting',
+  'composing',
+  'breathing',
+  'weaving',
+  'shaping'
+]
+const ORB_SIZES: OrbSize[] = [20, 32, 64]
+const ORB_COLORS: OrbColor[] = ['coolWhite', 'silver', 'ice', 'aurora', 'rainbow', 'custom']
 const SKIN_ID = /^[a-z0-9][a-z0-9-]{0,47}$/
 /** Keep a custom image data URL small enough for the panel IPC and ui-config.json. */
 const MAX_IMAGE_DATA_URL_CHARS = 160_000
@@ -147,6 +164,15 @@ const DEFAULTS: UiConfig = {
   appBackgroundPreset: 'aurora',
   appBackgroundImage: '',
   appBackgroundVeil: 55,
+  orbEnabled: true,
+  orbStyle: 'working',
+  orbSize: 32,
+  orbGravity: false,
+  orbColor: 'coolWhite',
+  orbCustomColor: '#dbeafe',
+  orbSpeed: 1,
+  orbGlow: 62,
+  orbReplaceSpinner: true,
   updatedAt: 0
 }
 
@@ -426,6 +452,35 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
       DEFAULTS.appBackgroundVeil
     )
   }
+  if (typeof patch.orbEnabled === 'boolean') clean.orbEnabled = patch.orbEnabled
+  if (patch.orbStyle !== undefined) {
+    clean.orbStyle = oneOf(patch.orbStyle, ORB_STYLES, DEFAULTS.orbStyle)
+  }
+  if (patch.orbSize !== undefined) {
+    const size = Number(patch.orbSize)
+    clean.orbSize = (ORB_SIZES as number[]).includes(size)
+      ? (size as OrbSize)
+      : DEFAULTS.orbSize
+  }
+  if (typeof patch.orbGravity === 'boolean') clean.orbGravity = patch.orbGravity
+  if (patch.orbColor !== undefined) {
+    clean.orbColor = oneOf(patch.orbColor, ORB_COLORS, DEFAULTS.orbColor)
+  }
+  if (patch.orbCustomColor !== undefined) {
+    clean.orbCustomColor =
+      typeof patch.orbCustomColor === 'string' && /^#[0-9a-f]{6}$/i.test(patch.orbCustomColor)
+        ? patch.orbCustomColor.toLowerCase()
+        : DEFAULTS.orbCustomColor
+  }
+  if (patch.orbSpeed !== undefined) {
+    clean.orbSpeed = clamp(patch.orbSpeed, 0.25, 2.5, DEFAULTS.orbSpeed)
+  }
+  if (patch.orbGlow !== undefined) {
+    clean.orbGlow = clamp(patch.orbGlow, 0, 100, DEFAULTS.orbGlow)
+  }
+  if (typeof patch.orbReplaceSpinner === 'boolean') {
+    clean.orbReplaceSpinner = patch.orbReplaceSpinner
+  }
 
   return clean
 }
@@ -447,6 +502,36 @@ function sanitizeObserverDiagnostics(value: unknown): ComposerObserverDiagnostic
   }
 }
 
+function sanitizeOrbDiagnostics(value: unknown): OrbDiagnostics | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  const number = (key: string): number =>
+    typeof raw[key] === 'number' && Number.isFinite(raw[key]) ? (raw[key] as number) : 0
+  return {
+    version: number('version'),
+    style: typeof raw.style === 'string' ? raw.style : 'working',
+    size: number('size'),
+    color: typeof raw.color === 'string' ? raw.color : undefined,
+    family: typeof raw.family === 'string' ? raw.family : undefined,
+    particles: number('particles'),
+    pool: typeof raw.pool === 'number' ? raw.pool : undefined,
+    links: typeof raw.links === 'number' ? raw.links : undefined,
+    points: typeof raw.points === 'number' ? raw.points : undefined,
+    gravity: raw.gravity === true,
+    reducedMotion: raw.reducedMotion === true,
+    theme: typeof raw.theme === 'string' ? raw.theme : undefined,
+    paused: raw.paused === true,
+    reason: typeof raw.reason === 'string' ? raw.reason : null,
+    dpr: typeof raw.dpr === 'number' ? raw.dpr : undefined,
+    fpsCap: typeof raw.fpsCap === 'number' ? raw.fpsCap : undefined,
+    drawn: typeof raw.drawn === 'number' ? raw.drawn : undefined,
+    mount: typeof raw.mount === 'string' ? raw.mount : null,
+    host: raw.host === true,
+    working: raw.working === true,
+    enabled: raw.enabled !== false
+  }
+}
+
 function sanitizeSelectorDiagnostics(value: unknown): SelectorDiagnostics | null {
   if (!value || typeof value !== 'object') return null
   const raw = value as Record<string, unknown>
@@ -462,6 +547,8 @@ function sanitizeSelectorDiagnostics(value: unknown): SelectorDiagnostics | null
     statusGlyph: raw.statusGlyph === true,
     style: raw.style === true,
     observer: sanitizeObserverDiagnostics(raw.observer),
+    orb: sanitizeOrbDiagnostics(raw.orb),
+    orbHost: raw.orbHost === true,
     missing: Array.isArray(raw.missing)
       ? raw.missing.filter((item): item is string => typeof item === 'string').slice(0, 20)
       : []

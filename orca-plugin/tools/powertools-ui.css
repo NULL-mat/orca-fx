@@ -1955,3 +1955,51 @@ html[data-powertools-composer="on"][data-powertools-ui="on"]
     transform: none;
   }
 }
+
+/* ---- Thinking Orb -------------------------------------------------------- */
+
+/*
+ * The runtime creates the host and positions the canvas; these rules only
+ * give both a zero-layout footprint. `inline` sits inside Orca's active turn
+ * status row (a zero-sized flex child, so the row keeps its height), `float`
+ * is the fallback anchored above the composer when no active row exists.
+ */
+.pt-orb-host {
+  contain: layout style;
+  pointer-events: none;
+}
+
+.pt-orb-host--inline {
+  position: relative;
+  display: inline-block;
+  inline-size: 0;
+  block-size: 0;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.pt-orb-host--float {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  inline-size: var(--pt-orb-size, 32px);
+  block-size: var(--pt-orb-size, 32px);
+  overflow: visible;
+}
+
+.pt-orb-canvas {
+  display: block;
+  pointer-events: none;
+}
+
+/*
+ * Optional replacement of a chat-local native spinner. It is hidden with
+ * `visibility` rather than `display`, so Orca's layout is unchanged, and the
+ * selector is scoped to the chat pane, never the sidebar worktree card.
+ */
+html[data-powertools-orb-spinner="on"]
+  [data-native-chat-root]
+  [data-native-chat-turn-status]
+  [data-agent-spinner] {
+  visibility: hidden !important;
+}

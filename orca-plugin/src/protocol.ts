@@ -253,6 +253,47 @@ export type ComposerSkinPreset = string
 /** Which native Orca surfaces the background image is painted on. */
 export type AppBackgroundScope = 'both' | 'chat' | 'sidebar'
 
+/** The nine orb behaviours; each one has a distinct particle geometry. */
+export type OrbStyle =
+  | 'working'
+  | 'searching'
+  | 'solving'
+  | 'listening'
+  | 'connecting'
+  | 'composing'
+  | 'breathing'
+  | 'weaving'
+  | 'shaping'
+/** Fixed orb sizes; particle counts and stroke widths change with the size. */
+export type OrbSize = 20 | 32 | 64
+export type OrbColor = 'coolWhite' | 'silver' | 'ice' | 'aurora' | 'rainbow' | 'custom'
+
+/** Read-only state reported by the injected orb or the preview instance. */
+export type OrbDiagnostics = {
+  version: number
+  style: string
+  size: number
+  color?: string
+  family?: string
+  particles: number
+  pool?: number
+  links?: number
+  points?: number
+  gravity?: boolean
+  reducedMotion?: boolean
+  /** Palette actually in use, resolved from the host theme. */
+  theme?: string
+  paused: boolean
+  reason: string | null
+  dpr?: number
+  fpsCap?: number
+  drawn?: number
+  mount?: string | null
+  host?: boolean
+  working?: boolean
+  enabled?: boolean
+}
+
 /** One entry in `skins.json`; the image is always a data URL. */
 export type SkinEntry = {
   id: string
@@ -331,6 +372,10 @@ export type SelectorDiagnostics = {
   statusGlyph: boolean
   style: boolean
   observer: ComposerObserverDiagnostics | null
+  /** State of the injected Thinking Orb, when this renderer has one. */
+  orb: OrbDiagnostics | null
+  /** True when an orb host element is attached to the chat DOM. */
+  orbHost: boolean
   /** Names of required renderer features that were not found. */
   missing: string[]
 }
@@ -421,6 +466,23 @@ export type UiConfig = {
   appBackgroundImage: string
   /** How much of the theme canvas is laid over the image, 0–90%. */
   appBackgroundVeil: number
+  /** Draw the Thinking Orb in the chat while an agent works. */
+  orbEnabled: boolean
+  /** One of nine particle behaviours. */
+  orbStyle: OrbStyle
+  /** 20 / 32 / 64 px; particle counts follow this, not just the bitmap scale. */
+  orbSize: OrbSize
+  /** Local pointer attraction with elastic recovery. */
+  orbGravity: boolean
+  orbColor: OrbColor
+  /** #rrggbb, only used by `orbColor: 'custom'`. */
+  orbCustomColor: string
+  /** Simulation speed multiplier, 0.25–2.5. */
+  orbSpeed: number
+  /** Halo strength, 0–100; the core stays sharp at any value. */
+  orbGlow: number
+  /** Hide a chat-local native working spinner while the orb is visible. */
+  orbReplaceSpinner: boolean
   updatedAt: number
 }
 
