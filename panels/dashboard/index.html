@@ -52,6 +52,7 @@
           <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" />
         </label>
         <div class="filter-actions">
+          <div id="activeFilters" class="active-filters"></div>
           <button id="resetFilters" type="button" data-i18n="resetFilters">重置筛选</button>
           <span id="loadState" class="load-state" role="status" aria-live="polite"></span>
         </div>
@@ -78,6 +79,7 @@
         </section>
 
         <section class="effect-cards" id="effectCards" aria-label="界面特效" data-i18n-aria="effectsCardsLabel">
+          <h3 class="effect-group-label" data-i18n="effectGroupInput">输入与消息</h3>
           <article class="effect-card" data-effect-card="composerBeam">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -129,6 +131,7 @@
             </div>
           </article>
 
+          <h3 class="effect-group-label" data-i18n="effectGroupStatus">状态与运行</h3>
           <article class="effect-card" data-effect-card="statusEffect">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -163,6 +166,7 @@
             </div>
           </article>
 
+          <h3 class="effect-group-label" data-i18n="effectGroupStyle">风格与皮肤</h3>
           <article class="effect-card" data-effect-card="metal">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -231,6 +235,7 @@
             </div>
           </article>
 
+          <h3 class="effect-group-label" data-i18n="effectGroupLayout">排版与气泡</h3>
           <article class="effect-card" data-effect-card="compact">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -265,6 +270,7 @@
             </div>
           </article>
 
+          <h3 class="effect-group-label" data-i18n="effectGroupAdvanced">高级配置</h3>
           <article class="effect-card effect-card--utility" data-effect-card="statusBarItems">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -1412,15 +1418,28 @@
       </div>
 
       <div id="view-about" class="view" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
-        <section class="block">
-          <h2 data-i18n="aboutTitle">关于 Orca FX</h2>
+        <section class="about-hero" aria-labelledby="aboutProductTitle">
+          <div class="about-product">
+            <span class="about-mark" aria-hidden="true">FX</span>
+            <div class="about-product__text">
+              <h2 class="about-product__title" id="aboutProductTitle" data-i18n="title">Orca FX</h2>
+              <p class="about-product__tagline" data-i18n="subtitle">组件 UI 特效与界面增强</p>
+            </div>
+          </div>
+          <span class="badge badge-info about-hero__badge" data-i18n="effectsHeroBadge">UI 特效</span>
+        </section>
+
+        <section class="block about-panel">
+          <div class="section-head">
+            <h2 data-i18n="aboutIdentity">版本与身份</h2>
+          </div>
           <div class="table-wrap">
             <table class="about-table">
-              <caption class="sr-only" data-i18n="aboutTitle">关于 Orca FX</caption>
+              <caption class="sr-only" data-i18n="aboutIdentity">版本与身份</caption>
               <tbody>
                 <tr>
                   <th scope="row" data-i18n="version">版本</th>
-                  <td id="aboutVersion">—</td>
+                  <td><span id="aboutVersion" class="about-value">—</span></td>
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="pluginKey">插件 ID</th>
@@ -1428,8 +1447,21 @@
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="publisher">发布者</th>
-                  <td><span id="aboutPublisher">—</span><br /><span class="hint" data-i18n="publisherNote">由安装来源决定（本地文件夹为 local）</span></td>
+                  <td><span id="aboutPublisher" class="about-value">—</span><br /><span class="hint" data-i18n="publisherNote">由安装来源决定（本地文件夹为 local）</span></td>
                 </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block about-panel">
+          <div class="section-head">
+            <h2 data-i18n="aboutCompatibility">兼容性</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="about-table">
+              <caption class="sr-only" data-i18n="aboutCompatibility">兼容性</caption>
+              <tbody>
                 <tr>
                   <th scope="row" data-i18n="requiredOrca">所需 Orca</th>
                   <td><span id="aboutRequiredOrca" class="code-inline">—</span></td>
@@ -1447,8 +1479,10 @@
           </div>
         </section>
 
-        <section class="block">
-          <h2 data-i18n="diagnostics">诊断</h2>
+        <section class="block about-panel">
+          <div class="section-head">
+            <h2 data-i18n="diagnostics">诊断</h2>
+          </div>
           <dl class="detail-list">
             <div class="detail-row">
               <dt data-i18n="diagnosticsDb">数据库读取</dt>
@@ -1469,16 +1503,20 @@
           </dl>
         </section>
 
-        <section class="block">
-          <h2 data-i18n="selectorsTitle">注入选择器</h2>
+        <section class="block about-panel">
+          <div class="section-head">
+            <h2 data-i18n="selectorsTitle">注入选择器</h2>
+          </div>
           <p class="hint" data-i18n="selectorNote">
             主界面注入选择器基于 Orca 1.4.310（如 data-native-chat-*、data-worktree-card-surface、data-native-chat-working）。Orca 升级后若界面属性变化，需更新 tools/powertools-ui.css。
           </p>
           <code class="ui-code">data-native-chat-* · data-worktree-card-surface · data-native-chat-working</code>
         </section>
 
-        <section class="block">
-          <h2 data-i18n="dataSource">数据来源</h2>
+        <section class="block about-panel">
+          <div class="section-head">
+            <h2 data-i18n="dataSource">数据来源</h2>
+          </div>
           <p class="hint" data-i18n="dataSourceNote">只读读取 Orca 本地会话数据库；不写入 Orca 数据库，也不读取凭据。</p>
         </section>
       </div>
@@ -1606,6 +1644,11 @@
           effectsHeroBadge: 'UI 特效',
           effectsHeroHint: '开关立即生效；“调整”会在当前页面展开细节。',
           effectsCardsLabel: '界面特效',
+          effectGroupInput: '输入与消息',
+          effectGroupStatus: '状态与运行',
+          effectGroupStyle: '风格与皮肤',
+          effectGroupLayout: '排版与气泡',
+          effectGroupAdvanced: '高级配置',
           effectStatusItemsTitle: '状态栏项目',
           effectStatusItemsDesc: 'Token 与界面状态栏项的显示开关',
           effectStatusItemsState: '2 项',
@@ -1923,7 +1966,8 @@
           importFailed: '导入失败',
           jsonCopied: 'JSON 已复制',
           configExported: '已导出到文本框',
-          aboutTitle: '关于 Orca FX',
+          aboutIdentity: '版本与身份',
+          aboutCompatibility: '兼容性',
           version: '版本',
           pluginKey: '插件 ID',
           publisher: '发布者',
@@ -2240,6 +2284,11 @@
           effectsHeroBadge: 'UI effects',
           effectsHeroHint: 'Toggles apply instantly; Tune expands the details in this page.',
           effectsCardsLabel: 'UI effects',
+          effectGroupInput: 'Input and messages',
+          effectGroupStatus: 'Status and runtime',
+          effectGroupStyle: 'Style and skins',
+          effectGroupLayout: 'Layout and bubbles',
+          effectGroupAdvanced: 'Advanced',
           effectStatusItemsTitle: 'Status bar items',
           effectStatusItemsDesc: 'Show or hide the Token and UI status items',
           effectStatusItemsState: '2 items',
@@ -2559,7 +2608,8 @@
           importFailed: 'Import failed',
           jsonCopied: 'JSON copied',
           configExported: 'Exported to the textarea',
-          aboutTitle: 'About Orca FX',
+          aboutIdentity: 'Version and identity',
+          aboutCompatibility: 'Compatibility',
           version: 'Version',
           pluginKey: 'Plugin key',
           publisher: 'Publisher',
@@ -3571,6 +3621,53 @@
         }
       }
 
+      /**
+       * The toolbar is shared by Overview and Requests. Show the filters that
+       * currently narrow the data as chips, and mark the active fields, so a
+       * non-default view never looks like the full dataset.
+       */
+      function renderActiveFilters() {
+        const host = byId('activeFilters')
+        if (!host) return
+        const filters = state.filters ?? {}
+        const optionLabel = (id, value) => {
+          const select = byId(id)
+          const match = select
+            ? [...select.options].find((item) => item.value === value)
+            : null
+          return match?.textContent?.trim() || value
+        }
+        const entries = []
+        for (const id of ['range', 'provider', 'model', 'workspace']) {
+          const value = filters[id]
+          if (!value || value === 'all') continue
+          entries.push([t(id), optionLabel(id, value)])
+        }
+        if (filters.search) entries.push([t('search'), filters.search])
+
+        host.replaceChildren()
+        host.hidden = entries.length === 0
+        for (const [key, value] of entries) {
+          const chip = element('span', 'filter-chip')
+          chip.append(
+            element('span', 'filter-chip__key', key),
+            element('span', 'filter-chip__value', value)
+          )
+          chip.title = `${key}: ${value}`
+          host.append(chip)
+        }
+
+        for (const id of ['range', 'provider', 'model', 'workspace', 'search']) {
+          const field = byId(id)?.closest('.filter-field')
+          if (!field) continue
+          const active =
+            id === 'search'
+              ? Boolean(filters.search)
+              : Boolean(filters[id] && filters[id] !== 'all')
+          field.classList.toggle('is-active', active)
+        }
+      }
+
       function fillFilterSelects(snapshot) {
         state.filters.provider = fillSelect(
           'provider',
@@ -4383,6 +4480,7 @@
         renderMeta(snapshot)
         state.viewVersion += 1
         renderCurrentView()
+        renderActiveFilters()
       }
 
       async function load(manual = false, queueIfBusy = false) {
@@ -4507,6 +4605,7 @@
               .filter(Boolean)
               .join(' · ')
           : '—'
+        byId('diagnosticsDb').dataset.state = db ? 'neutral' : 'unknown'
 
         const flags = selectors
           ? [
@@ -4519,15 +4618,26 @@
               selectors.style
             ]
           : []
+        const hits = flags.filter(Boolean).length
         byId('diagnosticsSelectors').textContent = selectors
-          ? `${flags.filter(Boolean).length}/${flags.length}`
+          ? `${hits}/${flags.length}`
           : '—'
+        byId('diagnosticsSelectors').dataset.state = selectors
+          ? hits === flags.length
+            ? 'good'
+            : 'warn'
+          : 'unknown'
         const missing = (selectors?.missing ?? []).filter(Boolean)
         byId('diagnosticsMissing').textContent = selectors
           ? missing.length
             ? missing.join(', ')
             : t('none')
           : '—'
+        byId('diagnosticsMissing').dataset.state = selectors
+          ? missing.length
+            ? 'bad'
+            : 'good'
+          : 'unknown'
 
         const orb = selectors?.orb
         byId('diagnosticsOrb').textContent = orb
@@ -4537,6 +4647,8 @@
           : selectors?.orbHost
             ? t('orbLive')
             : '—'
+        byId('diagnosticsOrb').dataset.state =
+          orb || selectors?.orbHost ? 'good' : 'unknown'
       }
 
       function updateRangeProgress(range) {
@@ -7100,6 +7212,7 @@
 
       function onFiltersChanged() {
         readFilters()
+        renderActiveFilters()
         state.page = 1
         // Queue rather than drop when a read is already in flight.
         void load(false, true)
