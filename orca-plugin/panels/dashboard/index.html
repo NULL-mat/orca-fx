@@ -2951,48 +2951,35 @@
         return cells
       }
 
-      function renderChart(byDay) {
-        const svg = byId('chart')
+      // The daily chart keeps one set of SVG nodes across snapshot refreshes.
+      // Recreating a .bar-rect restarts its CSS grow animation, so the routine
+      // refresh made the bars twitch; instead the existing nodes are re-measured
+      // in place. The entrance animation replays only when the filter or range
+      // context actually changes.
+      let chartCache = null
+      let chartContextKey = null
+
+      function replayChartEntrance(svg) {
+        svg.classList.remove('is-entering')
+        // Read layout so re-adding the class restarts the animation.
+        void svg.getBoundingClientRect()
+        svg.classList.add('is-entering')
+      }
+
+      function buildChart(svg, count, dateLabelCount) {
         svg.replaceChildren()
-        svg.setAttribute('aria-label', t('byDay'))
-        const summary = byId('dailySummary')
-        const detail = byId('dailyDetail')
-
-        if (!byDay.length) {
-          if (summary) summary.textContent = ''
-          if (detail) detail.textContent = ''
-          const text = svgNode('text')
-          text.setAttribute('x', '50%')
-          text.setAttribute('y', '50%')
-          text.setAttribute('text-anchor', 'middle')
-          text.setAttribute('fill', 'currentColor')
-          text.setAttribute('font-size', '12')
-          text.textContent = t('noData')
-          svg.append(text)
-          return
+        svg.classList.remove('is-entering')
+        const cache = {
+          svg,
+          rects: [],
+          hits: [],
+          labels: new Array(count),
+          gridLines: [],
+          gridLabels: [],
+          dateLabels: [],
+          hint: '',
+          detail: byId('dailyDetail')
         }
-
-        const days = buildDaySeries(byDay)
-
-        const measured = Math.round(svg.getBoundingClientRect().width || 0)
-        const width = Math.max(280, measured || 400)
-        const height = Math.round((width * 150) / 400)
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
-        const pad = { top: 12, right: 14, bottom: 28, left: 54 }
-        const plotWidth = width - pad.left - pad.right
-        const plotHeight = height - pad.top - pad.bottom
-        const max = Math.max(...days.map((day) => Number(day.tokens) || 0), 1)
-        const slot = plotWidth / days.length
-        const barWidth = Math.max(2, Math.min(14, slot * 0.62))
-        const total = days.reduce((sum, day) => sum + (Number(day.tokens) || 0), 0)
-        const dayLine = (day) =>
-          `${day.day} · ${formatCompact(day.tokens)} tokens · ${formatCount(day.requests)} ${t('requestsUnit')}`
-        const hint = `${days[0].day.slice(5)} – ${days[days.length - 1].day.slice(5)} · ${t('dailyHint')}`
-        const reset = () => {
-          if (detail) detail.textContent = hint
-        }
-        reset()
-        if (summary) summary.textContent = `${t('dayTotal')} · ${formatCompact(total)}`
 
         const defs = svgNode('defs')
         const gradient = svgNode('linearGradient')
@@ -3012,64 +2999,38 @@
         svg.append(defs)
 
         for (const ratio of [0, 0.5, 1]) {
-          const y = pad.top + plotHeight - ratio * plotHeight
           const line = svgNode('line')
-          line.setAttribute('x1', pad.left)
-          line.setAttribute('x2', width - pad.right)
-          line.setAttribute('y1', y.toFixed(1))
-          line.setAttribute('y2', y.toFixed(1))
           line.setAttribute('class', ratio === 0 ? 'chart-axis' : 'chart-grid-line')
-          svg.append(line)
-
           const label = svgNode('text')
-          label.setAttribute('x', pad.left - 7)
-          label.setAttribute('y', (y + 4).toFixed(1))
           label.setAttribute('text-anchor', 'end')
           label.setAttribute('class', 'chart-axis-label')
-          label.textContent = formatCompact(max * ratio)
-          svg.append(label)
+          svg.append(line, label)
+          cache.gridLines.push(line)
+          cache.gridLabels.push(label)
         }
 
         // Roving tabindex: the chart is one Tab stop, arrow keys move between
         // days. This keeps keyboard access without 30 extra stops.
-        const hits = []
-        for (const [index, day] of days.entries()) {
-          const tokens = Number(day.tokens) || 0
-          const barHeight = Math.max(tokens > 0 ? 1.5 : 0, (tokens / max) * plotHeight)
-          const x = pad.left + index * slot + (slot - barWidth) / 2
-          const y = pad.top + plotHeight - barHeight
-          const label = dayLine(day)
-
+        for (let index = 0; index < count; index += 1) {
           const rect = svgNode('rect')
-          rect.setAttribute('x', x.toFixed(1))
-          rect.setAttribute('y', y.toFixed(1))
-          rect.setAttribute('width', barWidth.toFixed(1))
-          rect.setAttribute('height', barHeight.toFixed(1))
-          rect.setAttribute('rx', Math.min(3, barWidth / 2).toFixed(1))
           rect.setAttribute('class', 'bar-rect')
           // Stagger the one-shot grow-from-baseline animation (visual.css).
           rect.style.setProperty('--i', String(index))
           svg.append(rect)
 
           const hit = svgNode('rect')
-          hit.setAttribute('x', (pad.left + index * slot).toFixed(1))
-          hit.setAttribute('y', pad.top)
-          hit.setAttribute('width', slot.toFixed(1))
-          hit.setAttribute('height', plotHeight)
           hit.setAttribute('class', 'bar-hit')
           hit.setAttribute('tabindex', index === 0 ? '0' : '-1')
           hit.setAttribute('role', 'img')
-          hit.setAttribute('aria-label', label)
           const title = svgNode('title')
-          title.textContent = label
           hit.append(title)
           const show = () => {
             rect.classList.add('is-active')
-            if (detail) detail.textContent = label
+            if (cache.detail) cache.detail.textContent = cache.labels[index]
           }
           const hide = () => {
             rect.classList.remove('is-active')
-            reset()
+            if (cache.detail) cache.detail.textContent = cache.hint
           }
           hit.addEventListener('pointerenter', show)
           hit.addEventListener('pointerleave', hide)
@@ -3078,38 +3039,154 @@
           hit.addEventListener('keydown', (event) => {
             let target = null
             if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-              target = Math.min(days.length - 1, index + 1)
+              target = Math.min(cache.hits.length - 1, index + 1)
             } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
               target = Math.max(0, index - 1)
             } else if (event.key === 'Home') {
               target = 0
             } else if (event.key === 'End') {
-              target = days.length - 1
+              target = cache.hits.length - 1
             }
             if (target === null || target === index) return
             event.preventDefault()
             hit.setAttribute('tabindex', '-1')
-            const next = hits[target]
+            const next = cache.hits[target]
             next.setAttribute('tabindex', '0')
             next.focus()
           })
-          hits.push(hit)
           svg.append(hit)
+          cache.rects.push(rect)
+          cache.hits.push(hit)
         }
+
+        for (let index = 0; index < dateLabelCount; index += 1) {
+          const label = svgNode('text')
+          label.setAttribute('text-anchor', 'middle')
+          label.setAttribute('class', 'chart-axis-label chart-date-label')
+          svg.append(label)
+          cache.dateLabels.push(label)
+        }
+
+        chartCache = cache
+        return cache
+      }
+
+      function renderChart(byDay) {
+        const svg = byId('chart')
+        svg.setAttribute('aria-label', t('byDay'))
+        const summary = byId('dailySummary')
+        const detail = byId('dailyDetail')
+
+        if (!byDay.length) {
+          if (summary) summary.textContent = ''
+          if (detail) detail.textContent = ''
+          svg.replaceChildren()
+          const text = svgNode('text')
+          text.setAttribute('x', '50%')
+          text.setAttribute('y', '50%')
+          text.setAttribute('text-anchor', 'middle')
+          text.setAttribute('fill', 'currentColor')
+          text.setAttribute('font-size', '12')
+          text.textContent = t('noData')
+          svg.append(text)
+          chartCache = null
+          chartContextKey = null
+          return
+        }
+
+        const days = buildDaySeries(byDay)
+
+        const measured = Math.round(svg.getBoundingClientRect().width || 0)
+        const width = Math.max(280, measured || 400)
+        const height = Math.round((width * 150) / 400)
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+        const pad = { top: 12, right: 14, bottom: 28, left: 54 }
+        const plotWidth = width - pad.left - pad.right
+        const plotHeight = height - pad.top - pad.bottom
+        const max = Math.max(...days.map((day) => Number(day.tokens) || 0), 1)
+        const slot = plotWidth / days.length
+        const barWidth = Math.max(2, Math.min(14, slot * 0.62))
+        const total = days.reduce((sum, day) => sum + (Number(day.tokens) || 0), 0)
+        const dayLine = (day) =>
+          `${day.day} · ${formatCompact(day.tokens)} tokens · ${formatCount(day.requests)} ${t('requestsUnit')}`
+        const hint = `${days[0].day.slice(5)} – ${days[days.length - 1].day.slice(5)} · ${t('dailyHint')}`
 
         const lastIndex = days.length - 1
         const labelIndexes = [
           ...new Set([0, Math.floor(lastIndex / 3), Math.floor((lastIndex * 2) / 3), lastIndex])
         ]
-        for (const index of labelIndexes) {
-          const label = svgNode('text')
-          label.setAttribute('x', (pad.left + index * slot + slot / 2).toFixed(1))
-          label.setAttribute('y', height - 8)
-          label.setAttribute('text-anchor', 'middle')
-          label.setAttribute('class', 'chart-axis-label chart-date-label')
-          label.textContent = String(days[index].day).slice(5)
-          svg.append(label)
+
+        const needsBuild =
+          !chartCache ||
+          chartCache.svg !== svg ||
+          chartCache.rects.length !== days.length ||
+          chartCache.dateLabels.length !== labelIndexes.length
+        // A filter or range change is the only thing that may replay the grow
+        // animation; a periodic refresh carries the same key.
+        const contextKey = JSON.stringify(state.filters)
+        const animate = contextKey !== chartContextKey
+        chartContextKey = contextKey
+        const cache = needsBuild
+          ? buildChart(svg, days.length, labelIndexes.length)
+          : chartCache
+
+        cache.hint = hint
+        cache.detail = detail
+        if (summary) summary.textContent = `${t('dayTotal')} · ${formatCompact(total)}`
+
+        for (const [index, ratio] of [0, 0.5, 1].entries()) {
+          const y = pad.top + plotHeight - ratio * plotHeight
+          const line = cache.gridLines[index]
+          line.setAttribute('x1', pad.left)
+          line.setAttribute('x2', width - pad.right)
+          line.setAttribute('y1', y.toFixed(1))
+          line.setAttribute('y2', y.toFixed(1))
+          const label = cache.gridLabels[index]
+          label.setAttribute('x', pad.left - 7)
+          label.setAttribute('y', (y + 4).toFixed(1))
+          label.textContent = formatCompact(max * ratio)
         }
+
+        // Update the existing bars and hit targets in place: replacing them
+        // would replay their entrance animation on every refresh.
+        const active = cache.rects.findIndex((rect) => rect.classList.contains('is-active'))
+        for (const [index, day] of days.entries()) {
+          const tokens = Number(day.tokens) || 0
+          const barHeight = Math.max(tokens > 0 ? 1.5 : 0, (tokens / max) * plotHeight)
+          const x = pad.left + index * slot + (slot - barWidth) / 2
+          const y = pad.top + plotHeight - barHeight
+          const label = dayLine(day)
+          cache.labels[index] = label
+
+          const rect = cache.rects[index]
+          rect.setAttribute('x', x.toFixed(1))
+          rect.setAttribute('y', y.toFixed(1))
+          rect.setAttribute('width', barWidth.toFixed(1))
+          rect.setAttribute('height', barHeight.toFixed(1))
+          rect.setAttribute('rx', Math.min(3, barWidth / 2).toFixed(1))
+
+          const hit = cache.hits[index]
+          hit.setAttribute('x', (pad.left + index * slot).toFixed(1))
+          hit.setAttribute('y', pad.top)
+          hit.setAttribute('width', slot.toFixed(1))
+          hit.setAttribute('height', plotHeight)
+          hit.setAttribute('aria-label', label)
+          const title = hit.firstChild
+          if (title) title.textContent = label
+        }
+
+        // Keep the hover/focus read-out on the bar the user is pointing at,
+        // otherwise fall back to the window hint.
+        if (detail) detail.textContent = active >= 0 ? cache.labels[active] : hint
+
+        for (const [slotIndex, dayIndex] of labelIndexes.entries()) {
+          const label = cache.dateLabels[slotIndex]
+          label.setAttribute('x', (pad.left + dayIndex * slot + slot / 2).toFixed(1))
+          label.setAttribute('y', height - 8)
+          label.textContent = String(days[dayIndex].day).slice(5)
+        }
+
+        if (animate) replayChartEntrance(svg)
       }
 
       function appendDetailRow(list, label, value, title) {
