@@ -1,0 +1,1154 @@
+// Static contract checks for the Orca FX panel markup, styles and i18n.
+// No DOM dependency: the panel is HTML-in-HTML, so reading the two files is
+// enough to catch removed features, duplicate sections and class drift.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { Script } from 'node:vm'
+
+const html = readFileSync(
+  new URL('../../panels/dashboard/index.html', import.meta.url),
+  'utf8'
+)
+const css = readFileSync(
+  new URL('../../panels/dashboard/visual.css', import.meta.url),
+  'utf8'
+)
+const uiCss = readFileSync(
+  new URL('../../tools/powertools-ui.css', import.meta.url),
+  'utf8'
+)
+const manifest = JSON.parse(
+  readFileSync(new URL('../../orca-plugin.json', import.meta.url), 'utf8')
+)
+
+test('panel scripts are valid classic JavaScript', () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  assert.ok(scripts.length > 0, 'panel has scripts')
+  for (const [, attrs, inline] of scripts) {
+    const src = attrs.match(/\bsrc\s*=\s*"([^"]+)"/)?.[1]
+    if (src) {
+      const code = readFileSync(
+        new URL(`../../panels/dashboard/${src}`, import.meta.url),
+        'utf8'
+      )
+      assert.doesNotThrow(
+        () => new Script(code, { filename: src }),
+        `${src} parses as a classic script`
+      )
+      continue
+    }
+    assert.ok(inline.trim(), 'inline script is not empty')
+    assert.doesNotThrow(
+      () => new Script(inline, { filename: 'panels/dashboard/index.html' }),
+      'inline panel script parses'
+    )
+  }
+})
+
+function messages() {
+  const start = html.indexOf('const MESSAGES = {')
+  const end = html.indexOf('const RANGE_OPTIONS')
+  assert.ok(start > 0 && end > start, 'MESSAGES object is present')
+  const source = html.slice(start + 'const MESSAGES = '.length, end).trim()
+  return new Function(`return (${source})`)()
+}
+
+function resetDefaults() {
+  const start = html.indexOf('const RESET_DEFAULTS = {')
+  const end = html.indexOf('const UI_CONFIG_KEYS')
+  assert.ok(start > 0 && end > start, 'RESET_DEFAULTS object is present')
+  const source = html.slice(start + 'const RESET_DEFAULTS = '.length, end).trim()
+  return new Function(`return (${source})`)()
+}
+
+/** Concatenate every @media (prefers-reduced-motion: reduce) block body. */
+function reducedMotionBlocks(source) {
+  const marker = '@media (prefers-reduced-motion: reduce)'
+  const blocks = []
+  let index = source.indexOf(marker)
+  while (index !== -1) {
+    const open = source.indexOf('{', index)
+    if (open === -1) break
+    let depth = 0
+    let end = open
+    for (; end < source.length; end += 1) {
+      if (source[end] === '{') depth += 1
+      else if (source[end] === '}') {
+        depth -= 1
+        if (depth === 0) break
+      }
+    }
+    blocks.push(source.slice(open + 1, end))
+    index = source.indexOf(marker, end + 1)
+  }
+  return blocks.join('\n')
+}
+
+test('panel keeps a single stylesheet and no inline component CSS', () => {
+  assert.match(html, /<link rel="stylesheet" href="visual\.css"\s*\/>/)
+  assert.ok(!/<style[\s>]/.test(html), 'inline <style> block is gone')
+})
+
+test('accent token is unified and the notice sits above the drawer', () => {
+  assert.match(css, /--ptv-accent:\s*var\(--orca-primary/)
+  assert.ok(!css.includes('--orca-accent'), 'no stale --orca-accent token')
+  const rule = css.match(/\.notice\s*\{([^}]*)\}/)
+  assert.ok(rule, '.notice rule exists')
+  const zIndex = Number(rule[1].match(/z-index:\s*(\d+)/)?.[1])
+  assert.ok(zIndex > 41, `notice z-index ${zIndex} is above the drawer`)
+})
+
+test('tabs stay discoverable instead of hiding their scrollbar', () => {
+  assert.ok(!css.includes('scrollbar-width: none'))
+  const rule = css.match(/\.tabs\s*\{([^}]*)\}/)
+  assert.ok(rule, '.tabs rule exists')
+  assert.match(rule[1], /flex-wrap:\s*wrap/)
+})
+
+test('CSV export and the 30-day heatmap are removed', () => {
+  for (const token of ['csv', 'CSV', 'exportCsv', 'requestExport', 'heatmap', 'heat-cell']) {
+    assert.ok(!html.includes(token), `panel no longer mentions ${token}`)
+    assert.ok(!css.includes(token), `visual.css no longer mentions ${token}`)
+  }
+  for (const id of ['export', 'requestExport', 'heatmap', 'heatmapSummary', 'heatmapDetail']) {
+    assert.ok(!html.includes(`id="${id}"`), `removed id ${id} is not in the panel`)
+  }
+})
+
+test('one distribution set, one status hint, no detail-tab bars', () => {
+  for (const id of ['providerBars', 'modelBars', 'workspaceBars']) {
+    assert.equal(
+      html.split(`id="${id}"`).length - 1,
+      1,
+      `exactly one #${id}`
+    )
+  }
+  assert.ok(!html.includes('BarsDetail'))
+  for (const id of [
+    'uiStatusDot',
+    'uiStatusTitle',
+    'uiStatusDetail',
+    'aboutStatusDot',
+    'aboutStatusTitle',
+    'aboutStatusDetail'
+  ]) {
+    assert.ok(!html.includes(id), `status card ${id} is gone`)
+  }
+  assert.ok(!html.includes('renderInjectorStatus'))
+  assert.ok(html.includes('statusBarHint'))
+  assert.ok(!html.includes('状态栏的“界面”项'))
+})
+
+test('one totals place and one refresh time', () => {
+  assert.ok(!html.includes('id="footer"'), 'footer duplicates are gone')
+  assert.equal(html.split('id="loadState"').length - 1, 1)
+  assert.equal(html.split('id="dailySummary"').length - 1, 1)
+  // zh + en message definitions plus one render use: no second total label.
+  assert.equal(html.split('dayTotal').length - 1, 3)
+  assert.ok(!html.includes('heatmapTotal'))
+})
+
+test('removed ids are not read back by the panel or styled', () => {
+  for (const id of [
+    'export',
+    'requestExport',
+    'heatmap',
+    'modelBarsDetail',
+    'workspaceBarsDetail',
+    'uiStatusDot',
+    'aboutStatusDot',
+    'footer'
+  ]) {
+    assert.ok(!html.includes(`byId('${id}')`), `byId('${id}') is gone`)
+    assert.ok(!css.includes(`#${id}`), `#${id} is not styled`)
+  }
+})
+
+test('key layout classes exist in both the panel and the stylesheet', () => {
+  for (const name of [
+    'topbar',
+    'app-header',
+    'filterbar',
+    'tabs',
+    'cards',
+    'chart-wrap',
+    'table-wrap',
+    'settings-grid',
+    'skin-gallery',
+    'drawer',
+    'drawer-backdrop',
+    'notice',
+    'detail-row'
+  ]) {
+    assert.match(html, new RegExp(`class="[^"]*\\b${name}\\b`), `HTML uses .${name}`)
+    assert.match(css, new RegExp(`\\.${name}\\b`), `CSS defines .${name}`)
+  }
+  assert.match(css, /\.bar-hit\s*\{/)
+})
+
+test('i18n keys are defined in both languages and used', () => {
+  const all = messages()
+  const zh = all['zh-CN']
+  const en = all.en
+  assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort())
+
+  const refs = new Set()
+  for (const match of html.matchAll(/data-i18n(?:-placeholder|-aria)?="([^"]+)"/g)) {
+    refs.add(match[1])
+  }
+  for (const key of refs) {
+    assert.ok(key in zh, `HTML key ${key} exists in zh-CN`)
+    assert.ok(key in en, `HTML key ${key} exists in en`)
+  }
+
+  const start = html.indexOf('const MESSAGES = {')
+  const end = html.indexOf('const RANGE_OPTIONS')
+  const body = html.slice(0, start) + html.slice(end)
+  for (const key of Object.keys(zh)) {
+    assert.match(body, new RegExp(`\\b${key}\\b`), `i18n key ${key} is used`)
+  }
+})
+
+test('HTML fallback text matches the zh-CN messages', () => {
+  const zh = messages()['zh-CN']
+  const simple = /<([a-z][\w-]*)\b[^>]*\bdata-i18n="([^"]+)"[^>]*>([^<]+)<\/\1>/g
+  let checked = 0
+  for (const match of html.matchAll(simple)) {
+    const [, , key, text] = match
+    if (!(key in zh)) continue
+    const fallback = text.replace(/\s+/g, ' ').trim()
+    if (!fallback) continue
+    assert.equal(
+      fallback,
+      zh[key],
+      `fallback for ${key} matches zh-CN (keep both in sync)`
+    )
+    checked += 1
+  }
+  assert.ok(checked > 40, `checked ${checked} fallbacks`)
+})
+
+test('reset-group defaults restore the config defaults', () => {
+  const defaults = resetDefaults()
+  assert.ok(!('toggles' in defaults), 'the standalone toggles group is gone')
+  assert.deepEqual(defaults.compact, {
+    compact: true,
+    compactFontSize: 13,
+    compactLineHeight: 1.3,
+    compactFontWeight: 400,
+    compactCodeFontSize: 12,
+    compactGap: 4,
+    compactParagraphGap: 0.25
+  })
+  assert.deepEqual(defaults.bubble, {
+    userBubble: true,
+    bubblePreset: 'ocean',
+    bubbleColor: '#2563eb',
+    bubbleOpacity: 35,
+    bubbleBorder: true
+  })
+  assert.deepEqual(defaults.beam, {
+    composerBeam: true,
+    beamPalette: 'aurora',
+    beamSpeed: 1,
+    beamWidth: 2,
+    beamIdleFade: true,
+    beamTrigger: 'focus',
+    beamMotion: 'rotate',
+    beamForm: 'wide',
+    beamQuality: 'smooth',
+    beamTheme: 'aurora',
+    beamEnd: 'fade',
+    beamDirection: 'cw',
+    beamLength: 120,
+    beamBrightness: 70,
+    beamGlow: 45,
+    beamTrail: 60,
+    beamOpacity: 80,
+    beamParticleDensity: 40,
+    beamPixelSize: 2,
+    beamPixelDensity: 50,
+    beamFlickerRate: 2,
+    beamSuccess: false
+  })
+  assert.deepEqual(defaults.sendEffect, {
+    sendEffect: true,
+    sendEffectStyle: 'pulse',
+    sendEffectDuration: 460
+  })
+  assert.deepEqual(defaults.approval, { approvalEffect: 'pulse' })
+  assert.deepEqual(defaults.status, { statusEffect: 'sweep' })
+  assert.deepEqual(defaults.statusBarItems, {
+    statusBarToken: true,
+    statusBarUi: true
+  })
+  assert.deepEqual(defaults.skin, {
+    composerSkin: false,
+    composerSkinPreset: 'frost',
+    composerSkinImage: '',
+    composerSkinVeil: 35
+  })
+  assert.deepEqual(defaults.background, {
+    appBackground: false,
+    appBackgroundScope: 'both',
+    appBackgroundPreset: 'aurora',
+    appBackgroundImage: '',
+    appBackgroundVeil: 55
+  })
+  assert.deepEqual(defaults.sidebar, {
+    sidebarBeam: true,
+    sidebarStyle: 'sweep',
+    sidebarPalette: 'sync'
+  })
+})
+
+test('status bar items stay in the manifest without a command', () => {
+  const items = manifest.contributes.statusBarItems
+  assert.ok(Array.isArray(items), 'statusBarItems is declared')
+  assert.deepEqual(
+    items.map((item) => item.id),
+    ['quota', 'ui']
+  )
+  assert.equal(items[0].text, 'Token --')
+  assert.equal(items[0].icon, 'gauge')
+  assert.equal(items[1].icon, 'layers')
+  for (const item of items) {
+    assert.ok(!('command' in item), `${item.id} has no command`)
+    assert.ok(item.tooltip, `${item.id} keeps its tooltip`)
+  }
+  const commands = manifest.contributes.commands.map((command) => command.id)
+  assert.ok(commands.includes('dashboard.summary'), 'the summary command stays')
+  assert.ok(commands.includes('ui.toggleCompact'), 'the compact command stays')
+})
+
+test('status bar items group has two always-visible switches', () => {
+  assert.match(html, /id="groupStatusBarItems"/)
+  assert.match(html, /data-reset="statusBarItems"/)
+  const start = html.indexOf('id="groupStatusBarItems"')
+  const end = html.indexOf('data-i18n="skinOptions"', start)
+  assert.ok(start > 0 && end > start, 'the status bar items group sits after the status effects')
+  const group = html.slice(start, end)
+  assert.match(group, /id="uiStatusBarToken"/)
+  assert.match(group, /id="uiStatusBarUi"/)
+  assert.ok(!group.includes('group-toggle'), 'no collapsing switch controls the group')
+  assert.ok(!group.includes('group-options'), 'the two switches never fold away')
+  for (const key of ['statusBarItems', 'statusBarItemsHint', 'statusBarToken', 'statusBarUi']) {
+    assert.ok(html.includes(`data-i18n="${key}"`), `${key} has a readable label`)
+  }
+  assert.match(html, /statusBarToken: 'uiStatusBarToken'/)
+  assert.match(html, /statusBarUi: 'uiStatusBarUi'/)
+  assert.match(html, /statusBarToken: false/)
+  assert.match(html, /statusBarUi: false/)
+})
+
+test('panel settings cover the two status bar config keys', () => {
+  const keys = html.slice(html.indexOf('const UI_CONFIG_KEYS'), html.indexOf('const ARIA_LABELS'))
+  for (const key of ['statusBarToken', 'statusBarUi']) {
+    assert.ok(keys.includes(`'${key}'`), `UI_CONFIG_KEYS includes ${key}`)
+  }
+})
+
+test('sidebar card beam only follows the active chat surface', () => {
+  const animated = uiCss.slice(0, uiCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'))
+  const cardRules = [
+    ...animated.matchAll(
+      /body:has\((.*?)\)\s*\[data-worktree-card-surface\]\[data-worktree-card-active\]/gs
+    )
+  ]
+  assert.ok(cardRules.length >= 6, `found ${cardRules.length} active-card rules`)
+  for (const [, conditions] of cardRules) {
+    assert.match(
+      conditions,
+      /\[data-active-chat-surface\]\s+\[data-shell-top-strip\]\[data-worktree-id\]\s+\[data-agent-activity-status=/,
+      'the active card only lights from the visible chat surface'
+    )
+  }
+  for (const status of [
+    'working',
+    'monitoring',
+    'permission',
+    'blocked',
+    'waiting',
+    'failed',
+    'interrupted',
+    'unconfirmed',
+    'unread'
+  ]) {
+    assert.ok(
+      animated.includes(`[data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="${status}"]`),
+      `the active card styles ${status} through the active chat surface`
+    )
+  }
+  // The tab keeps its own activity status selector.
+  assert.match(animated, /\[data-testid="sortable-tab"\]:is\(/)
+  // The native status bar keeps its document-wide activity scan.
+  assert.match(animated, /body:has\(\s+\[data-agent-activity-status="working"\]/)
+})
+
+test('the panel never renders the database path', () => {
+  const start = html.indexOf('function renderMeta(')
+  const end = html.indexOf('function renderView(')
+  assert.ok(start > 0 && end > start, 'renderMeta is followed by renderView')
+  const body = html.slice(start, end)
+  assert.ok(!body.includes('dbPath'), 'renderMeta does not read dbPath')
+  assert.match(body, /t\('subtitle'\)/)
+  assert.match(body, /t\('readFailed'\)/)
+  assert.ok(!html.includes('dbPath'), 'no panel markup or script mentions dbPath')
+})
+
+test('each effect group pairs its switch with its own options', () => {
+  const toggles = [...html.matchAll(/class="group-toggle"[\s\S]*?id="(ui[A-Za-z]+)"/g)].map(
+    (match) => match[1]
+  )
+  assert.deepEqual(toggles, [
+    'uiCompact',
+    'uiUserBubble',
+    'uiComposerBeam',
+    'uiSendEffect',
+    'uiApprovalEffectEnabled',
+    'uiStatusEffectEnabled',
+    'uiComposerSkin',
+    'uiAppBackground',
+    'uiSidebarBeam'
+  ])
+  assert.equal(
+    html.split('class="group-options ui-grid"').length - 1,
+    9,
+    'every effect group has one options container'
+  )
+  assert.ok(!html.includes('data-reset="toggles"'), 'the standalone switch group is gone')
+  for (const reset of [
+    'compact',
+    'bubble',
+    'beam',
+    'sendEffect',
+    'approval',
+    'status',
+    'skin',
+    'background',
+    'sidebar'
+  ]) {
+    assert.ok(html.includes(`data-reset="${reset}"`), `group ${reset} can be reset`)
+  }
+  assert.match(
+    css,
+    /\.settings-group:has\(\.group-toggle input:not\(:checked\)\) \.group-options\s*\{[^}]*display:\s*none/
+  )
+  assert.match(css, /\.group-toggle-track\s*\{/)
+  assert.match(css, /\.group-toggle input:focus-visible \+ \.group-toggle-track/)
+  assert.match(
+    html,
+    /group\.querySelector\('\.group-toggle'\)\?\.textContent/,
+    'the group switch stays searchable'
+  )
+  for (const key of [
+    'compact',
+    'userBubble',
+    'composerBeam',
+    'sendEffect',
+    'approvalOptions',
+    'statusOptions',
+    'composerSkin',
+    'appBackgroundOptions',
+    'appBackground',
+    'sidebarBeam'
+  ]) {
+    assert.ok(
+      html.includes(`data-i18n="${key}"`),
+      `the ${key} switch/group has a readable label`
+    )
+  }
+})
+
+test('approval effect is a switch plus a style select with no off option', () => {
+  assert.match(html, /id="uiApprovalEffectEnabled"/)
+  assert.match(html, /<select id="uiApprovalEffect"><\/select>/)
+  assert.match(html, /enabledId: 'uiApprovalEffectEnabled'/)
+  assert.match(html, /key: 'approvalEffect'/)
+  assert.match(html, /lastKey: 'lastApprovalEffect'/)
+  assert.match(html, /state\.lastApprovalEffect = config\.approvalEffect/)
+  assert.match(html, /byId\('uiApprovalEffectEnabled'\)\.checked = approvalEnabled/)
+  assert.match(
+    html,
+    /\[group\.key\]: event\.target\.checked \? state\[group\.lastKey\] : 'off'/
+  )
+  assert.match(html, /lastApprovalEffect: 'pulse'/)
+  assert.ok(
+    !html.includes("['off', 'approvalEffectOff']"),
+    'off is controlled by the switch, not the select'
+  )
+  for (const key of ['approvalEffectPulse', 'approvalEffectSweep', 'approvalEffectGlow']) {
+    assert.ok(html.includes(key), `panel lists ${key}`)
+  }
+})
+
+test('status bar effect is a switch plus a style select with no off option', () => {
+  assert.match(html, /id="uiStatusEffectEnabled"/)
+  assert.match(html, /<select id="uiStatusEffect"><\/select>/)
+  assert.match(html, /enabledId: 'uiStatusEffectEnabled'/)
+  assert.match(html, /key: 'statusEffect'/)
+  assert.match(html, /lastKey: 'lastStatusEffect'/)
+  assert.match(html, /state\.lastStatusEffect = config\.statusEffect/)
+  assert.match(html, /byId\('uiStatusEffectEnabled'\)\.checked = statusEnabled/)
+  assert.match(
+    html,
+    /\[group\.key\]: event\.target\.checked \? state\[group\.lastKey\] : 'off'/
+  )
+  assert.match(html, /lastStatusEffect: 'sweep'/)
+  assert.ok(
+    !html.includes("['off', 'statusEffectOff']"),
+    'off is controlled by the switch, not the select'
+  )
+  for (const key of ['statusEffectSweep', 'statusEffectPulse', 'statusEffectGlow']) {
+    assert.ok(html.includes(key), `panel lists ${key}`)
+  }
+})
+
+test('approval effect styles are gated by variant and reduced-motion safe', () => {
+  for (const variant of ['pulse', 'sweep', 'glow']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-approval-effect="${variant}"`),
+      `stylesheet styles the ${variant} variant`
+    )
+  }
+  for (const name of ['pt-approval-sweep', 'pt-approval-glow']) {
+    assert.match(uiCss, new RegExp(`@keyframes ${name}\\b`))
+  }
+  // `off` adds no pseudo-element, so nothing is left behind.
+  assert.ok(
+    !/data-powertools-approval-effect="off"[\s\S]{0,200}::(?:before|after)/.test(uiCss),
+    'off variant has no pseudo-element rule'
+  )
+  const reduced = reducedMotionBlocks(uiCss)
+  for (const variant of ['pulse', 'sweep', 'glow']) {
+    assert.ok(
+      reduced.includes(`data-powertools-approval-effect="${variant}"`),
+      `reduced motion covers the ${variant} variant`
+    )
+  }
+  assert.ok(
+    !uiCss.includes('data-agent-activity-status="attention"'),
+    'attention is still not a real activity status'
+  )
+})
+
+test('approval effect paints the visible question card, not its wrapper', () => {
+  assert.ok(
+    !uiCss.includes(
+      ':is([data-native-chat-approval-card], [data-native-chat-question-card])'
+    ),
+    'the full-width question wrapper is not the effect target'
+  )
+  assert.match(
+    uiCss,
+    /\[data-native-chat-question-card\]\s+div:has\(>\s*\[data-native-chat-dock-clip\]\)/,
+    'the rounded question card wrapper is the effect target'
+  )
+  for (const variant of ['pulse', 'sweep', 'glow']) {
+    const marker = `data-powertools-approval-effect="${variant}"`
+    const start = uiCss.indexOf(marker)
+    assert.ok(start >= 0, `${variant} rule exists`)
+    const block = uiCss.slice(start, start + 1200)
+    assert.match(block, /data-native-chat-dock-clip/, `${variant} targets the card`)
+  }
+})
+
+test('status bar effects are gated by variant and reduced-motion safe', () => {
+  for (const variant of ['sweep', 'pulse', 'glow']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-status-effect="${variant}"`),
+      `stylesheet styles the ${variant} variant`
+    )
+  }
+  for (const name of ['pt-status-line', 'pt-status-pulse', 'pt-status-glow']) {
+    assert.match(uiCss, new RegExp(`@keyframes ${name}\\b`))
+  }
+  // `off` adds no pseudo-element, so no status colour or line is left behind.
+  assert.ok(
+    !/data-powertools-status-effect="off"[\s\S]{0,200}::(?:before|after)/.test(uiCss),
+    'off variant has no status bar pseudo-element rule'
+  )
+  const reduced = reducedMotionBlocks(uiCss)
+  for (const variant of ['sweep', 'pulse', 'glow']) {
+    assert.ok(
+      reduced.includes(`data-powertools-status-effect="${variant}"`),
+      `reduced motion covers the ${variant} variant`
+    )
+  }
+  // The glow is an inset shadow on the clipped bar, never an outer glow.
+  const glowRule = uiCss.match(
+    /\[data-powertools-status-effect="glow"\]\s*\[data-orca-status-bar\]::before\s*\{([^}]*)\}/
+  )?.[1]
+  assert.ok(glowRule, 'glow variant rule exists')
+  assert.match(glowRule, /box-shadow:\s*inset\b/)
+  assert.doesNotMatch(glowRule, /animation:/, 'glow stays static on the pseudo-element')
+})
+
+test('beam preview is wired to the canvas engine for particle and pixel qualities', () => {
+  assert.match(html, /id="uiBeamCanvasPreview"/)
+  assert.match(html, /beam-preview-canvas\.js/)
+  assert.match(css, /\.beam-preview__canvas\s*\{/)
+  assert.match(css, /\[data-canvas="on"\][\s\S]*?\.beam-preview__ring/)
+})
+
+test('Orca background group exposes scope, gallery, image and veil', () => {
+  assert.match(html, /id="uiAppBackground"[^>]*type="checkbox"/)
+  assert.match(html, /data-reset="background"/)
+  assert.match(html, /<select id="uiAppBackgroundScope"><\/select>/)
+  assert.match(html, /id="uiAppBackgroundGallery"[^>]*class="skin-gallery"/)
+  assert.match(html, /id="uiAppBackgroundVeil"[^>]*min="0"[^>]*max="90"/)
+  assert.match(html, /id="uiAppBackgroundFile"[^>]*type="file"/)
+  assert.match(html, /id="uiAppBackgroundClear"/)
+  for (const key of [
+    'appBackgroundOptions',
+    'appBackgroundHint',
+    'appBackgroundScope',
+    'appBackgroundPreset',
+    'appBackgroundImage',
+    'appBackgroundVeil'
+  ]) {
+    assert.ok(html.includes(`data-i18n="${key}"`), `${key} labels a control`)
+  }
+  for (const key of [
+    'appBackgroundNone',
+    'appBackgroundCustom',
+    'appBackgroundImageStored',
+    'appBackgroundImageEmpty',
+    'appBackgroundNeedsImage'
+  ]) {
+    assert.ok(html.includes(`t('${key}')`), `${key} is rendered by the panel`)
+  }
+  assert.match(html, /function renderPresetGallery\(/)
+  assert.match(html, /renderPresetGallery\('uiAppBackgroundGallery'/)
+  assert.match(html, /appBackgroundScopeBoth/)
+  assert.match(html, /appBackgroundScopeChat/)
+  assert.match(html, /appBackgroundScopeSidebar/)
+  const keys = html.slice(html.indexOf('const UI_CONFIG_KEYS'), html.indexOf('const ARIA_LABELS'))
+  for (const key of [
+    'appBackground',
+    'appBackgroundScope',
+    'appBackgroundPreset',
+    'appBackgroundImage',
+    'appBackgroundVeil'
+  ]) {
+    assert.ok(keys.includes(`'${key}'`), `UI_CONFIG_KEYS includes ${key}`)
+  }
+})
+
+test('Orca background CSS paints the whole shell or a single surface behind a veil', () => {
+  for (const selector of [
+    /\[data-powertools-background-scope="chat"\]\s+\.native-chat-appearance/,
+    /\[data-powertools-background-scope="sidebar"\]\s+\[data-sidebar-content-shell\]/,
+    /\[data-powertools-background-scope="sidebar"\]\s+#workspace-list-region/,
+    /\[data-powertools-background-scope="sidebar"\]\s+\[data-right-sidebar-panel-card\]/,
+    /\[data-powertools-background-scope="both"\]\s+body\s*\{/,
+    /\[data-powertools-background-scope="both"\]\s+\[data-shell-card\]/,
+    /\[data-powertools-background-scope="both"\]\s+\[data-workspace-shell-content\]/,
+    /\[data-powertools-background-scope="both"\]\s+\.tab-group-canvas/,
+    /\[data-powertools-background-scope="both"\]\s+\[data-orca-status-bar\]/,
+    /\[data-powertools-background-scope="both"\]\s+\[data-right-sidebar-panel-card\]/,
+    /\[data-powertools-background-scope="both"\]\s+\.native-chat-appearance\s+\.bg-chat-pane/
+  ]) {
+    assert.match(uiCss, selector)
+  }
+  assert.match(uiCss, /--pt-bg-veil/)
+  assert.match(uiCss, /\[data-active-chat-surface\] \[data-shell-top-strip\]\[data-worktree-id\]/)
+  assert.match(uiCss, /var\(--pt-bg-image, none\)/)
+  assert.match(uiCss, /background-size:\s*cover, cover\s*!important/)
+  assert.match(uiCss, /background-position:\s*center, center\s*!important/)
+  assert.match(html, /data-ptv-app-background/)
+  assert.match(css, /\[data-ptv-app-background="on"\] body/)
+  // Static surface paint only: no animation, filter or backdrop-filter.
+  const block = uiCss.slice(
+    uiCss.indexOf('/* ---- app background'),
+    uiCss.indexOf('@keyframes pt-spin')
+  )
+  assert.ok(block.length > 0, 'app background block is present')
+  for (const token of ['animation:', 'filter:', 'backdrop-filter:']) {
+    assert.ok(!block.includes(token), `app background is static (no ${token})`)
+  }
+})
+
+test('guard is its own tab and never a DATA_TAB', () => {
+  assert.match(html, /id="tab-guard"[^>]*data-tab="guard"/)
+  assert.match(html, /id="view-guard"/)
+  const dataTabs = html.match(/const DATA_TABS = \[([^\]]+)\]/)?.[1] ?? ''
+  assert.ok(!dataTabs.includes('guard'), 'guard is not in DATA_TABS')
+  assert.match(html, /const GUARD_TABS = \['guard'\]/)
+  assert.match(html, /const TABS = DATA_TABS\.concat\(GUARD_TABS/)
+  assert.match(html, /function loadGuard\(/)
+  assert.match(html, /state\.tab === 'guard'/)
+})
+
+test('guard view exposes the audit, phase and status ids', () => {
+  for (const id of [
+    'guardRefresh',
+    'guardClear',
+    'guardState',
+    'guardStatus',
+    'phaseTimeline',
+    'phaseSummary',
+    'auditDecision',
+    'auditSource',
+    'auditSearch',
+    'auditTable',
+    'auditSummary',
+    'auditPrevPage',
+    'auditNextPage',
+    'auditPageInfo'
+  ]) {
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, `exactly one #${id}`)
+  }
+})
+
+test('guard uses the C-prep RPC names and handles a missing backend', () => {
+  for (const name of ['audit.list', 'audit.clear', 'phases.snapshot', 'guard.status']) {
+    assert.ok(html.includes(`'${name}'`), `panel calls ${name}`)
+  }
+  assert.match(html, /failures\.push\('audit\.list'\)/)
+  assert.match(html, /failures\.push\('phases\.snapshot'\)/)
+  assert.match(html, /failures\.push\('guard\.status'\)/)
+  assert.match(html, /guardUnavailable/)
+  assert.match(html, /auditUnavailable/)
+  assert.ok(html.includes('state.guard.audit.error'))
+})
+
+test('guard filter, clear and pagination paths exist', () => {
+  assert.match(html, /byId\('auditDecision'\)\.addEventListener\('change'/)
+  assert.match(html, /byId\('auditSource'\)\.addEventListener\('change'/)
+  assert.match(html, /byId\('auditSearch'\)\.addEventListener\('input'/)
+  assert.match(html, /byId\('auditPrevPage'\)\.addEventListener/)
+  assert.match(html, /byId\('auditNextPage'\)\.addEventListener/)
+  assert.match(html, /window\.confirm\(t\('guardClearConfirm'\)\)/)
+  assert.match(html, /AUDIT_FETCH_LIMIT/)
+  assert.match(html, /AUDIT_PAGE_SIZE/)
+})
+
+test('task A telemetry fields are rendered, not recomputed from request rows', () => {
+  for (const token of [
+    'speedSeries',
+    'ttftMs',
+    'streamingMs',
+    'wholeTps',
+    'tpsMode',
+    'hasUsage',
+    'cacheReadTokens',
+    'cacheBaseTokens',
+    'cacheHitRate',
+    'avgTtftMs',
+    'p50TtftMs',
+    'p90TtftMs',
+    'lastTtftMs',
+    'peakTps',
+    'streamedRequests',
+    'contextOccupancy',
+    'contextUsedTokens',
+    'contextWindowTokens',
+    'compactions',
+    'loadedTurns',
+    'turnLimit',
+    'truncated'
+  ]) {
+    assert.ok(html.includes(token), `panel renders ${token}`)
+  }
+  assert.ok(!html.includes('modelCacheStats'), 'model cache is not derived from request rows')
+  assert.match(html, /snapshot\.speedSeries/)
+  assert.match(html, /snapshot\.truncated/)
+})
+
+test('telemetry and guard classes are defined in visual.css', () => {
+  for (const name of [
+    'inline-notice',
+    'speed-area',
+    'speed-line',
+    'speed-dot',
+    'context-card',
+    'context-meter',
+    'badge',
+    'badge-danger',
+    'badge-deny',
+    'badge-warn',
+    'guard-status',
+    'guard-rule',
+    'phase-timeline',
+    'phase-row',
+    'phase-chip',
+    'phase-guard-deny',
+    'audit-summary'
+  ]) {
+    assert.match(css, new RegExp(`\\.${name}\\b`), `CSS defines .${name}`)
+  }
+  assert.match(css, /#speedChart\s*\{/)
+  assert.match(css, /#view-requests th:nth-child\(12\)/)
+})
+
+test('native chat FX are pure CSS and reduced-motion safe', () => {
+  for (const selector of [
+    '[data-native-chat-tool-run-state="live"]',
+    '[data-native-chat-approval-card]',
+    '[data-native-chat-question-card]',
+    '[data-native-chat-message-id][data-native-chat-reply-landed]',
+    '[data-orca-status-bar]'
+  ]) {
+    assert.ok(uiCss.includes(selector), `stylesheet defines ${selector}`)
+  }
+  for (const name of ['pt-tool-live', 'pt-needs-you', 'pt-reply-landed', 'pt-status-line']) {
+    assert.match(uiCss, new RegExp(`@keyframes ${name}\\b`))
+  }
+  const reduced = reducedMotionBlocks(uiCss)
+  for (const selector of [
+    '[data-native-chat-tool-run-state="live"]',
+    '[data-native-chat-approval-card]',
+    '[data-native-chat-question-card]',
+    '[data-native-chat-reply-landed]',
+    '[data-orca-status-bar]'
+  ]) {
+    assert.ok(reduced.includes(selector), `reduced motion covers ${selector}`)
+  }
+  // The chat FX reuse the existing html[data-powertools-ui="on"] gateway.
+  assert.ok(!html.includes('chatFx'), 'no chat FX config key was added')
+})
+
+test('sidebar beam matches the real activity status enum', () => {
+  for (const status of [
+    'working',
+    'monitoring',
+    'permission',
+    'blocked',
+    'waiting',
+    'failed',
+    'interrupted',
+    'unconfirmed',
+    'unread'
+  ]) {
+    assert.ok(
+      uiCss.includes(`data-agent-activity-status="${status}"`),
+      `sidebar styles ${status}`
+    )
+  }
+  assert.ok(
+    !uiCss.includes('data-agent-activity-status="attention"'),
+    'attention is not a real activity status in 1.4.310'
+  )
+})
+
+test('panel views and charts animate once with reduced-motion coverage', () => {
+  assert.match(css, /\.view:not\(\[hidden\]\)\s*\{[^}]*animation:\s*ptv-view-in/)
+  assert.match(css, /#chart\.is-entering \.bar-rect\s*\{[^}]*animation:\s*ptv-bar-rise/)
+  assert.match(
+    css,
+    /#chart\.is-entering \.bar-rect\s*\{[^}]*animation-delay:\s*calc\(var\(--i/
+  )
+  assert.match(css, /\.speed-line\s*\{[^}]*animation:\s*ptv-speed-draw/)
+  assert.match(css, /\.speed-area\s*\{[^}]*animation:\s*ptv-fade-in/)
+  for (const name of ['ptv-view-in', 'ptv-bar-rise', 'ptv-speed-draw', 'ptv-fade-in']) {
+    assert.match(css, new RegExp(`@keyframes ${name}\\b`))
+  }
+  assert.match(html, /setProperty\('--i', String\(index\)\)/)
+  assert.match(html, /setAttribute\('pathLength', '1'\)/)
+  assert.ok(reducedMotionBlocks(css).length > 0, 'visual.css keeps a reduced-motion block')
+})
+
+test('daily chart refresh updates bars in place instead of replaying the grow', () => {
+  // The base bar rule must stay animation-free: the grow is opt-in through
+  // #chart.is-entering, so an in-place update can never restart it.
+  const baseBarRule = css.match(/(?:^|\n)\.bar-rect\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.ok(baseBarRule, '.bar-rect base rule exists')
+  assert.ok(
+    !baseBarRule.includes('animation'),
+    'bar animation is not attached to every .bar-rect element'
+  )
+
+  const chartStart = html.indexOf('function renderChart(byDay)')
+  const chartEnd = html.indexOf('function appendDetailRow', chartStart)
+  assert.ok(chartStart > 0 && chartEnd > chartStart, 'renderChart source is present')
+  const renderChartSource = html.slice(chartStart, chartEnd)
+  const dataPath = renderChartSource.slice(
+    renderChartSource.indexOf('const days = buildDaySeries')
+  )
+  assert.ok(
+    !dataPath.includes('replaceChildren'),
+    'snapshot/live updates keep the existing bar nodes'
+  )
+  assert.match(dataPath, /cache\.rects\[index\]/, 'bars are re-measured in place')
+  assert.match(
+    dataPath,
+    /const contextKey = JSON\.stringify\(state\.filters\)/,
+    'the entrance is keyed on the filter/range context'
+  )
+  assert.match(
+    dataPath,
+    /const animate = contextKey !== chartContextKey/,
+    'only a changed filter/range context animates'
+  )
+  assert.match(dataPath, /if \(animate\) replayChartEntrance\(svg\)/)
+
+  // The periodic refresh path calls load() without touching the filter
+  // context, so its ticks keep the same key and never replay the entrance.
+  const timerStart = html.indexOf('function restartTimer()')
+  const timerEnd = html.indexOf('function renderDiagnostics', timerStart)
+  assert.ok(timerStart > 0 && timerEnd > timerStart, 'restartTimer source is present')
+  const timerSource = html.slice(timerStart, timerEnd)
+  assert.ok(timerSource.includes('void load()'), 'timer refreshes through load()')
+  assert.ok(!timerSource.includes('readFilters'), 'timer does not change filters')
+
+  const loadStart = html.indexOf('async function load(manual')
+  const loadEnd = html.indexOf('function resolveLanguage', loadStart)
+  assert.ok(loadStart > 0 && loadEnd > loadStart, 'load source is present')
+  assert.ok(
+    !html.slice(loadStart, loadEnd).includes('readFilters'),
+    'a snapshot load does not rewrite the filter context'
+  )
+})
+
+test('composer beam is a composable pill system with a live preview', () => {
+  // Every decoupled axis has its own pill group and readable label.
+  const groups = {
+    uiBeamMotion: 'beamMotion',
+    uiBeamForm: 'beamForm',
+    uiBeamQuality: 'beamQuality',
+    uiBeamTheme: 'beamTheme',
+    uiBeamEnd: 'beamEnd',
+    uiBeamTrigger: 'beamTrigger',
+    uiBeamDirection: 'beamDirection'
+  }
+  for (const [id, key] of Object.entries(groups)) {
+    assert.match(html, new RegExp(`id="${id}"[^>]*role="radiogroup"`), `${id} is a pill group`)
+    assert.ok(html.includes(`data-i18n="${key}"`), `${key} labels the group`)
+  }
+
+  // The live preview updates immediately, and the three helper actions exist.
+  assert.match(html, /id="uiBeamPreview"/)
+  for (const id of ['uiBeamPreviewPause', 'uiBeamSuccessPlay', 'uiBeamDisable']) {
+    assert.ok(html.includes(`id="${id}"`), `preview action ${id} exists`)
+  }
+  assert.match(html, /function updateBeamPreview\(config\)/)
+  assert.match(html, /function renderPills\(/)
+  assert.match(html, /function playBeamSuccessPreview\(/)
+  assert.match(html, /preview\.dataset\.quality = config\.beamQuality/)
+  assert.match(html, /preview\.dataset\.theme = config\.beamTheme/)
+  assert.match(html, /preview\.classList\.toggle\('is-paused'/)
+  assert.match(html, /uiBeamSuccessPlay'\)\.addEventListener\('click', playBeamSuccessPreview\)/)
+  assert.match(html, /uiBeamDisable'\)\.addEventListener\('click'/)
+
+  // Quality-specific parameters are hidden until their quality (or motion) is
+  // selected, instead of staying visible and doing nothing.
+  for (const row of ['particle', 'pixel', 'flicker', 'custom']) {
+    assert.ok(html.includes(`data-beam-row="${row}"`), `beam row ${row} is marked`)
+  }
+  assert.match(html, /function beamRowVisible\(key, config\)/)
+  assert.match(html, /quality === 'particle' \|\| quality === 'mixed'/)
+  assert.match(html, /quality === 'pixel' \|\| quality === 'mixed'/)
+  assert.match(html, /config\.beamTheme === 'custom'/)
+
+  // Motion, form, quality, theme, end and direction are all gated in CSS.
+  for (const value of ['rotate', 'alternate', 'breathe', 'wave', 'sparkle', 'static']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-beam-motion="${value}"`),
+      `motion ${value} is styled`
+    )
+  }
+  for (const value of ['wide', 'thin', 'short', 'multi']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-beam-form="${value}"`),
+      `form ${value} is styled`
+    )
+  }
+  for (const value of ['smooth', 'glow', 'particle', 'pixel', 'mixed']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-beam-quality="${value}"`),
+      `quality ${value} is styled`
+    )
+  }
+  for (const value of ['off', 'fade', 'sweep', 'dissipate']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-beam-end="${value}"`),
+      `end ${value} is styled`
+    )
+  }
+  assert.ok(uiCss.includes('data-powertools-beam-direction="ccw"'))
+  assert.ok(uiCss.includes('data-powertools-beam-success="on"'))
+
+  // One keyframe per motion plus the success/sweep one-shots.
+  for (const name of [
+    'pt-beam-rotate',
+    'pt-beam-alternate',
+    'pt-beam-breathe',
+    'pt-beam-wave',
+    'pt-beam-sparkle',
+    'pt-beam-sweep-out',
+    'pt-beam-success'
+  ]) {
+    assert.match(uiCss, new RegExp(`@keyframes ${name}\\b`))
+  }
+
+  // Reduced motion still paints the static ring but stops every animation.
+  // The ring is always present now, so the freeze must not depend on a trigger.
+  const reduced = reducedMotionBlocks(uiCss)
+  for (const selector of [
+    'data-powertools-composer="on"',
+    'data-powertools-beam-success="on"',
+    '.pt-beam-canvas'
+  ]) {
+    assert.ok(reduced.includes(selector), `reduced motion covers ${selector}`)
+  }
+  assert.match(reduced, /display:\s*none !important/)
+  assert.match(
+    reduced,
+    /\.native-chat-composer-card::before[\s\S]*animation:\s*none !important/
+  )
+
+  // The canvas overlay is decorative, never interactive or layout-changing.
+  const canvasRule = uiCss.match(/\.pt-beam-canvas\s*\{([^}]*)\}/)?.[1]
+  assert.ok(canvasRule, '.pt-beam-canvas rule exists')
+  assert.match(canvasRule, /position:\s*fixed/)
+  assert.match(canvasRule, /pointer-events:\s*none/)
+
+  // The preview has its own motion keyframes, so it is not a text dropdown.
+  for (const name of [
+    'ptv-beam-spin',
+    'ptv-beam-alternate',
+    'ptv-beam-breathe',
+    'ptv-beam-wave',
+    'ptv-beam-sparkle',
+    'ptv-beam-pixels',
+    'ptv-beam-success'
+  ]) {
+    assert.match(css, new RegExp(`@keyframes ${name}\\b`))
+  }
+  assert.match(css, /\.beam-preview\[data-quality="pixel"\]/)
+  assert.match(css, /\.beam-preview\.is-success \.beam-preview__success/)
+  assert.match(css, /\.ui-pill\[aria-pressed="true"\]/)
+  // The preview mirrors form and the length/trail variables now.
+  assert.match(css, /\.beam-preview\[data-form="thin"\]/)
+  assert.match(css, /\.beam-preview\[data-form="short"\]/)
+  assert.match(css, /\.beam-preview\[data-form="multi"\]/)
+  assert.match(css, /--ptv-beam-render-width/)
+  assert.match(css, /--ptv-beam-render-length/)
+  assert.match(html, /setProperty\('--ptv-beam-trail'/)
+
+  // Import/export and reset cover the new keys.
+  const keys = html.slice(html.indexOf('const UI_CONFIG_KEYS'), html.indexOf('const ARIA_LABELS'))
+  for (const key of [
+    'beamMotion',
+    'beamForm',
+    'beamQuality',
+    'beamTheme',
+    'beamEnd',
+    'beamDirection',
+    'beamLength',
+    'beamBrightness',
+    'beamGlow',
+    'beamTrail',
+    'beamOpacity',
+    'beamParticleDensity',
+    'beamPixelSize',
+    'beamPixelDensity',
+    'beamFlickerRate',
+    'beamSuccess'
+  ]) {
+    assert.ok(keys.includes(`'${key}'`), `UI_CONFIG_KEYS includes ${key}`)
+  }
+})
+
+test('beam variants drive the always-present ring without specificity fights', () => {
+  // The ring exists before any trigger matches, so the end effect can fade it
+  // out; resting opacity is 0 and the animation is paused.
+  const baseRing = uiCss.slice(
+    uiCss.indexOf('html[data-powertools-composer="on"] .native-chat-composer-card::before'),
+    uiCss.indexOf('/* Active trigger gate: the ring turns on')
+  )
+  assert.ok(baseRing.length > 0, 'base ::before rule exists')
+  assert.match(baseRing, /opacity:\s*var\(--pt-beam-rest-opacity,\s*0\)/)
+  assert.match(baseRing, /animation:\s*none;/)
+  assert.match(baseRing, /background:\s*conic-gradient\(\s*from var\(--pt-angle\)/)
+  assert.match(baseRing, /filter:\s*var\(--pt-beam-rest-filter/)
+  assert.match(uiCss, /--pt-beam-active:\s*0;/)
+
+  // The active gate only flips visibility/play-state, so the motion, form,
+  // quality, direction and end variant rules cannot lose the cascade to
+  // :has() inside the focus/working selectors.
+  const activeGate = uiCss.slice(
+    uiCss.indexOf('/* Active trigger gate: the ring turns on'),
+    uiCss.indexOf('/* ---- beam motion')
+  )
+  assert.match(activeGate, /animation-play-state:\s*running/)
+  assert.match(activeGate, /animation:\s*var\(--pt-beam-anim-name\)/)
+  assert.match(activeGate, /--pt-beam-active:\s*1;/)
+  assert.match(activeGate, /opacity:\s*calc\(var\(--pt-beam-alpha\)/)
+  assert.match(activeGate, /filter:\s*var\(--pt-beam-filter\)/)
+  // Idle rules must not survive the trigger gate: they scale by the flag.
+  assert.match(uiCss, /\* 0\.22 \*\s*var\(--pt-beam-active,\s*0\)/)
+  assert.match(uiCss, /pt-beam-sweep-out calc\(900ms \* var\(--pt-beam-active, 0\)\)/)
+
+  // Every motion swaps the animation variables consumed by the base ring.
+  for (const [value, name] of [
+    ['rotate', 'pt-beam-rotate'],
+    ['alternate', 'pt-beam-alternate'],
+    ['breathe', 'pt-beam-breathe'],
+    ['wave', 'pt-beam-wave'],
+    ['sparkle', 'pt-beam-sparkle']
+  ]) {
+    assert.ok(
+      uiCss.includes(`data-powertools-beam-motion="${value}"]\n  .native-chat-composer-card {`),
+      `${value} targets the card, not ::before`
+    )
+    assert.ok(uiCss.includes(`--pt-beam-anim-name: ${name}`), `${value} names ${name}`)
+  }
+  assert.ok(uiCss.includes('--pt-beam-anim-name: none'))
+  assert.ok(uiCss.includes('--pt-beam-anim-direction: alternate'))
+  assert.ok(uiCss.includes('--pt-beam-anim-direction: alternate-reverse'))
+  assert.ok(uiCss.includes('--pt-beam-anim-direction: reverse'))
+
+  // Glow is a filter variant of the same ring, not a losing ::before rule.
+  const glowRule = uiCss.slice(
+    uiCss.indexOf('[data-powertools-beam-quality="glow"]'),
+    uiCss.indexOf('/* ---- beam end')
+  )
+  assert.match(glowRule, /native-chat-composer-card \{/)
+  assert.match(glowRule, /--pt-beam-filter:/)
+
+  // Multi has its own three-band gradient instead of falling back to wide.
+  const multiRule = uiCss.slice(
+    uiCss.indexOf('[data-powertools-beam-form="multi"]'),
+    uiCss.indexOf('/* Active trigger gate: the soft outer glow ring')
+  )
+  assert.match(multiRule, /native-chat-composer-card::before \{/)
+  assert.match(multiRule, /background:\s*conic-gradient\(/)
+  assert.match(multiRule, /120deg \+ var\(--pt-beam-length/)
+  assert.match(multiRule, /240deg \+ var\(--pt-beam-length/)
+
+  // Pixel falls back to a visible CSS ring when the canvas is not running.
+  assert.match(
+    uiCss,
+    /data-powertools-beam-quality="pixel"\]\s*:not\(\s*\[data-powertools-beam-canvas="on"\]\s*\)/
+  )
+  assert.match(uiCss, /--pt-beam-alpha:\s*0\.55/)
+
+  // `off` means "no end effect": it only sets a 0ms transition, and there is
+  // no idle rule that hides the ring for it.
+  const offRule = uiCss.slice(
+    uiCss.indexOf('[data-powertools-beam-end="off"]'),
+    uiCss.indexOf('/* `off` leaves the ring fully lit')
+  )
+  assert.ok(offRule.length > 0, 'end=off rule exists')
+  assert.match(offRule, /--pt-beam-end-ms:\s*0ms/)
+  assert.ok(!offRule.includes('opacity: 0'))
+  assert.ok(
+    !/data-powertools-beam-idle-fade="on"\]\[data-powertools-beam-end="off"\]/.test(uiCss)
+  )
+
+  // Success is a standalone style: no trigger gate wraps its ::after.
+  assert.ok(
+    uiCss.includes(
+      'html[data-powertools-composer="on"][data-powertools-beam-success="on"]\n  .native-chat-composer-card::after {'
+    )
+  )
+  assert.ok(
+    !/data-powertools-beam-trigger="[a-z]+"\]\[data-powertools-beam-success="on"\]/.test(
+      uiCss
+    )
+  )
+})
+

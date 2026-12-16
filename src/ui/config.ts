@@ -1,0 +1,646 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type {
+  AppBackgroundScope,
+  ApprovalEffectStyle,
+  BeamDirection,
+  BeamEnd,
+  BeamForm,
+  BeamMotion,
+  BeamPalette,
+  BeamQuality,
+  BeamTheme,
+  BubblePreset,
+  ComposerBeamTrigger,
+  ComposerSkinPreset,
+  ComposerObserverDiagnostics,
+  OrbColor,
+  OrbDiagnostics,
+  OrbSize,
+  OrbStyle,
+  SelectorDiagnostics,
+  SendEffectStyle,
+  SidebarBeamPalette,
+  SidebarBeamStyle,
+  StatusEffectStyle,
+  UiConfig,
+  UiPatch,
+  UiStatus,
+  UiStatusDiagnostics
+} from '../protocol'
+import { METAL_DEFAULTS, sanitizeMetalConfig } from './liquid-metal'
+import { resolveOrcaDataDir } from '../data/orca-db'
+import { readSkinLibrary } from './skins'
+
+const BEAM_PALETTES: BeamPalette[] = ['gemini', 'aurora', 'colorful', 'neon', 'accent', 'quota']
+const BEAM_TRIGGERS: ComposerBeamTrigger[] = ['content', 'focus', 'always', 'working']
+const BEAM_MOTIONS: BeamMotion[] = [
+  'rotate',
+  'alternate',
+  'breathe',
+  'wave',
+  'sparkle',
+  'static'
+]
+const BEAM_FORMS: BeamForm[] = ['wide', 'thin', 'short', 'multi']
+const BEAM_QUALITIES: BeamQuality[] = ['smooth', 'glow', 'particle', 'pixel', 'mixed']
+const BEAM_THEMES: BeamTheme[] = [
+  'rainbow',
+  'aurora',
+  'ocean',
+  'sunset',
+  'forest',
+  'cyber',
+  'silver',
+  'mono',
+  'custom'
+]
+const BEAM_ENDS: BeamEnd[] = ['off', 'fade', 'sweep', 'dissipate']
+const BEAM_DIRECTIONS: BeamDirection[] = ['cw', 'ccw']
+/**
+ * Existing `beamPalette` values map onto the closest new theme so a saved
+ * config keeps rendering after the upgrade. `custom` uses the palette itself.
+ */
+const PALETTE_TO_THEME: Record<BeamPalette, BeamTheme> = {
+  gemini: 'rainbow',
+  aurora: 'aurora',
+  colorful: 'rainbow',
+  neon: 'cyber',
+  accent: 'aurora',
+  quota: 'sunset'
+}
+const SEND_EFFECT_STYLES: SendEffectStyle[] = ['pulse', 'sweep', 'burst']
+const APPROVAL_EFFECT_STYLES: ApprovalEffectStyle[] = ['pulse', 'sweep', 'glow', 'off']
+const STATUS_EFFECT_STYLES: StatusEffectStyle[] = ['sweep', 'pulse', 'glow', 'off']
+const SIDEBAR_PALETTES: SidebarBeamPalette[] = [
+  'sync',
+  'gemini',
+  'aurora',
+  'colorful',
+  'neon',
+  'accent'
+]
+const SIDEBAR_STYLES: SidebarBeamStyle[] = ['sweep', 'pulse-inner', 'pulse-outside']
+const APP_BACKGROUND_SCOPES: AppBackgroundScope[] = ['both', 'chat', 'sidebar']
+const BUBBLE_PRESETS: BubblePreset[] = [
+  'accent',
+  'slate',
+  'ocean',
+  'sage',
+  'sand',
+  'plum',
+  'custom'
+]
+const ORB_STYLES: OrbStyle[] = [
+  'working',
+  'searching',
+  'solving',
+  'listening',
+  'connecting',
+  'composing',
+  'breathing',
+  'weaving',
+  'shaping'
+]
+const ORB_SIZES: OrbSize[] = [20, 32, 64]
+const ORB_COLORS: OrbColor[] = ['coolWhite', 'silver', 'ice', 'aurora', 'rainbow', 'custom']
+const SKIN_ID = /^[a-z0-9][a-z0-9-]{0,47}$/
+/** Keep a custom image data URL small enough for the panel IPC and ui-config.json. */
+const MAX_IMAGE_DATA_URL_CHARS = 160_000
+const IMAGE_DATA_URL = /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i
+
+const DEFAULTS: UiConfig = {
+  version: 1,
+  compact: true,
+  userBubble: true,
+  composerBeam: true,
+  sendEffect: true,
+  sendEffectStyle: 'pulse',
+  sendEffectDuration: 460,
+  approvalEffect: 'pulse',
+  statusEffect: 'sweep',
+  statusBarToken: true,
+  statusBarUi: true,
+  sidebarBeam: true,
+  customCss: '',
+  beamPalette: 'aurora',
+  beamSpeed: 1,
+  beamWidth: 2,
+  beamIdleFade: true,
+  beamTrigger: 'focus',
+  beamMotion: 'rotate',
+  beamForm: 'wide',
+  beamQuality: 'smooth',
+  beamTheme: 'aurora',
+  beamEnd: 'fade',
+  beamDirection: 'cw',
+  beamLength: 120,
+  beamBrightness: 70,
+  beamGlow: 45,
+  beamTrail: 60,
+  beamOpacity: 80,
+  beamParticleDensity: 40,
+  beamPixelSize: 2,
+  beamPixelDensity: 50,
+  beamFlickerRate: 2,
+  beamSuccess: false,
+  sidebarStyle: 'sweep',
+  sidebarPalette: 'sync',
+  compactFontSize: 13,
+  compactLineHeight: 1.3,
+  compactFontWeight: 400,
+  compactCodeFontSize: 12,
+  compactGap: 4,
+  compactParagraphGap: 0.25,
+  bubblePreset: 'ocean',
+  bubbleColor: '#2563eb',
+  bubbleOpacity: 35,
+  bubbleBorder: true,
+  composerSkin: false,
+  composerSkinPreset: 'frost',
+  composerSkinImage: '',
+  composerSkinVeil: 35,
+  appBackground: false,
+  appBackgroundScope: 'both',
+  appBackgroundPreset: 'aurora',
+  appBackgroundImage: '',
+  appBackgroundVeil: 55,
+  orbEnabled: true,
+  orbStyle: 'working',
+  orbSize: 32,
+  orbGravity: false,
+  orbColor: 'coolWhite',
+  orbCustomColor: '#dbeafe',
+  orbSpeed: 1,
+  orbGlow: 62,
+  orbReplaceSpinner: true,
+  metal: METAL_DEFAULTS,
+  updatedAt: 0
+}
+
+const MAX_CUSTOM_CSS = 100_000
+
+export function powertoolsDataDir(env: NodeJS.ProcessEnv = process.env): string {
+  return join(resolveOrcaDataDir(env), 'agy-powertools')
+}
+
+export function uiConfigPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(powertoolsDataDir(env), 'ui-config.json')
+}
+
+export function uiStatusPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(powertoolsDataDir(env), 'ui-status.json')
+}
+
+function ensureDir(path: string): void {
+  if (!existsSync(path)) mkdirSync(path, { recursive: true })
+}
+
+function clamp(value: unknown, min: number, max: number, fallback: number): number {
+  const number = Number(value)
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback
+}
+
+/**
+ * Empty clears the stored image. Anything else must be a small image data URL,
+ * so a bad import cannot bloat ui-config.json or the panel IPC.
+ */
+function imageDataUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  if (value === '') return ''
+  return value.length <= MAX_IMAGE_DATA_URL_CHARS && IMAGE_DATA_URL.test(value)
+    ? value
+    : undefined
+}
+
+/**
+ * `none`, `custom`, or an id from the editable `skins.json` library. A stored
+ * id that disappeared from the library falls back to the default preset.
+ */
+function backgroundPreset(value: unknown): string {
+  const preset = typeof value === 'string' ? value.trim() : ''
+  if (preset === 'none' || preset === 'custom') return preset
+  const ids = new Set(readSkinLibrary().map((skin) => skin.id))
+  return ids.has(preset) ? preset : DEFAULTS.appBackgroundPreset
+}
+
+function sanitizePatch(
+  patch: UiPatch | null | undefined,
+  metalFallback: UiConfig['metal'] = METAL_DEFAULTS
+): UiPatch {
+  const clean: UiPatch = {}
+  if (!patch || typeof patch !== 'object') return clean
+
+  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'appBackground', 'sidebarBeam', 'statusBarToken', 'statusBarUi', 'bubbleBorder', 'beamIdleFade', 'beamSuccess'] as const) {
+    if (typeof patch[key] === 'boolean') clean[key] = patch[key]
+  }
+  if (typeof patch.customCss === 'string') {
+    clean.customCss = patch.customCss.slice(0, MAX_CUSTOM_CSS)
+  }
+  if (patch.beamPalette !== undefined) {
+    clean.beamPalette = oneOf(patch.beamPalette, BEAM_PALETTES, DEFAULTS.beamPalette)
+  }
+  if (patch.beamSpeed !== undefined) {
+    clean.beamSpeed = clamp(patch.beamSpeed, 0.25, 2, DEFAULTS.beamSpeed)
+  }
+  if (patch.beamWidth !== undefined) {
+    clean.beamWidth = clamp(patch.beamWidth, 1, 4, DEFAULTS.beamWidth)
+  }
+  if (patch.beamTrigger !== undefined) {
+    clean.beamTrigger = oneOf(patch.beamTrigger, BEAM_TRIGGERS, DEFAULTS.beamTrigger)
+  }
+  if (patch.beamMotion !== undefined) {
+    clean.beamMotion = oneOf(patch.beamMotion, BEAM_MOTIONS, DEFAULTS.beamMotion)
+  }
+  if (patch.beamForm !== undefined) {
+    clean.beamForm = oneOf(patch.beamForm, BEAM_FORMS, DEFAULTS.beamForm)
+  }
+  if (patch.beamQuality !== undefined) {
+    clean.beamQuality = oneOf(patch.beamQuality, BEAM_QUALITIES, DEFAULTS.beamQuality)
+  }
+  if (patch.beamTheme !== undefined) {
+    clean.beamTheme = oneOf(patch.beamTheme, BEAM_THEMES, DEFAULTS.beamTheme)
+  }
+  if (patch.beamEnd !== undefined) {
+    clean.beamEnd = oneOf(patch.beamEnd, BEAM_ENDS, DEFAULTS.beamEnd)
+  }
+  if (patch.beamDirection !== undefined) {
+    clean.beamDirection = oneOf(
+      patch.beamDirection,
+      BEAM_DIRECTIONS,
+      DEFAULTS.beamDirection
+    )
+  }
+  if (patch.beamLength !== undefined) {
+    clean.beamLength = clamp(patch.beamLength, 12, 360, DEFAULTS.beamLength)
+  }
+  if (patch.beamBrightness !== undefined) {
+    clean.beamBrightness = clamp(
+      patch.beamBrightness,
+      0,
+      100,
+      DEFAULTS.beamBrightness
+    )
+  }
+  if (patch.beamGlow !== undefined) {
+    clean.beamGlow = clamp(patch.beamGlow, 0, 100, DEFAULTS.beamGlow)
+  }
+  if (patch.beamTrail !== undefined) {
+    clean.beamTrail = clamp(patch.beamTrail, 0, 100, DEFAULTS.beamTrail)
+  }
+  if (patch.beamOpacity !== undefined) {
+    clean.beamOpacity = clamp(patch.beamOpacity, 0, 100, DEFAULTS.beamOpacity)
+  }
+  if (patch.beamParticleDensity !== undefined) {
+    clean.beamParticleDensity = clamp(
+      patch.beamParticleDensity,
+      0,
+      100,
+      DEFAULTS.beamParticleDensity
+    )
+  }
+  if (patch.beamPixelSize !== undefined) {
+    clean.beamPixelSize = clamp(patch.beamPixelSize, 1, 3, DEFAULTS.beamPixelSize)
+  }
+  if (patch.beamPixelDensity !== undefined) {
+    clean.beamPixelDensity = clamp(
+      patch.beamPixelDensity,
+      0,
+      100,
+      DEFAULTS.beamPixelDensity
+    )
+  }
+  if (patch.beamFlickerRate !== undefined) {
+    clean.beamFlickerRate = clamp(
+      patch.beamFlickerRate,
+      0,
+      10,
+      DEFAULTS.beamFlickerRate
+    )
+  }
+  if (patch.sendEffectStyle !== undefined) {
+    clean.sendEffectStyle = oneOf(
+      patch.sendEffectStyle,
+      SEND_EFFECT_STYLES,
+      DEFAULTS.sendEffectStyle
+    )
+  }
+  if (patch.sendEffectDuration !== undefined) {
+    clean.sendEffectDuration = clamp(
+      patch.sendEffectDuration,
+      280,
+      900,
+      DEFAULTS.sendEffectDuration
+    )
+  }
+  if (patch.approvalEffect !== undefined) {
+    clean.approvalEffect = oneOf(
+      patch.approvalEffect,
+      APPROVAL_EFFECT_STYLES,
+      DEFAULTS.approvalEffect
+    )
+  }
+  if (patch.statusEffect !== undefined) {
+    clean.statusEffect = oneOf(
+      patch.statusEffect,
+      STATUS_EFFECT_STYLES,
+      DEFAULTS.statusEffect
+    )
+  }
+  if (patch.sidebarStyle !== undefined) {
+    clean.sidebarStyle = oneOf(patch.sidebarStyle, SIDEBAR_STYLES, DEFAULTS.sidebarStyle)
+  }
+  if (patch.sidebarPalette !== undefined) {
+    clean.sidebarPalette = oneOf(
+      patch.sidebarPalette,
+      SIDEBAR_PALETTES,
+      DEFAULTS.sidebarPalette
+    )
+  }
+  if (patch.compactFontSize !== undefined) {
+    clean.compactFontSize = clamp(patch.compactFontSize, 12, 18, DEFAULTS.compactFontSize)
+  }
+  if (patch.compactLineHeight !== undefined) {
+    clean.compactLineHeight = clamp(
+      patch.compactLineHeight,
+      1.2,
+      1.8,
+      DEFAULTS.compactLineHeight
+    )
+  }
+  if (patch.compactFontWeight !== undefined) {
+    clean.compactFontWeight = clamp(
+      patch.compactFontWeight,
+      300,
+      700,
+      DEFAULTS.compactFontWeight
+    )
+  }
+  if (patch.compactCodeFontSize !== undefined) {
+    clean.compactCodeFontSize = clamp(
+      patch.compactCodeFontSize,
+      10,
+      16,
+      DEFAULTS.compactCodeFontSize
+    )
+  }
+  if (patch.compactGap !== undefined) {
+    clean.compactGap = clamp(patch.compactGap, 0, 12, DEFAULTS.compactGap)
+  }
+  if (patch.compactParagraphGap !== undefined) {
+    clean.compactParagraphGap = clamp(
+      patch.compactParagraphGap,
+      0,
+      0.6,
+      DEFAULTS.compactParagraphGap
+    )
+  }
+  if (patch.bubblePreset !== undefined) {
+    clean.bubblePreset = oneOf(patch.bubblePreset, BUBBLE_PRESETS, DEFAULTS.bubblePreset)
+  }
+  if (patch.bubbleColor !== undefined) {
+    clean.bubbleColor =
+      typeof patch.bubbleColor === 'string' && /^#[0-9a-f]{6}$/i.test(patch.bubbleColor)
+        ? patch.bubbleColor
+        : DEFAULTS.bubbleColor
+  }
+  if (patch.bubbleOpacity !== undefined) {
+    clean.bubbleOpacity = clamp(patch.bubbleOpacity, 0, 100, DEFAULTS.bubbleOpacity)
+  }
+  if (typeof patch.composerSkin === 'boolean') {
+    clean.composerSkin = patch.composerSkin
+  }
+  if (patch.composerSkinPreset !== undefined) {
+    const value =
+      typeof patch.composerSkinPreset === 'string' ? patch.composerSkinPreset.trim() : ''
+    clean.composerSkinPreset = SKIN_ID.test(value)
+      ? (value as ComposerSkinPreset)
+      : DEFAULTS.composerSkinPreset
+  }
+  if (typeof patch.composerSkinImage === 'string') {
+    const image = imageDataUrl(patch.composerSkinImage)
+    if (image !== undefined) clean.composerSkinImage = image
+  }
+  if (patch.composerSkinVeil !== undefined) {
+    clean.composerSkinVeil = clamp(
+      patch.composerSkinVeil,
+      0,
+      90,
+      DEFAULTS.composerSkinVeil
+    )
+  }
+  if (patch.appBackgroundScope !== undefined) {
+    clean.appBackgroundScope = oneOf(
+      patch.appBackgroundScope,
+      APP_BACKGROUND_SCOPES,
+      DEFAULTS.appBackgroundScope
+    )
+  }
+  if (patch.appBackgroundPreset !== undefined) {
+    clean.appBackgroundPreset = backgroundPreset(patch.appBackgroundPreset)
+  }
+  if (typeof patch.appBackgroundImage === 'string') {
+    const image = imageDataUrl(patch.appBackgroundImage)
+    if (image !== undefined) clean.appBackgroundImage = image
+  }
+  if (patch.appBackgroundVeil !== undefined) {
+    clean.appBackgroundVeil = clamp(
+      patch.appBackgroundVeil,
+      0,
+      90,
+      DEFAULTS.appBackgroundVeil
+    )
+  }
+  if (typeof patch.orbEnabled === 'boolean') clean.orbEnabled = patch.orbEnabled
+  if (patch.orbStyle !== undefined) {
+    clean.orbStyle = oneOf(patch.orbStyle, ORB_STYLES, DEFAULTS.orbStyle)
+  }
+  if (patch.orbSize !== undefined) {
+    const size = Number(patch.orbSize)
+    clean.orbSize = (ORB_SIZES as number[]).includes(size)
+      ? (size as OrbSize)
+      : DEFAULTS.orbSize
+  }
+  if (typeof patch.orbGravity === 'boolean') clean.orbGravity = patch.orbGravity
+  if (patch.orbColor !== undefined) {
+    clean.orbColor = oneOf(patch.orbColor, ORB_COLORS, DEFAULTS.orbColor)
+  }
+  if (patch.orbCustomColor !== undefined) {
+    clean.orbCustomColor =
+      typeof patch.orbCustomColor === 'string' && /^#[0-9a-f]{6}$/i.test(patch.orbCustomColor)
+        ? patch.orbCustomColor.toLowerCase()
+        : DEFAULTS.orbCustomColor
+  }
+  if (patch.orbSpeed !== undefined) {
+    clean.orbSpeed = clamp(patch.orbSpeed, 0.25, 2.5, DEFAULTS.orbSpeed)
+  }
+  if (patch.orbGlow !== undefined) {
+    clean.orbGlow = clamp(patch.orbGlow, 0, 100, DEFAULTS.orbGlow)
+  }
+  if (typeof patch.orbReplaceSpinner === 'boolean') {
+    clean.orbReplaceSpinner = patch.orbReplaceSpinner
+  }
+  // `null` restores the defaults; an object merges key by key with the
+  // current configuration so the panel can patch one slider at a time.
+  if (patch.metal === null) {
+    clean.metal = { ...METAL_DEFAULTS }
+  } else if (patch.metal && typeof patch.metal === 'object') {
+    clean.metal = sanitizeMetalConfig(patch.metal, metalFallback)
+  }
+
+  return clean
+}
+
+function sanitizeObserverDiagnostics(value: unknown): ComposerObserverDiagnostics | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  return {
+    version: typeof raw.version === 'number' ? raw.version : 0,
+    bound: raw.bound === true,
+    scoped: raw.scoped === true,
+    container: typeof raw.container === 'string' ? raw.container : null,
+    containerFallback: raw.containerFallback === true,
+    editorFallback: raw.editorFallback === true,
+    typing: raw.typing === true,
+    idle: raw.idle === true,
+    lastSyncAt: typeof raw.lastSyncAt === 'number' ? raw.lastSyncAt : null,
+    lastReason: typeof raw.lastReason === 'string' ? raw.lastReason : null
+  }
+}
+
+function sanitizeOrbDiagnostics(value: unknown): OrbDiagnostics | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  const number = (key: string): number =>
+    typeof raw[key] === 'number' && Number.isFinite(raw[key]) ? (raw[key] as number) : 0
+  return {
+    version: number('version'),
+    style: typeof raw.style === 'string' ? raw.style : 'working',
+    size: number('size'),
+    color: typeof raw.color === 'string' ? raw.color : undefined,
+    family: typeof raw.family === 'string' ? raw.family : undefined,
+    particles: number('particles'),
+    pool: typeof raw.pool === 'number' ? raw.pool : undefined,
+    links: typeof raw.links === 'number' ? raw.links : undefined,
+    points: typeof raw.points === 'number' ? raw.points : undefined,
+    gravity: raw.gravity === true,
+    reducedMotion: raw.reducedMotion === true,
+    theme: typeof raw.theme === 'string' ? raw.theme : undefined,
+    paused: raw.paused === true,
+    reason: typeof raw.reason === 'string' ? raw.reason : null,
+    dpr: typeof raw.dpr === 'number' ? raw.dpr : undefined,
+    fpsCap: typeof raw.fpsCap === 'number' ? raw.fpsCap : undefined,
+    drawn: typeof raw.drawn === 'number' ? raw.drawn : undefined,
+    mount: typeof raw.mount === 'string' ? raw.mount : null,
+    host: raw.host === true,
+    working: raw.working === true,
+    enabled: raw.enabled !== false
+  }
+}
+
+function sanitizeSelectorDiagnostics(value: unknown): SelectorDiagnostics | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  return {
+    checkedAt: typeof raw.checkedAt === 'number' ? raw.checkedAt : 0,
+    editor: raw.editor === true,
+    editorFallback: raw.editorFallback === true,
+    transcript: raw.transcript === true,
+    transcriptFallback: raw.transcriptFallback === true,
+    userMessage: raw.userMessage === true,
+    worktreeCard: raw.worktreeCard === true,
+    working: raw.working === true,
+    statusGlyph: raw.statusGlyph === true,
+    style: raw.style === true,
+    observer: sanitizeObserverDiagnostics(raw.observer),
+    orb: sanitizeOrbDiagnostics(raw.orb),
+    orbHost: raw.orbHost === true,
+    missing: Array.isArray(raw.missing)
+      ? raw.missing.filter((item): item is string => typeof item === 'string').slice(0, 20)
+      : []
+  }
+}
+
+function sanitizeDiagnostics(value: unknown): UiStatusDiagnostics | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const raw = value as Record<string, unknown>
+  if (!Object.prototype.hasOwnProperty.call(raw, 'selectors')) return undefined
+  return { selectors: sanitizeSelectorDiagnostics(raw.selectors) }
+}
+
+export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
+  try {
+    const raw = JSON.parse(readFileSync(uiConfigPath(env), 'utf8')) as Partial<UiConfig>
+    const clean = sanitizePatch(raw)
+    const config: UiConfig = {
+      ...DEFAULTS,
+      ...clean,
+      // Never hand out the shared defaults object: a caller mutating the
+      // returned config must not change every later read.
+      metal: { ...METAL_DEFAULTS, ...(clean.metal ?? {}) },
+      version: 1,
+      updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0
+    }
+    // Backward compatibility: a config written before `beamTheme` existed only
+    // has `beamPalette`. Derive the theme from it instead of silently resetting
+    // the person's colours.
+    if (raw.beamTheme === undefined && typeof raw.beamPalette === 'string') {
+      config.beamTheme = PALETTE_TO_THEME[raw.beamPalette as BeamPalette] ?? DEFAULTS.beamTheme
+    }
+    return config
+  } catch {
+    return { ...DEFAULTS, metal: { ...METAL_DEFAULTS } }
+  }
+}
+
+export function writeUiConfig(
+  patch: UiPatch,
+  env: NodeJS.ProcessEnv = process.env
+): UiConfig {
+  ensureDir(powertoolsDataDir(env))
+  const current = readUiConfig(env)
+  const clean = sanitizePatch(patch, current.metal)
+  const next: UiConfig = {
+    ...current,
+    ...clean,
+    metal:
+      clean.metal === undefined
+        ? current.metal
+        : sanitizeMetalConfig(clean.metal, current.metal),
+    version: 1,
+    updatedAt: Date.now()
+  }
+  writeFileSync(uiConfigPath(env), `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+  return next
+}
+
+export function readUiStatus(env: NodeJS.ProcessEnv = process.env): UiStatus {
+  try {
+    const raw = JSON.parse(readFileSync(uiStatusPath(env), 'utf8')) as Partial<UiStatus>
+    const diagnostics = sanitizeDiagnostics(raw.diagnostics)
+    return {
+      connected: raw.connected === true,
+      appliedAt: typeof raw.appliedAt === 'number' ? raw.appliedAt : null,
+      targets: typeof raw.targets === 'number' && raw.targets > 0 ? raw.targets : 0,
+      error: typeof raw.error === 'string' && raw.error ? raw.error : null,
+      version: typeof raw.version === 'string' ? raw.version : null,
+      ...(diagnostics ? { diagnostics } : {})
+    }
+  } catch {
+    return { connected: false, appliedAt: null, targets: 0, error: null, version: null }
+  }
+}
+
+export function writeUiStatus(
+  status: UiStatus,
+  env: NodeJS.ProcessEnv = process.env
+): void {
+  ensureDir(powertoolsDataDir(env))
+  writeFileSync(uiStatusPath(env), `${JSON.stringify(status, null, 2)}\n`, 'utf8')
+}
