@@ -536,3 +536,88 @@ test('metal patches merge key by key and null restores defaults', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('frosted crystal defaults are stored with the skin config', () => {
+  const fixture = withConfig({})
+  try {
+    const config = fixture.read()
+    assert.equal(config.crystalColor, '#bfe4f2')
+    assert.equal(config.crystalDensity, 55)
+    assert.equal(config.crystalOpacity, 62)
+    assert.equal(config.crystalReach, 52)
+    assert.equal(config.crystalGrain, 45)
+    assert.equal(config.crystalComplexity, 58)
+    assert.equal(config.crystalPlacement, 'diagonal')
+    assert.equal(config.crystalMode, 'static')
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true })
+  }
+})
+
+test('frosted crystal controls are clamped and validated', () => {
+  const fixture = withConfig({
+    crystalColor: '#ABCDEF',
+    crystalDensity: 999,
+    crystalOpacity: -10,
+    crystalReach: 'wide',
+    crystalGrain: 250,
+    crystalComplexity: 12,
+    crystalPlacement: 'all',
+    crystalMode: 'shimmer'
+  })
+  try {
+    const config = fixture.read()
+    assert.equal(config.crystalColor, '#abcdef')
+    assert.equal(config.crystalDensity, 100)
+    assert.equal(config.crystalOpacity, 0)
+    assert.equal(config.crystalReach, 52)
+    assert.equal(config.crystalGrain, 100)
+    assert.equal(config.crystalComplexity, 12)
+    assert.equal(config.crystalPlacement, 'all')
+    assert.equal(config.crystalMode, 'shimmer')
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true })
+  }
+
+  const bad = withConfig({
+    crystalColor: 'ice-blue',
+    crystalPlacement: 'middle',
+    crystalMode: 'spin'
+  })
+  try {
+    const config = bad.read()
+    assert.equal(config.crystalColor, '#bfe4f2')
+    assert.equal(config.crystalPlacement, 'diagonal')
+    assert.equal(config.crystalMode, 'static')
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('frosted crystal patches persist one field at a time', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-crystal-'))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
+  try {
+    const first = writeUiConfig(
+      {
+        composerSkin: true,
+        composerSkinPreset: 'frosted-crystal',
+        crystalColor: '#a8d8ec',
+        crystalDensity: 72
+      },
+      env
+    )
+    assert.equal(first.composerSkinPreset, 'frosted-crystal')
+    assert.equal(first.crystalColor, '#a8d8ec')
+    assert.equal(first.crystalDensity, 72)
+    assert.equal(first.crystalMode, 'static')
+
+    const second = writeUiConfig({ crystalMode: 'grow', crystalPlacement: 'all' }, env)
+    assert.equal(second.crystalMode, 'grow')
+    assert.equal(second.crystalPlacement, 'all')
+    assert.equal(second.crystalColor, '#a8d8ec')
+    assert.equal(second.crystalDensity, 72)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
