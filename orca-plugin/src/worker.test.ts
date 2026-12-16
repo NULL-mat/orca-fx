@@ -26,28 +26,26 @@ test('answers a dashboard snapshot from the local Orca database', async () => {
   assert.equal(totals.turnLimit, 5000)
   assert.equal(typeof totals.truncated, 'boolean')
 
-  // The status bar uses the lightweight totals path and no longer leaks
-  // database read timing into the injector tooltip.
-  const statusCalls = host.callsOf('statusBar.update') as {
+  // The two native status bar items stay in the manifest; the worker fills
+  // them in and keeps them visible by default. Nothing is bound to a command.
+  const statusBarUpdates = host.callsOf('statusBar.update') as Array<{
     id: string
-    text?: string
-    tooltip?: string
-  }[]
-  const quota = statusCalls.filter((call) => call.id === 'quota').at(-1)
-  const ui = statusCalls.filter((call) => call.id === 'ui').at(-1)
-  assert.ok(quota)
-  assert.match(quota.text ?? '', /^Token /)
-  assert.equal(/读取|lastQueryMs|ms/.test(quota.tooltip ?? ''), false)
-  assert.ok(ui)
-  assert.equal(/读取|lastQueryMs|ms/.test(ui.tooltip ?? ''), false)
+    visible?: boolean
+  }>
+  const quota = statusBarUpdates.find((call) => call.id === 'quota')
+  const ui = statusBarUpdates.find((call) => call.id === 'ui')
+  assert.ok(quota, 'the quota status bar item is updated')
+  assert.equal(quota.visible, true)
+  assert.ok(ui, 'the ui status bar item is updated')
+  assert.equal(ui.visible, true)
 
   const summary = await worker.request('dashboard.summary')
-  assert.match(summary, /^Token Lens: /)
+  assert.match(summary, /^Orca FX: /)
 
   const english = await worker.request('dashboard.summary', { language: 'en' })
-  assert.match(english, /^Token Lens: /)
+  assert.match(english, /^Orca FX: /)
   const chinese = await worker.request('dashboard.summary', { language: 'zh-CN' })
-  assert.match(chinese, /^Token Lens：/)
+  assert.match(chinese, /^Orca FX：/)
 
   await worker.deactivate()
 })

@@ -1,7 +1,7 @@
 @echo off
 setlocal
 if "%~1"=="" (
-  echo Token Lens 界面注入器
+  echo Orca FX 界面注入器
   echo.
   echo   powertools-ui.cmd --watch      连接、注入并监听配置变化
   echo   powertools-ui.cmd --once       注入一次后退出

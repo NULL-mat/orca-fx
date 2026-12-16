@@ -84,12 +84,14 @@ function percent(value: number | null): string {
 
 function summaryText(totals: StatusTotals, language: unknown): string {
   if (!totals.available) {
-    return `Token Lens: ${totals.reason ?? 'unavailable'} (${totals.dbPath})`
+    // Keep the local database location (and any reason that may embed it)
+    // out of the status bar; the panel exposes typed diagnostics instead.
+    return 'Orca FX: unavailable'
   }
 
   if (isChinese(language)) {
     return [
-      `Token Lens：${totals.sessions} 会话`,
+      `Orca FX：${totals.sessions} 会话`,
       `${totals.turns} 轮`,
       `${formatCompact(totals.totalTokens)} Token`,
       `缓存 ${percent(totals.cacheHitRate)}`
@@ -97,7 +99,7 @@ function summaryText(totals: StatusTotals, language: unknown): string {
   }
 
   return [
-    `Token Lens: ${totals.sessions} sessions`,
+    `Orca FX: ${totals.sessions} sessions`,
     `${totals.turns} turns`,
     `${formatCompact(totals.totalTokens)} tokens`,
     `cache ${percent(totals.cacheHitRate)}`
@@ -203,7 +205,12 @@ function emptyAuditPage(): AuditPage {
   }
 }
 
-async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {  try {
+/**
+ * The status bar items stay in the manifest; `visible` hides them from the
+ * panel's "状态栏项目" switches without removing the item from Orca's bar.
+ */
+async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {
+  try {
     const totals = readTotals()
     const text = totals.available ? `Token ${formatCompact(totals.totalTokens)}` : 'Token --'
     const zh = isChinese(currentSettings.language)
@@ -213,13 +220,14 @@ async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {  try {
         ? `${totals.requests} 次请求 · ${formatCompact(totals.totalTokens)} Token${cost}`
         : `${totals.requests} requests · ${formatCompact(totals.totalTokens)} tokens${cost}`
       : zh
-        ? 'Token Lens：未找到 Orca 会话数据库'
-        : 'Token Lens: Orca session database not found'
+        ? 'Orca FX：未找到 Orca 会话数据库'
+        : 'Orca FX: Orca session database not found'
     await orca.host.call('statusBar.update', {
       id: 'quota',
       text,
       tone: totals.available ? 'accent' : 'neutral',
-      tooltip
+      tooltip,
+      visible: readUiConfig().statusBarToken === true
     })
   } catch (error) {
     orca.log(`状态栏更新失败：${error instanceof Error ? error.message : String(error)}`)
@@ -257,17 +265,18 @@ async function refreshUiStatusBar(orca: OrcaWorkerApi): Promise<void> {
     const text = config.compact ? (zh ? '紧凑' : 'Compact') : zh ? '界面' : 'UI'
     const tooltip = status.connected
       ? zh
-        ? `Token Lens 界面：已连接 ${status.targets} 个目标`
-        : `Token Lens UI: connected · ${status.targets} target(s)`
+        ? `Orca FX 界面：已连接 ${status.targets} 个目标`
+        : `Orca FX UI: connected · ${status.targets} target(s)`
       : zh
-        ? 'Token Lens 界面：注入器未连接'
-        : 'Token Lens UI: injector not connected'
+        ? 'Orca FX 界面：注入器未连接'
+        : 'Orca FX UI: injector not connected'
     await orca.host.call('statusBar.update', {
       id: 'ui',
       text,
       icon: 'layers',
       tone: status.connected ? 'success' : 'neutral',
-      tooltip
+      tooltip,
+      visible: config.statusBarUi === true
     })
   } catch (error) {
     orca.log(`界面状态栏更新失败：${error instanceof Error ? error.message : String(error)}`)
@@ -396,6 +405,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     const config = writeUiConfig(input ?? {})
     const state = makeUiState(config)
     orca.panels.post('ui.changed', state)
+    await refreshStatusBar(orca)
     await refreshUiStatusBar(orca)
     return state
   })
@@ -413,7 +423,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
   orca.panels.handle('audit.clear', () => {
     if (!auditLog) return { cleared: true as const, path: '', removedFiles: 0 }
-    orca.log('Token Lens 审计日志已清空')
+    orca.log('Orca FX 审计日志已清空')
     return auditLog.clear()
   })
   orca.panels.handle('phases.snapshot', () =>
@@ -465,7 +475,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   startUiStatusWatch(orca)
   startRefreshTimer(orca, settings.refreshSeconds)
 
-  orca.log(`Token Lens 工作线程已就绪；每 ${settings.refreshSeconds} 秒刷新一次`)
+  orca.log(`Orca FX 工作线程已就绪；每 ${settings.refreshSeconds} 秒刷新一次`)
 }
 
 export function deactivate(): void {

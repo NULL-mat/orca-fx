@@ -220,6 +220,26 @@ export type StatusTotals = {
 
 export type BeamPalette = 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent' | 'quota'
 export type ComposerBeamTrigger = 'content' | 'focus' | 'always' | 'working'
+/** How the beam travels along the composer border. */
+export type BeamMotion = 'rotate' | 'alternate' | 'breathe' | 'wave' | 'sparkle' | 'static'
+/** The shape of the moving highlight. */
+export type BeamForm = 'wide' | 'thin' | 'short' | 'multi'
+/** Rendering quality; `particle`, `pixel` and `mixed` also use the canvas overlay. */
+export type BeamQuality = 'smooth' | 'glow' | 'particle' | 'pixel' | 'mixed'
+/** Colour ramp for the beam, independent from its motion and quality. */
+export type BeamTheme =
+  | 'rainbow'
+  | 'aurora'
+  | 'ocean'
+  | 'sunset'
+  | 'forest'
+  | 'cyber'
+  | 'silver'
+  | 'mono'
+  | 'custom'
+/** How the beam leaves after its trigger stops. */
+export type BeamEnd = 'off' | 'fade' | 'sweep' | 'dissipate'
+export type BeamDirection = 'cw' | 'ccw'
 export type SendEffectStyle = 'pulse' | 'sweep' | 'burst'
 /** How the approval and question cards ask for attention. */
 export type ApprovalEffectStyle = 'pulse' | 'sweep' | 'glow' | 'off'
@@ -230,6 +250,8 @@ export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'ne
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
 /** A library id from `skins.json`, `none`, or `custom`. */
 export type ComposerSkinPreset = string
+/** Which native Orca surfaces the background image is painted on. */
+export type AppBackgroundScope = 'both' | 'chat' | 'sidebar'
 
 /** One entry in `skins.json`; the image is always a data URL. */
 export type SkinEntry = {
@@ -331,14 +353,46 @@ export type UiConfig = {
   approvalEffect: ApprovalEffectStyle
   /** Drawing used by the status bar workflow line; `off` draws nothing. */
   statusEffect: StatusEffectStyle
+  /** Show the `Token <total>` native status bar item. */
+  statusBarToken: boolean
+  /** Show the `界面` native status bar item. */
+  statusBarUi: boolean
   sidebarBeam: boolean
   customCss: string
+  /** Legacy colour palette, kept so existing `ui-config.json` files keep working. */
   beamPalette: BeamPalette
   beamSpeed: number
   beamWidth: number
   beamIdleFade: boolean
   /** What makes the composer beam appear. */
   beamTrigger: ComposerBeamTrigger
+  /** Decoupled beam system. Every field is independent from the others. */
+  beamMotion: BeamMotion
+  beamForm: BeamForm
+  beamQuality: BeamQuality
+  beamTheme: BeamTheme
+  beamEnd: BeamEnd
+  beamDirection: BeamDirection
+  /** Angular length of the moving highlight, in degrees. */
+  beamLength: number
+  /** 0–100; maps to the ring brightness. */
+  beamBrightness: number
+  /** 0–100; how far the neon glow spreads. */
+  beamGlow: number
+  /** 0–100; length of the fading tail behind the highlight. */
+  beamTrail: number
+  /** 0–100; overall beam opacity. */
+  beamOpacity: number
+  /** 0–100; sparkle spawn rate for the particle quality. */
+  beamParticleDensity: number
+  /** 1–3 px pixel blocks for the pixel quality. */
+  beamPixelSize: number
+  /** 0–100; number of lit pixel clusters. */
+  beamPixelDensity: number
+  /** 0–10 Hz; sparkle/pixel flicker speed. */
+  beamFlickerRate: number
+  /** Standalone green/teal success sweep, not tied to any app state. */
+  beamSuccess: boolean
   sidebarStyle: SidebarBeamStyle
   sidebarPalette: SidebarBeamPalette
   compactFontSize: number
@@ -358,6 +412,15 @@ export type UiConfig = {
   composerSkinImage: string
   /** How much of the theme canvas is laid over the image, 0–90%. */
   composerSkinVeil: number
+  /** Paints a background image behind the chat canvas and/or the sidebar. */
+  appBackground: boolean
+  appBackgroundScope: AppBackgroundScope
+  /** A built-in id from `skins.json`, `custom`, or `none`. */
+  appBackgroundPreset: string
+  /** Data URL for the `custom` preset; empty for built-in presets. */
+  appBackgroundImage: string
+  /** How much of the theme canvas is laid over the image, 0–90%. */
+  appBackgroundVeil: number
   updatedAt: number
 }
 

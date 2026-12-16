@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Token Lens UI injector.
+ * Orca FX UI injector.
  *
  * Orca's plugin API cannot touch the main chat/sidebar DOM, so this standalone
  * script talks to Orca's Chromium DevTools Protocol endpoint and injects
@@ -72,6 +72,22 @@ const DEFAULT_CONFIG = {
   beamWidth: 2,
   beamIdleFade: true,
   beamTrigger: 'focus',
+  beamMotion: 'rotate',
+  beamForm: 'wide',
+  beamQuality: 'smooth',
+  beamTheme: 'aurora',
+  beamEnd: 'fade',
+  beamDirection: 'cw',
+  beamLength: 120,
+  beamBrightness: 70,
+  beamGlow: 45,
+  beamTrail: 60,
+  beamOpacity: 80,
+  beamParticleDensity: 40,
+  beamPixelSize: 2,
+  beamPixelDensity: 50,
+  beamFlickerRate: 2,
+  beamSuccess: false,
   sidebarStyle: 'sweep',
   sidebarPalette: 'sync',
   compactFontSize: 13,
@@ -88,6 +104,11 @@ const DEFAULT_CONFIG = {
   composerSkinPreset: 'frost',
   composerSkinImage: '',
   composerSkinVeil: 35,
+  appBackground: false,
+  appBackgroundScope: 'both',
+  appBackgroundPreset: 'aurora',
+  appBackgroundImage: '',
+  appBackgroundVeil: 55,
   updatedAt: 0
 }
 
@@ -209,12 +230,16 @@ function mainOrcaProcessInfo() {
 }
 
 function readConfig() {
-  const raw = readJson(CONFIG_PATH, {})
-  return {
-    ...DEFAULT_CONFIG,
-    ...(typeof raw === 'object' && raw ? raw : {}),
-    version: 1
+  const source = readJson(CONFIG_PATH, {})
+  const raw = typeof source === 'object' && source ? source : {}
+  const config = { ...DEFAULT_CONFIG, ...raw, version: 1 }
+  // Backward compatibility: a config written before `beamTheme` existed only
+  // has `beamPalette`. Mirror src/ui/config.ts so the injector and the panel
+  // agree on the rendered theme without rewriting the file.
+  if (raw.beamTheme === undefined && typeof raw.beamPalette === 'string') {
+    config.beamTheme = PALETTE_TO_THEME[raw.beamPalette] ?? config.beamTheme
   }
+  return config
 }
 
 function statusPayload({
@@ -524,6 +549,7 @@ function enabled(config) {
       config.approvalEffect !== 'off' ||
       config.statusEffect !== 'off' ||
       config.composerSkin ||
+      config.appBackground ||
       config.sidebarBeam ||
       String(config.customCss || '').trim()
   )
@@ -586,6 +612,23 @@ export function resolveSkinImage(config, library = readSkinLibrary()) {
   return library.get(preset) ?? ''
 }
 
+const APP_BACKGROUND_SCOPES = ['both', 'chat', 'sidebar']
+
+/**
+ * The image for the Orca background. `none` and a missing custom image leave
+ * the native surfaces untouched, so the injector never paints a bare veil.
+ */
+export function resolveBackgroundImage(config, library = readSkinLibrary()) {
+  if (!config || config.appBackground !== true) return ''
+  const preset =
+    typeof config.appBackgroundPreset === 'string' ? config.appBackgroundPreset : ''
+  if (preset === 'none' || preset === '') return ''
+  if (preset === 'custom') {
+    return typeof config.appBackgroundImage === 'string' ? config.appBackgroundImage : ''
+  }
+  return library.get(preset) ?? ''
+}
+
 const BEAM_PALETTES = {
   gemini: ['#4285f4', '#9b72cb', '#d96570'],
   aurora: ['#22d3ee', '#a78bfa', '#34d399'],
@@ -614,6 +657,140 @@ const BUBBLE_PRESETS = {
   custom: '#2563eb'
 }
 
+/**
+ * The beam colour ramps. A theme is only colour: motion, form, quality, end
+ * and trigger are resolved separately, so every combination is valid.
+ * `rainbow` keeps six stops; the other themes keep three for a clean trail.
+ */
+const BEAM_THEMES = {
+  rainbow: ['#ff3d8b', '#ffb800', '#5cff9d', '#22d3ee', '#8b7cff', '#ff5cf0'],
+  aurora: ['#22d3ee', '#a78bfa', '#34d399'],
+  ocean: ['#38bdf8', '#2563eb', '#14b8a6'],
+  sunset: ['#fb7185', '#f59e0b', '#f472b6'],
+  forest: ['#4ade80', '#16a34a', '#a3e635'],
+  cyber: ['#00f5ff', '#ff00e5', '#a3ff00'],
+  silver: ['#f8fafc', '#cbd5e1', '#94a3b8'],
+  mono: ['#f8fafc', '#d4d4d8', '#a1a1aa'],
+  custom: ['#7c9cff', '#c084fc', '#22d3ee']
+}
+
+/** Old palettes map onto the closest new theme so saved configs keep working. */
+const PALETTE_TO_THEME = {
+  gemini: 'rainbow',
+  aurora: 'aurora',
+  colorful: 'rainbow',
+  neon: 'cyber',
+  accent: 'aurora',
+  quota: 'sunset'
+}
+
+const BEAM_MOTIONS = ['rotate', 'alternate', 'breathe', 'wave', 'sparkle', 'static']
+const BEAM_FORMS = ['wide', 'thin', 'short', 'multi']
+const BEAM_QUALITIES = ['smooth', 'glow', 'particle', 'pixel', 'mixed']
+const BEAM_ENDS = ['off', 'fade', 'sweep', 'dissipate']
+const BEAM_DIRECTIONS = ['cw', 'ccw']
+const BEAM_TRIGGERS = ['content', 'focus', 'always', 'working']
+
+function pick(value, allowed, fallback) {
+  return typeof value === 'string' && allowed.includes(value) ? value : fallback
+}
+
+function clampNumber(value, min, max, fallback) {
+  const number = Number(value)
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback
+}
+
+/**
+ * Resolve the decoupled beam configuration into the attributes and CSS custom
+ * properties the stylesheet and the canvas overlay consume. Pure and exported
+ * so the tests can cover the mapping without a browser.
+ */
+export function resolveBeamOptions(config = {}) {
+  const motion = pick(config.beamMotion, BEAM_MOTIONS, 'rotate')
+  const form = pick(config.beamForm, BEAM_FORMS, 'wide')
+  const quality = pick(config.beamQuality, BEAM_QUALITIES, 'smooth')
+  const end = pick(config.beamEnd, BEAM_ENDS, 'fade')
+  const direction = pick(config.beamDirection, BEAM_DIRECTIONS, 'cw')
+  const trigger = pick(config.beamTrigger, BEAM_TRIGGERS, 'focus')
+
+  let theme = pick(config.beamTheme, Object.keys(BEAM_THEMES), 'aurora')
+  // A config saved before `beamTheme` existed only has `beamPalette`.
+  if (typeof config.beamTheme !== 'string' && typeof config.beamPalette === 'string') {
+    theme = PALETTE_TO_THEME[config.beamPalette] ?? 'aurora'
+  }
+
+  const colors =
+    theme === 'custom'
+      ? BEAM_PALETTES[config.beamPalette] ?? BEAM_THEMES.custom
+      : BEAM_THEMES[theme] ?? BEAM_THEMES.aurora
+
+  const speed = clampNumber(config.beamSpeed, 0.25, 2, 1)
+  const width = clampNumber(config.beamWidth, 1, 4, 2)
+  const length = clampNumber(config.beamLength, 12, 360, 120)
+  const brightness = clampNumber(config.beamBrightness, 0, 100, 70)
+  const glow = clampNumber(config.beamGlow, 0, 100, 45)
+  const trail = clampNumber(config.beamTrail, 0, 100, 60)
+  const opacity = clampNumber(config.beamOpacity, 0, 100, 80)
+  const particleDensity = clampNumber(config.beamParticleDensity, 0, 100, 40)
+  const pixelSize = clampNumber(config.beamPixelSize, 1, 3, 2)
+  const pixelDensity = clampNumber(config.beamPixelDensity, 0, 100, 50)
+  const flickerRate = clampNumber(config.beamFlickerRate, 0, 10, 2)
+
+  const vars = {
+    '--pt-beam-a': colors[0],
+    '--pt-beam-b': colors[1] ?? colors[0],
+    '--pt-beam-c': colors[2] ?? colors[0],
+    '--pt-beam-speed': String(speed),
+    '--pt-beam-width': `${width}px`,
+    '--pt-beam-length': `${length}deg`,
+    // Brightness is a filter() factor, so 0–100 maps onto 0.35–1.35.
+    '--pt-beam-brightness': (0.35 + (brightness / 100) * 1).toFixed(2),
+    '--pt-beam-glow': String(glow),
+    '--pt-beam-trail': String(trail),
+    '--pt-beam-opacity': (opacity / 100).toFixed(2),
+    '--pt-beam-particle-density': String(particleDensity),
+    '--pt-beam-pixel-size': `${pixelSize}px`,
+    '--pt-beam-pixel-density': String(pixelDensity),
+    '--pt-beam-flicker-rate': String(flickerRate)
+  }
+
+  const attrs = {
+    powertoolsBeamMotion: motion,
+    powertoolsBeamForm: form,
+    powertoolsBeamQuality: quality,
+    powertoolsBeamTheme: theme,
+    powertoolsBeamEnd: end,
+    powertoolsBeamDirection: direction,
+    powertoolsBeamTrigger: trigger,
+    powertoolsBeamSuccess: config.beamSuccess === true ? 'on' : 'off'
+  }
+
+  return {
+    motion,
+    form,
+    quality,
+    theme,
+    end,
+    direction,
+    trigger,
+    colors,
+    speed,
+    width,
+    length,
+    brightness,
+    glow,
+    trail,
+    opacity,
+    particleDensity,
+    pixelSize,
+    pixelDensity,
+    flickerRate,
+    success: config.beamSuccess === true,
+    vars,
+    attrs
+  }
+}
+
 
 const CSS_VARS = [
   '--pt-compact-font-size',
@@ -631,12 +808,23 @@ const CSS_VARS = [
   '--pt-beam-c',
   '--pt-beam-speed',
   '--pt-beam-width',
+  '--pt-beam-length',
+  '--pt-beam-brightness',
+  '--pt-beam-glow',
+  '--pt-beam-trail',
+  '--pt-beam-opacity',
+  '--pt-beam-particle-density',
+  '--pt-beam-pixel-size',
+  '--pt-beam-pixel-density',
+  '--pt-beam-flicker-rate',
   '--pt-send-duration',
   '--pt-sidebar-a',
   '--pt-sidebar-b',
   '--pt-sidebar-c',
   '--pt-skin-image',
-  '--pt-skin-veil'
+  '--pt-skin-veil',
+  '--pt-bg-image',
+  '--pt-bg-veil'
 ]
 
 function isLightColor(hex) {
@@ -1108,6 +1296,678 @@ export const SEND_EFFECT_SOURCE = `(() => {
 })()`
 
 /**
+ * Canvas overlay for the particle, pixel and mixed qualities. CSS alone cannot
+ * draw crisp 1–3px pixel clusters or independently-fading sparkles, so this
+ * creates exactly one overlay per composer card and draws only along the
+ * rounded border.
+ *
+ * Lifecycle: one rAF loop for every card, stopped when no card is active,
+ * when the document is hidden, when the person prefers reduced motion, or when
+ * the quality returns to a CSS-only value. Canvases are removed on dispose so
+ * removing the injector leaves no DOM behind.
+ */
+export const BEAM_CANVAS_SOURCE = `(() => {
+  const VERSION = 3;
+  const existing = window.__powertoolsBeamCanvas;
+  if (existing && existing.version === VERSION) {
+    existing.sync();
+    return;
+  }
+  existing?.dispose?.();
+
+  const root = document.documentElement;
+  const QUALITIES = ['particle', 'pixel', 'mixed'];
+  const PIXEL_COLORS = ['#22d3ee', '#38bdf8', '#f8fafc', '#a78bfa', '#f472b6'];
+  const TAU = Math.PI * 2;
+  const states = new Map();
+  let opts = {};
+  let disposed = false;
+  let raf = 0;
+  let last = 0;
+  let discoverTimer = 0;
+  let anyActive = false;
+  let mutationObserver = null;
+  let rootObserver = null;
+  let resizeObserver = null;
+  let motionQuery = null;
+  try {
+    motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  } catch {
+    motionQuery = null;
+  }
+
+  const reduced = () => {
+    try {
+      return motionQuery ? motionQuery.matches : false;
+    } catch {
+      return false;
+    }
+  };
+  const quality = () => root.dataset.powertoolsBeamQuality || 'smooth';
+  const motion = () => root.dataset.powertoolsBeamMotion || 'rotate';
+  const direction = () => (root.dataset.powertoolsBeamDirection === 'ccw' ? -1 : 1);
+  const enabled = () =>
+    root.dataset.powertoolsComposer === 'on' && QUALITIES.indexOf(quality()) !== -1;
+
+  /**
+   * The CSS ring dims or disappears while idle; mirror the same end style so
+   * the canvas does not keep a bright particle stream after the CSS beam has
+   * faded. 'off' and a missing idle state keep full brightness.
+   */
+  const idleDim = () => {
+    if (root.dataset.powertoolsComposerTyping !== 'on') return 1;
+    if (root.dataset.powertoolsComposerIdle !== 'on') return 1;
+    if (root.dataset.powertoolsBeamIdleFade !== 'on') return 1;
+    const end = root.dataset.powertoolsBeamEnd || 'fade';
+    if (end === 'fade') return 0.22;
+    if (end === 'dissipate') return 0.05;
+    // The CSS sweep-out animation ends at opacity 0; keep the canvas in step.
+    if (end === 'sweep') return 0.05;
+    return 1;
+  };
+
+  /** Read the resolved CSS custom properties once per sync, never per frame. */
+  const readOptions = () => {
+    let style
+    try {
+      style = getComputedStyle(root)
+    } catch {
+      return
+    }
+    const number = (name, fallback) => {
+      const value = parseFloat(style.getPropertyValue(name))
+      return Number.isFinite(value) ? value : fallback
+    }
+    const form = root.dataset.powertoolsBeamForm || 'wide'
+    const width = number('--pt-beam-width', 2)
+    const length = (number('--pt-beam-length', 120) * Math.PI) / 180
+    opts = {
+      colors: [
+        style.getPropertyValue('--pt-beam-a').trim() || '#7c9cff',
+        style.getPropertyValue('--pt-beam-b').trim() || '#c084fc',
+        style.getPropertyValue('--pt-beam-c').trim() || '#22d3ee'
+      ],
+      form,
+      speed: number('--pt-beam-speed', 1),
+      length,
+      // Form thin/short also change the canvas stroke, not only the CSS ring.
+      renderWidth: form === 'thin' ? Math.max(1, width * 0.5) : width,
+      renderLength: form === 'short' ? length * 0.45 : length,
+      trail: number('--pt-beam-trail', 60) / 100,
+      width,
+      brightness: number('--pt-beam-brightness', 1),
+      glow: number('--pt-beam-glow', 45),
+      opacity: number('--pt-beam-opacity', 0.8),
+      particleDensity: number('--pt-beam-particle-density', 40),
+      pixelSize: Math.max(1, Math.round(number('--pt-beam-pixel-size', 2))),
+      pixelDensity: number('--pt-beam-pixel-density', 50),
+      flicker: number('--pt-beam-flicker-rate', 2)
+    }
+  };
+
+  const triggerActive = (card) => {
+    const trigger = root.dataset.powertoolsBeamTrigger || 'focus';
+    if (trigger === 'always') return true;
+    if (trigger === 'content') return root.dataset.powertoolsComposerTyping === 'on';
+    if (trigger === 'working') {
+      return Boolean(document.querySelector('[data-native-chat-working="true"]'));
+    }
+    const editor = card.querySelector('[data-native-chat-prompt-editor="true"]');
+    // Match the CSS :focus gate exactly. document.activeElement stays set when
+    // the Orca window is in the background, so it would over-draw the canvas
+    // while the ring is correctly hidden.
+    return Boolean(editor && editor.matches(':focus'));
+  };
+
+  const roundRect = (ctx, x, y, w, h, radius) => {
+    const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  /**
+   * Walk a rounded-rect perimeter by arc length so every particle and pixel
+   * sits exactly on the border, corners included. The four straight edges are
+   * walked first; at() then falls through the matching quarter arc.
+   */
+  const makeWalker = (w, h, radius) => {
+    const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+    const straightH = Math.max(0, w - 2 * r);
+    const straightV = Math.max(0, h - 2 * r);
+    const arc = (Math.PI * r) / 2;
+    const total = 2 * straightH + 2 * straightV + 4 * arc;
+    if (total <= 0) {
+      return { total: 1, at: () => ({ x: w / 2, y: h / 2 }) };
+    }
+    const at = (distance) => {
+      let d = ((distance % total) + total) % total;
+      if (d < straightH) return { x: r + d, y: 0 };
+      d -= straightH;
+      if (d < arc) {
+        const a = -Math.PI / 2 + d / r;
+        return { x: w - r + Math.cos(a) * r, y: r + Math.sin(a) * r };
+      }
+      d -= arc;
+      if (d < straightV) return { x: w, y: r + d };
+      d -= straightV;
+      if (d < arc) {
+        const a = d / r;
+        return { x: w - r + Math.cos(a) * r, y: h - r + Math.sin(a) * r };
+      }
+      d -= arc;
+      if (d < straightH) return { x: w - r - d, y: h };
+      d -= straightH;
+      if (d < arc) {
+        const a = Math.PI / 2 + d / r;
+        return { x: r + Math.cos(a) * r, y: h - r + Math.sin(a) * r };
+      }
+      d -= arc;
+      if (d < straightV) return { x: 0, y: h - r - d };
+      d -= straightV;
+      const a = Math.PI + d / r;
+      return { x: r + Math.cos(a) * r, y: r + Math.sin(a) * r };
+    };
+    return { total, at };
+  };
+
+  const canvasFor = (card) => {
+    let state = states.get(card);
+    if (state) return state;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'pt-beam-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.dataset.powertoolsBeamCanvas = 'on';
+    document.body.appendChild(canvas);
+    state = {
+      canvas,
+      ctx: canvas.getContext('2d'),
+      width: 0,
+      height: 0,
+      radius: 0,
+      pad: 8,
+      dpr: 1,
+      visible: true,
+      particles: [],
+      spawn: 0,
+      offset: 0,
+      phase: Math.random() * TAU,
+      drawn: false
+    };
+    states.set(card, state);
+    if (resizeObserver) resizeObserver.observe(card);
+    syncRect(card, state);
+    // Tells the stylesheet that the canvas is the pixel renderer, so it can
+    // fall back to a visible CSS ring when it is not.
+    root.dataset.powertoolsBeamCanvas = 'on';
+    return state;
+  };
+
+  const syncRect = (card, state) => {
+    const rect = card.getBoundingClientRect();
+    let radius = state.radius;
+    try {
+      radius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0;
+    } catch {
+      /* Keep the previous radius. */
+    }
+    const pad = 8 + (opts.glow ?? 45) * 0.16;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.max(1, Math.round((rect.width + pad * 2) * dpr));
+    const height = Math.max(1, Math.round((rect.height + pad * 2) * dpr));
+    state.dpr = dpr;
+    state.pad = pad;
+    state.radius = radius;
+    state.cssWidth = rect.width;
+    state.cssHeight = rect.height;
+    // A collapsed composer (hidden pane, display:none) should not keep a rAF
+    // loop alive just to draw off-screen pixels.
+    state.visible = rect.width > 1 && rect.height > 1;
+    state.canvas.style.left = rect.left - pad + 'px';
+    state.canvas.style.top = rect.top - pad + 'px';
+    state.canvas.style.width = rect.width + pad * 2 + 'px';
+    state.canvas.style.height = rect.height + pad * 2 + 'px';
+    if (state.canvas.width !== width || state.canvas.height !== height) {
+      state.canvas.width = width;
+      state.canvas.height = height;
+    }
+  };
+
+  const clear = (state) => {
+    if (!state || !state.ctx || !state.drawn) return;
+    state.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    state.ctx.clearRect(0, 0, state.canvas.width, state.canvas.height);
+    state.drawn = false;
+  };
+
+  const destroy = (card) => {
+    const state = states.get(card);
+    if (!state) return;
+    state.canvas.remove();
+    states.delete(card);
+    if (resizeObserver) resizeObserver.unobserve(card);
+    if (states.size === 0) delete root.dataset.powertoolsBeamCanvas;
+  };
+
+  const drawBeam = (state, time, dt) => {
+    const ctx = state.ctx;
+    if (!ctx) return;
+    if (typeof ctx.createConicGradient !== 'function') return;
+    const w = state.cssWidth;
+    const h = state.cssHeight;
+    const pad = state.pad;
+    const qualityValue = quality();
+    const motionValue = motion();
+    const dir = direction();
+    const dim = idleDim();
+    state.offset += dt * 0.00035 * opts.speed * dir;
+    let angle = state.offset * TAU;
+    let alpha = opts.opacity * (qualityValue === 'particle' ? 0.5 : 1) * dim;
+    if (motionValue === 'static') {
+      angle = state.phase;
+    } else if (motionValue === 'alternate') {
+      angle = Math.sin(time * 0.0008 * opts.speed * dir + state.phase) * Math.PI;
+    } else if (motionValue === 'breathe') {
+      alpha *= 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(time * 0.0016 * opts.speed + state.phase));
+    } else if (motionValue === 'wave') {
+      alpha *= 0.7 + 0.3 * Math.sin(time * 0.002 * opts.speed * dir + state.phase);
+    } else if (motionValue === 'sparkle') {
+      alpha *= 0.4 + 0.6 * Math.random();
+    }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.globalCompositeOperation = 'lighter';
+    if (opts.glow > 0) {
+      ctx.shadowBlur = 2 + opts.glow * 0.14;
+      ctx.shadowColor = opts.colors[0];
+    }
+    const gradient = ctx.createConicGradient(angle, pad + w / 2, pad + h / 2);
+    const span = Math.max(0.05, Math.min(0.9, opts.renderLength / TAU));
+    const tail = Math.min(0.35, opts.trail * span * 0.6);
+    gradient.addColorStop(0, 'rgba(0,0,0,0)');
+    if (opts.form === 'multi') {
+      // Three bands, matching the multi CSS ring.
+      const band = span / 3;
+      for (let index = 0; index < 3; index += 1) {
+        const start = index / 3;
+        gradient.addColorStop(Math.min(0.999, start + 0.002), opts.colors[0]);
+        gradient.addColorStop(
+          Math.min(0.999, start + band * 0.4),
+          opts.colors[1] || opts.colors[0]
+        );
+        gradient.addColorStop(
+          Math.min(0.999, start + band * 0.8),
+          opts.colors[2] || opts.colors[0]
+        );
+        gradient.addColorStop(Math.min(0.999, start + band), 'rgba(0,0,0,0)');
+      }
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    } else {
+      gradient.addColorStop(0.002, opts.colors[0]);
+      gradient.addColorStop(span * 0.35, opts.colors[1] || opts.colors[0]);
+      gradient.addColorStop(span * 0.7, opts.colors[2] || opts.colors[0]);
+      gradient.addColorStop(Math.min(0.999, span), 'rgba(0,0,0,0)');
+      gradient.addColorStop(Math.min(0.999, span + tail), 'rgba(0,0,0,0)');
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    }
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = Math.max(1, opts.renderWidth * 0.8);
+    try {
+      ctx.filter = 'brightness(' + opts.brightness.toFixed(2) + ')';
+    } catch {
+      /* Older Chromium: keep the default filter. */
+    }
+    roundRect(ctx, pad, pad, w, h, state.radius);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawParticles = (state, time, dt) => {
+    const ctx = state.ctx;
+    if (!ctx) return;
+    // Density 0 means no particles at all; the old floor of 8 made that
+    // slider's minimum look broken.
+    const max =
+      opts.particleDensity <= 0 ? 0 : Math.round(8 + (opts.particleDensity / 100) * 64);
+    const dim = idleDim();
+    if (max === 0) {
+      state.particles = [];
+      return;
+    }
+    const walker = makeWalker(state.cssWidth, state.cssHeight, state.radius);
+    state.spawn += dt * 0.001 * (max * 0.35) * (0.4 + opts.speed);
+    while (state.spawn >= 1) {
+      state.spawn -= 1;
+      if (state.particles.length >= max) break;
+      state.particles.push({
+        at: Math.random() * walker.total,
+        life: 0,
+        max: 500 + Math.random() * 1100,
+        size: 1 + Math.random() * 1.6,
+        color: PIXEL_COLORS[(Math.random() * PIXEL_COLORS.length) | 0]
+      });
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const keep = [];
+    for (const particle of state.particles) {
+      particle.life += dt;
+      const progress = particle.life / particle.max;
+      if (progress >= 1) continue;
+      const distance = particle.at + particle.life * 0.02 * opts.speed * direction();
+      const point = walker.at(distance);
+      const fade = Math.sin(Math.PI * progress);
+      const twinkle =
+        opts.flicker > 0
+          ? 0.55 + 0.45 * Math.sin(time * 0.01 * opts.flicker + particle.at)
+          : 1;
+      ctx.globalAlpha = Math.max(0, Math.min(1, fade * twinkle * dim));
+      ctx.fillStyle = particle.color;
+      ctx.fillRect(
+        Math.round(state.pad + point.x - particle.size / 2),
+        Math.round(state.pad + point.y - particle.size / 2),
+        Math.max(1, Math.round(particle.size)),
+        Math.max(1, Math.round(particle.size))
+      );
+      keep.push(particle);
+    }
+    state.particles = keep;
+    ctx.restore();
+  };
+
+  const drawPixels = (state, time, dt) => {
+    const ctx = state.ctx;
+    if (!ctx) return;
+    const density = opts.pixelDensity;
+    // Density 0 means the pixel stream is off, so the quality does not paint
+    // a ring of always-on blocks the slider cannot remove.
+    if (density <= 0) return;
+    const pixel = opts.pixelSize;
+    const motionValue = motion();
+    const dim = idleDim() * opts.opacity;
+    const walker = makeWalker(state.cssWidth, state.cssHeight, state.radius);
+    // Pixel mode is a dense matrix band, not a dotted single-pixel line.
+    const spacing = Math.max(1, Math.round(3.5 - (density / 100) * 2.5));
+    // Form multi reads as three repeated bands in the pixel stream too.
+    const clusters =
+      opts.form === 'multi' ? 3 : Math.max(1, Math.round(1 + (density / 100) * 3));
+    state.offset += dt * 0.00009 * opts.speed * direction();
+    // Static stays fixed around the whole frame; the other motions may travel.
+    const base =
+      motionValue === 'static' ? state.phase * walker.total : state.offset * walker.total;
+    const colors = PIXEL_COLORS.concat(opts.colors);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const count = Math.max(1, Math.ceil(walker.total / spacing));
+    const clusterSize = Math.max(4, Math.round(count / clusters));
+    for (let index = 0; index < count; index += 1) {
+      const distance = (base + index * spacing) % walker.total;
+      const point = walker.at(distance);
+      const cluster = Math.floor(index / clusterSize);
+      const along = (index % clusterSize) / clusterSize;
+      let brightness = 0.25 + 0.75 * Math.abs(Math.sin((along + cluster * 0.37) * TAU));
+      if (motionValue === 'wave') {
+        brightness *= 0.5 + 0.5 * Math.sin((index / count) * Math.PI * 4 - time * 0.003 * opts.speed);
+      } else if (motionValue === 'breathe') {
+        brightness *= 0.55 + 0.45 * Math.sin(time * 0.0018 * opts.speed + state.phase);
+      } else if (motionValue === 'sparkle') {
+        const hash = Math.sin(index * 12.9898 + Math.floor(time * 0.01 * opts.flicker) * 78.233) * 43758.5453;
+        brightness *= 0.35 + 0.65 * (hash - Math.floor(hash));
+      } else if (motionValue === 'alternate') {
+        brightness *= 0.4 + 0.6 * Math.abs(Math.sin(time * 0.001 * opts.speed + index * 0.2));
+      } else if (motionValue === 'static') {
+        brightness = 0.35 + 0.65 * Math.abs(Math.sin(index * 0.7));
+      } else if (opts.flicker > 0) {
+        const hash = Math.sin(index * 12.9898 + Math.floor(time * 0.01 * opts.flicker) * 78.233) * 43758.5453;
+        brightness *= 0.65 + 0.35 * (hash - Math.floor(hash));
+      }
+      if (brightness * dim < 0.18) continue;
+      ctx.globalAlpha = Math.max(0, Math.min(1, brightness * dim));
+      ctx.fillStyle = colors[index % colors.length];
+      const rows = brightness > 0.88 ? 5 : brightness > 0.7 ? 4 : brightness > 0.5 ? 2 : 1;
+      const size = pixel + (brightness > 0.85 ? 1 : 0);
+      const span = (rows - 1) * size;
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < rows; col += 1) {
+          ctx.fillRect(
+            Math.round(state.pad + point.x - size / 2 + col * size - span / 2),
+            Math.round(state.pad + point.y - size / 2 + row * size - span / 2),
+            size,
+            size
+          );
+        }
+      }
+    }
+    ctx.restore();
+  };
+
+  const drawCard = (card, state, time, dt) => {
+    const ctx = state.ctx;
+    if (!ctx) return;
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    ctx.clearRect(0, 0, state.canvas.width / state.dpr, state.canvas.height / state.dpr);
+    const qualityValue = quality();
+    if (qualityValue === 'particle' || qualityValue === 'mixed') {
+      drawBeam(state, time, dt);
+      drawParticles(state, time, dt);
+    }
+    if (qualityValue === 'pixel' || qualityValue === 'mixed') {
+      drawPixels(state, time, dt);
+    }
+    state.drawn = true;
+  };
+
+  const discover = () => {
+    if (disposed) return;
+    if (!enabled() || reduced()) {
+      for (const card of Array.from(states.keys())) destroy(card);
+      return;
+    }
+    const cards = document.querySelectorAll('.native-chat-composer-card');
+    for (const card of cards) {
+      canvasFor(card);
+      syncRect(card, canvasFor(card));
+    }
+    for (const card of Array.from(states.keys())) {
+      if (!card.isConnected) destroy(card);
+    }
+  };
+
+  const frame = (time) => {
+    raf = 0;
+    if (disposed) return;
+    if (document.hidden || !enabled() || reduced()) {
+      anyActive = false;
+      for (const state of states.values()) clear(state);
+      return;
+    }
+    const dt = Math.min(64, last ? time - last : 16);
+    last = time;
+    anyActive = false;
+    for (const [card, state] of states) {
+      if (!card.isConnected) {
+        destroy(card);
+        continue;
+      }
+      if (!state.visible || !triggerActive(card)) {
+        clear(state);
+        continue;
+      }
+      anyActive = true;
+      drawCard(card, state, time, dt);
+    }
+    if (anyActive) raf = requestAnimationFrame(frame);
+  };
+
+  const ensure = () => {
+    if (disposed || raf) return;
+    if (!enabled() || reduced() || document.hidden) return;
+    last = 0;
+    raf = requestAnimationFrame(frame);
+  };
+
+  const sync = () => {
+    if (disposed) return;
+    readOptions();
+    if (!enabled() || reduced()) {
+      for (const card of Array.from(states.keys())) destroy(card);
+      anyActive = false;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      return;
+    }
+    discover();
+    ensure();
+  };
+
+  const onScroll = () => {
+    if (!enabled()) return;
+    for (const [card, state] of states) {
+      if (card.isConnected) syncRect(card, state);
+    }
+    // A card that was collapsed or off-screen may have become drawable again.
+    ensure();
+  };
+
+  const onVisibility = () => {
+    if (document.hidden) {
+      for (const state of states.values()) clear(state);
+      return;
+    }
+    ensure();
+  };
+
+  const scheduleDiscover = () => {
+    if (discoverTimer) return;
+    discoverTimer = setTimeout(() => {
+      discoverTimer = 0;
+      discover();
+      ensure();
+    }, 180);
+  };
+
+  try {
+    resizeObserver =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => onScroll())
+        : null;
+    mutationObserver = new MutationObserver(scheduleDiscover);
+    rootObserver = new MutationObserver(() => {
+      // Leaving the canvas qualities (or turning the beam off) must tear the
+      // overlay down at once; typing/idle/form changes only need a debounced
+      // rescan so per-keystroke mutations never force a synchronous layout.
+      if (!enabled()) {
+        sync();
+        return;
+      }
+      readOptions();
+      scheduleDiscover();
+      ensure();
+    });
+    rootObserver.observe(root, {
+      attributes: true,
+      attributeFilter: [
+        'data-powertools-composer-typing',
+        'data-powertools-composer-idle',
+        'data-powertools-beam-quality',
+        'data-powertools-beam-trigger',
+        'data-powertools-beam-form',
+        'data-powertools-beam-end',
+        'data-powertools-beam-idle-fade'
+      ]
+    });
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', sync);
+    }
+    document.addEventListener('scroll', onScroll, true);
+    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('focusin', scheduleDiscover, true);
+    document.addEventListener('focusout', scheduleDiscover, true);
+    window.addEventListener('resize', onScroll);
+    // The bootstrap can run before <body> exists; attach then, not at the
+    // cost of the other listeners.
+    if (document.body) {
+      mutationObserver.observe(document.body, { childList: true, subtree: true });
+    } else {
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          if (disposed || !document.body || !mutationObserver) return;
+          mutationObserver.observe(document.body, { childList: true, subtree: true });
+          sync();
+        },
+        { once: true }
+      );
+    }
+  } catch {
+    /* No DOM observers; sync() still draws a static frame. */
+  }
+
+  const api = {
+    version: VERSION,
+    sync,
+    diagnostics() {
+      return {
+        canvases: states.size,
+        quality: quality(),
+        motion: motion(),
+        form: opts.form,
+        renderWidth: opts.renderWidth,
+        renderLength: opts.renderLength,
+        speed: opts.speed,
+        trail: opts.trail,
+        opacity: opts.opacity,
+        particleDensity: opts.particleDensity,
+        pixelSize: opts.pixelSize,
+        pixelDensity: opts.pixelDensity,
+        flicker: opts.flicker,
+        particles: [...states.values()].reduce(
+          (total, state) => total + state.particles.length,
+          0
+        ),
+        visible: [...states.values()].filter((state) => state.visible).length,
+        reduced: reduced(),
+        active: anyActive
+      };
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (discoverTimer) clearTimeout(discoverTimer);
+      discoverTimer = 0;
+      mutationObserver?.disconnect();
+      mutationObserver = null;
+      rootObserver?.disconnect();
+      rootObserver = null;
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      if (motionQuery && motionQuery.removeEventListener) {
+        motionQuery.removeEventListener('change', sync);
+      }
+      document.removeEventListener('scroll', onScroll, true);
+      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('focusin', scheduleDiscover, true);
+      document.removeEventListener('focusout', scheduleDiscover, true);
+      window.removeEventListener('resize', onScroll);
+      for (const card of Array.from(states.keys())) destroy(card);
+      states.clear();
+      delete root.dataset.powertoolsBeamCanvas;
+      if (window.__powertoolsBeamCanvas === api) delete window.__powertoolsBeamCanvas;
+    }
+  };
+  window.__powertoolsBeamCanvas = api;
+  sync();
+})()`
+
+/**
  * Runs on every new document. The current page is updated directly; this
  * bootstrap replays the latest config after a reload. Removal clears the
  * localStorage keys, so the bootstrap becomes a no-op.
@@ -1133,7 +1993,8 @@ const BOOTSTRAP_SOURCE = `(() => {
   }
 })()
 ;${COMPOSER_OBSERVER_SOURCE}
-;${SEND_EFFECT_SOURCE}`
+;${SEND_EFFECT_SOURCE}
+;${BEAM_CANVAS_SOURCE}`
 
 /**
  * Feature detection for the renderer selectors the injector relies on. The
@@ -1186,9 +2047,10 @@ export function buildSource(config) {
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
       window.__powertoolsSendEffect?.dispose?.();
-      document.querySelectorAll('.pt-send-fx, .pt-send-host').forEach((el) => el.remove());
+      window.__powertoolsBeamCanvas?.dispose?.();
+      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -1199,10 +2061,7 @@ export function buildSource(config) {
   const base = readFileSync(CSS_PATH, 'utf8')
   const css = `${base}\n${String(config.customCss || '')}`
   const on = (value) => (value ? 'on' : 'off')
-  const beam = BEAM_PALETTES[config.beamPalette] ?? BEAM_PALETTES.aurora
-  const beamTrigger = ['content', 'focus', 'always', 'working'].includes(config.beamTrigger)
-    ? config.beamTrigger
-    : 'focus'
+  const beamOptions = resolveBeamOptions(config)
   const sidebar = SIDEBAR_PALETTES[config.sidebarPalette] ?? SIDEBAR_PALETTES.sync
   const bubbleColor =
     config.bubblePreset === 'custom'
@@ -1211,6 +2070,11 @@ export function buildSource(config) {
   const bubbleText = isLightColor(bubbleColor) ? '#111827' : '#ffffff'
   const skinImage = resolveSkinImage(config)
   const skinVeil = Math.min(90, Math.max(0, Number(config.composerSkinVeil) || 0))
+  const backgroundImage = resolveBackgroundImage(config)
+  const backgroundVeil = Math.min(90, Math.max(0, Number(config.appBackgroundVeil) || 0))
+  const backgroundScope = APP_BACKGROUND_SCOPES.includes(config.appBackgroundScope)
+    ? config.appBackgroundScope
+    : 'both'
   const sendEffectDuration = Math.min(
     900,
     Math.max(280, Number(config.sendEffectDuration) || 460)
@@ -1235,17 +2099,15 @@ export function buildSource(config) {
     '--pt-bubble-opacity': `${config.bubbleOpacity}%`,
     '--pt-bubble-border': config.bubbleBorder ? bubbleColor : 'transparent',
     '--pt-bubble-text': bubbleText,
-    '--pt-beam-a': beam[0],
-    '--pt-beam-b': beam[1],
-    '--pt-beam-c': beam[2],
-    '--pt-beam-speed': String(config.beamSpeed),
-    '--pt-beam-width': `${config.beamWidth}px`,
+    ...beamOptions.vars,
     '--pt-send-duration': `${sendEffectDuration}ms`,
     '--pt-sidebar-a': sidebar[0],
     '--pt-sidebar-b': sidebar[1],
     '--pt-sidebar-c': sidebar[2],
     '--pt-skin-image': skinImage ? `url(${JSON.stringify(skinImage)})` : 'none',
-    '--pt-skin-veil': `${skinVeil}%`
+    '--pt-skin-veil': `${skinVeil}%`,
+    '--pt-bg-image': backgroundImage ? `url(${JSON.stringify(backgroundImage)})` : 'none',
+    '--pt-bg-veil': `${backgroundVeil}%`
   }
   const attrs = {
     powertoolsUi: 'on',
@@ -1257,10 +2119,12 @@ export function buildSource(config) {
     powertoolsApprovalEffect: approvalEffect,
     powertoolsStatusEffect: statusEffect,
     powertoolsSkin: on(Boolean(skinImage)),
+    powertoolsBackground: on(Boolean(backgroundImage)),
+    powertoolsBackgroundScope: backgroundScope,
     powertoolsSidebar: on(config.sidebarBeam),
     powertoolsSidebarStyle: config.sidebarStyle,
+    ...beamOptions.attrs,
     powertoolsBeamPalette: config.beamPalette,
-    powertoolsBeamTrigger: beamTrigger,
     powertoolsBubblePreset: config.bubblePreset,
     powertoolsBeamIdleFade: on(config.beamIdleFade)
   }
@@ -1283,7 +2147,8 @@ export function buildSource(config) {
     return true;
   })()
   ;${COMPOSER_OBSERVER_SOURCE}
-  ;${SEND_EFFECT_SOURCE}`
+  ;${SEND_EFFECT_SOURCE}
+  ;${BEAM_CANVAS_SOURCE}`
 }
 
 function evaluateValue(response) {
@@ -1737,7 +2602,7 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
 }
 
 function usage() {
-  console.log(`Token Lens 界面注入器
+  console.log(`Orca FX 界面注入器
 
 用法：
   node ui-inject.mjs --watch        连接、注入并监听配置变化

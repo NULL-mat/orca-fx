@@ -87,6 +87,146 @@ test('keeps a known beam trigger and falls back for an unknown one', () => {
   }
 })
 
+test('accepts every decoupled beam enum and falls back per field', () => {
+  const good = withConfig({
+    beamMotion: 'wave',
+    beamForm: 'multi',
+    beamQuality: 'pixel',
+    beamTheme: 'sunset',
+    beamEnd: 'dissipate',
+    beamDirection: 'ccw'
+  })
+  try {
+    const config = good.read()
+    assert.equal(config.beamMotion, 'wave')
+    assert.equal(config.beamForm, 'multi')
+    assert.equal(config.beamQuality, 'pixel')
+    assert.equal(config.beamTheme, 'sunset')
+    assert.equal(config.beamEnd, 'dissipate')
+    assert.equal(config.beamDirection, 'ccw')
+  } finally {
+    rmSync(good.root, { recursive: true, force: true })
+  }
+
+  const bad = withConfig({
+    beamMotion: 'explode',
+    beamForm: 'blocky',
+    beamQuality: 'hologram',
+    beamTheme: 'solar',
+    beamEnd: 'vanish',
+    beamDirection: 'sideways'
+  })
+  try {
+    const config = bad.read()
+    assert.equal(config.beamMotion, 'rotate')
+    assert.equal(config.beamForm, 'wide')
+    assert.equal(config.beamQuality, 'smooth')
+    assert.equal(config.beamTheme, 'aurora')
+    assert.equal(config.beamEnd, 'fade')
+    assert.equal(config.beamDirection, 'cw')
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('clamps every continuous beam parameter', () => {
+  const low = withConfig({
+    beamLength: 0,
+    beamBrightness: -10,
+    beamGlow: -10,
+    beamTrail: -10,
+    beamOpacity: -10,
+    beamParticleDensity: -10,
+    beamPixelSize: 0,
+    beamPixelDensity: -10,
+    beamFlickerRate: -1
+  })
+  try {
+    const config = low.read()
+    assert.equal(config.beamLength, 12)
+    assert.equal(config.beamBrightness, 0)
+    assert.equal(config.beamGlow, 0)
+    assert.equal(config.beamTrail, 0)
+    assert.equal(config.beamOpacity, 0)
+    assert.equal(config.beamParticleDensity, 0)
+    assert.equal(config.beamPixelSize, 1)
+    assert.equal(config.beamPixelDensity, 0)
+    assert.equal(config.beamFlickerRate, 0)
+  } finally {
+    rmSync(low.root, { recursive: true, force: true })
+  }
+
+  const high = withConfig({
+    beamLength: 999,
+    beamBrightness: 999,
+    beamGlow: 999,
+    beamTrail: 999,
+    beamOpacity: 999,
+    beamParticleDensity: 999,
+    beamPixelSize: 9,
+    beamPixelDensity: 999,
+    beamFlickerRate: 99
+  })
+  try {
+    const config = high.read()
+    assert.equal(config.beamLength, 360)
+    assert.equal(config.beamBrightness, 100)
+    assert.equal(config.beamGlow, 100)
+    assert.equal(config.beamTrail, 100)
+    assert.equal(config.beamOpacity, 100)
+    assert.equal(config.beamParticleDensity, 100)
+    assert.equal(config.beamPixelSize, 3)
+    assert.equal(config.beamPixelDensity, 100)
+    assert.equal(config.beamFlickerRate, 10)
+  } finally {
+    rmSync(high.root, { recursive: true, force: true })
+  }
+})
+
+test('maps a legacy beamPalette onto a theme without breaking saved configs', () => {
+  const legacy = withConfig({ beamPalette: 'neon' })
+  try {
+    const config = legacy.read()
+    assert.equal(config.beamPalette, 'neon')
+    assert.equal(config.beamTheme, 'cyber')
+  } finally {
+    rmSync(legacy.root, { recursive: true, force: true })
+  }
+
+  // An explicit theme always wins over the legacy palette.
+  const explicit = withConfig({ beamPalette: 'neon', beamTheme: 'ocean' })
+  try {
+    assert.equal(explicit.read().beamTheme, 'ocean')
+  } finally {
+    rmSync(explicit.root, { recursive: true, force: true })
+  }
+})
+
+test('defaults the decoupled beam system and keeps the success sweep off', () => {
+  const fixture = withConfig({})
+  try {
+    const config = fixture.read()
+    assert.equal(config.beamMotion, 'rotate')
+    assert.equal(config.beamForm, 'wide')
+    assert.equal(config.beamQuality, 'smooth')
+    assert.equal(config.beamTheme, 'aurora')
+    assert.equal(config.beamEnd, 'fade')
+    assert.equal(config.beamDirection, 'cw')
+    assert.equal(config.beamLength, 120)
+    assert.equal(config.beamBrightness, 70)
+    assert.equal(config.beamGlow, 45)
+    assert.equal(config.beamTrail, 60)
+    assert.equal(config.beamOpacity, 80)
+    assert.equal(config.beamParticleDensity, 40)
+    assert.equal(config.beamPixelSize, 2)
+    assert.equal(config.beamPixelDensity, 50)
+    assert.equal(config.beamFlickerRate, 2)
+    assert.equal(config.beamSuccess, false)
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true })
+  }
+})
+
 test('keeps a known send effect style and clamps its duration', () => {
   const good = withConfig({
     sendEffect: true,
@@ -159,5 +299,103 @@ test('defaults the status bar effect to sweep and accepts the known styles', () 
     assert.equal(bad.read().statusEffect, 'sweep')
   } finally {
     rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('Orca background defaults to off with the aurora preset and a 55% veil', () => {
+  const fixture = withConfig({})
+  try {
+    const config = fixture.read()
+    assert.equal(config.appBackground, false)
+    assert.equal(config.appBackgroundScope, 'both')
+    assert.equal(config.appBackgroundPreset, 'aurora')
+    assert.equal(config.appBackgroundImage, '')
+    assert.equal(config.appBackgroundVeil, 55)
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true })
+  }
+})
+
+test('accepts every background scope and falls back for an unknown one', () => {
+  for (const scope of ['both', 'chat', 'sidebar']) {
+    const fixture = withConfig({ appBackgroundScope: scope })
+    try {
+      assert.equal(fixture.read().appBackgroundScope, scope)
+    } finally {
+      rmSync(fixture.root, { recursive: true, force: true })
+    }
+  }
+
+  const bad = withConfig({ appBackgroundScope: 'window' })
+  try {
+    assert.equal(bad.read().appBackgroundScope, 'both')
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('accepts library, none and custom background presets', () => {
+  for (const preset of ['aurora', 'frost', 'none', 'custom']) {
+    const fixture = withConfig({ appBackgroundPreset: preset })
+    try {
+      assert.equal(fixture.read().appBackgroundPreset, preset)
+    } finally {
+      rmSync(fixture.root, { recursive: true, force: true })
+    }
+  }
+
+  for (const preset of ['missing-skin', 'Bad Id!', 42]) {
+    const fixture = withConfig({ appBackgroundPreset: preset })
+    try {
+      assert.equal(fixture.read().appBackgroundPreset, 'aurora')
+    } finally {
+      rmSync(fixture.root, { recursive: true, force: true })
+    }
+  }
+})
+
+test('clamps the background veil and keeps a bounded custom image', () => {
+  const fixture = withConfig({
+    appBackground: true,
+    appBackgroundPreset: 'custom',
+    appBackgroundImage: TINY,
+    appBackgroundVeil: 200
+  })
+  try {
+    const config = fixture.read()
+    assert.equal(config.appBackground, true)
+    assert.equal(config.appBackgroundImage, TINY)
+    assert.equal(config.appBackgroundVeil, 90)
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true })
+  }
+
+  const low = withConfig({ appBackgroundVeil: -20 })
+  try {
+    assert.equal(low.read().appBackgroundVeil, 0)
+  } finally {
+    rmSync(low.root, { recursive: true, force: true })
+  }
+})
+
+test('drops an oversized or malformed background image', () => {
+  const oversized = withConfig({
+    appBackgroundPreset: 'custom',
+    appBackgroundImage: `data:image/png;base64,${'A'.repeat(200000)}`
+  })
+  try {
+    assert.equal(oversized.read().appBackgroundImage, '')
+  } finally {
+    rmSync(oversized.root, { recursive: true, force: true })
+  }
+
+  const malformed = withConfig({
+    appBackgroundPreset: 'custom',
+    appBackgroundImage: 'https://example.com/background.png'
+  })
+  try {
+    assert.equal(malformed.read().appBackgroundImage, '')
+  } finally {
+    rmSync(malformed.root, { recursive: true, force: true })
   }
 })

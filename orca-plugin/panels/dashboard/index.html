@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Token Lens</title>
+    <title>Orca FX</title>
     <link rel="stylesheet" href="visual.css" />
   </head>
   <body>
@@ -13,7 +13,7 @@
     <div class="topbar">
       <header class="app-header">
         <div class="brand">
-          <h1 data-i18n="title">Token Lens</h1>
+          <h1 data-i18n="title">Orca FX</h1>
           <p class="subtitle" id="subtitle" data-i18n="subtitle">本地用量与上下文遥测</p>
         </div>
         <div class="actions">
@@ -292,193 +292,20 @@
         <div class="settings-grid">
           <section class="settings-group">
             <div class="group-head">
-              <h2 class="group-title" data-i18n="tweaks">界面开关</h2>
-              <button type="button" class="ui-reset" data-reset="toggles" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-toggles">
-              <label class="ui-toggle setting-item" data-setting>
-                <span>
-                  <span data-i18n="compact">紧凑排版</span>
-                  <small data-i18n="compactHint">收紧消息间距与行高</small>
-                </span>
-                <input id="uiCompact" type="checkbox" />
-              </label>
-              <label class="ui-toggle setting-item" data-setting>
-                <span>
-                  <span data-i18n="userBubble">用户气泡</span>
-                  <small data-i18n="userBubbleHint">为用户消息添加底色、圆角与阴影</small>
-                </span>
-                <input id="uiUserBubble" type="checkbox" />
-              </label>
-              <label class="ui-toggle setting-item" data-setting>
-                <span>
-                  <span data-i18n="composerBeam">输入框流光</span>
-                  <small data-i18n="composerBeamHint">按触发方式显示流光</small>
-                </span>
-                <input id="uiComposerBeam" type="checkbox" />
-              </label>
-              <label class="ui-toggle setting-item" data-setting>
-                <span>
-                  <span data-i18n="sendEffect">发送特效</span>
-                  <small data-i18n="sendEffectHint">发送消息时播放一次短动画</small>
-                </span>
-                <input id="uiSendEffect" type="checkbox" />
-              </label>
-              <label class="ui-toggle setting-item" data-setting>
-                <span>
-                  <span data-i18n="sidebarBeam">侧栏运行流光</span>
-                  <small data-i18n="sidebarBeamHint">正在运行的会话显示扫光边框</small>
-                </span>
-                <input id="uiSidebarBeam" type="checkbox" />
-              </label>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="beamOptions">输入框流光选项</h2>
-              <button type="button" class="ui-reset" data-reset="beam" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-grid">
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label for="uiBeamPalette" data-i18n="palette">配色</label>
-                <select id="uiBeamPalette"></select>
-                <div id="uiBeamSwatches" class="ui-swatches"></div>
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="compact">紧凑排版</h2>
+                <small class="group-hint" data-i18n="compactHint">收紧消息间距与行高</small>
               </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label for="uiBeamTrigger" data-i18n="beamTrigger">触发方式</label>
-                <select id="uiBeamTrigger"></select>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiBeamWidth" data-i18n="beamWidth">粗细</label>
-                <div class="range-row">
-                  <input id="uiBeamWidth" type="range" min="1" max="4" step="1" aria-label="粗细" />
-                  <input id="uiBeamWidthValue" type="number" min="1" max="4" step="1" aria-label="粗细数值" />
-                </div>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiBeamSpeed" data-i18n="beamSpeed">速度</label>
-                <div class="range-row">
-                  <input id="uiBeamSpeed" type="range" min="0.25" max="2" step="0.25" aria-label="速度" />
-                  <input id="uiBeamSpeedValue" type="number" min="0.25" max="2" step="0.25" aria-label="速度数值" />
-                </div>
-              </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label class="ui-check">
-                  <input id="uiBeamIdleFade" type="checkbox" />
-                  <span data-i18n="beamIdleFade">空闲淡出</span>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiCompact" type="checkbox" checked />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="compact">紧凑排版</span>
                 </label>
+                <button type="button" class="ui-reset" data-reset="compact" data-i18n="resetGroup">重置本组</button>
               </div>
             </div>
-          </section>
-
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="sendEffectOptions">发送特效选项</h2>
-              <button type="button" class="ui-reset" data-reset="sendEffect" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-grid">
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label for="uiSendEffectStyle" data-i18n="sendEffectStyle">样式</label>
-                <select id="uiSendEffectStyle"></select>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiSendEffectDuration" data-i18n="sendEffectDuration">时长</label>
-                <div class="range-row">
-                  <input id="uiSendEffectDuration" type="range" min="280" max="900" step="20" aria-label="时长" />
-                  <input id="uiSendEffectDurationValue" type="number" min="280" max="900" step="20" aria-label="时长数值" />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="approvalOptions">审批提示</h2>
-              <button type="button" class="ui-reset" data-reset="approval" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-grid">
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label for="uiApprovalEffect" data-i18n="approvalEffect">提示样式</label>
-                <select id="uiApprovalEffect"></select>
-                <small data-i18n="approvalEffectHint">审批等待时如何提示</small>
-              </div>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="statusOptions">底部状态栏</h2>
-              <button type="button" class="ui-reset" data-reset="status" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-grid">
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label for="uiStatusEffect" data-i18n="statusEffect">提示样式</label>
-                <select id="uiStatusEffect"></select>
-                <small data-i18n="statusEffectHint">Agent 工作时状态栏如何提示</small>
-              </div>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="skinOptions">皮肤库</h2>
-              <button type="button" class="ui-reset" data-reset="skin" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-grid">
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label class="ui-check">
-                  <input id="uiComposerSkin" type="checkbox" />
-                  <span data-i18n="composerSkin">启用皮肤</span>
-                </label>
-                <small data-i18n="composerSkinHint">给输入框铺一层纹理或自定义图片</small>
-              </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <span data-i18n="skinPreset">皮肤</span>
-                <div id="uiSkinGallery" class="skin-gallery" role="group" aria-label="皮肤库" data-i18n-aria="skinOptions"></div>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiSkinVeil" data-i18n="skinVeil">遮罩强度</label>
-                <div class="range-row">
-                  <input id="uiSkinVeil" type="range" min="0" max="90" step="1" aria-label="遮罩强度" />
-                  <input id="uiSkinVeilValue" type="number" min="0" max="90" step="1" aria-label="遮罩强度数值" />
-                </div>
-              </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label for="uiSkinFile" data-i18n="skinImage">自定义图片</label>
-                <div class="skin-file-row">
-                  <input id="uiSkinFile" type="file" accept="image/png,image/jpeg,image/webp" />
-                  <button id="uiSkinClear" type="button" data-i18n="skinClear">清除</button>
-                </div>
-                <small id="uiSkinFileState" class="ui-hint"></small>
-              </div>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="sidebarOptions">侧栏流光选项</h2>
-              <button type="button" class="ui-reset" data-reset="sidebar" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-grid">
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiSidebarStyle" data-i18n="sidebarStyle">样式</label>
-                <select id="uiSidebarStyle"></select>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiSidebarPalette" data-i18n="palette">配色</label>
-                <select id="uiSidebarPalette"></select>
-                <div id="uiSidebarSwatches" class="ui-swatches"></div>
-              </div>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="compactOptions">紧凑排版选项</h2>
-              <button type="button" class="ui-reset" data-reset="compact" data-i18n="resetGroup">重置本组</button>
-            </div>
-            <div class="ui-grid">
+            <div class="group-options ui-grid">
               <div class="ui-field setting-item" data-setting>
                 <label for="uiCompactFontSize" data-i18n="fontSize">字号</label>
                 <div class="range-row">
@@ -526,10 +353,20 @@
 
           <section class="settings-group">
             <div class="group-head">
-              <h2 class="group-title" data-i18n="bubbleOptions">气泡选项</h2>
-              <button type="button" class="ui-reset" data-reset="bubble" data-i18n="resetGroup">重置本组</button>
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="userBubble">用户气泡</h2>
+                <small class="group-hint" data-i18n="userBubbleHint">为用户消息添加底色、圆角与阴影</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiUserBubble" type="checkbox" checked />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="userBubble">用户气泡</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="bubble" data-i18n="resetGroup">重置本组</button>
+              </div>
             </div>
-            <div class="ui-grid">
+            <div class="group-options ui-grid">
               <div class="ui-field ui-field-wide setting-item" data-setting>
                 <label for="uiBubblePreset" data-i18n="bubblePreset">预设</label>
                 <select id="uiBubblePreset"></select>
@@ -551,6 +388,398 @@
                   <input id="uiBubbleBorder" type="checkbox" />
                   <span data-i18n="bubbleBorder">显示描边</span>
                 </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="composerBeam">输入框流光</h2>
+                <small class="group-hint" data-i18n="composerBeamHint">按触发方式显示流光</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiComposerBeam" type="checkbox" checked />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="composerBeam">输入框流光</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="beam" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid">
+              <div class="ui-field ui-field-wide setting-item beam-preview-field" data-setting>
+                <div
+                  class="beam-preview"
+                  id="uiBeamPreview"
+                  data-motion="rotate"
+                  data-form="wide"
+                  data-quality="smooth"
+                  data-end="fade"
+                  data-theme="aurora"
+                  data-direction="cw"
+                >
+                  <div class="beam-preview__card">
+                    <span class="beam-preview__ring" aria-hidden="true"></span>
+                    <span class="beam-preview__success" aria-hidden="true"></span>
+                    <canvas id="uiBeamCanvasPreview" class="beam-preview__canvas" aria-hidden="true"></canvas>
+                    <span class="beam-preview__title" data-i18n="beamPreview">实时预览</span>
+                    <span class="beam-preview__pixels" aria-hidden="true"></span>
+                  </div>
+                </div>
+                <div class="beam-preview__actions">
+                  <button
+                    type="button"
+                    class="ui-reset"
+                    id="uiBeamPreviewPause"
+                    aria-pressed="false"
+                    data-i18n="beamPreviewPause"
+                  >暂停预览</button>
+                  <button
+                    type="button"
+                    class="ui-reset"
+                    id="uiBeamSuccessPlay"
+                    data-i18n="beamSuccessPlay"
+                  >播放成功扫光</button>
+                  <button
+                    type="button"
+                    class="ui-reset"
+                    id="uiBeamDisable"
+                    data-i18n="beamDisable"
+                  >关闭特效</button>
+                </div>
+                <small class="group-hint" id="uiBeamSummary"></small>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="beamMotion">运动方式</label>
+                <div class="pill-group" id="uiBeamMotion" role="radiogroup" aria-label="运动方式"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="beamForm">光束形态</label>
+                <div class="pill-group" id="uiBeamForm" role="radiogroup" aria-label="光束形态"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="beamQuality">渲染风格</label>
+                <div class="pill-group" id="uiBeamQuality" role="radiogroup" aria-label="渲染风格"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="beamTheme">颜色主题</label>
+                <div class="pill-group" id="uiBeamTheme" role="radiogroup" aria-label="颜色主题"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="beamEnd">结束效果</label>
+                <div class="pill-group" id="uiBeamEnd" role="radiogroup" aria-label="结束效果"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="beamTrigger">触发方式</label>
+                <div class="pill-group" id="uiBeamTrigger" role="radiogroup" aria-label="触发方式"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="beamDirection">方向</label>
+                <div class="pill-group" id="uiBeamDirection" role="radiogroup" aria-label="方向"></div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamWidth" data-i18n="beamWidth">粗细</label>
+                <div class="range-row">
+                  <input id="uiBeamWidth" type="range" min="1" max="4" step="1" aria-label="粗细" />
+                  <input id="uiBeamWidthValue" type="number" min="1" max="4" step="1" aria-label="粗细数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamSpeed" data-i18n="beamSpeed">速度</label>
+                <div class="range-row">
+                  <input id="uiBeamSpeed" type="range" min="0.25" max="2" step="0.25" aria-label="速度" />
+                  <input id="uiBeamSpeedValue" type="number" min="0.25" max="2" step="0.25" aria-label="速度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamLength" data-i18n="beamLength">长度</label>
+                <div class="range-row">
+                  <input id="uiBeamLength" type="range" min="12" max="360" step="6" aria-label="长度" />
+                  <input id="uiBeamLengthValue" type="number" min="12" max="360" step="6" aria-label="长度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamBrightness" data-i18n="beamBrightness">亮度</label>
+                <div class="range-row">
+                  <input id="uiBeamBrightness" type="range" min="0" max="100" step="1" aria-label="亮度" />
+                  <input id="uiBeamBrightnessValue" type="number" min="0" max="100" step="1" aria-label="亮度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamGlow" data-i18n="beamGlow">光晕</label>
+                <div class="range-row">
+                  <input id="uiBeamGlow" type="range" min="0" max="100" step="1" aria-label="光晕" />
+                  <input id="uiBeamGlowValue" type="number" min="0" max="100" step="1" aria-label="光晕数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamTrail" data-i18n="beamTrail">拖尾</label>
+                <div class="range-row">
+                  <input id="uiBeamTrail" type="range" min="0" max="100" step="1" aria-label="拖尾" />
+                  <input id="uiBeamTrailValue" type="number" min="0" max="100" step="1" aria-label="拖尾数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamOpacity" data-i18n="beamOpacity">不透明度</label>
+                <div class="range-row">
+                  <input id="uiBeamOpacity" type="range" min="0" max="100" step="1" aria-label="不透明度" />
+                  <input id="uiBeamOpacityValue" type="number" min="0" max="100" step="1" aria-label="不透明度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting data-beam-row="particle">
+                <label for="uiBeamParticleDensity" data-i18n="beamParticleDensity">粒子密度</label>
+                <div class="range-row">
+                  <input id="uiBeamParticleDensity" type="range" min="0" max="100" step="1" aria-label="粒子密度" />
+                  <input id="uiBeamParticleDensityValue" type="number" min="0" max="100" step="1" aria-label="粒子密度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting data-beam-row="pixel">
+                <label for="uiBeamPixelSize" data-i18n="beamPixelSize">像素尺寸</label>
+                <div class="range-row">
+                  <input id="uiBeamPixelSize" type="range" min="1" max="3" step="1" aria-label="像素尺寸" />
+                  <input id="uiBeamPixelSizeValue" type="number" min="1" max="3" step="1" aria-label="像素尺寸数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting data-beam-row="pixel">
+                <label for="uiBeamPixelDensity" data-i18n="beamPixelDensity">像素密度</label>
+                <div class="range-row">
+                  <input id="uiBeamPixelDensity" type="range" min="0" max="100" step="1" aria-label="像素密度" />
+                  <input id="uiBeamPixelDensityValue" type="number" min="0" max="100" step="1" aria-label="像素密度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting data-beam-row="flicker">
+                <label for="uiBeamFlickerRate" data-i18n="beamFlickerRate">闪烁频率</label>
+                <div class="range-row">
+                  <input id="uiBeamFlickerRate" type="range" min="0" max="10" step="0.5" aria-label="闪烁频率" />
+                  <input id="uiBeamFlickerRateValue" type="number" min="0" max="10" step="0.5" aria-label="闪烁频率数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting data-beam-row="custom">
+                <label data-i18n="beamCustomPalette">自定义配色</label>
+                <div id="uiBeamSwatches" class="ui-swatches"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiBeamIdleFade" type="checkbox" />
+                  <span data-i18n="beamIdleFade">空闲淡出</span>
+                </label>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiBeamSuccess" type="checkbox" />
+                  <span data-i18n="beamSuccess">成功扫光</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="sendEffect">发送特效</h2>
+                <small class="group-hint" data-i18n="sendEffectHint">发送消息时播放一次短动画</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiSendEffect" type="checkbox" checked />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="sendEffect">发送特效</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="sendEffect" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiSendEffectStyle" data-i18n="sendEffectStyle">样式</label>
+                <select id="uiSendEffectStyle"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSendEffectDuration" data-i18n="sendEffectDuration">时长</label>
+                <div class="range-row">
+                  <input id="uiSendEffectDuration" type="range" min="280" max="900" step="20" aria-label="时长" />
+                  <input id="uiSendEffectDurationValue" type="number" min="280" max="900" step="20" aria-label="时长数值" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="approvalOptions">审批提示</h2>
+                <small class="group-hint" data-i18n="approvalEffectHint">审批等待时如何提示</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiApprovalEffectEnabled" type="checkbox" checked />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="approvalOptions">审批提示</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="approval" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiApprovalEffect" data-i18n="approvalEffect">提示样式</label>
+                <select id="uiApprovalEffect"></select>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="statusOptions">底部状态栏</h2>
+                <small class="group-hint" data-i18n="statusEffectHint">Agent 工作时状态栏如何提示</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiStatusEffectEnabled" type="checkbox" checked />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="statusOptions">底部状态栏</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="status" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiStatusEffect" data-i18n="statusEffect">提示样式</label>
+                <select id="uiStatusEffect"></select>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group" id="groupStatusBarItems">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="statusBarItems">状态栏项目</h2>
+                <small class="group-hint" data-i18n="statusBarItemsHint">选择底部状态栏显示哪些插件项</small>
+              </div>
+              <div class="group-actions">
+                <button type="button" class="ui-reset" data-reset="statusBarItems" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiStatusBarToken" type="checkbox" checked />
+                  <span data-i18n="statusBarToken">Token 用量</span>
+                </label>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiStatusBarUi" type="checkbox" checked />
+                  <span data-i18n="statusBarUi">界面状态</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="skinOptions">皮肤库</h2>
+                <small class="group-hint" data-i18n="composerSkinHint">给输入框铺一层纹理或自定义图片</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiComposerSkin" type="checkbox" />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="composerSkin">启用皮肤</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="skin" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="skinPreset">皮肤</span>
+                <div id="uiSkinGallery" class="skin-gallery" role="group" aria-label="皮肤库" data-i18n-aria="skinOptions"></div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSkinVeil" data-i18n="skinVeil">遮罩强度</label>
+                <div class="range-row">
+                  <input id="uiSkinVeil" type="range" min="0" max="90" step="1" aria-label="遮罩强度" />
+                  <input id="uiSkinVeilValue" type="number" min="0" max="90" step="1" aria-label="遮罩强度数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiSkinFile" data-i18n="skinImage">自定义图片</label>
+                <div class="skin-file-row">
+                  <input id="uiSkinFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <button id="uiSkinClear" type="button" data-i18n="skinClear">清除</button>
+                </div>
+                <small id="uiSkinFileState" class="ui-hint"></small>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="appBackgroundOptions">Orca 背景</h2>
+                <small class="group-hint" data-i18n="appBackgroundHint">为聊天画布与侧栏铺一层背景图</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiAppBackground" type="checkbox" />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="appBackground">启用背景</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="background" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid">
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiAppBackgroundScope" data-i18n="appBackgroundScope">作用范围</label>
+                <select id="uiAppBackgroundScope"></select>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="appBackgroundPreset">背景图</span>
+                <div id="uiAppBackgroundGallery" class="skin-gallery" role="group" aria-label="Orca 背景" data-i18n-aria="appBackgroundOptions"></div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiAppBackgroundVeil" data-i18n="appBackgroundVeil">遮罩强度</label>
+                <div class="range-row">
+                  <input id="uiAppBackgroundVeil" type="range" min="0" max="90" step="1" aria-label="遮罩强度" />
+                  <input id="uiAppBackgroundVeilValue" type="number" min="0" max="90" step="1" aria-label="遮罩强度数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiAppBackgroundFile" data-i18n="appBackgroundImage">自定义图片</label>
+                <div class="skin-file-row">
+                  <input id="uiAppBackgroundFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <button id="uiAppBackgroundClear" type="button" data-i18n="appBackgroundClear">清除</button>
+                </div>
+                <small id="uiAppBackgroundFileState" class="ui-hint"></small>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="sidebarBeam">侧栏运行流光</h2>
+                <small class="group-hint" data-i18n="sidebarBeamHint">正在运行的会话显示扫光边框</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiSidebarBeam" type="checkbox" checked />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="sidebarBeam">侧栏运行流光</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="sidebar" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid">
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSidebarStyle" data-i18n="sidebarStyle">样式</label>
+                <select id="uiSidebarStyle"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSidebarPalette" data-i18n="palette">配色</label>
+                <select id="uiSidebarPalette"></select>
+                <div id="uiSidebarSwatches" class="ui-swatches"></div>
               </div>
             </div>
           </section>
@@ -594,17 +823,17 @@
               注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。
             </p>
             <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
-            <p class="hint" data-i18n="statusBarHint">注入器连接状态只在 Orca 状态栏的“界面”项显示。</p>
+            <p class="hint" data-i18n="statusBarHint">注入器由插件后台线程自动维护，无需手动启动。</p>
           </section>
         </div>
       </div>
 
       <div id="view-about" class="view" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
         <section class="block">
-          <h2 data-i18n="aboutTitle">关于 Token Lens</h2>
+          <h2 data-i18n="aboutTitle">关于 Orca FX</h2>
           <div class="table-wrap">
             <table class="about-table">
-              <caption class="sr-only" data-i18n="aboutTitle">关于 Token Lens</caption>
+              <caption class="sr-only" data-i18n="aboutTitle">关于 Orca FX</caption>
               <tbody>
                 <tr>
                   <th scope="row" data-i18n="version">版本</th>
@@ -682,6 +911,7 @@
       </div>
     </aside>
 
+    <script src="beam-preview-canvas.js"></script>
     <script>
       const frame = window.orca
       const applyTheme = (theme) => {
@@ -707,7 +937,7 @@
       })
       const REQUEST_LIMIT = 200
       const PAGE_SIZE = 50
-      const MAX_SKIN_IMAGE_CHARS = 160000
+      const MAX_IMAGE_DATA_URL_CHARS = 160000
       const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
       const GUARD_TABS = ['guard']
       const TABS = DATA_TABS.concat(GUARD_TABS, ['settings', 'about'])
@@ -746,7 +976,7 @@
 
       const MESSAGES = {
         'zh-CN': {
-          title: 'Token Lens',
+          title: 'Orca FX',
           subtitle: '本地用量与上下文遥测',
           refresh: '刷新',
           skipToContent: '跳到主要内容',
@@ -810,7 +1040,6 @@
           settingsSearchPlaceholder: '搜索设置项…',
           clear: '清空',
           noSettingsMatch: '没有匹配的设置项',
-          tweaks: '界面开关',
           compact: '紧凑排版',
           compactHint: '收紧消息间距与行高',
           userBubble: '用户气泡',
@@ -819,7 +1048,6 @@
           composerBeamHint: '按触发方式显示流光',
           sendEffect: '发送特效',
           sendEffectHint: '发送消息时播放一次短动画',
-          sendEffectOptions: '发送特效选项',
           sendEffectStyle: '样式',
           sendEffectStylePulse: '涟漪脉冲',
           sendEffectStyleSweep: '边框扫光',
@@ -832,19 +1060,77 @@
           approvalEffectPulse: '脉冲环',
           approvalEffectSweep: '扫光',
           approvalEffectGlow: '呼吸光',
-          approvalEffectOff: '关闭',
           statusOptions: '底部状态栏',
           statusEffect: '提示样式',
           statusEffectHint: 'Agent 工作时状态栏如何提示',
           statusEffectSweep: '扫光',
           statusEffectPulse: '呼吸',
           statusEffectGlow: '柔光',
-          statusEffectOff: '关闭',
           beamTrigger: '触发方式',
           beamTriggerContent: '输入内容时',
           beamTriggerFocus: '聚焦输入框时',
           beamTriggerAlways: '一直显示',
           beamTriggerWorking: 'Agent 工作时',
+          beamMotion: '运动方式',
+          beamMotionRotate: '旋转',
+          beamMotionAlternate: '往返',
+          beamMotionBreathe: '呼吸',
+          beamMotionWave: '波浪',
+          beamMotionSparkle: '闪烁',
+          beamMotionStatic: '静态',
+          beamForm: '光束形态',
+          beamFormWide: '宽光束',
+          beamFormThin: '细线',
+          beamFormShort: '短光束',
+          beamFormMulti: '多段',
+          beamQuality: '渲染风格',
+          beamQualitySmooth: '流光',
+          beamQualityGlow: '光晕',
+          beamQualityParticle: '粒子',
+          beamQualityPixel: '像素',
+          beamQualityMixed: '混合',
+          beamTheme: '颜色主题',
+          beamThemeRainbow: '彩虹',
+          beamThemeAurora: '极光',
+          beamThemeOcean: '海洋',
+          beamThemeSunset: '日落',
+          beamThemeForest: '森林',
+          beamThemeCyber: '赛博',
+          beamThemeSilver: '银白',
+          beamThemeMono: '单色',
+          beamThemeCustom: '自定义',
+          beamEnd: '结束效果',
+          beamEndOff: '关闭',
+          beamEndFade: '淡出',
+          beamEndSweep: '扫光',
+          beamEndDissipate: '消散',
+          beamDirection: '方向',
+          beamDirectionCw: '顺时针',
+          beamDirectionCcw: '逆时针',
+          beamLength: '长度',
+          beamLengthValue: '长度数值',
+          beamBrightness: '亮度',
+          beamBrightnessValue: '亮度数值',
+          beamGlow: '光晕',
+          beamGlowValue: '光晕数值',
+          beamTrail: '拖尾',
+          beamTrailValue: '拖尾数值',
+          beamOpacity: '不透明度',
+          beamOpacityValue: '不透明度数值',
+          beamParticleDensity: '粒子密度',
+          beamParticleDensityValue: '粒子密度数值',
+          beamPixelSize: '像素尺寸',
+          beamPixelSizeValue: '像素尺寸数值',
+          beamPixelDensity: '像素密度',
+          beamPixelDensityValue: '像素密度数值',
+          beamFlickerRate: '闪烁频率',
+          beamFlickerRateValue: '闪烁频率数值',
+          beamCustomPalette: '自定义配色',
+          beamPreview: '实时预览',
+          beamPreviewPause: '暂停预览',
+          beamSuccessPlay: '播放成功扫光',
+          beamDisable: '关闭特效',
+          beamSuccess: '成功扫光',
           composerSkin: '启用皮肤',
           composerSkinHint: '给输入框铺一层纹理或自定义图片',
           skinOptions: '皮肤库',
@@ -860,12 +1146,25 @@
           skinImageTooLarge: '图片过大，请换一张更小的图片',
           skinImageFailed: '读取图片失败',
           skinCustomNeedsImage: '自定义预设需要先选择图片',
+          appBackground: '启用背景',
+          appBackgroundOptions: 'Orca 背景',
+          appBackgroundHint: '为聊天画布与侧栏铺一层背景图',
+          appBackgroundScope: '作用范围',
+          appBackgroundScopeBoth: '整个 Orca',
+          appBackgroundScopeChat: '仅聊天',
+          appBackgroundScopeSidebar: '仅侧栏',
+          appBackgroundPreset: '背景图',
+          appBackgroundNone: '无背景',
+          appBackgroundCustom: '自定义图片',
+          appBackgroundImage: '自定义图片',
+          appBackgroundClear: '清除',
+          appBackgroundVeil: '遮罩强度',
+          appBackgroundVeilValue: '遮罩强度数值',
+          appBackgroundImageStored: '已保存自定义图片',
+          appBackgroundImageEmpty: '未选择图片',
+          appBackgroundNeedsImage: '自定义预设需要先选择图片',
           sidebarBeam: '侧栏运行流光',
           sidebarBeamHint: '正在运行的会话显示扫光边框',
-          beamOptions: '输入框流光选项',
-          sidebarOptions: '侧栏流光选项',
-          compactOptions: '紧凑排版选项',
-          bubbleOptions: '气泡选项',
           palette: '配色',
           beamWidth: '粗细',
           beamWidthValue: '粗细数值',
@@ -898,7 +1197,11 @@
           howTo: '后台注入',
           howToHint:
             '注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。',
-          statusBarHint: '注入器连接状态只在 Orca 状态栏的“界面”项显示。',
+          statusBarHint: '注入器由插件后台线程自动维护，无需手动启动。',
+          statusBarItems: '状态栏项目',
+          statusBarItemsHint: '选择底部状态栏显示哪些插件项',
+          statusBarToken: 'Token 用量',
+          statusBarUi: '界面状态',
           copyCommand: '复制启动命令',
           disconnected: '注入器未连接',
           injectorMissing: '未找到注入器脚本',
@@ -913,7 +1216,7 @@
           importFailed: '导入失败',
           jsonCopied: 'JSON 已复制',
           configExported: '已导出到文本框',
-          aboutTitle: '关于 Token Lens',
+          aboutTitle: '关于 Orca FX',
           version: '版本',
           pluginKey: '插件 ID',
           publisher: '发布者',
@@ -1046,7 +1349,7 @@
           auditTruncated: '仅显示最近 {n} 条审计记录。'
         },
         en: {
-          title: 'Token Lens',
+          title: 'Orca FX',
           subtitle: 'Local usage and context telemetry',
           refresh: 'Refresh',
           skipToContent: 'Skip to main content',
@@ -1110,7 +1413,6 @@
           settingsSearchPlaceholder: 'Search settings…',
           clear: 'Clear',
           noSettingsMatch: 'No matching settings',
-          tweaks: 'UI toggles',
           compact: 'Compact layout',
           compactHint: 'Tighten message spacing and line height',
           userBubble: 'User bubble',
@@ -1119,7 +1421,6 @@
           composerBeamHint: 'Show the beam according to the trigger',
           sendEffect: 'Send effect',
           sendEffectHint: 'Play a short animation when a message is sent',
-          sendEffectOptions: 'Send effect options',
           sendEffectStyle: 'Style',
           sendEffectStylePulse: 'Ripple pulse',
           sendEffectStyleSweep: 'Border sweep',
@@ -1132,19 +1433,77 @@
           approvalEffectPulse: 'Pulse ring',
           approvalEffectSweep: 'Sweep',
           approvalEffectGlow: 'Glow',
-          approvalEffectOff: 'Off',
           statusOptions: 'Status bar',
           statusEffect: 'Effect',
           statusEffectHint: 'How the status bar signals agent activity',
           statusEffectSweep: 'Sweep',
           statusEffectPulse: 'Pulse',
           statusEffectGlow: 'Glow',
-          statusEffectOff: 'Off',
           beamTrigger: 'Trigger',
           beamTriggerContent: 'While there is content',
           beamTriggerFocus: 'While the composer is focused',
           beamTriggerAlways: 'Always',
           beamTriggerWorking: 'While an agent is working',
+          beamMotion: 'Motion',
+          beamMotionRotate: 'Rotate',
+          beamMotionAlternate: 'Alternate',
+          beamMotionBreathe: 'Breathe',
+          beamMotionWave: 'Wave',
+          beamMotionSparkle: 'Sparkle',
+          beamMotionStatic: 'Static',
+          beamForm: 'Beam form',
+          beamFormWide: 'Wide',
+          beamFormThin: 'Thin',
+          beamFormShort: 'Short',
+          beamFormMulti: 'Multi',
+          beamQuality: 'Quality',
+          beamQualitySmooth: 'Smooth',
+          beamQualityGlow: 'Glow',
+          beamQualityParticle: 'Particle',
+          beamQualityPixel: 'Pixel',
+          beamQualityMixed: 'Mixed',
+          beamTheme: 'Theme',
+          beamThemeRainbow: 'Rainbow',
+          beamThemeAurora: 'Aurora',
+          beamThemeOcean: 'Ocean',
+          beamThemeSunset: 'Sunset',
+          beamThemeForest: 'Forest',
+          beamThemeCyber: 'Cyber',
+          beamThemeSilver: 'Silver',
+          beamThemeMono: 'Mono',
+          beamThemeCustom: 'Custom',
+          beamEnd: 'End effect',
+          beamEndOff: 'Off',
+          beamEndFade: 'Fade',
+          beamEndSweep: 'Sweep',
+          beamEndDissipate: 'Dissipate',
+          beamDirection: 'Direction',
+          beamDirectionCw: 'Clockwise',
+          beamDirectionCcw: 'Counter-clockwise',
+          beamLength: 'Length',
+          beamLengthValue: 'Length value',
+          beamBrightness: 'Brightness',
+          beamBrightnessValue: 'Brightness value',
+          beamGlow: 'Glow',
+          beamGlowValue: 'Glow value',
+          beamTrail: 'Trail',
+          beamTrailValue: 'Trail value',
+          beamOpacity: 'Opacity',
+          beamOpacityValue: 'Opacity value',
+          beamParticleDensity: 'Particle density',
+          beamParticleDensityValue: 'Particle density value',
+          beamPixelSize: 'Pixel size',
+          beamPixelSizeValue: 'Pixel size value',
+          beamPixelDensity: 'Pixel density',
+          beamPixelDensityValue: 'Pixel density value',
+          beamFlickerRate: 'Flicker rate',
+          beamFlickerRateValue: 'Flicker rate value',
+          beamCustomPalette: 'Custom palette',
+          beamPreview: 'Live preview',
+          beamPreviewPause: 'Pause preview',
+          beamSuccessPlay: 'Play success sweep',
+          beamDisable: 'Disable effect',
+          beamSuccess: 'Success sweep',
           composerSkin: 'Enable skin',
           composerSkinHint: 'Paint a texture or your own image behind the composer',
           skinOptions: 'Skin library',
@@ -1160,12 +1519,25 @@
           skinImageTooLarge: 'Image is too large; choose a smaller one',
           skinImageFailed: 'Could not read the image',
           skinCustomNeedsImage: 'Choose an image for the custom preset',
+          appBackground: 'Enable background',
+          appBackgroundOptions: 'Orca background',
+          appBackgroundHint: 'Paint a background behind the chat canvas and sidebar',
+          appBackgroundScope: 'Scope',
+          appBackgroundScopeBoth: 'Whole Orca',
+          appBackgroundScopeChat: 'Chat only',
+          appBackgroundScopeSidebar: 'Sidebar only',
+          appBackgroundPreset: 'Image',
+          appBackgroundNone: 'None',
+          appBackgroundCustom: 'Custom image',
+          appBackgroundImage: 'Custom image',
+          appBackgroundClear: 'Clear',
+          appBackgroundVeil: 'Veil strength',
+          appBackgroundVeilValue: 'Veil strength value',
+          appBackgroundImageStored: 'Custom image saved',
+          appBackgroundImageEmpty: 'No image selected',
+          appBackgroundNeedsImage: 'Choose an image for the custom preset',
           sidebarBeam: 'Running session beam',
           sidebarBeamHint: 'Sweep a border around running sessions',
-          beamOptions: 'Composer beam options',
-          sidebarOptions: 'Sidebar beam options',
-          compactOptions: 'Compact options',
-          bubbleOptions: 'Bubble options',
           palette: 'Palette',
           beamWidth: 'Width',
           beamWidthValue: 'Width value',
@@ -1199,7 +1571,11 @@
           howTo: 'Background injection',
           howToHint:
             'Injection runs in a plugin background thread; no terminal is needed. The main-UI effects need Orca started with --remote-debugging-port=0: the installer adds that flag to the desktop and Start-menu Orca shortcuts. On Windows, if a cold-started Orca (under two minutes) has no debug port, the plugin relaunches it once with the flag — the current window closes. A long-running Orca is never restarted automatically.',
-          statusBarHint: 'Injector connection state is shown only in the Orca status bar (“界面”).',
+          statusBarHint: 'The injector is maintained automatically by the plugin worker.',
+          statusBarItems: 'Status bar items',
+          statusBarItemsHint: 'Choose which plugin items appear in the status bar',
+          statusBarToken: 'Token usage',
+          statusBarUi: 'UI status',
           copyCommand: 'Copy launch command',
           disconnected: 'Injector not connected',
           injectorMissing: 'Injector script not found',
@@ -1214,7 +1590,7 @@
           importFailed: 'Import failed',
           jsonCopied: 'JSON copied',
           configExported: 'Exported to the textarea',
-          aboutTitle: 'About Token Lens',
+          aboutTitle: 'About Orca FX',
           version: 'Version',
           pluginKey: 'Plugin key',
           publisher: 'Publisher',
@@ -1373,6 +1749,54 @@
         ['working', 'beamTriggerWorking']
       ]
 
+      const BEAM_MOTION_OPTIONS = [
+        ['rotate', 'beamMotionRotate'],
+        ['alternate', 'beamMotionAlternate'],
+        ['breathe', 'beamMotionBreathe'],
+        ['wave', 'beamMotionWave'],
+        ['sparkle', 'beamMotionSparkle'],
+        ['static', 'beamMotionStatic']
+      ]
+
+      const BEAM_FORM_OPTIONS = [
+        ['wide', 'beamFormWide'],
+        ['thin', 'beamFormThin'],
+        ['short', 'beamFormShort'],
+        ['multi', 'beamFormMulti']
+      ]
+
+      const BEAM_QUALITY_OPTIONS = [
+        ['smooth', 'beamQualitySmooth'],
+        ['glow', 'beamQualityGlow'],
+        ['particle', 'beamQualityParticle'],
+        ['pixel', 'beamQualityPixel'],
+        ['mixed', 'beamQualityMixed']
+      ]
+
+      const BEAM_THEME_OPTIONS = [
+        ['rainbow', 'beamThemeRainbow'],
+        ['aurora', 'beamThemeAurora'],
+        ['ocean', 'beamThemeOcean'],
+        ['sunset', 'beamThemeSunset'],
+        ['forest', 'beamThemeForest'],
+        ['cyber', 'beamThemeCyber'],
+        ['silver', 'beamThemeSilver'],
+        ['mono', 'beamThemeMono'],
+        ['custom', 'beamThemeCustom']
+      ]
+
+      const BEAM_END_OPTIONS = [
+        ['off', 'beamEndOff'],
+        ['fade', 'beamEndFade'],
+        ['sweep', 'beamEndSweep'],
+        ['dissipate', 'beamEndDissipate']
+      ]
+
+      const BEAM_DIRECTION_OPTIONS = [
+        ['cw', 'beamDirectionCw'],
+        ['ccw', 'beamDirectionCcw']
+      ]
+
       const SEND_EFFECT_STYLE_OPTIONS = [
         ['pulse', 'sendEffectStylePulse'],
         ['sweep', 'sendEffectStyleSweep'],
@@ -1382,15 +1806,13 @@
       const APPROVAL_EFFECT_OPTIONS = [
         ['pulse', 'approvalEffectPulse'],
         ['sweep', 'approvalEffectSweep'],
-        ['glow', 'approvalEffectGlow'],
-        ['off', 'approvalEffectOff']
+        ['glow', 'approvalEffectGlow']
       ]
 
       const STATUS_EFFECT_OPTIONS = [
         ['sweep', 'statusEffectSweep'],
         ['pulse', 'statusEffectPulse'],
-        ['glow', 'statusEffectGlow'],
-        ['off', 'statusEffectOff']
+        ['glow', 'statusEffectGlow']
       ]
 
       const SIDEBAR_STYLE_OPTIONS = [
@@ -1408,6 +1830,12 @@
         ['accent', 'paletteAccent']
       ]
 
+      const APP_BACKGROUND_SCOPE_OPTIONS = [
+        ['both', 'appBackgroundScopeBoth'],
+        ['chat', 'appBackgroundScopeChat'],
+        ['sidebar', 'appBackgroundScopeSidebar']
+      ]
+
       const BUBBLE_PRESET_OPTIONS = [
         ['ocean', 'presetOcean'],
         ['accent', 'presetAccent'],
@@ -1420,6 +1848,13 @@
 
       const OPTION_LABEL_KEYS = new Map([
         ...BEAM_PALETTE_OPTIONS,
+        ...BEAM_TRIGGER_OPTIONS,
+        ...BEAM_MOTION_OPTIONS,
+        ...BEAM_FORM_OPTIONS,
+        ...BEAM_QUALITY_OPTIONS,
+        ...BEAM_THEME_OPTIONS,
+        ...BEAM_END_OPTIONS,
+        ...BEAM_DIRECTION_OPTIONS,
         ...SEND_EFFECT_STYLE_OPTIONS,
         ...APPROVAL_EFFECT_OPTIONS,
         ...STATUS_EFFECT_OPTIONS,
@@ -1435,6 +1870,21 @@
         neon: 'linear-gradient(135deg, #00f5ff, #ff00e5, #a3ff00)',
         accent: 'linear-gradient(135deg, #7c9cff, #c084fc, #22d3ee)',
         quota: 'linear-gradient(135deg, #f59e0b, #ef4444, #22c55e)'
+      }
+
+      /* Theme dots for the colour-theme pills. These mirror BEAM_THEMES in
+       * tools/ui-inject.mjs; `custom` falls back to the editable palette. */
+      const BEAM_THEME_SWATCHES = {
+        rainbow:
+          'conic-gradient(#ff3d8b, #ffb800, #5cff9d, #22d3ee, #8b7cff, #ff5cf0, #ff3d8b)',
+        aurora: 'linear-gradient(135deg, #22d3ee, #a78bfa, #34d399)',
+        ocean: 'linear-gradient(135deg, #38bdf8, #2563eb, #14b8a6)',
+        sunset: 'linear-gradient(135deg, #fb7185, #f59e0b, #f472b6)',
+        forest: 'linear-gradient(135deg, #4ade80, #16a34a, #a3e635)',
+        cyber: 'linear-gradient(135deg, #00f5ff, #ff00e5, #a3ff00)',
+        silver: 'linear-gradient(135deg, #f8fafc, #cbd5e1, #94a3b8)',
+        mono: 'linear-gradient(135deg, #f8fafc, #d4d4d8, #a1a1aa)',
+        custom: 'linear-gradient(135deg, #7c9cff, #c084fc, #22d3ee)'
       }
 
       const SIDEBAR_SWATCHES = {
@@ -1456,23 +1906,51 @@
         custom: 'conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)'
       }
 
-      /* Mirrors src/ui/config.ts DEFAULTS: the four effect toggles default on. */
+      /* Mirrors src/ui/config.ts DEFAULTS. Each settings group owns its switch
+       * and tuning values, so "reset group" restores that group only. */
       const RESET_DEFAULTS = {
-        toggles: {
+        compact: {
           compact: true,
+          compactFontSize: 13,
+          compactLineHeight: 1.3,
+          compactFontWeight: 400,
+          compactCodeFontSize: 12,
+          compactGap: 4,
+          compactParagraphGap: 0.25
+        },
+        bubble: {
           userBubble: true,
-          composerBeam: true,
-          sendEffect: true,
-          sidebarBeam: true
+          bubblePreset: 'ocean',
+          bubbleColor: '#2563eb',
+          bubbleOpacity: 35,
+          bubbleBorder: true
         },
         beam: {
+          composerBeam: true,
           beamPalette: 'aurora',
           beamSpeed: 1,
           beamWidth: 2,
           beamIdleFade: true,
-          beamTrigger: 'focus'
+          beamTrigger: 'focus',
+          beamMotion: 'rotate',
+          beamForm: 'wide',
+          beamQuality: 'smooth',
+          beamTheme: 'aurora',
+          beamEnd: 'fade',
+          beamDirection: 'cw',
+          beamLength: 120,
+          beamBrightness: 70,
+          beamGlow: 45,
+          beamTrail: 60,
+          beamOpacity: 80,
+          beamParticleDensity: 40,
+          beamPixelSize: 2,
+          beamPixelDensity: 50,
+          beamFlickerRate: 2,
+          beamSuccess: false
         },
         sendEffect: {
+          sendEffect: true,
           sendEffectStyle: 'pulse',
           sendEffectDuration: 460
         },
@@ -1482,29 +1960,27 @@
         status: {
           statusEffect: 'sweep'
         },
-        sidebar: {
-          sidebarStyle: 'sweep',
-          sidebarPalette: 'sync'
-        },
-        compact: {
-          compactFontSize: 13,
-          compactLineHeight: 1.3,
-          compactFontWeight: 400,
-          compactCodeFontSize: 12,
-          compactGap: 4,
-          compactParagraphGap: 0.25
-        },
-        bubble: {
-          bubblePreset: 'ocean',
-          bubbleColor: '#2563eb',
-          bubbleOpacity: 35,
-          bubbleBorder: true
+        statusBarItems: {
+          statusBarToken: true,
+          statusBarUi: true
         },
         skin: {
           composerSkin: false,
           composerSkinPreset: 'frost',
           composerSkinImage: '',
           composerSkinVeil: 35
+        },
+        background: {
+          appBackground: false,
+          appBackgroundScope: 'both',
+          appBackgroundPreset: 'aurora',
+          appBackgroundImage: '',
+          appBackgroundVeil: 55
+        },
+        sidebar: {
+          sidebarBeam: true,
+          sidebarStyle: 'sweep',
+          sidebarPalette: 'sync'
         }
       }
 
@@ -1517,6 +1993,8 @@
         'sendEffectDuration',
         'approvalEffect',
         'statusEffect',
+        'statusBarToken',
+        'statusBarUi',
         'sidebarBeam',
         'customCss',
         'beamPalette',
@@ -1524,6 +2002,22 @@
         'beamWidth',
         'beamIdleFade',
         'beamTrigger',
+        'beamMotion',
+        'beamForm',
+        'beamQuality',
+        'beamTheme',
+        'beamEnd',
+        'beamDirection',
+        'beamLength',
+        'beamBrightness',
+        'beamGlow',
+        'beamTrail',
+        'beamOpacity',
+        'beamParticleDensity',
+        'beamPixelSize',
+        'beamPixelDensity',
+        'beamFlickerRate',
+        'beamSuccess',
         'sidebarStyle',
         'sidebarPalette',
         'compactFontSize',
@@ -1539,7 +2033,12 @@
         'composerSkin',
         'composerSkinPreset',
         'composerSkinImage',
-        'composerSkinVeil'
+        'composerSkinVeil',
+        'appBackground',
+        'appBackgroundScope',
+        'appBackgroundPreset',
+        'appBackgroundImage',
+        'appBackgroundVeil'
       ]
 
       const ARIA_LABELS = {
@@ -1547,6 +2046,24 @@
         uiBeamWidthValue: 'beamWidthValue',
         uiBeamSpeed: 'beamSpeed',
         uiBeamSpeedValue: 'beamSpeedValue',
+        uiBeamLength: 'beamLength',
+        uiBeamLengthValue: 'beamLengthValue',
+        uiBeamBrightness: 'beamBrightness',
+        uiBeamBrightnessValue: 'beamBrightnessValue',
+        uiBeamGlow: 'beamGlow',
+        uiBeamGlowValue: 'beamGlowValue',
+        uiBeamTrail: 'beamTrail',
+        uiBeamTrailValue: 'beamTrailValue',
+        uiBeamOpacity: 'beamOpacity',
+        uiBeamOpacityValue: 'beamOpacityValue',
+        uiBeamParticleDensity: 'beamParticleDensity',
+        uiBeamParticleDensityValue: 'beamParticleDensityValue',
+        uiBeamPixelSize: 'beamPixelSize',
+        uiBeamPixelSizeValue: 'beamPixelSizeValue',
+        uiBeamPixelDensity: 'beamPixelDensity',
+        uiBeamPixelDensityValue: 'beamPixelDensityValue',
+        uiBeamFlickerRate: 'beamFlickerRate',
+        uiBeamFlickerRateValue: 'beamFlickerRateValue',
         uiSendEffectDuration: 'sendEffectDuration',
         uiSendEffectDurationValue: 'sendEffectDurationValue',
         uiCompactFontSize: 'fontSize',
@@ -1564,7 +2081,9 @@
         uiBubbleOpacity: 'bubbleOpacity',
         uiBubbleOpacityValue: 'bubbleOpacityValue',
         uiSkinVeil: 'skinVeil',
-        uiSkinVeilValue: 'skinVeilValue'
+        uiSkinVeilValue: 'skinVeilValue',
+        uiAppBackgroundVeil: 'appBackgroundVeil',
+        uiAppBackgroundVeilValue: 'appBackgroundVeilValue'
       }
 
       const state = {
@@ -1583,6 +2102,11 @@
         page: 1,
         detail: null,
         settingsQuery: '',
+        // The approval/status switch is UI-only: `off` in the config means the
+        // switch is off, so keep the last real style to restore on re-enable.
+        lastApprovalEffect: 'pulse',
+        lastStatusEffect: 'sweep',
+        beamPreviewPaused: false,
         viewVersion: 0,
         renderedVersion: { overview: -1, requests: -1, models: -1, workspaces: -1 },
         guard: {
@@ -1707,10 +2231,10 @@
         }, 2500)
       }
 
-      function showError(error) {
+      function showError(message) {
         const box = byId('error')
         box.hidden = false
-        box.textContent = `${t('readFailed')}: ${error?.message ?? String(error)}`
+        box.textContent = message || t('readFailed')
       }
 
       function clearError() {
@@ -2386,14 +2910,14 @@
       }
 
       function renderMeta(snapshot) {
-        // One place for the database path; the refresh time lives in
-        // #loadState only, and range labels are no longer shown raw.
+        // The database location is a data-layer detail: keep it out of every
+        // UI string so the panel never leaks the user's local path.
         byId('subtitle').textContent = snapshot.available
-          ? snapshot.dbPath
-          : `${t('readFailed')}: ${snapshot.dbPath}`
+          ? t('subtitle')
+          : t('readFailed')
 
         if (snapshot.available) clearError()
-        else showError(snapshot.reason ?? 'unknown')
+        else showError(t('readFailed'))
       }
 
       function renderView(name, snapshot) {
@@ -2452,7 +2976,7 @@
           fillFilterSelects(snapshot)
           render(snapshot)
         } catch (error) {
-          showError(error)
+          showError(`${t('readFailed')}: ${error?.message ?? String(error)}`)
         } finally {
           setBusy(false)
           refresh.disabled = false
@@ -2590,13 +3114,13 @@
         return state.language.startsWith('en') ? entry.nameEn || entry.name : entry.name
       }
 
-      function selectSkin(id, veil) {
+      function selectSkin(item) {
         const config = state.ui?.config ?? {}
-        if (id === 'none') {
+        if (item.id === 'none') {
           void saveUi({ composerSkinPreset: 'none', composerSkin: false })
           return
         }
-        if (id === 'custom') {
+        if (item.id === 'custom') {
           if (!config.composerSkinImage) {
             byId('uiSkinFile').click()
             return
@@ -2604,35 +3128,54 @@
           void saveUi({ composerSkinPreset: 'custom', composerSkin: true })
           return
         }
-        const patch = { composerSkinPreset: id, composerSkin: true }
-        if (Number.isFinite(veil)) patch.composerSkinVeil = veil
+        const patch = { composerSkinPreset: item.id, composerSkin: true }
+        if (Number.isFinite(item.veil)) patch.composerSkinVeil = item.veil
         void saveUi(patch)
       }
 
-      function renderSkinGallery() {
-        const gallery = byId('uiSkinGallery')
+      function selectAppBackground(item) {
+        const config = state.ui?.config ?? {}
+        if (item.id === 'none') {
+          // Match the gallery state to what the injector renders: no image
+          // means the effect is off, not an enabled switch with an empty veil.
+          void saveUi({ appBackgroundPreset: 'none', appBackground: false })
+          return
+        }
+        if (item.id === 'custom') {
+          if (!config.appBackgroundImage) {
+            byId('uiAppBackgroundFile').click()
+            return
+          }
+          void saveUi({ appBackgroundPreset: 'custom', appBackground: true })
+          return
+        }
+        // Keep the veil: a preset image can be very dark or very light, and the
+        // 55% default is what keeps the native text readable.
+        void saveUi({ appBackgroundPreset: item.id, appBackground: true })
+      }
+
+      /**
+       * The skin and background pickers share one gallery: none, the built-in
+       * library, the custom image slot, and any stored id the library lost.
+       */
+      function renderPresetGallery(galleryId, options) {
+        const gallery = byId(galleryId)
         if (!gallery) return
         const config = state.ui?.config ?? {}
+        const current = config[options.presetKey]
         const entries = Array.isArray(state.skins) ? state.skins : []
         const items = [
-          { id: 'none', name: t('skinPresetNone'), image: '' },
+          { id: 'none', name: options.noneLabel, image: '' },
           ...entries.map((entry) => ({
             id: entry.id,
             name: skinDisplayName(entry),
             image: entry.image,
             veil: entry.veil
           })),
-          { id: 'custom', name: t('skinPresetCustom'), image: config.composerSkinImage || '' }
+          { id: 'custom', name: options.customLabel, image: config[options.imageKey] || '' }
         ]
-        if (
-          config.composerSkinPreset &&
-          !items.some((item) => item.id === config.composerSkinPreset)
-        ) {
-          items.push({
-            id: config.composerSkinPreset,
-            name: config.composerSkinPreset,
-            image: ''
-          })
+        if (current && !items.some((item) => item.id === current)) {
+          items.push({ id: current, name: current, image: '' })
         }
         gallery.replaceChildren(
           ...items.map((item) => {
@@ -2640,7 +3183,7 @@
             card.type = 'button'
             card.className = 'skin-card'
             card.dataset.skinId = item.id
-            const selected = config.composerSkinPreset === item.id
+            const selected = current === item.id
             card.classList.toggle('is-selected', selected)
             card.setAttribute('aria-pressed', String(selected))
             card.setAttribute('aria-label', item.name)
@@ -2661,10 +3204,63 @@
             if (selected) {
               card.append(element('span', 'skin-check', '✓'))
             }
-            card.addEventListener('click', () => selectSkin(item.id, item.veil))
+            card.addEventListener('click', () => options.onSelect(item))
             return card
           })
         )
+      }
+
+      function renderSkinGallery() {
+        renderPresetGallery('uiSkinGallery', {
+          presetKey: 'composerSkinPreset',
+          imageKey: 'composerSkinImage',
+          noneLabel: t('skinPresetNone'),
+          customLabel: t('skinPresetCustom'),
+          onSelect: selectSkin
+        })
+      }
+
+      function renderBackgroundGallery() {
+        renderPresetGallery('uiAppBackgroundGallery', {
+          presetKey: 'appBackgroundPreset',
+          imageKey: 'appBackgroundImage',
+          noneLabel: t('appBackgroundNone'),
+          customLabel: t('appBackgroundCustom'),
+          onSelect: selectAppBackground
+        })
+      }
+
+      function applyPanelBackground(config) {
+        const root = document.documentElement
+        const scope = config.appBackgroundScope
+        const active = config.appBackground === true && scope !== 'chat'
+        let image = ''
+        if (active) {
+          if (config.appBackgroundPreset === 'custom') {
+            image = config.appBackgroundImage || ''
+          } else if (
+            config.appBackgroundPreset &&
+            config.appBackgroundPreset !== 'none'
+          ) {
+            image =
+              (state.skins ?? []).find(
+                (entry) => entry.id === config.appBackgroundPreset
+              )?.image || ''
+          }
+        }
+        if (!image) {
+          root.removeAttribute('data-ptv-app-background')
+          root.style.removeProperty('--ptv-app-bg-image')
+          root.style.removeProperty('--ptv-app-bg-veil')
+          return
+        }
+        const veil = Math.min(
+          90,
+          Math.max(0, Number(config.appBackgroundVeil) || 55)
+        )
+        root.dataset.ptvAppBackground = 'on'
+        root.style.setProperty('--ptv-app-bg-image', `url(${JSON.stringify(image)})`)
+        root.style.setProperty('--ptv-app-bg-veil', `${veil}%`)
       }
 
       function renderUi(stateData) {
@@ -2672,6 +3268,7 @@
         state.skins = Array.isArray(stateData.skins) ? stateData.skins : state.skins
         const { config, status, injectorPath, launchCommand } = stateData
 
+        applyPanelBackground(config)
         renderDiagnostics(status)
 
         const ids = {
@@ -2679,25 +3276,65 @@
           userBubble: 'uiUserBubble',
           composerBeam: 'uiComposerBeam',
           sendEffect: 'uiSendEffect',
+          statusBarToken: 'uiStatusBarToken',
+          statusBarUi: 'uiStatusBarUi',
           sidebarBeam: 'uiSidebarBeam'
         }
         for (const [key, id] of Object.entries(ids)) {
           byId(id).checked = config[key] === true
         }
 
-        byId('uiBeamPalette').value = config.beamPalette
-        byId('uiBeamTrigger').value = config.beamTrigger
+        const pillGroups = [
+          ['uiBeamMotion', 'beamMotion', BEAM_MOTION_OPTIONS],
+          ['uiBeamForm', 'beamForm', BEAM_FORM_OPTIONS],
+          ['uiBeamQuality', 'beamQuality', BEAM_QUALITY_OPTIONS],
+          ['uiBeamTheme', 'beamTheme', BEAM_THEME_OPTIONS],
+          ['uiBeamEnd', 'beamEnd', BEAM_END_OPTIONS],
+          ['uiBeamTrigger', 'beamTrigger', BEAM_TRIGGER_OPTIONS],
+          ['uiBeamDirection', 'beamDirection', BEAM_DIRECTION_OPTIONS]
+        ]
+        for (const [id, key, options] of pillGroups) {
+          renderPills(id, options, config[key], (value) => {
+            void saveUi({ [key]: value })
+          })
+        }
         setRange('uiBeamWidth', 'uiBeamWidthValue', config.beamWidth)
         setRange('uiBeamSpeed', 'uiBeamSpeedValue', config.beamSpeed)
+        setRange('uiBeamLength', 'uiBeamLengthValue', config.beamLength)
+        setRange('uiBeamBrightness', 'uiBeamBrightnessValue', config.beamBrightness)
+        setRange('uiBeamGlow', 'uiBeamGlowValue', config.beamGlow)
+        setRange('uiBeamTrail', 'uiBeamTrailValue', config.beamTrail)
+        setRange('uiBeamOpacity', 'uiBeamOpacityValue', config.beamOpacity)
+        setRange(
+          'uiBeamParticleDensity',
+          'uiBeamParticleDensityValue',
+          config.beamParticleDensity
+        )
+        setRange('uiBeamPixelSize', 'uiBeamPixelSizeValue', config.beamPixelSize)
+        setRange('uiBeamPixelDensity', 'uiBeamPixelDensityValue', config.beamPixelDensity)
+        setRange('uiBeamFlickerRate', 'uiBeamFlickerRateValue', config.beamFlickerRate)
         byId('uiBeamIdleFade').checked = config.beamIdleFade === true
+        byId('uiBeamSuccess').checked = config.beamSuccess === true
+        updateBeamVisibility(config)
+        updateBeamPreview(config)
         byId('uiSendEffectStyle').value = config.sendEffectStyle
         setRange(
           'uiSendEffectDuration',
           'uiSendEffectDurationValue',
           config.sendEffectDuration
         )
-        byId('uiApprovalEffect').value = config.approvalEffect
-        byId('uiStatusEffect').value = config.statusEffect
+        const approvalEnabled = config.approvalEffect !== 'off'
+        if (approvalEnabled) state.lastApprovalEffect = config.approvalEffect
+        byId('uiApprovalEffectEnabled').checked = approvalEnabled
+        byId('uiApprovalEffect').value = approvalEnabled
+          ? config.approvalEffect
+          : state.lastApprovalEffect
+        const statusEnabled = config.statusEffect !== 'off'
+        if (statusEnabled) state.lastStatusEffect = config.statusEffect
+        byId('uiStatusEffectEnabled').checked = statusEnabled
+        byId('uiStatusEffect').value = statusEnabled
+          ? config.statusEffect
+          : state.lastStatusEffect
         byId('uiSidebarStyle').value = config.sidebarStyle
         byId('uiSidebarPalette').value = config.sidebarPalette
         setRange('uiCompactFontSize', 'uiCompactFontSizeValue', config.compactFontSize)
@@ -2727,6 +3364,15 @@
             ? t('skinCustomNeedsImage')
             : t('skinImageEmpty')
         renderSkinGallery()
+        byId('uiAppBackground').checked = config.appBackground === true
+        byId('uiAppBackgroundScope').value = config.appBackgroundScope
+        setRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', config.appBackgroundVeil)
+        byId('uiAppBackgroundFileState').textContent = config.appBackgroundImage
+          ? t('appBackgroundImageStored')
+          : config.appBackgroundPreset === 'custom'
+            ? t('appBackgroundNeedsImage')
+            : t('appBackgroundImageEmpty')
+        renderBackgroundGallery()
 
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
@@ -2784,6 +3430,156 @@
         }
       }
 
+      /** Theme colours for the panel preview; mirrors BEAM_THEMES in ui-inject. */
+      const BEAM_THEME_COLORS = {
+        rainbow: ['#ff3d8b', '#ffb800', '#5cff9d'],
+        aurora: ['#22d3ee', '#a78bfa', '#34d399'],
+        ocean: ['#38bdf8', '#2563eb', '#14b8a6'],
+        sunset: ['#fb7185', '#f59e0b', '#f472b6'],
+        forest: ['#4ade80', '#16a34a', '#a3e635'],
+        cyber: ['#00f5ff', '#ff00e5', '#a3ff00'],
+        silver: ['#f8fafc', '#cbd5e1', '#94a3b8'],
+        mono: ['#f8fafc', '#d4d4d8', '#a1a1aa'],
+        custom: ['#7c9cff', '#c084fc', '#22d3ee']
+      }
+
+      const BEAM_PALETTE_COLORS = {
+        gemini: ['#4285f4', '#9b72cb', '#d96570'],
+        aurora: ['#22d3ee', '#a78bfa', '#34d399'],
+        colorful: ['#f43f5e', '#f59e0b', '#22c55e'],
+        neon: ['#00f5ff', '#ff00e5', '#a3ff00'],
+        accent: ['#7c9cff', '#c084fc', '#22d3ee'],
+        quota: ['#f59e0b', '#ef4444', '#22c55e']
+      }
+
+      function optionKey(options, value) {
+        return options.find(([key]) => key === value)?.[1] ?? value
+      }
+
+      function renderPills(containerId, options, current, onPick) {
+        const container = byId(containerId)
+        if (!container) return
+        container.replaceChildren()
+        for (const [value, key, swatch] of options) {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.className = 'ui-pill'
+          button.dataset.value = value
+          button.setAttribute('role', 'radio')
+          button.setAttribute('aria-pressed', String(value === current))
+          button.title = t(key)
+          const background = swatch ?? BEAM_THEME_SWATCHES[value]
+          if (background) {
+            const dot = document.createElement('span')
+            dot.className = 'ui-pill__dot'
+            dot.style.background = background
+            button.append(dot)
+          }
+          const label = document.createElement('span')
+          label.textContent = t(key)
+          button.append(label)
+          button.addEventListener('click', () => onPick(value))
+          container.append(button)
+        }
+      }
+
+      /**
+       * Parameters that only apply to one quality are hidden, not disabled, so
+       * the group stays short. `filterSettings` re-applies the same visibility
+       * while a search query is active.
+       */
+      function beamRowVisible(key, config) {
+        if (!config) return true
+        const quality = config.beamQuality
+        const motion = config.beamMotion
+        if (key === 'particle') return quality === 'particle' || quality === 'mixed'
+        if (key === 'pixel') return quality === 'pixel' || quality === 'mixed'
+        if (key === 'flicker') {
+          return (
+            quality === 'particle' ||
+            quality === 'pixel' ||
+            quality === 'mixed' ||
+            motion === 'sparkle'
+          )
+        }
+        if (key === 'custom') return config.beamTheme === 'custom'
+        return true
+      }
+
+      function updateBeamVisibility(config) {
+        for (const row of document.querySelectorAll('[data-beam-row]')) {
+          row.hidden = !beamRowVisible(row.dataset.beamRow, config)
+        }
+      }
+
+      /** Live preview: every control updates this immediately, without saving. */
+      function updateBeamPreview(config) {
+        const preview = byId('uiBeamPreview')
+        if (!preview || !config) return
+        preview.dataset.motion = config.beamMotion
+        preview.dataset.form = config.beamForm
+        preview.dataset.quality = config.beamQuality
+        preview.dataset.theme = config.beamTheme
+        preview.dataset.end = config.beamEnd
+        preview.dataset.direction = config.beamDirection
+        preview.dataset.success = config.beamSuccess === true ? 'on' : 'off'
+        const colors =
+          config.beamTheme === 'custom'
+            ? BEAM_PALETTE_COLORS[config.beamPalette] ?? BEAM_THEME_COLORS.custom
+            : BEAM_THEME_COLORS[config.beamTheme] ?? BEAM_THEME_COLORS.aurora
+        preview.style.setProperty('--ptv-beam-a', colors[0])
+        preview.style.setProperty('--ptv-beam-b', colors[1] ?? colors[0])
+        preview.style.setProperty('--ptv-beam-c', colors[2] ?? colors[0])
+        preview.style.setProperty('--ptv-beam-speed', String(config.beamSpeed))
+        preview.style.setProperty('--ptv-beam-width', `${config.beamWidth}px`)
+        preview.style.setProperty('--ptv-beam-length', `${config.beamLength}deg`)
+        preview.style.setProperty('--ptv-beam-trail', String(config.beamTrail ?? 60))
+        preview.style.setProperty(
+          '--ptv-beam-opacity',
+          String((config.beamOpacity ?? 80) / 100)
+        )
+        preview.style.setProperty(
+          '--ptv-beam-brightness',
+          String(0.35 + (config.beamBrightness ?? 70) / 100)
+        )
+        preview.style.setProperty('--ptv-beam-glow', String(config.beamGlow ?? 45))
+        preview.style.setProperty('--ptv-beam-pixel', `${config.beamPixelSize ?? 2}px`)
+        preview.style.setProperty(
+          '--ptv-beam-particle-density',
+          String(config.beamParticleDensity ?? 40)
+        )
+        preview.style.setProperty(
+          '--ptv-beam-pixel-density',
+          String(config.beamPixelDensity ?? 50)
+        )
+        preview.style.setProperty(
+          '--ptv-beam-flicker-rate',
+          String(config.beamFlickerRate ?? 2)
+        )
+        preview.classList.toggle('is-paused', state.beamPreviewPaused)
+        window.__beamPreviewCanvas?.update(preview)
+        const summary = byId('uiBeamSummary')
+        if (summary) {
+          summary.textContent = [
+            t(optionKey(BEAM_QUALITY_OPTIONS, config.beamQuality)),
+            t(optionKey(BEAM_MOTION_OPTIONS, config.beamMotion)),
+            t(optionKey(BEAM_FORM_OPTIONS, config.beamForm)),
+            t(optionKey(BEAM_THEME_OPTIONS, config.beamTheme)),
+            t(optionKey(BEAM_END_OPTIONS, config.beamEnd))
+          ].join(' · ')
+        }
+      }
+
+      function playBeamSuccessPreview() {
+        const preview = byId('uiBeamPreview')
+        if (!preview) return
+        preview.classList.remove('is-success')
+        // Force a reflow so the one-shot animation can restart.
+        void preview.offsetWidth
+        preview.classList.add('is-success')
+        window.setTimeout(() => preview.classList.remove('is-success'), 1400)
+      }
+
       function swatchLabel(value) {
         const key = OPTION_LABEL_KEYS.get(value)
         return key ? t(key) : value
@@ -2813,14 +3609,6 @@
 
       function buildUiOptions() {
         fillUiSelect(
-          'uiBeamPalette',
-          BEAM_PALETTE_OPTIONS.map(([value, key]) => [value, t(key)])
-        )
-        fillUiSelect(
-          'uiBeamTrigger',
-          BEAM_TRIGGER_OPTIONS.map(([value, key]) => [value, t(key)])
-        )
-        fillUiSelect(
           'uiSendEffectStyle',
           SEND_EFFECT_STYLE_OPTIONS.map(([value, key]) => [value, t(key)])
         )
@@ -2844,14 +3632,19 @@
           'uiBubblePreset',
           BUBBLE_PRESET_OPTIONS.map(([value, key]) => [value, t(key)])
         )
+        fillUiSelect(
+          'uiAppBackgroundScope',
+          APP_BACKGROUND_SCOPE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
         buildDecisionOptions()
       }
 
       /**
        * Downscale an uploaded image and keep the data URL under the worker's
-       * limit. Textures compress well; try WebP first, then JPEG.
+       * limit. Textures compress well; try WebP first, then JPEG. Shared by the
+       * composer skin and the Orca background.
        */
-      async function skinImageDataUrl(file) {
+      async function imageDataUrl(file) {
         let bitmap
         try {
           bitmap = await createImageBitmap(file)
@@ -2869,11 +3662,11 @@
             context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
             for (const quality of [0.82, 0.7, 0.58]) {
               const webp = canvas.toDataURL('image/webp', quality)
-              if (webp.startsWith('data:image/webp') && webp.length <= MAX_SKIN_IMAGE_CHARS) {
+              if (webp.startsWith('data:image/webp') && webp.length <= MAX_IMAGE_DATA_URL_CHARS) {
                 return { url: webp }
               }
               const jpeg = canvas.toDataURL('image/jpeg', quality)
-              if (jpeg.length <= MAX_SKIN_IMAGE_CHARS) return { url: jpeg }
+              if (jpeg.length <= MAX_IMAGE_DATA_URL_CHARS) return { url: jpeg }
             }
           }
           return { reason: 'large' }
@@ -2885,6 +3678,13 @@
       /** Merge debounced patches so fast edits across controls all persist. */
       function scheduleUiSave(patch) {
         pendingUiPatch = { ...(pendingUiPatch ?? {}), ...patch }
+        // Dragging a beam slider previews immediately, before the debounced
+        // save round-trip. Nothing is persisted until flushUiSave runs.
+        if (state.ui?.config && Object.keys(patch).some((key) => key.startsWith('beam'))) {
+          const merged = { ...state.ui.config, ...pendingUiPatch }
+          updateBeamPreview(merged)
+          updateBeamVisibility(merged)
+        }
         clearTimeout(uiSaveTimer)
         uiSaveTimer = setTimeout(flushUiSave, 180)
       }
@@ -2968,12 +3768,19 @@
 
         for (const group of document.querySelectorAll('.settings-group')) {
           const title = (group.querySelector('.group-title')?.textContent ?? '').toLowerCase()
+          // The group switch is a searchable label too, so its wording can
+          // differ from the group title (e.g. "启用皮肤" under "皮肤库").
+          const toggleLabel = (
+            group.querySelector('.group-toggle')?.textContent ?? ''
+          ).toLowerCase()
           const items = group.querySelectorAll('[data-setting]')
           let visible = 0
           for (const item of items) {
             const available =
-              item.id !== 'uiBubbleColorField' || state.ui?.config.bubblePreset === 'custom'
-            const haystack = `${title} ${item.textContent ?? ''}`.toLowerCase()
+              (item.id !== 'uiBubbleColorField' || state.ui?.config.bubblePreset === 'custom') &&
+              (!item.dataset.beamRow ||
+                beamRowVisible(item.dataset.beamRow, state.ui?.config))
+            const haystack = `${title} ${toggleLabel} ${item.textContent ?? ''}`.toLowerCase()
             const show = available && (!query || haystack.includes(query))
             item.hidden = !show
             if (show) visible += 1
@@ -3772,30 +4579,77 @@
           userBubble: 'uiUserBubble',
           composerBeam: 'uiComposerBeam',
           composerSkin: 'uiComposerSkin',
+          appBackground: 'uiAppBackground',
           sendEffect: 'uiSendEffect',
+          statusBarToken: 'uiStatusBarToken',
+          statusBarUi: 'uiStatusBarUi',
           sidebarBeam: 'uiSidebarBeam'
         }
         for (const [key, id] of Object.entries(toggles)) {
           byId(id).addEventListener('change', (event) => {
+            if (
+              key === 'appBackground' &&
+              event.target.checked &&
+              (!state.ui?.config?.appBackgroundPreset ||
+                state.ui.config.appBackgroundPreset === 'none')
+            ) {
+              // Turning the background on with no chosen image should show a
+              // real default instead of silently doing nothing.
+              void saveUi({ appBackground: true, appBackgroundPreset: 'aurora' })
+              return
+            }
             void saveUi({ [key]: event.target.checked })
           })
         }
 
-        byId('uiBeamPalette').addEventListener('change', (event) => {
-          void saveUi({ beamPalette: event.target.value })
+        // The beam pills (motion/form/quality/theme/end/trigger/direction) are
+        // rendered with their own click handlers in renderPills.
+        byId('uiBeamSuccess').addEventListener('change', (event) => {
+          void saveUi({ beamSuccess: event.target.checked })
         })
-        byId('uiBeamTrigger').addEventListener('change', (event) => {
-          void saveUi({ beamTrigger: event.target.value })
+        byId('uiBeamPreviewPause').addEventListener('click', (event) => {
+          state.beamPreviewPaused = !state.beamPreviewPaused
+          event.currentTarget.setAttribute(
+            'aria-pressed',
+            String(state.beamPreviewPaused)
+          )
+          byId('uiBeamPreview').classList.toggle('is-paused', state.beamPreviewPaused)
+          window.__beamPreviewCanvas?.update(byId('uiBeamPreview'))
+        })
+        byId('uiBeamSuccessPlay').addEventListener('click', playBeamSuccessPreview)
+        byId('uiBeamDisable').addEventListener('click', () => {
+          void saveUi({ composerBeam: false })
         })
         byId('uiSendEffectStyle').addEventListener('change', (event) => {
           void saveUi({ sendEffectStyle: event.target.value })
         })
-        byId('uiApprovalEffect').addEventListener('change', (event) => {
-          void saveUi({ approvalEffect: event.target.value })
-        })
-        byId('uiStatusEffect').addEventListener('change', (event) => {
-          void saveUi({ statusEffect: event.target.value })
-        })
+        // Approval/status keep their single `approvalEffect` / `statusEffect`
+        // key. The switch maps to `off`; the select holds the last real style.
+        const effectGroups = [
+          {
+            enabledId: 'uiApprovalEffectEnabled',
+            selectId: 'uiApprovalEffect',
+            key: 'approvalEffect',
+            lastKey: 'lastApprovalEffect'
+          },
+          {
+            enabledId: 'uiStatusEffectEnabled',
+            selectId: 'uiStatusEffect',
+            key: 'statusEffect',
+            lastKey: 'lastStatusEffect'
+          }
+        ]
+        for (const group of effectGroups) {
+          byId(group.enabledId).addEventListener('change', (event) => {
+            void saveUi({
+              [group.key]: event.target.checked ? state[group.lastKey] : 'off'
+            })
+          })
+          byId(group.selectId).addEventListener('change', (event) => {
+            state[group.lastKey] = event.target.value
+            void saveUi({ [group.key]: event.target.value })
+          })
+        }
         byId('uiSidebarStyle').addEventListener('change', (event) => {
           void saveUi({ sidebarStyle: event.target.value })
         })
@@ -3818,7 +4672,7 @@
           const input = event.target
           const file = input.files?.[0]
           if (!file) return
-          const result = await skinImageDataUrl(file)
+          const result = await imageDataUrl(file)
           input.value = ''
           if (!result.url) {
             notify(t(result.reason === 'large' ? 'skinImageTooLarge' : 'skinImageFailed'))
@@ -3835,9 +4689,72 @@
           // what the injector actually renders.
           void saveUi({ composerSkinImage: '', composerSkinPreset: 'none', composerSkin: false })
         })
+        byId('uiAppBackgroundScope').addEventListener('change', (event) => {
+          void saveUi({ appBackgroundScope: event.target.value })
+        })
+        byId('uiAppBackgroundFile').addEventListener('change', async (event) => {
+          const input = event.target
+          const file = input.files?.[0]
+          if (!file) return
+          const result = await imageDataUrl(file)
+          input.value = ''
+          if (!result.url) {
+            notify(t(result.reason === 'large' ? 'skinImageTooLarge' : 'skinImageFailed'))
+            return
+          }
+          await saveUi({
+            appBackground: true,
+            appBackgroundPreset: 'custom',
+            appBackgroundImage: result.url
+          })
+        })
+        byId('uiAppBackgroundClear').addEventListener('click', () => {
+          void saveUi({
+            appBackgroundImage: '',
+            appBackgroundPreset: 'none',
+            appBackground: false
+          })
+        })
 
         bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
         bindRange('uiBeamSpeed', 'uiBeamSpeedValue', 'beamSpeed', 0.25, 2, 0.25)
+        bindRange('uiBeamLength', 'uiBeamLengthValue', 'beamLength', 12, 360, 6)
+        bindRange(
+          'uiBeamBrightness',
+          'uiBeamBrightnessValue',
+          'beamBrightness',
+          0,
+          100,
+          1
+        )
+        bindRange('uiBeamGlow', 'uiBeamGlowValue', 'beamGlow', 0, 100, 1)
+        bindRange('uiBeamTrail', 'uiBeamTrailValue', 'beamTrail', 0, 100, 1)
+        bindRange('uiBeamOpacity', 'uiBeamOpacityValue', 'beamOpacity', 0, 100, 1)
+        bindRange(
+          'uiBeamParticleDensity',
+          'uiBeamParticleDensityValue',
+          'beamParticleDensity',
+          0,
+          100,
+          1
+        )
+        bindRange('uiBeamPixelSize', 'uiBeamPixelSizeValue', 'beamPixelSize', 1, 3, 1)
+        bindRange(
+          'uiBeamPixelDensity',
+          'uiBeamPixelDensityValue',
+          'beamPixelDensity',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiBeamFlickerRate',
+          'uiBeamFlickerRateValue',
+          'beamFlickerRate',
+          0,
+          10,
+          0.5
+        )
         bindRange(
           'uiSendEffectDuration',
           'uiSendEffectDurationValue',
@@ -3868,6 +4785,7 @@
         )
         bindRange('uiBubbleOpacity', 'uiBubbleOpacityValue', 'bubbleOpacity', 0, 100, 1)
         bindRange('uiSkinVeil', 'uiSkinVeilValue', 'composerSkinVeil', 0, 90, 1)
+        bindRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', 'appBackgroundVeil', 0, 90, 1)
 
         for (const button of document.querySelectorAll('[data-reset]')) {
           button.addEventListener('click', () => {
@@ -3887,7 +4805,10 @@
               sendEffect: false,
               approvalEffect: 'off',
               statusEffect: 'off',
+              statusBarToken: false,
+              statusBarUi: false,
               composerSkin: false,
+              appBackground: false,
               sidebarBeam: false,
               customCss: ''
             },

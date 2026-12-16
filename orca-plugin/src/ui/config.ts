@@ -1,8 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
+  AppBackgroundScope,
   ApprovalEffectStyle,
+  BeamDirection,
+  BeamEnd,
+  BeamForm,
+  BeamMotion,
   BeamPalette,
+  BeamQuality,
+  BeamTheme,
   BubblePreset,
   ComposerBeamTrigger,
   ComposerSkinPreset,
@@ -18,9 +25,45 @@ import type {
   UiStatusDiagnostics
 } from '../protocol'
 import { resolveOrcaDataDir } from '../data/orca-db'
+import { readSkinLibrary } from './skins'
 
 const BEAM_PALETTES: BeamPalette[] = ['gemini', 'aurora', 'colorful', 'neon', 'accent', 'quota']
 const BEAM_TRIGGERS: ComposerBeamTrigger[] = ['content', 'focus', 'always', 'working']
+const BEAM_MOTIONS: BeamMotion[] = [
+  'rotate',
+  'alternate',
+  'breathe',
+  'wave',
+  'sparkle',
+  'static'
+]
+const BEAM_FORMS: BeamForm[] = ['wide', 'thin', 'short', 'multi']
+const BEAM_QUALITIES: BeamQuality[] = ['smooth', 'glow', 'particle', 'pixel', 'mixed']
+const BEAM_THEMES: BeamTheme[] = [
+  'rainbow',
+  'aurora',
+  'ocean',
+  'sunset',
+  'forest',
+  'cyber',
+  'silver',
+  'mono',
+  'custom'
+]
+const BEAM_ENDS: BeamEnd[] = ['off', 'fade', 'sweep', 'dissipate']
+const BEAM_DIRECTIONS: BeamDirection[] = ['cw', 'ccw']
+/**
+ * Existing `beamPalette` values map onto the closest new theme so a saved
+ * config keeps rendering after the upgrade. `custom` uses the palette itself.
+ */
+const PALETTE_TO_THEME: Record<BeamPalette, BeamTheme> = {
+  gemini: 'rainbow',
+  aurora: 'aurora',
+  colorful: 'rainbow',
+  neon: 'cyber',
+  accent: 'aurora',
+  quota: 'sunset'
+}
 const SEND_EFFECT_STYLES: SendEffectStyle[] = ['pulse', 'sweep', 'burst']
 const APPROVAL_EFFECT_STYLES: ApprovalEffectStyle[] = ['pulse', 'sweep', 'glow', 'off']
 const STATUS_EFFECT_STYLES: StatusEffectStyle[] = ['sweep', 'pulse', 'glow', 'off']
@@ -33,6 +76,7 @@ const SIDEBAR_PALETTES: SidebarBeamPalette[] = [
   'accent'
 ]
 const SIDEBAR_STYLES: SidebarBeamStyle[] = ['sweep', 'pulse-inner', 'pulse-outside']
+const APP_BACKGROUND_SCOPES: AppBackgroundScope[] = ['both', 'chat', 'sidebar']
 const BUBBLE_PRESETS: BubblePreset[] = [
   'accent',
   'slate',
@@ -43,8 +87,9 @@ const BUBBLE_PRESETS: BubblePreset[] = [
   'custom'
 ]
 const SKIN_ID = /^[a-z0-9][a-z0-9-]{0,47}$/
-/** Keep the data URL small enough for the panel IPC and ui-config.json. */
-const MAX_SKIN_IMAGE_CHARS = 160_000
+/** Keep a custom image data URL small enough for the panel IPC and ui-config.json. */
+const MAX_IMAGE_DATA_URL_CHARS = 160_000
+const IMAGE_DATA_URL = /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i
 
 const DEFAULTS: UiConfig = {
   version: 1,
@@ -56,6 +101,8 @@ const DEFAULTS: UiConfig = {
   sendEffectDuration: 460,
   approvalEffect: 'pulse',
   statusEffect: 'sweep',
+  statusBarToken: true,
+  statusBarUi: true,
   sidebarBeam: true,
   customCss: '',
   beamPalette: 'aurora',
@@ -63,6 +110,22 @@ const DEFAULTS: UiConfig = {
   beamWidth: 2,
   beamIdleFade: true,
   beamTrigger: 'focus',
+  beamMotion: 'rotate',
+  beamForm: 'wide',
+  beamQuality: 'smooth',
+  beamTheme: 'aurora',
+  beamEnd: 'fade',
+  beamDirection: 'cw',
+  beamLength: 120,
+  beamBrightness: 70,
+  beamGlow: 45,
+  beamTrail: 60,
+  beamOpacity: 80,
+  beamParticleDensity: 40,
+  beamPixelSize: 2,
+  beamPixelDensity: 50,
+  beamFlickerRate: 2,
+  beamSuccess: false,
   sidebarStyle: 'sweep',
   sidebarPalette: 'sync',
   compactFontSize: 13,
@@ -79,6 +142,11 @@ const DEFAULTS: UiConfig = {
   composerSkinPreset: 'frost',
   composerSkinImage: '',
   composerSkinVeil: 35,
+  appBackground: false,
+  appBackgroundScope: 'both',
+  appBackgroundPreset: 'aurora',
+  appBackgroundImage: '',
+  appBackgroundVeil: 55,
   updatedAt: 0
 }
 
@@ -111,11 +179,34 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
     : fallback
 }
 
+/**
+ * Empty clears the stored image. Anything else must be a small image data URL,
+ * so a bad import cannot bloat ui-config.json or the panel IPC.
+ */
+function imageDataUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  if (value === '') return ''
+  return value.length <= MAX_IMAGE_DATA_URL_CHARS && IMAGE_DATA_URL.test(value)
+    ? value
+    : undefined
+}
+
+/**
+ * `none`, `custom`, or an id from the editable `skins.json` library. A stored
+ * id that disappeared from the library falls back to the default preset.
+ */
+function backgroundPreset(value: unknown): string {
+  const preset = typeof value === 'string' ? value.trim() : ''
+  if (preset === 'none' || preset === 'custom') return preset
+  const ids = new Set(readSkinLibrary().map((skin) => skin.id))
+  return ids.has(preset) ? preset : DEFAULTS.appBackgroundPreset
+}
+
 function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   const clean: UiPatch = {}
   if (!patch || typeof patch !== 'object') return clean
 
-  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'sidebarBeam', 'bubbleBorder', 'beamIdleFade'] as const) {
+  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'appBackground', 'sidebarBeam', 'statusBarToken', 'statusBarUi', 'bubbleBorder', 'beamIdleFade', 'beamSuccess'] as const) {
     if (typeof patch[key] === 'boolean') clean[key] = patch[key]
   }
   if (typeof patch.customCss === 'string') {
@@ -132,6 +223,75 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   }
   if (patch.beamTrigger !== undefined) {
     clean.beamTrigger = oneOf(patch.beamTrigger, BEAM_TRIGGERS, DEFAULTS.beamTrigger)
+  }
+  if (patch.beamMotion !== undefined) {
+    clean.beamMotion = oneOf(patch.beamMotion, BEAM_MOTIONS, DEFAULTS.beamMotion)
+  }
+  if (patch.beamForm !== undefined) {
+    clean.beamForm = oneOf(patch.beamForm, BEAM_FORMS, DEFAULTS.beamForm)
+  }
+  if (patch.beamQuality !== undefined) {
+    clean.beamQuality = oneOf(patch.beamQuality, BEAM_QUALITIES, DEFAULTS.beamQuality)
+  }
+  if (patch.beamTheme !== undefined) {
+    clean.beamTheme = oneOf(patch.beamTheme, BEAM_THEMES, DEFAULTS.beamTheme)
+  }
+  if (patch.beamEnd !== undefined) {
+    clean.beamEnd = oneOf(patch.beamEnd, BEAM_ENDS, DEFAULTS.beamEnd)
+  }
+  if (patch.beamDirection !== undefined) {
+    clean.beamDirection = oneOf(
+      patch.beamDirection,
+      BEAM_DIRECTIONS,
+      DEFAULTS.beamDirection
+    )
+  }
+  if (patch.beamLength !== undefined) {
+    clean.beamLength = clamp(patch.beamLength, 12, 360, DEFAULTS.beamLength)
+  }
+  if (patch.beamBrightness !== undefined) {
+    clean.beamBrightness = clamp(
+      patch.beamBrightness,
+      0,
+      100,
+      DEFAULTS.beamBrightness
+    )
+  }
+  if (patch.beamGlow !== undefined) {
+    clean.beamGlow = clamp(patch.beamGlow, 0, 100, DEFAULTS.beamGlow)
+  }
+  if (patch.beamTrail !== undefined) {
+    clean.beamTrail = clamp(patch.beamTrail, 0, 100, DEFAULTS.beamTrail)
+  }
+  if (patch.beamOpacity !== undefined) {
+    clean.beamOpacity = clamp(patch.beamOpacity, 0, 100, DEFAULTS.beamOpacity)
+  }
+  if (patch.beamParticleDensity !== undefined) {
+    clean.beamParticleDensity = clamp(
+      patch.beamParticleDensity,
+      0,
+      100,
+      DEFAULTS.beamParticleDensity
+    )
+  }
+  if (patch.beamPixelSize !== undefined) {
+    clean.beamPixelSize = clamp(patch.beamPixelSize, 1, 3, DEFAULTS.beamPixelSize)
+  }
+  if (patch.beamPixelDensity !== undefined) {
+    clean.beamPixelDensity = clamp(
+      patch.beamPixelDensity,
+      0,
+      100,
+      DEFAULTS.beamPixelDensity
+    )
+  }
+  if (patch.beamFlickerRate !== undefined) {
+    clean.beamFlickerRate = clamp(
+      patch.beamFlickerRate,
+      0,
+      10,
+      DEFAULTS.beamFlickerRate
+    )
   }
   if (patch.sendEffectStyle !== undefined) {
     clean.sendEffectStyle = oneOf(
@@ -233,16 +393,8 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
       : DEFAULTS.composerSkinPreset
   }
   if (typeof patch.composerSkinImage === 'string') {
-    const image = patch.composerSkinImage
-    // Empty clears the stored image. Only reasonably sized image data URLs
-    // are kept, so a bad import cannot bloat the config or the panel IPC.
-    if (
-      image === '' ||
-      (image.length <= MAX_SKIN_IMAGE_CHARS &&
-        /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(image))
-    ) {
-      clean.composerSkinImage = image
-    }
+    const image = imageDataUrl(patch.composerSkinImage)
+    if (image !== undefined) clean.composerSkinImage = image
   }
   if (patch.composerSkinVeil !== undefined) {
     clean.composerSkinVeil = clamp(
@@ -250,6 +402,28 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
       0,
       90,
       DEFAULTS.composerSkinVeil
+    )
+  }
+  if (patch.appBackgroundScope !== undefined) {
+    clean.appBackgroundScope = oneOf(
+      patch.appBackgroundScope,
+      APP_BACKGROUND_SCOPES,
+      DEFAULTS.appBackgroundScope
+    )
+  }
+  if (patch.appBackgroundPreset !== undefined) {
+    clean.appBackgroundPreset = backgroundPreset(patch.appBackgroundPreset)
+  }
+  if (typeof patch.appBackgroundImage === 'string') {
+    const image = imageDataUrl(patch.appBackgroundImage)
+    if (image !== undefined) clean.appBackgroundImage = image
+  }
+  if (patch.appBackgroundVeil !== undefined) {
+    clean.appBackgroundVeil = clamp(
+      patch.appBackgroundVeil,
+      0,
+      90,
+      DEFAULTS.appBackgroundVeil
     )
   }
 
@@ -304,12 +478,19 @@ function sanitizeDiagnostics(value: unknown): UiStatusDiagnostics | undefined {
 export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
   try {
     const raw = JSON.parse(readFileSync(uiConfigPath(env), 'utf8')) as Partial<UiConfig>
-    return {
+    const config: UiConfig = {
       ...DEFAULTS,
       ...sanitizePatch(raw),
       version: 1,
       updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0
     }
+    // Backward compatibility: a config written before `beamTheme` existed only
+    // has `beamPalette`. Derive the theme from it instead of silently resetting
+    // the person's colours.
+    if (raw.beamTheme === undefined && typeof raw.beamPalette === 'string') {
+      config.beamTheme = PALETTE_TO_THEME[raw.beamPalette as BeamPalette] ?? DEFAULTS.beamTheme
+    }
+    return config
   } catch {
     return { ...DEFAULTS }
   }

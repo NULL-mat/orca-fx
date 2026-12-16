@@ -1,9 +1,9 @@
 {
   "manifestVersion": 2,
   "id": "agy-powertools",
-  "name": "Token Lens",
+  "name": "Orca FX",
   "version": "0.1.0",
-  "description": "Token Lens：本地用量、上下文遥测与界面增强的 Orca 插件。",
+  "description": "Orca FX：组件 UI 特效、动态光效、背景与本地用量遥测的 Orca 插件。",
   "engines": {
     "orca": ">=1.4.310"
   },
@@ -14,7 +14,7 @@
     "panels": [
       {
         "id": "dashboard",
-        "title": "Token Lens",
+        "title": "Orca FX",
         "icon": "gauge",
         "entry": "panels/dashboard/index.html",
         "ui": "html"
@@ -23,11 +23,11 @@
     "commands": [
       {
         "id": "dashboard.summary",
-        "title": "Token Lens：显示用量摘要"
+        "title": "Orca FX：显示用量摘要"
       },
       {
         "id": "ui.toggleCompact",
-        "title": "Token Lens：切换紧凑界面"
+        "title": "Orca FX：切换紧凑界面"
       }
     ],
     "statusBarItems": [
@@ -35,38 +35,36 @@
         "id": "quota",
         "text": "Token --",
         "icon": "gauge",
-        "tooltip": "Token Lens：本地用量",
-        "command": "dashboard.summary"
+        "tooltip": "Orca FX：本地用量"
       },
       {
         "id": "ui",
         "text": "界面",
         "icon": "layers",
-        "tooltip": "Token Lens 界面：注入器状态",
-        "command": "ui.toggleCompact"
+        "tooltip": "Orca FX 界面：注入器状态"
       }
     ],
     "themes": [
       {
         "id": "powertools-graphite",
-        "title": "Token Lens 石墨（深色）",
+        "title": "Orca FX 石墨（深色）",
         "path": "themes/powertools-graphite.json"
       },
       {
         "id": "powertools-paper",
-        "title": "Token Lens 纸张（浅色）",
+        "title": "Orca FX 纸张（浅色）",
         "path": "themes/powertools-paper.json"
       }
     ],
     "terminalThemes": [
       {
         "id": "powertools-graphite",
-        "title": "Token Lens 石墨（深色）",
+        "title": "Orca FX 石墨（深色）",
         "path": "terminal/powertools-graphite.json"
       },
       {
         "id": "powertools-paper",
-        "title": "Token Lens 纸张（浅色）",
+        "title": "Orca FX 纸张（浅色）",
         "path": "terminal/powertools-paper.json"
       }
     ],

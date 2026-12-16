@@ -1,5 +1,5 @@
 /*
- * Token Lens dashboard visual system.
+ * Orca FX dashboard visual system.
  *
  * This is the panel's only stylesheet: panels/dashboard/index.html links it
  * directly and keeps no inline component CSS. Every token falls back to a
@@ -165,6 +165,36 @@ body {
 
 body.drawer-open {
   overflow: hidden;
+}
+
+/* The right plugin panel is its own webview, so the main-window background
+   cannot paint through it. Reuse the same image/veil here when the panel is
+   configured as part of the Orca background. */
+html[data-ptv-app-background="on"] body {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--ptv-bg) var(--ptv-app-bg-veil, 55%), transparent),
+      color-mix(in srgb, var(--ptv-bg) var(--ptv-app-bg-veil, 55%), transparent)
+    ),
+    var(--ptv-app-bg-image, none);
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-attachment: fixed, fixed;
+}
+
+html[data-ptv-app-background="on"] .topbar {
+  background: color-mix(in srgb, var(--ptv-bg) 58%, transparent) !important;
+}
+
+/* The panel's cards and settings groups are large opaque surfaces; tint them
+   just enough that the window background remains visible behind the data. */
+html[data-ptv-app-background="on"] .settings-group {
+  background: color-mix(in srgb, var(--ptv-bg) 72%, transparent);
+}
+
+html[data-ptv-app-background="on"] :is(.card, .block, .table-wrap, .context-card, .skin-card) {
+  background: color-mix(in srgb, var(--ptv-card) 70%, transparent);
 }
 
 [hidden] {
@@ -991,56 +1021,98 @@ td.empty {
 .group-head {
   display: flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ptv-space-3);
+  gap: var(--ptv-space-2);
   margin-bottom: var(--ptv-space-2);
+}
+
+.group-label {
+  min-width: 0;
 }
 
 .group-title {
   margin: 0;
 }
 
-.ui-toggles {
-  display: grid;
-  gap: var(--ptv-space-2);
-  margin-top: var(--ptv-space-1);
-}
-
-.ui-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ptv-space-3);
-  padding: var(--ptv-space-2) var(--ptv-space-3);
-  border: 1px solid var(--ptv-border);
-  border-radius: var(--ptv-radius);
-  background: var(--ptv-bg);
-  transition:
-    border-color var(--ptv-transition),
-    background-color var(--ptv-transition),
-    box-shadow var(--ptv-transition);
-}
-
-.ui-toggle:hover {
-  border-color: color-mix(in srgb, var(--ptv-accent) 30%, var(--ptv-border));
-  background: color-mix(in srgb, var(--ptv-accent) 5%, var(--ptv-bg));
-}
-
-.ui-toggle:focus-within {
-  border-color: var(--ptv-ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ptv-ring) 24%, transparent);
-}
-
-.ui-toggle span {
-  min-width: 0;
-}
-
-.ui-toggle small {
+.group-hint {
   display: block;
   margin-top: 1px;
   color: var(--ptv-muted-fg);
   font-size: var(--ptv-text-2xs);
+}
+
+.group-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ptv-space-2);
+  margin-left: auto;
+}
+
+.group-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* Visually hidden but still focusable, so the switch keeps a real label. */
+.group-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.group-toggle-track {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 17px;
+  border: 1px solid var(--ptv-border-strong);
+  border-radius: 999px;
+  background: var(--ptv-muted);
+  transition:
+    background-color var(--ptv-transition),
+    border-color var(--ptv-transition);
+}
+
+.group-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ptv-muted-fg);
+  transition:
+    transform var(--ptv-transition),
+    background-color var(--ptv-transition);
+}
+
+.group-toggle input:checked + .group-toggle-track {
+  border-color: var(--ptv-accent);
+  background: var(--ptv-accent);
+}
+
+.group-toggle input:checked + .group-toggle-track::after {
+  background: #fff;
+  transform: translateX(13px);
+}
+
+.group-toggle input:focus-visible + .group-toggle-track {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+/* A group's switch collapses only its tuning controls, never the header. */
+.settings-group:has(.group-toggle input:not(:checked)) .group-options {
+  display: none;
 }
 
 .ui-grid {
@@ -1303,6 +1375,337 @@ td.empty {
   box-shadow:
     0 0 0 2px var(--ptv-fg),
     0 0 0 4px var(--ptv-accent-soft);
+}
+
+/* ---- composer beam preview and pill selectors -------------------------- */
+
+@property --ptv-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.beam-preview-field {
+  gap: var(--ptv-space-2);
+}
+
+.beam-preview {
+  --ptv-beam-a: #22d3ee;
+  --ptv-beam-b: #a78bfa;
+  --ptv-beam-c: #34d399;
+  --ptv-beam-speed: 1;
+  --ptv-beam-width: 2px;
+  --ptv-beam-length: 120deg;
+  --ptv-beam-trail: 60;
+  --ptv-beam-render-width: var(--ptv-beam-width, 2px);
+  --ptv-beam-render-length: var(--ptv-beam-length, 120deg);
+  --ptv-beam-opacity: 0.8;
+  --ptv-beam-brightness: 1;
+  --ptv-beam-glow: 45;
+  display: grid;
+  place-items: center;
+  min-height: 108px;
+  padding: 12px;
+  border-radius: var(--ptv-radius);
+  background:
+    radial-gradient(
+      circle at 28% 18%,
+      color-mix(in srgb, var(--ptv-beam-a) 18%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      circle at 78% 88%,
+      color-mix(in srgb, var(--ptv-beam-b) 14%, transparent),
+      transparent 60%
+    ),
+    var(--ptv-muted);
+  overflow: hidden;
+}
+
+.beam-preview__canvas {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.beam-preview[data-canvas="on"] .beam-preview__ring,
+.beam-preview[data-canvas="on"] .beam-preview__pixels {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+.beam-preview__card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 288px);
+  height: 56px;
+  border-radius: 14px;
+  background: var(--ptv-card);
+  box-shadow: inset 0 0 0 1px var(--ptv-border);
+  isolation: isolate;
+}
+
+.beam-preview__title {
+  position: relative;
+  z-index: 3;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.beam-preview__ring,
+.beam-preview__success {
+  position: absolute;
+  inset: calc(var(--ptv-beam-render-width, var(--ptv-beam-width, 2px)) * -1);
+  z-index: 2;
+  padding: var(--ptv-beam-render-width, var(--ptv-beam-width, 2px));
+  border-radius: inherit;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.beam-preview__ring {
+  background: conic-gradient(
+    from var(--ptv-beam-angle),
+    transparent 0deg,
+    var(--ptv-beam-a) calc(var(--ptv-beam-render-length, 120deg) * 0.16),
+    var(--ptv-beam-b) calc(var(--ptv-beam-render-length, 120deg) * 0.5),
+    var(--ptv-beam-c) var(--ptv-beam-render-length, 120deg),
+    transparent
+      calc(
+        var(--ptv-beam-render-length, 120deg) + var(--ptv-beam-trail, 60) * 0.5deg
+      )
+      360deg
+  );
+  opacity: var(--ptv-beam-opacity, 0.8);
+  filter: brightness(var(--ptv-beam-brightness, 1))
+    drop-shadow(
+      0 0 calc(var(--ptv-beam-glow, 45) * 0.12px) var(--ptv-beam-a)
+    );
+  animation: ptv-beam-spin calc(3.5s / var(--ptv-beam-speed, 1)) linear infinite;
+}
+
+/* Form mirrors the real composer: thin halves the ring, short shortens the
+   highlight, multi shows three separate bands. */
+.beam-preview[data-form="thin"] {
+  --ptv-beam-render-width: max(1px, calc(var(--ptv-beam-width, 2px) * 0.5));
+}
+
+.beam-preview[data-form="short"] {
+  --ptv-beam-render-length: calc(var(--ptv-beam-length, 120deg) * 0.45);
+}
+
+.beam-preview[data-form="multi"] .beam-preview__ring {
+  background: conic-gradient(
+    from var(--ptv-beam-angle),
+    transparent 0deg,
+    var(--ptv-beam-a) calc(var(--ptv-beam-length, 120deg) * 0.1),
+    var(--ptv-beam-b) calc(var(--ptv-beam-length, 120deg) * 0.2),
+    transparent calc(var(--ptv-beam-length, 120deg) * 0.3),
+    transparent 120deg,
+    var(--ptv-beam-b) calc(120deg + var(--ptv-beam-length, 120deg) * 0.1),
+    var(--ptv-beam-c) calc(120deg + var(--ptv-beam-length, 120deg) * 0.2),
+    transparent calc(120deg + var(--ptv-beam-length, 120deg) * 0.3),
+    transparent 240deg,
+    var(--ptv-beam-c) calc(240deg + var(--ptv-beam-length, 120deg) * 0.1),
+    var(--ptv-beam-a) calc(240deg + var(--ptv-beam-length, 120deg) * 0.2),
+    transparent calc(240deg + var(--ptv-beam-length, 120deg) * 0.3),
+    transparent 360deg
+  );
+}
+
+/* Non-travel motions show the complete preview frame. */
+.beam-preview[data-motion="breathe"][data-form="wide"] .beam-preview__ring,
+.beam-preview[data-motion="breathe"][data-form="short"] .beam-preview__ring,
+.beam-preview[data-motion="sparkle"][data-form="wide"] .beam-preview__ring,
+.beam-preview[data-motion="sparkle"][data-form="short"] .beam-preview__ring,
+.beam-preview[data-motion="static"][data-form="wide"] .beam-preview__ring,
+.beam-preview[data-motion="static"][data-form="short"] .beam-preview__ring {
+  background: conic-gradient(
+    from var(--ptv-beam-angle),
+    var(--ptv-beam-a) 0deg,
+    var(--ptv-beam-b) 120deg,
+    var(--ptv-beam-c) 240deg,
+    var(--ptv-beam-a) 360deg
+  );
+}
+
+/* Motion variants: the pill label alone is not the preview. */
+.beam-preview[data-motion="static"] .beam-preview__ring {
+  animation: none;
+}
+
+.beam-preview[data-motion="alternate"] .beam-preview__ring {
+  animation-name: ptv-beam-alternate;
+  animation-duration: calc(6s / var(--ptv-beam-speed, 1));
+  animation-direction: alternate;
+  animation-timing-function: ease-in-out;
+}
+
+.beam-preview[data-motion="breathe"] .beam-preview__ring {
+  animation-name: ptv-beam-breathe;
+  animation-duration: calc(2.6s / var(--ptv-beam-speed, 1));
+  animation-timing-function: ease-in-out;
+}
+
+.beam-preview[data-motion="wave"] .beam-preview__ring {
+  animation-name: ptv-beam-wave;
+  animation-duration: calc(3s / var(--ptv-beam-speed, 1));
+  animation-timing-function: linear;
+}
+
+.beam-preview[data-motion="sparkle"] .beam-preview__ring {
+  animation-name: ptv-beam-sparkle;
+  animation-duration: calc(1.8s / var(--ptv-beam-speed, 1));
+  animation-timing-function: steps(6, end);
+}
+
+.beam-preview[data-direction="ccw"] .beam-preview__ring {
+  animation-direction: reverse;
+}
+
+.beam-preview[data-direction="ccw"][data-motion="alternate"] .beam-preview__ring {
+  animation-direction: alternate-reverse;
+}
+
+/* Quality: pixel uses a blocky repeating gradient, particle/mixed dim the ring
+   and light the pixel overlay. */
+.beam-preview[data-quality="pixel"] .beam-preview__ring {
+  background: repeating-conic-gradient(
+    from var(--ptv-beam-angle),
+    var(--ptv-beam-a) 0deg 1.6deg,
+    var(--ptv-beam-b) 1.6deg 2.4deg,
+    transparent 2.4deg 5deg
+  );
+  filter: none;
+}
+
+.beam-preview[data-quality="particle"] .beam-preview__ring {
+  opacity: calc(var(--ptv-beam-opacity, 0.8) * 0.42);
+}
+
+.beam-preview[data-quality="mixed"] .beam-preview__ring {
+  opacity: calc(var(--ptv-beam-opacity, 0.8) * 0.9);
+}
+
+.beam-preview__pixels {
+  position: absolute;
+  inset: calc(var(--ptv-beam-render-width, var(--ptv-beam-width, 2px)) * -1);
+  z-index: 2;
+  border-radius: inherit;
+  opacity: 0;
+  background-image:
+    radial-gradient(circle, var(--ptv-beam-c) 0 1px, transparent 1.6px),
+    radial-gradient(circle, #fff 0 1px, transparent 1.4px);
+  background-size:
+    14px 14px,
+    23px 23px;
+  background-position:
+    0 0,
+    7px 5px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: ptv-beam-pixels calc(4s / var(--ptv-beam-speed, 1)) linear infinite;
+  pointer-events: none;
+}
+
+.beam-preview[data-quality="particle"] .beam-preview__pixels,
+.beam-preview[data-quality="mixed"] .beam-preview__pixels {
+  opacity: 0.9;
+}
+
+.beam-preview__success {
+  z-index: 4;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    #34d399 46%,
+    #22d3ee 52%,
+    #a7f3d0 58%,
+    transparent 70%
+  );
+  opacity: 0;
+}
+
+.beam-preview[data-success="on"] .beam-preview__success {
+  animation: ptv-beam-success 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.beam-preview.is-success .beam-preview__success {
+  animation: ptv-beam-success 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.beam-preview.is-paused .beam-preview__ring,
+.beam-preview.is-paused .beam-preview__success,
+.beam-preview.is-paused .beam-preview__pixels {
+  animation-play-state: paused;
+}
+
+.beam-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ui-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  color: var(--ptv-muted-fg);
+  background: var(--ptv-card);
+  font: inherit;
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--ptv-transition),
+    color var(--ptv-transition),
+    background-color var(--ptv-transition),
+    box-shadow var(--ptv-transition);
+}
+
+.ui-pill:hover {
+  border-color: var(--ptv-border-strong);
+  color: var(--ptv-fg);
+}
+
+.ui-pill:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+.ui-pill[aria-pressed="true"] {
+  border-color: var(--ptv-accent);
+  color: var(--ptv-fg);
+  background: color-mix(in srgb, var(--ptv-accent) 16%, var(--ptv-card));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ptv-accent) 40%, transparent);
+}
+
+.ui-pill__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 32%);
 }
 
 .skin-file-row {
@@ -2046,6 +2449,95 @@ td .badge {
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes ptv-beam-spin {
+  to {
+    --ptv-beam-angle: 360deg;
+  }
+}
+
+@keyframes ptv-beam-alternate {
+  from {
+    --ptv-beam-angle: 0deg;
+  }
+
+  to {
+    --ptv-beam-angle: 360deg;
+  }
+}
+
+@keyframes ptv-beam-breathe {
+  0%,
+  100% {
+    opacity: calc(var(--ptv-beam-opacity, 0.8) * 0.35);
+  }
+
+  50% {
+    opacity: var(--ptv-beam-opacity, 0.8);
+  }
+}
+
+@keyframes ptv-beam-wave {
+  0% {
+    --ptv-beam-angle: 0deg;
+    filter: brightness(var(--ptv-beam-brightness, 1)) saturate(1);
+  }
+
+  50% {
+    filter: brightness(calc(var(--ptv-beam-brightness, 1) * 1.35)) saturate(1.4);
+  }
+
+  100% {
+    --ptv-beam-angle: 360deg;
+    filter: brightness(var(--ptv-beam-brightness, 1)) saturate(1);
+  }
+}
+
+@keyframes ptv-beam-sparkle {
+  0%,
+  100% {
+    opacity: calc(var(--ptv-beam-opacity, 0.8) * 0.3);
+  }
+
+  25%,
+  75% {
+    opacity: var(--ptv-beam-opacity, 0.8);
+  }
+
+  50% {
+    opacity: calc(var(--ptv-beam-opacity, 0.8) * 0.55);
+  }
+}
+
+@keyframes ptv-beam-pixels {
+  to {
+    background-position:
+      14px 0,
+      -16px 5px;
+  }
+}
+
+@keyframes ptv-beam-success {
+  0%,
+  72% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+
+  78% {
+    opacity: 0.95;
+  }
+
+  92% {
+    opacity: 0.25;
+    transform: translateX(120%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(120%);
   }
 }
 

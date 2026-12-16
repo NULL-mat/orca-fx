@@ -1,4 +1,4 @@
-# Token Lens：Agy Powertools → Orca 插件移植方案
+# Orca FX：Agy Powertools → Orca 插件移植方案
 
 > 状态：分析完成，进入 P0 可行性验证
 > 目标 Orca 版本：>= 1.4.310（本机 1.4.310）
@@ -82,7 +82,7 @@
 {
   "manifestVersion": 2,
   "id": "agy-powertools",
-  "name": "Token Lens",
+  "name": "Orca FX",
   "version": "0.1.0",
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -92,14 +92,14 @@
     "panels": [
       {
         "id": "dashboard",
-        "title": "Token Lens",
+        "title": "Orca FX",
         "icon": "gauge",
         "entry": "panels/dashboard/index.html",
         "ui": "html"
       }
     ],
     "commands": [
-      { "id": "dashboard.summary", "title": "Token Lens: 显示用量摘要" }
+      { "id": "dashboard.summary", "title": "Orca FX: 显示用量摘要" }
     ],
     "statusBarItems": [
       { "id": "quota", "text": "Tok --", "icon": "gauge", "command": "dashboard.summary" }
@@ -236,7 +236,7 @@ worker --hooks/events--> 增量遥测（P4）
 ## 11. 决策记录
 
 - 插件 id：`agy-powertools`（不使用 `orca-` 前缀）。
-- 插件显示名：`Token Lens`（中性描述名，不借用 Orca/Stably 或其他品牌；id 保持 `agy-powertools` 不变）。
+- 插件显示名：`Orca FX`（中性描述名，不借用 Orca/Stably 或其他品牌；id 保持 `agy-powertools` 不变）。
 - 执行档位：`trusted-worker`（需要 Node/SQLite/子进程/MCP/hooks）。
 - 面板 UI：HTML 隔离 frame（图表能力优先），不引入 React 构建链。
 - 数据访问：只读；不写入 Orca 数据库；不读取凭据。
@@ -288,14 +288,14 @@ orca plugin logs local.agy-powertools
 
 ### 13.1 官方主题包
 
-- 新增 `themes/powertools-graphite.json`（深色）、`themes/powertools-paper.json`（浅色），显示名为 `Token Lens 石墨（深色）` / `Token Lens 纸张（浅色）`。
+- 新增 `themes/powertools-graphite.json`（深色）、`themes/powertools-paper.json`（浅色），显示名为 `Orca FX 石墨（深色）` / `Orca FX 纸张（浅色）`。
 - 新增 `terminal/powertools-graphite.json`、`terminal/powertools-paper.json` 终端配色。
 - 在 `orca-plugin.json` 的 `contributes.themes` / `contributes.terminalThemes` 中注册。
 - 用户在 设置 → 外观 → 主题 中选择；不需要重启，也不需要注入。
 
 ### 13.2 官方面板重做
 
-- 只保留一个 `Token Lens` 面板，六个页签：
+- 只保留一个 `Orca FX` 面板，六个页签：
   - `概览`：卡片、每日柱状图（含 30 天合计）、Provider/模型/工作区分布。
   - `请求`：搜索/筛选、详情抽屉、复制 JSON、分页（最多 200 条）。
   - `模型`：模型统计表。
@@ -308,7 +308,7 @@ orca plugin logs local.agy-powertools
     - 用户气泡：7 预设 + 自定义颜色、0–100% 不透明度、描边开关、链接/代码对比度。
   - `关于`：版本、插件 ID、选择器基准与 `db` / `selectors` / `missing` 诊断。
   - 面板视觉系统位于 `panels/dashboard/visual.css`，跟随 Orca 明暗主题。
-- 移除独立的旧 `Powertools UI` 面板，只保留 `Token Lens`，避免右侧栏出现两个插件入口。
+- 移除独立的旧 `Powertools UI` 面板，只保留 `Orca FX`，避免右侧栏出现两个插件入口。
 - 状态栏 `Token` 显示总 Token，`界面` 显示注入器连接状态；`ui.get` / `ui.set` / `ui.toggleCompact` 由 worker 处理并写入 `%APPDATA%\orca\agy-powertools\ui-config.json`。
 
 ### 13.3 主界面注入（非官方 CDP）
@@ -331,7 +331,7 @@ orca plugin logs local.agy-powertools
   - 运行中标签页 `box-shadow` 蓝色描边 + `pt-pulse`。
   - 转录列 `gap: 6px`，`--chat-prose-line-height: 1.35`。
 - `--remove` 后样式与属性全部移除。
-- 面板只有一个 `Token Lens`，六个页签均为中文；注入器连接状态只在状态栏的 `界面` 项显示。
+- 面板只有一个 `Orca FX`，六个页签均为中文；注入器连接状态只在状态栏的 `界面` 项显示。
 
 ### 启动方式（重要）
 
@@ -351,7 +351,7 @@ orca plugin logs local.agy-powertools
 
 ## 14. 显示名与图表改进（2026-12-15）
 
-- **显示名**：Orca 插件改名为 `Token Lens`（中性描述名，不借用 Orca/Stably 或其他品牌）；插件 id 仍为 `agy-powertools`，数据目录 `%APPDATA%\orca\agy-powertools` 与命令 key 保持不变。manifest、面板标题/页头、命令、状态栏 tooltip、主题/终端主题名称、README 与本方案中的 Orca 端口均已同步；上游 `Agy Powertools` 仅在移植来源与 MIT 归属处保留。
+- **显示名**：Orca 插件改名为 `Orca FX`（中性描述名，不借用 Orca/Stably 或其他品牌）；插件 id 仍为 `agy-powertools`，数据目录 `%APPDATA%\orca\agy-powertools` 与命令 key 保持不变。manifest、面板标题/页头、命令、状态栏 tooltip、主题/终端主题名称、README 与本方案中的 Orca 端口均已同步；上游 `Agy Powertools` 仅在移植来源与 MIT 归属处保留。
 - **30 天热力图**（后续已在第 15 节移除，保留为当时记录）：固定 10 列 × 3 行的 30 天网格，格子直接显示日号；独立绿色色阶（不再依赖主题 accent），明暗两套 `--ptv-heat-*`；补齐 6 级图例、悬停/聚焦明细行、今日描边、空数据占位和窄面板（≤300px 六列）适配。
 - **每日 Token**：按最近 30 个自然日补零成连续时间线；新增 Y 轴刻度与网格线、X 轴日期标签、悬停/聚焦柱形明细、柱形渐变与横向命中区；图表按面板实测宽度生成 viewBox，文字保持可读字号并随 `ResizeObserver` 重绘。数据聚合与筛选语义不变。
 - **验证**：`orca plugin validate ./orca-plugin` → ok；`orca plugin test ./orca-plugin` → 全部通过（数量以命令输出为准）；`orca plugin shot local.agy-powertools --panel dashboard --theme dark --width 420/760` → `errors: []`。亮色主题另用 Orca 亮色 CSS 变量在无头 Chrome 中渲染 `preview-light.png` / `preview-light-narrow.png` 复核（截图位于 `orca-plugin/.orca/shots/`，该目录已 gitignore）。
