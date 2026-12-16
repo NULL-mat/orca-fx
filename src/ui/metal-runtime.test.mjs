@@ -837,9 +837,15 @@ test('metal styles define the dark stage, capsules and reduced motion', () => {
   }
   assert.match(css, /\.metal-field\[hidden\]\s*\{\s*display:\s*none/)
   assert.match(css, /\.metal-chip\[aria-pressed="true"\]/)
-  // Compact real-time preview: roughly 180–240px tall at every viewport.
-  assert.match(css, /\.metal-stage\s*\{[^}]*height:\s*clamp\(180px,\s*30vh,\s*240px\)/)
-  assert.doesNotMatch(css, /height:\s*clamp\(280px,\s*42vh,\s*380px\)/)
+  // Real composer button scale: a compact 112–132px stage, not the old
+  // 180–240px ball.
+  assert.match(css, /\.metal-stage\s*\{[^}]*height:\s*clamp\(112px,\s*16vh,\s*132px\)/)
+  assert.doesNotMatch(css, /height:\s*clamp\(180px,\s*30vh,\s*240px\)/)
+  // The preview arrow keeps the real 16px icon size.
+  assert.match(
+    css,
+    /\.metal-label\[data-metal-label="circle"\]\s+svg\s*\{[^}]*max-width:\s*16px/
+  )
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
   assert.match(reduced, /\.metal-stage/)
 })
@@ -860,7 +866,8 @@ function loadPreview(win) {
   return factory(win, win.document, win.getComputedStyle.bind(win))
 }
 
-function focusedPreview(component) {
+function focusedPreview(component, viewport) {
+  const size = viewport || { width: 360, height: 132 }
   const dom = new JSDOM(
     '<!doctype html><html><body><div id="metalStage" class="metal-stage">' +
       '<div class="metal-stage__labels">' +
@@ -870,16 +877,16 @@ function focusedPreview(component) {
   )
   const win = dom.window
   const stage = win.document.getElementById('metalStage')
-  // Matches the compact 180–240px stage in the panel.
+  // Matches the compact stage in the panel: 112–132px tall on desktop.
   stage.getBoundingClientRect = () => ({
     x: 0,
     y: 0,
     left: 0,
     top: 0,
-    right: 360,
-    bottom: 200,
-    width: 360,
-    height: 200
+    right: size.width,
+    bottom: size.height,
+    width: size.width,
+    height: size.height
   })
   const registered = []
   const add = stage.addEventListener.bind(stage)
@@ -940,7 +947,7 @@ function nodeSignature(node) {
   ].join(':')
 }
 
-test('preview always draws the fixed circle subject in a compact stage', () => {
+test('preview always draws the fixed circle subject at the real button size', () => {
   const savedComponents = ['circle', 'text', 'button', 'badge', 'icon', 'unknown']
   const signatures = new Set()
   for (const component of savedComponents) {
@@ -955,28 +962,42 @@ test('preview always draws the fixed circle subject in a compact stage', () => {
     assert.equal(primary.kind, 'circle')
     const neighbour = nodes.find((node) => node.kind === 'plain')
     assert.equal(neighbour.selected, false)
-    // The compact stage still gives the circle a legible share of the height.
-    const widthShare = primary.rect.w / 360
-    const heightShare = primary.rect.h / 200
-    assert.ok(
-      Math.max(widthShare, heightShare) >= 0.38,
-      `${component}: subject is large (${widthShare.toFixed(2)} × ${heightShare.toFixed(2)})`
-    )
-    assert.ok(primary.rect.h <= 150, `${component}: subject fits the compact stage`)
+    // The real composer send/stop button is 32×32 CSS px on desktop.
+    assert.equal(Math.round(primary.rect.w), 32, `${component}: subject matches the real button`)
+    assert.equal(Math.round(primary.rect.h), 32, `${component}: subject matches the real button`)
+    assert.ok(primary.rect.h <= 32, `${component}: subject never exceeds the real button`)
     assert.ok(primary.rect.y >= 0, `${component}: subject starts inside the stage`)
     assert.ok(
       Math.abs(primary.rect.x + primary.rect.w / 2 - 180) < 1,
       `${component}: subject is horizontally centred`
     )
-    // Neighbour sits below the subject and above the hint line.
+    // Neighbour sits below the subject and above the hint line, and the
+    // compact stage leaves no large empty gap above the pair.
     assert.ok(neighbour.rect.y >= primary.rect.y + primary.rect.h, 'neighbour is below')
-    assert.ok(neighbour.rect.y + neighbour.rect.h <= 200, 'neighbour stays in the stage')
+    assert.ok(neighbour.rect.y + neighbour.rect.h <= 132, 'neighbour stays in the stage')
     assert.ok(neighbour.rect.h >= 26, 'neighbour card is visible')
+    assert.ok(
+      primary.rect.y <= 32,
+      `${component}: subject sits near the top of the compact stage`
+    )
     signatures.add(nodeSignature(primary))
     assert.equal(stage.hasAttribute('data-metal-component'), false)
     handle.dispose()
   }
   assert.equal(signatures.size, 1, 'every saved component type has identical geometry')
+})
+
+test('preview clamps the subject on a short stage and never exceeds the real size', () => {
+  const { handle, engineCalls, stage } = focusedPreview('circle', { width: 220, height: 96 })
+  const nodes = engineCalls[0].nodes
+  const primary = nodes.find((node) => node.selected)
+  const neighbour = nodes.find((node) => node.kind === 'plain')
+  assert.ok(primary.rect.w >= 24 && primary.rect.w <= 32, 'clamped, never larger than real')
+  assert.equal(Math.round(primary.rect.w), Math.round(primary.rect.h), 'subject stays a circle')
+  assert.ok(neighbour.rect.y >= primary.rect.y + primary.rect.h, 'neighbour stays below')
+  assert.ok(neighbour.rect.y + neighbour.rect.h <= 96, 'neighbour fits the short stage')
+  assert.equal(stage.hasAttribute('data-metal-component'), false)
+  handle.dispose()
 })
 
 test('saved metal.component values never change the preview through update()', () => {

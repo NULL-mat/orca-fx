@@ -3325,9 +3325,9 @@ td .badge {
 
 .metal-stage {
   position: relative;
-  /* Compact preview: short enough for the narrow inline detail/sidebar while
-     still leaving room for the circle subject, its neighbour card and labels. */
-  height: clamp(180px, 30vh, 240px);
+  /* Compact preview at the real composer button scale: the 32×32 circle, the
+     neighbour card below it and their hint all fit without empty space. */
+  height: clamp(112px, 16vh, 132px);
   margin-top: var(--ptv-space-2);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--ptv-border) 70%, #000);
@@ -3345,7 +3345,7 @@ td .badge {
   background-image:
     linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
     linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-size: 20px 20px;
   content: "";
   pointer-events: none;
 }
@@ -3394,13 +3394,14 @@ td .badge {
   display: none;
 }
 
-/* The focused circle subject is the only preview subject; the arrow overlay
-   scales with it instead of staying an 18px dot. */
+/* The focused circle subject is the only preview subject; it matches the real
+   composer button, so its arrow is the real 16px-scale icon and shrinks only
+   with a clamped subject. */
 .metal-label[data-metal-label="circle"] svg {
-  width: 38%;
-  height: 38%;
-  min-width: 18px;
-  min-height: 18px;
+  width: 50%;
+  height: 50%;
+  max-width: 16px;
+  max-height: 16px;
 }
 
 .metal-label[data-metal-label="circle"] {
@@ -3424,7 +3425,11 @@ td .badge {
   margin: 0;
   color: #7d879c;
   font-size: 10px;
+  line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 

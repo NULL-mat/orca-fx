@@ -14,6 +14,10 @@ const html = readFileSync(
   new URL('../../panels/dashboard/index.html', import.meta.url),
   'utf8'
 )
+const css = readFileSync(
+  new URL('../../panels/dashboard/visual.css', import.meta.url),
+  'utf8'
+)
 
 const METAL = {
   enabled: true,
@@ -166,6 +170,26 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
   } finally {
     dom.window.close()
   }
+})
+
+test('the panel preview matches the real composer button scale', () => {
+  // The live composer button measured 32×32 CSS px with a 16px icon; the
+  // preview subject must read as that same button, not a large metal ball.
+  const circleLabel = html.match(
+    /data-metal-label="circle"[\s\S]*?<\/span>/
+  )
+  assert.ok(circleLabel, 'the preview circle label exists')
+  assert.match(circleLabel[0], /<svg[^>]*width="16"[^>]*height="16"/)
+  assert.match(
+    css,
+    /\.metal-label\[data-metal-label="circle"\]\s+svg\s*\{[^}]*max-width:\s*16px/
+  )
+  // Compact stage: 112–132px instead of the old 180–240px stage.
+  assert.match(css, /\.metal-stage\s*\{[^}]*height:\s*clamp\(112px,\s*16vh,\s*132px\)/)
+  // The panel preview draws its own stage; it must never target the injected
+  // composer button (that path stays owned by tools/ui-inject.mjs).
+  const metalView = html.slice(html.indexOf('id="view-metal"'))
+  assert.doesNotMatch(metalView, /composer-secondary|composer-primary/)
 })
 
 test('the remaining metal chips still patch their own config field', () => {

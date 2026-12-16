@@ -51,24 +51,25 @@
   }
 
   /**
-   * Compact layout: one fixed circle-button subject, drawn above a plain
-   * neighbour card so the neighbour reflection still has something to
-   * reflect. The stage is intentionally short (about 180–240px), so sizes are
-   * derived from the available subject area instead of fixed pixels.
+   * Compact layout: one fixed circle-button subject at the real composer
+   * button size (32×32 CSS px on desktop), drawn above a plain neighbour card
+   * so the neighbour reflection still has something to reflect. Only a short
+   * clamp shrinks the subject on a very short stage, never grows it.
    */
   function layout(stage) {
     var rect = stage.getBoundingClientRect()
-    var width = Math.max(220, rect.width || stage.clientWidth || 320)
-    var height = Math.max(160, rect.height || stage.clientHeight || 200)
+    var width = Math.max(180, rect.width || stage.clientWidth || 300)
+    var height = Math.max(96, rect.height || stage.clientHeight || 120)
 
-    var pad = 12
-    var hint = 22
-    var gap = 12
-    var neighbourH = clamp(height * 0.16, 26, 44)
-    var neighbourW = clamp(width * 0.56, 140, 260)
+    var buttonSize = 32
+    var pad = 10
+    var hint = 20
+    var gap = 10
+    var neighbourH = clamp(height * 0.2, 26, 34)
+    var neighbourW = clamp(width * 0.5, 140, 240)
     var neighbourY = height - hint - neighbourH
     var areaTop = pad
-    var areaH = Math.max(60, neighbourY - gap - areaTop)
+    var areaH = Math.max(24, neighbourY - gap - areaTop)
     var cx = width / 2
 
     function subject(kind, w, h, radius, extra) {
@@ -89,7 +90,9 @@
       )
     }
 
-    var circleSize = Math.min(areaH * 0.94, width * 0.62)
+    // Real composer button size on desktop; the clamp is a safety net for an
+    // unusually short stage and never grows the subject past 32px.
+    var circleSize = clamp(buttonSize, 24, Math.min(areaH, width * 0.5))
     var primary = subject('circle', circleSize, circleSize, circleSize / 2, {
       text: 'ArrowUp'
     })
