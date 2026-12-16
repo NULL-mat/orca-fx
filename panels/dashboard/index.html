@@ -1791,6 +1791,7 @@
           effectsEnabledSummary: '已启用 {count} 项界面特效',
           effectsStatusIdle: '等待注入器状态',
           effectsStatusConnected: '已连接 · {targets} 个目标',
+          effectsStatusReconnecting: '正在重新连接注入器…',
           effectsStatusDisconnected: '未连接注入器',
           effectsStatusError: '注入异常：{error}',
           effectOn: '已开启',
@@ -2462,6 +2463,7 @@
           effectsEnabledSummary: '{count} UI effects enabled',
           effectsStatusIdle: 'Waiting for injector status',
           effectsStatusConnected: 'Connected · {targets} targets',
+          effectsStatusReconnecting: 'Reconnecting to injector…',
           effectsStatusDisconnected: 'Injector not connected',
           effectsStatusError: 'Injection error: {error}',
           effectOn: 'On',
@@ -3600,6 +3602,8 @@
         usdToCny: 7.2,
         refreshSeconds: 15,
         timer: null,
+        statusTimer: null,
+        pendingUiStatus: null,
         loading: false,
         pendingReload: false,
         page: 1,
@@ -5442,12 +5446,6 @@
       ]
       function effectsStatusInfo(uiStatus) {
         if (!uiStatus) return { text: t('effectsStatusIdle'), tone: 'idle' }
-        if (uiStatus.error) {
-          return {
-            text: t('effectsStatusError').replace('{error}', uiStatus.error),
-            tone: 'error'
-          }
-        }
         if (uiStatus.connected) {
           return {
             text: t('effectsStatusConnected').replace(
@@ -5455,6 +5453,15 @@
               String(uiStatus.targets ?? 0)
             ),
             tone: 'on'
+          }
+        }
+        if (uiStatus.reconnecting) {
+          return { text: t('effectsStatusReconnecting'), tone: 'pending' }
+        }
+        if (uiStatus.error) {
+          return {
+            text: t('effectsStatusError').replace('{error}', uiStatus.error),
+            tone: 'error'
           }
         }
         return { text: t('effectsStatusDisconnected'), tone: 'off' }
@@ -5593,8 +5600,12 @@
 
       function renderUi(stateData) {
         state.ui = stateData
-        state.skins = Array.isArray(stateData.skins) ? stateData.skins : state.skins
-        const { config, status, injectorPath, launchCommand } = stateData
+        if (state.pendingUiStatus) {
+          state.ui = { ...stateData, status: state.pendingUiStatus }
+          state.pendingUiStatus = null
+        }
+        state.skins = Array.isArray(state.ui.skins) ? state.ui.skins : state.skins
+        const { config, status, injectorPath, launchCommand } = state.ui
 
         applyPanelBackground(config)
         renderDiagnostics(status)
@@ -5759,6 +5770,29 @@
           renderUi(await frame.plugin.request('ui.get'))
         } catch (error) {
           notify(`${t('disconnected')}: ${error?.message ?? String(error)}`)
+        }
+      }
+
+      function applyUiStatus(status) {
+        if (!status) return
+        if (state.ui) state.ui.status = status
+        else state.pendingUiStatus = status
+        renderDiagnostics(status)
+        if (state.ui) renderEffectsHub(state.ui.config, status)
+      }
+
+      /**
+       * The worker pushes `ui.status` when the injector status file changes,
+       * but a missed push or a panel opened mid-reconnect should not stay
+       * stale until reload. Poll the lightweight status request while visible.
+       */
+      async function refreshUiStatus() {
+        if (document.hidden) return
+        try {
+          const status = await frame.plugin.request('ui.status.get')
+          applyUiStatus(status)
+        } catch {
+          // Keep the last known status if the plugin frame is briefly reloading.
         }
       }
 
@@ -8299,14 +8333,14 @@
         byId('uiImportJson').addEventListener('click', () => void importUiJson())
 
         frame.plugin.on('ui.changed', (next) => renderUi(next))
-        frame.plugin.on('ui.status', (status) => {
-          if (state.ui) state.ui.status = status
-          renderDiagnostics(status)
-          renderEffectsHub(state.ui?.config, status)
-        })
+        frame.plugin.on('ui.status', (status) => applyUiStatus(status))
+        state.statusTimer = setInterval(() => {
+          if (!document.hidden) void refreshUiStatus()
+        }, 1500)
 
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) return
+          void refreshUiStatus()
           if (DATA_TABS.includes(state.tab)) void load()
           else if (state.tab === 'guard') void loadGuard()
           else void loadUi()

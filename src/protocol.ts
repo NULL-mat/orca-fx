@@ -521,6 +521,12 @@ export type UiPatch = Partial<Omit<UiConfig, 'version' | 'updatedAt' | 'metal'>>
 
 export type UiStatus = {
   connected: boolean
+  /**
+   * True while the injector is retrying a transient disconnect (for example
+   * while Orca is restarting after an update). Distinct from a permanent
+   * failure such as a long-running Orca without a debug port.
+   */
+  reconnecting?: boolean
   appliedAt: number | null
   targets: number
   error: string | null
@@ -867,6 +873,8 @@ declare module 'orca' {
     'dashboard.summary': { input?: { language?: string }; output: string }
     /** Read the UI tweak configuration and the injector's last status. */
     'ui.get': { output: UiState }
+    /** Read only the injector's status for prompt panel refresh. */
+    'ui.status.get': { output: UiStatus }
     /** Merge a UI tweak configuration and tell open panels. */
     'ui.set': { input: UiPatch; output: UiState }
     /** Toggle compact mode from the status bar. */

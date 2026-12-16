@@ -665,6 +665,11 @@ button[aria-disabled="true"] {
   background: var(--ptv-warning);
 }
 
+.effects-status-dot[data-tone="pending"] {
+  background: var(--ptv-warning);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ptv-warning) 18%, transparent);
+}
+
 .effects-status-dot[data-tone="error"] {
   background: var(--ptv-danger);
 }

@@ -673,6 +673,7 @@ export function readUiStatus(env: NodeJS.ProcessEnv = process.env): UiStatus {
     const diagnostics = sanitizeDiagnostics(raw.diagnostics)
     return {
       connected: raw.connected === true,
+      reconnecting: raw.reconnecting === true,
       appliedAt: typeof raw.appliedAt === 'number' ? raw.appliedAt : null,
       targets: typeof raw.targets === 'number' && raw.targets > 0 ? raw.targets : 0,
       error: typeof raw.error === 'string' && raw.error ? raw.error : null,
@@ -680,7 +681,46 @@ export function readUiStatus(env: NodeJS.ProcessEnv = process.env): UiStatus {
       ...(diagnostics ? { diagnostics } : {})
     }
   } catch {
-    return { connected: false, appliedAt: null, targets: 0, error: null, version: null }
+    return {
+      connected: false,
+      reconnecting: false,
+      appliedAt: null,
+      targets: 0,
+      error: null,
+      version: null
+    }
+  }
+}
+
+/**
+ * Status bar text/tone for the "界面" item. Keeps the reconnecting state
+ * distinct from a permanent not-connected failure.
+ */
+export function uiStatusBarState(
+  status: UiStatus,
+  zh: boolean
+): { tooltip: string; tone: 'success' | 'accent' | 'neutral' } {
+  if (status.connected) {
+    return {
+      tooltip: zh
+        ? `Orca FX 界面：已连接 ${status.targets} 个目标`
+        : `Orca FX UI: connected · ${status.targets} target(s)`,
+      tone: 'success'
+    }
+  }
+  if (status.reconnecting) {
+    return {
+      tooltip: zh
+        ? 'Orca FX 界面：正在重新连接注入器…'
+        : 'Orca FX UI: reconnecting to injector…',
+      tone: 'accent'
+    }
+  }
+  return {
+    tooltip: zh
+      ? 'Orca FX 界面：注入器未连接'
+      : 'Orca FX UI: injector not connected',
+    tone: 'neutral'
   }
 }
 

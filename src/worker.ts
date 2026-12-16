@@ -9,7 +9,7 @@ import type {
   UiStatus
 } from './protocol'
 import { fileURLToPath } from 'node:url'
-import { statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { Worker } from 'node:worker_threads'
 import {
   formatCompact,
@@ -26,6 +26,7 @@ import {
 import {
   readUiConfig,
   readUiStatus,
+  uiStatusBarState,
   uiStatusPath,
   writeUiConfig
 } from './ui/config'
@@ -274,19 +275,13 @@ async function refreshUiStatusBar(orca: OrcaWorkerApi): Promise<void> {
     const status = readUiStatus()
     const zh = isChinese(currentSettings.language)
     const text = config.compact ? (zh ? '紧凑' : 'Compact') : zh ? '界面' : 'UI'
-    const tooltip = status.connected
-      ? zh
-        ? `Orca FX 界面：已连接 ${status.targets} 个目标`
-        : `Orca FX UI: connected · ${status.targets} target(s)`
-      : zh
-        ? 'Orca FX 界面：注入器未连接'
-        : 'Orca FX UI: injector not connected'
+    const presentation = uiStatusBarState(status, zh)
     await orca.host.call('statusBar.update', {
       id: 'ui',
       text,
       icon: 'layers',
-      tone: status.connected ? 'success' : 'neutral',
-      tooltip,
+      tone: presentation.tone,
+      tooltip: presentation.tooltip,
       visible: config.statusBarUi === true
     })
   } catch (error) {
@@ -296,8 +291,7 @@ async function refreshUiStatusBar(orca: OrcaWorkerApi): Promise<void> {
 
 function uiStatusStamp(): string {
   try {
-    const stat = statSync(uiStatusPath())
-    return `${stat.mtimeMs}:${stat.size}`
+    return readFileSync(uiStatusPath(), 'utf8')
   } catch {
     return 'missing'
   }
@@ -348,14 +342,10 @@ function startUiWorker(orca: OrcaWorkerApi): void {
     if (uiWorker === worker) uiWorker = undefined
     if (uiDisposed) return
 
-    // A clean exit means the injector stopped itself (for example another
-    // instance holds the single-instance lock); do not fight it.
+    // A fresh worker can take a lock over during plugin reloads; if it still
+    // exits without a dispose (lock directory error, unexpected clean exit),
+    // restart it with backoff instead of leaving the panel permanently offline.
     if (Date.now() - startedAt > 60_000) uiRestartAttempts = 0
-    if (code === 0) {
-      orca.log('UI 注入线程已正常退出，不再自动重启')
-      return
-    }
-
     uiRestartAttempts += 1
     const delay = Math.min(30_000, 3000 * uiRestartAttempts)
     orca.log(`UI 注入线程已退出（${code}），${Math.round(delay / 1000)} 秒后重启`)
@@ -418,6 +408,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
 
   orca.panels.handle('ui.get', () => makeUiState())
+  orca.panels.handle('ui.status.get', () => withDiagnostics(readUiStatus()))
   orca.panels.handle('ui.set', async (input) => {
     const config = writeUiConfig(input ?? {})
     const state = makeUiState(config)
