@@ -519,6 +519,9 @@ test('metal patches merge key by key and null restores defaults', () => {
     assert.equal(first.metal.component, 'text')
     assert.equal(first.metal.material, 'liquid-gold')
     assert.equal(first.metal.glowRange, 30)
+    // The material's recommended finish is applied when the material changes.
+    assert.equal(first.metal.roughness, 0.24)
+    assert.equal(first.metal.dispersion, 0.22)
 
     const second = writeUiConfig({ metal: { roughness: 0.75 } }, env)
     assert.equal(second.metal.roughness, 0.75)

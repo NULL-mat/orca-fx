@@ -2,7 +2,7 @@
   <h1>Orca FX</h1>
   <p><strong>面向 Orca 的组件 UI 特效、动态光效与本地用量遥测插件</strong></p>
   <p>
-    <a href="https://github.com/NULL-mat/orca-fx"><img src="https://img.shields.io/github/v/release/NULL-mat/orca-fx?label=Release&color=2563eb" height="20" alt="Release" /></a>
+    <a href="RELEASE.md"><img src="https://img.shields.io/badge/version-0.1.0-2563eb" height="20" alt="Version 0.1.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/NULL-mat/orca-fx?label=License&color=16a34a" height="20" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Orca-%3E%3D1.4.310-0f172a" height="20" alt="Orca >= 1.4.310" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
@@ -16,6 +16,13 @@
 > **项目说明**：Orca FX 由 **NULL-mat** 开发与维护。第三方组件、版权与 MIT 许可见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
 
 Orca FX 把输入框、发送按钮、审批栏、状态栏和侧栏变成可配置的动态界面，同时保留**只读**的本地用量与上下文遥测：只读 Orca 数据库，只写插件自己的配置目录，不上传任何数据。
+
+## 发布状态
+
+- 当前版本：`0.1.0`（公开预览）
+- 发布说明：[RELEASE.md](RELEASE.md)
+- 适用：Orca `>= 1.4.310` / Node.js `>= 22.13`
+- 数据：只读本地 Orca / Antigravity 数据，不上传
 
 ## 功能
 
@@ -72,7 +79,9 @@ Orca FX 把输入框、发送按钮、审批栏、状态栏和侧栏变成可配
 
 - 左侧深色实时预览（圆形按钮、金属文字、胶囊按钮、徽章、图标 + 邻近组件），右侧胶囊配置。
 - 8 种材质：液态银 / 镜面铬 / 彩色铬 / 钛金属 / 液态金 / 深色金属 / 磨砂金属 / 极光金属。
-- 组件类型、表现形式、光影（光晕 / 环境反射 / 光标反射 / 邻近反射）、液态形变、运动、触发方式与 10 个参数；参数按组件/材质/开关动态显示，修改即时保存。
+- 组件类型、表现形式、光影（光晕 / 环境反射 / 光标反射 / 邻近反射）、液态形变、运动、触发方式与 10 个参数；参数按组件/材质/开关动态显示，修改即时生效。
+- 组件类型、材质、运动、表现形式的胶囊会同步预览与持久化配置；切换材质会应用该材质的推荐粗糙度/色散。
+- 支持 WebGL context 恢复、文字/图标描边、浅色主题下的深色金属层次；SVG 降级保留反射、光标反射与邻近反射开关。
 - 渲染：`panels/dashboard/liquid-metal.js` 的单个 WebGL2 上下文（DPR≤2、单 rAF、不可见暂停、reduced-motion 冻结）；WebGL2 不可用时降级为 SVG 金属。
 - 集成：`tools/ui-inject.mjs` 把同一运行时注入 composer 发送/停止按钮；覆盖层 `pointer-events:none`，不改变布局、尺寸和命中区，可逆。
 
@@ -191,6 +200,8 @@ orca plugin dev unload .
 ## 目录
 
 ```text
+RELEASE.md                      # 发布说明
+package.json                    # 测试依赖（jsdom）
 orca-plugin.json                # manifest v2, trusted-worker
 skins.json                      # 可编辑的内置皮肤库（id / 名称 / 推荐遮罩 / data URL）
 src/worker.ts                   # activate: RPC、状态栏、UI 配置
@@ -213,6 +224,15 @@ tools/powertools-ui.cmd         # Windows 启动入口
 tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束）
 ```
 
+## 已知限制
+
+- 主界面注入依赖本地调试端口；未带 `--remote-debugging-port=0` 启动的 Orca 不会显示输入框、发送、审批栏、背景等主界面特效。
+- 原生窗口控制按钮（最小化 / 最大化 / 关闭）由 Electron `titleBarOverlay` 绘制，插件无法让它跟随背景图。
+- 液态金属注入层只装饰 composer 的发送/停止按钮；面板里的“组件类型”是预览与参数作用域，不会重定向任意 Orca 文本、徽章或图标节点。
+- WebGL2 不可用时使用 SVG 降级；SVG 下 `flow` 与 `ring-sweep` 共用旋转动画，WebGL 路径保持独立运动。
+- 守卫的 enforce 仅覆盖 Claude Code 工具调用；其他 Agent、SSH/WSL、手动输入仅审计或不触发。
+- Orca 升级后如果 DOM 选择器变化，主界面注入可能需要更新 `tools/powertools-ui.css`。
+
 ## 说明
 
 - 插件 id 为 `orca-fx`，显示名为 `Orca FX`。
@@ -221,7 +241,24 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
 - 第三方组件、版权与 MIT 许可文本见 [NOTICE.md](NOTICE.md)。
 
+## 发布声明
+
+本仓库发布的是 Orca FX 插件源码、面板与文档。插件在本机运行：
+
+- 不收集、不上传任何用户数据。
+- 只读 Orca / Antigravity 本地数据库，不写入 Orca 数据库。
+- 配置、状态和审计只写入 `%APPDATA%\orca\orca-fx`。
+- 不读取凭据，不发起遥测网络请求。
+- 第三方组件与版权署名见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
+
+完整版本说明见 [RELEASE.md](RELEASE.md)。
+
 ## 许可
 
 - Orca FX 由 **NULL-mat** 开发与维护。
 - 第三方组件、版权与 MIT 许可文本见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
+
+## 反馈
+
+- Issues：https://github.com/NULL-mat/orca-fx/issues
+- 发布说明：[RELEASE.md](RELEASE.md)

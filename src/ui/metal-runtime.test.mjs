@@ -126,6 +126,14 @@ test('shader implements reflection, dispersion, roughness, liquid warp and neigh
   assert.match(fragment, /neighbourTint \*= uNeighborOn;/)
   assert.match(fragment, /uGlowOn > 0\.5 && uActive > 0\.5/)
   assert.match(fragment, /uSelected\[i\] > 0\.5 && uActive > 0\.5/)
+  // Border text/icons use a mask erosion so the edge slider produces an
+  // actual outline instead of being identical to "full".
+  assert.match(fragment, /float glyphEdge = 0\.0;/)
+  assert.match(fragment, /glyphEdge = clamp\(alphaMask - eroded, 0\.0, 1\.0\);/)
+  assert.match(fragment, /uSurface == 0 \? glyphEdge : 1\.0/)
+  // The roughness slider is authoritative; the old material floor made its
+  // lower half inert.
+  assert.doesNotMatch(runtime, /material\.roughness \* 0\.5/)
 })
 
 test('falls back to a specular SVG when WebGL2 is unavailable', () => {
@@ -232,6 +240,198 @@ test('SVG fallback respects the deform switch when scaling displacement', () => 
   )
   assert.match(on, /feDisplacementMap[^>]*scale="11\.00"/)
   assert.match(off, /feDisplacementMap[^>]*scale="2\.00"/)
+})
+
+test('SVG fallback honours reflection, cursor and neighbour switches', () => {
+  const api = loadRuntime()
+  const options = { width: 320, height: 180 }
+  const on = api.buildFallbackSvg(nodes, { ...METAL_DEFAULTS, reflection: true }, null, options)
+  const off = api.buildFallbackSvg(nodes, { ...METAL_DEFAULTS, reflection: false }, null, options)
+  assert.match(on, /url\(#[^"]+-grad\)/, 'reflection on uses the gradient')
+  assert.doesNotMatch(
+    off,
+    /url\(#[^"]+-grad\)/,
+    'reflection off uses the flat deep tone'
+  )
+  assert.match(off, /#46525f/, 'the deep tone is still rendered')
+
+  const noNeighbour = api.buildFallbackSvg(
+    nodes,
+    { ...METAL_DEFAULTS, neighborReflection: false },
+    null,
+    options
+  )
+  assert.match(on, /fill="url\(#[^"]+-neighbour\)"/, 'neighbour reflection paints a tint')
+  assert.doesNotMatch(
+    noNeighbour,
+    /fill="url\(#[^"]+-neighbour\)"/,
+    'turning neighbour reflection off removes the tint'
+  )
+
+  const dom = fakeDom()
+  const handle = api.create({
+    canvas: dom.canvas,
+    fallbackContainer: dom.container,
+    nodes,
+    config: { ...METAL_DEFAULTS, cursorReflection: false }
+  })
+  assert.equal(handle.mode, 'fallback')
+  handle.setPointer(20, 30, true)
+  assert.doesNotMatch(
+    dom.container.innerHTML,
+    /class="lm-pointer"[^>]*opacity="0\.85"/,
+    'cursor reflection off keeps the pointer dot hidden'
+  )
+  handle.dispose()
+})
+
+test('SVG fallback outlines glyphs for the border surface', () => {
+  const api = loadRuntime()
+  const options = { width: 320, height: 180 }
+  const glyphs = [
+    ...nodes,
+    {
+      id: 'icon',
+      kind: 'icon',
+      rect: { x: 160, y: 90, w: 38, h: 38 },
+      radius: 10,
+      path: 'M12 2l2.2 6.2L21 10l-5.4 3.6L17.8 21 12 17.2 6.2 21l2.2-7.4L3 10l6.8-1.8z'
+    }
+  ]
+  const border = api.buildFallbackSvg(
+    glyphs,
+    { ...METAL_DEFAULTS, surface: 'border' },
+    null,
+    options
+  )
+  const full = api.buildFallbackSvg(
+    glyphs,
+    { ...METAL_DEFAULTS, surface: 'full' },
+    null,
+    options
+  )
+  assert.match(border, /<text[^>]*fill="none"[^>]*stroke=/, 'text border is stroked')
+  assert.match(border, /<path[^>]*fill="none"[^>]*stroke=/, 'icon border is stroked')
+  assert.doesNotMatch(full, /<text[^>]*fill="none"/, 'full text is filled')
+  assert.doesNotMatch(full, /<path[^>]*fill="none"/, 'full icon is filled')
+})
+
+test('theme tone deepens light metal on light backgrounds', () => {
+  const api = loadRuntime()
+  const deep = [0.27, 0.32, 0.37, 1]
+  assert.deepEqual(api.themedDeep(deep, 'dark'), deep)
+  const light = api.themedDeep(deep, 'light')
+  const luminance = (color) => 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]
+  assert.ok(luminance(light) < luminance(deep), 'light theme uses a deeper crevice tone')
+})
+
+test('roughness from the config reaches the shader without a material floor', () => {
+  const raf = makeRafQueue()
+  const gl = makeGl()
+  const uniforms = {}
+  gl.getUniformLocation = (program, name) => name
+  gl.uniform1f = (location, value) => {
+    uniforms[location] = value
+  }
+  const sandbox = makeGlSandbox(raf, gl)
+  const api = loadRuntimeWith(sandbox)
+  const handle = api.create({
+    canvas: makeGlCanvas(gl),
+    nodes,
+    config: { ...api.DEFAULTS, roughness: 0.2 },
+    // Brushed metal's recommended roughness is 0.72; the old renderer floored
+    // the slider at 0.36, so the lower half of the control did nothing.
+    material: { ...api.MATERIALS[6], roughness: 0.72 }
+  })
+  handle.render()
+  assert.equal(uniforms.uRoughness, 0.2, 'the slider value is authoritative')
+  handle.dispose()
+  assert.equal(raf.pending(), 0)
+})
+
+function makeEventCanvas(gl) {
+  const listeners = new Map()
+  return {
+    width: 0,
+    height: 0,
+    getContext: (kind) => (kind === 'webgl2' ? gl : null),
+    getBoundingClientRect: () => ({ width: 320, height: 180 }),
+    addEventListener(type, listener) {
+      listeners.set(type, listener)
+    },
+    removeEventListener(type) {
+      listeners.delete(type)
+    },
+    dispatch(type, event) {
+      const listener = listeners.get(type)
+      if (listener) listener(event)
+    }
+  }
+}
+
+test('context restore recreates the program, buffers and uniform locations', () => {
+  const raf = makeRafQueue()
+  let programs = 0
+  let lookups = 0
+  const gl = makeGl()
+  gl.createProgram = () => {
+    programs += 1
+    return { id: programs }
+  }
+  gl.getUniformLocation = () => {
+    lookups += 1
+    return {}
+  }
+  const sandbox = makeGlSandbox(raf, gl)
+  const api = loadRuntimeWith(sandbox)
+  const canvas = makeEventCanvas(gl)
+  const handle = api.create({
+    canvas,
+    nodes,
+    config: { ...api.DEFAULTS, motion: 'static' },
+    material: api.MATERIALS[0]
+  })
+  assert.equal(programs, 1)
+  const initialLookups = lookups
+  assert.equal(handle.diagnostics().frames, 0)
+
+  canvas.dispatch('webglcontextlost', { preventDefault() {} })
+  canvas.dispatch('webglcontextrestored', {})
+  // A real restore rebuilds the GL objects before the next frame.
+  assert.equal(programs, 2, 'the program is recreated')
+  assert.equal(lookups, initialLookups * 2, 'uniform locations are fetched again')
+  raf.flush(16)
+  assert.equal(handle.diagnostics().frames, 1, 'the restored context draws')
+  handle.dispose()
+})
+
+test('a repeated shader failure releases the WebGL context before fallback', () => {
+  const raf = makeRafQueue()
+  let compiles = 0
+  let lost = false
+  const gl = makeGl()
+  gl.getShaderParameter = () => false
+  gl.getShaderInfoLog = () => 'compile failed'
+  gl.getExtension = (name) => (name === 'WEBGL_lose_context' ? { loseContext: () => (lost = true) } : null)
+  const originalCompile = gl.compileShader
+  gl.compileShader = (shader) => {
+    compiles += 1
+    originalCompile(shader)
+  }
+  const sandbox = makeGlSandbox(raf, gl)
+  const api = loadRuntimeWith(sandbox)
+  const canvas = makeGlCanvas(gl)
+  const handle = api.create({
+    canvas,
+    fallbackContainer: { innerHTML: '', firstElementChild: null, getBoundingClientRect: () => ({ width: 320, height: 180 }), querySelector: () => null },
+    nodes,
+    config: api.DEFAULTS,
+    material: api.MATERIALS[0]
+  })
+  assert.equal(handle.mode, 'fallback')
+  assert.ok(compiles >= 2, 'the shader build is retried once before falling back')
+  assert.equal(lost, true, 'the unused WebGL context is released')
+  handle.dispose()
 })
 
 function loadRuntimeWith(sandbox) {
@@ -342,7 +542,7 @@ function makeRafQueue() {
   }
 }
 
-function makeGlSandbox(raf) {
+function makeGlSandbox(raf, gl = makeGl()) {
   const maskContext = {
     setTransform() {},
     clearRect() {},
@@ -355,7 +555,6 @@ function makeGlSandbox(raf) {
     beginPath() {},
     arc() {}
   }
-  const gl = makeGl()
   return {
     document: {
       hidden: false,

@@ -219,6 +219,7 @@
     '    vec2 p = warped - center;',
     '    float kind = uKind[i];',
     '    float alphaMask = 1.0;',
+    '    float glyphEdge = 0.0;',
     '    float sd;',
     '    if (kind < 0.5) {',
     '      sd = sdRoundBox(p, halfSize, uRadius[i]);',
@@ -229,6 +230,17 @@
     '      // it in stage space so a glyph keeps its size and position.',
     '      vec2 muv = pixel / uResolution;',
     '      alphaMask = texture(uMask, muv).a;',
+    '      // Border needs an actual glyph outline. Erode the mask by the edge',
+    '      // width and keep the difference: the result is a band hugging the',
+    '      // glyph, so "border" is visibly thinner than "full".',
+    '      vec2 texel = vec2(1.0 / max(uResolution.x, 1.0), 1.0 / max(uResolution.y, 1.0));',
+    '      float ew = max(0.5, uEdge);',
+    '      float e0 = texture(uMask, muv - vec2(ew * texel.x, 0.0)).a;',
+    '      float e1 = texture(uMask, muv + vec2(ew * texel.x, 0.0)).a;',
+    '      float e2 = texture(uMask, muv - vec2(0.0, ew * texel.y)).a;',
+    '      float e3 = texture(uMask, muv + vec2(0.0, ew * texel.y)).a;',
+    '      float eroded = min(min(e0, e1), min(e2, e3));',
+    '      glyphEdge = clamp(alphaMask - eroded, 0.0, 1.0);',
     '      sd = sdRoundBox(p, halfSize, uRadius[i]);',
     '    } else {',
     '      sd = sdRoundBox(p, halfSize, uRadius[i]);',
@@ -310,7 +322,8 @@
     '    if (kind > 3.5) {',
     '      surface = outer;',
     '    } else if (kind > 1.5 && kind < 3.5) {',
-    '      surface = uSurface == 2 ? clamp(spec * 1.8 + fres * 0.6, 0.0, 1.0) : 1.0;',
+    '      surface = uSurface == 2 ? clamp(spec * 1.8 + fres * 0.6, 0.0, 1.0)',
+    '        : (uSurface == 0 ? glyphEdge : 1.0);',
     '    } else if (uSurface == 0) {',
     '      surface = min(1.0, ring * (1.0 + 0.35 * uPress[i]));',
     '    } else if (uSurface == 1) {',
@@ -499,8 +512,19 @@
     var height = Math.max(1, Number(opts.height) || 320)
     var reduced = Boolean(opts.reducedMotion) || cfg.motion === 'static'
     var uid = 'lm' + Math.random().toString(36).slice(2, 9)
+    var theme =
+      opts.theme === 'light' || opts.theme === 'dark'
+        ? opts.theme
+        : detectTheme(opts.host)
     var base = cssColor(sourceMaterial && sourceMaterial.base, DEFAULT_MATERIAL.base)
-    var deep = cssColor(sourceMaterial && sourceMaterial.deep, DEFAULT_MATERIAL.deep)
+    var deepSource = sourceMaterial && sourceMaterial.deep
+    var deep =
+      theme === 'light'
+        ? cssColor(
+            themedDeep(colorToRgba(deepSource, [0.2, 0.22, 0.25, 1]), 'light'),
+            DEFAULT_MATERIAL.deep
+          )
+        : cssColor(deepSource, DEFAULT_MATERIAL.deep)
     var tintA = cssColor(sourceMaterial && sourceMaterial.tintA, DEFAULT_MATERIAL.tintA)
     var tintB = cssColor(sourceMaterial && sourceMaterial.tintB, DEFAULT_MATERIAL.tintB)
     var highlight = cssColor(sourceMaterial && sourceMaterial.highlight, DEFAULT_MATERIAL.highlight)
@@ -519,13 +543,19 @@
       [100, base]
     ]
       .map(function (stop) {
+        // Dispersion controls how strongly the two tint bands appear; at 0
+        // the gradient stays neutral metal instead of always showing colour.
+        var opacity =
+          stop[0] === 69 || stop[0] === 94
+            ? Math.min(1, 0.18 + cfg.dispersion * 0.8)
+            : 0.9 + (stop[0] % 7) * 0.01
         return (
           '<stop offset="' +
           stop[0] +
           '%" stop-color="' +
           escapeXml(stop[1]) +
           '" stop-opacity="' +
-          (0.9 + (stop[0] % 7) * 0.01).toFixed(2) +
+          opacity.toFixed(2) +
           '"/>'
         )
       })
@@ -534,8 +564,8 @@
     var animatedStops = reduced
       ? ''
       : '<animateTransform attributeName="gradientTransform" type="rotate" from="0 0.5 0.5" to="360 0.5 0.5" dur="' +
-        (cfg.motion === 'wave' ? '7s' : '9s') +
-        '" repeatCount="indefinite"/>'
+        ((cfg.motion === 'wave' ? 7 : 9) / Math.max(0.1, cfg.flowSpeed)).toFixed(2) +
+        's" repeatCount="indefinite"/>'
     var animatedNoise = reduced
       ? ''
       : '<animate attributeName="baseFrequency" dur="11s" repeatCount="indefinite" values="0.014 0.042;0.03 0.022;0.014 0.042"/>'
@@ -550,6 +580,9 @@
     var specExponent = Math.round(12 + (1 - cfg.roughness) * 70)
     var edge = Math.max(0.6, cfg.edgeThickness)
     var glowOpacity = cfg.glow ? Math.min(0.65, 0.12 + cfg.glowRange / 80) : 0
+    var pointerRadius = cfg.cursorReflection
+      ? Math.max(6, Math.min(120, cfg.cursorRange * 0.3 + cfg.glowRange * 0.3))
+      : 0
     var kindNames = ['button', 'circle', 'text', 'icon', 'plain']
 
     var shapes = normalizeNodes(nodes)
@@ -568,20 +601,16 @@
           '" data-lm-node="' +
           escapeXml(node.id) +
           '"'
+        // Environment reflection off: keep the deep flat tone and specular
+        // lighting, but drop the moving gradient (matches the WebGL path,
+        // which mixes toward `deep * 0.55` when reflection is disabled).
+        var metalPaintColor = cfg.reflection
+          ? 'url(#' + uid + '-grad)'
+          : escapeXml(deep)
         var paint =
-          'fill="url(#' +
-          uid +
-          '-grad)" filter="url(#' +
-          uid +
-          '-metal)"'
+          'fill="' + metalPaintColor + '" filter="url(#' + uid + '-metal)"'
         var strokePaint =
-          'fill="none" stroke="url(#' +
-          uid +
-          '-grad)" stroke-width="' +
-          edge +
-          '" filter="url(#' +
-          uid +
-          '-metal)"'
+          'fill="none" stroke="' + metalPaintColor + '" stroke-width="' + edge + '" filter="url(#' + uid + '-metal)"'
         var glow =
           glowOpacity > 0
             ? '<rect x="' +
@@ -623,6 +652,11 @@
               '-blur)"/>'
             : ''
         var body = ''
+        // Glyphs can be filled (full), outlined (border) or reduced to a
+        // specular highlight. Without the stroke branch, border and full were
+        // identical for text and icons.
+        var glyphPaint = cfg.surface === 'border' ? strokePaint : paint
+        var glyphOpacity = cfg.surface === 'highlight' ? ' opacity="0.72"' : ''
         if (name === 'text') {
           var fontSize = Math.max(10, Number(label ? rect.h * 0.72 : rect.h * 0.5))
           body =
@@ -633,7 +667,8 @@
             '" text-anchor="middle" dominant-baseline="central" font-size="' +
             fontSize.toFixed(2) +
             '" font-weight="700" ' +
-            paint +
+            glyphPaint +
+            glyphOpacity +
             '>' +
             escapeXml(label || 'Metal') +
             '</text>'
@@ -649,9 +684,13 @@
             ') scale(' +
             scale.toFixed(3) +
             ')" ' +
-            paint +
+            glyphPaint +
+            glyphOpacity +
             '/>'
         } else if (name === 'plain') {
+          var neighbourOpacity = cfg.neighborReflection
+            ? Math.min(0.65, 0.2 + cfg.neighborDistance / 200)
+            : 0
           body =
             '<rect x="' +
             x +
@@ -666,19 +705,23 @@
             '" fill="#10141b" stroke="' +
             escapeXml(tintA) +
             '" stroke-opacity="0.35"/>' +
-            '<rect x="' +
-            x +
-            '" y="' +
-            y +
-            '" width="' +
-            w +
-            '" height="' +
-            h +
-            '" rx="' +
-            r +
-            '" fill="url(#' +
-            uid +
-            '-neighbour)" opacity="0.45"/>'
+            (neighbourOpacity > 0
+              ? '<rect x="' +
+                x +
+                '" y="' +
+                y +
+                '" width="' +
+                w +
+                '" height="' +
+                h +
+                '" rx="' +
+                r +
+                '" fill="url(#' +
+                uid +
+                '-neighbour)" opacity="' +
+                neighbourOpacity.toFixed(2) +
+                '"/>'
+              : '')
         } else if (cfg.surface === 'border') {
           body =
             '<rect x="' +
@@ -793,7 +836,7 @@
       '</defs>' +
       shapes +
       '<circle class="lm-pointer" cx="0" cy="0" r="' +
-      (20 + cfg.glowRange * 0.6).toFixed(1) +
+      pointerRadius.toFixed(1) +
       '" fill="' +
       escapeXml(highlight) +
       '" opacity="0" filter="url(#' +
@@ -813,11 +856,23 @@
     var disposed = false
     var pointer = { x: 0, y: 0, active: false }
     var frames = 0
+    var theme =
+      opts.theme === 'light' || opts.theme === 'dark' ? opts.theme : detectTheme(host)
 
     function size() {
       if (!host || !host.getBoundingClientRect) return { width: 600, height: 320 }
       var rect = host.getBoundingClientRect()
       return { width: Math.max(1, rect.width), height: Math.max(1, rect.height) }
+    }
+
+    function applyPointer() {
+      if (!host) return
+      var dot = host.querySelector('.lm-pointer')
+      if (!dot) return
+      var active = Boolean(pointer.active) && config.cursorReflection
+      dot.setAttribute('cx', String(pointer.x))
+      dot.setAttribute('cy', String(pointer.y))
+      dot.setAttribute('opacity', active ? '0.85' : '0')
     }
 
     function paint() {
@@ -827,12 +882,14 @@
         return
       }
       try {
+        if (opts.theme !== 'light' && opts.theme !== 'dark') theme = detectTheme(host)
         var box = size()
         host.innerHTML = buildFallbackSvg(nodes, config, material, {
           width: box.width,
           height: box.height,
           reducedMotion: Boolean(opts.reducedMotion),
-          accent: opts.accent
+          accent: opts.accent,
+          theme: theme
         })
         var svg = host.firstElementChild
         if (svg) {
@@ -843,6 +900,7 @@
           svg.style.pointerEvents = 'none'
           svg.classList.toggle('is-paused', paused)
         }
+        applyPointer()
         frames += 1
       } catch (error) {
         opts.onError && opts.onError(error)
@@ -867,16 +925,14 @@
         pointer.x = Number(x) || 0
         pointer.y = Number(y) || 0
         pointer.active = Boolean(active)
-        if (!host) return
-        var dot = host.querySelector('.lm-pointer')
-        if (dot) {
-          dot.setAttribute('cx', String(pointer.x))
-          dot.setAttribute('cy', String(pointer.y))
-          dot.setAttribute('opacity', pointer.active ? '0.85' : '0')
-        }
+        applyPointer()
       },
       setReducedMotion: function (value) {
         opts.reducedMotion = Boolean(value)
+        paint()
+      },
+      setTheme: function (value) {
+        if (value === 'light' || value === 'dark') opts.theme = value
         paint()
       },
       setNodeState: function (index, hovered, pressed) {
@@ -983,13 +1039,6 @@
     }
     if (!gl) return createFallbackHandle(opts, 'webgl2-unavailable')
 
-    var program = null
-    try {
-      program = createProgram(gl)
-    } catch (error) {
-      return createFallbackHandle(opts, 'shader-failed')
-    }
-
     var nodes = normalizeNodes(opts.nodes)
     var config = normalizeConfig(opts.config)
     var material = normalizeMaterial(opts.material || getMaterial(config.material))
@@ -1014,38 +1063,17 @@
     var maskCtx = maskCanvas.getContext('2d')
     var intersection = null
     var resizeObserver = null
+    var fallbackHandle = null
+    var theme =
+      opts.theme === 'light' || opts.theme === 'dark'
+        ? opts.theme
+        : detectTheme(opts.canvas || opts.fallbackContainer)
 
-    var buffer = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW
-    )
-    var vao = gl.createVertexArray()
-    gl.bindVertexArray(vao)
-    var position = gl.getAttribLocation(program, 'aPos')
-    gl.enableVertexAttribArray(position)
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
-
-    var texture = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, texture)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      1,
-      1,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array([0, 0, 0, 0])
-    )
-
+    var buffer = null
+    var vao = null
+    var texture = null
+    var program = null
+    var loc = {}
     var names = [
       'uResolution',
       'uTime',
@@ -1085,9 +1113,69 @@
       'uMotion',
       'uMask'
     ]
-    var loc = {}
-    for (var index = 0; index < names.length; index += 1) {
-      loc[names[index]] = gl.getUniformLocation(program, names[index])
+
+    /**
+     * Create every GL object the frame needs. Called once at startup and again
+     * after a context restore: the old program/buffers/VAO/texture/locations
+     * are invalid at that point, so a real restore must rebuild them.
+     */
+    function buildGlResources() {
+      try {
+        program = createProgram(gl)
+        buffer = gl.createBuffer()
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 3, -1, -1, 3]),
+          gl.STATIC_DRAW
+        )
+        vao = gl.createVertexArray()
+        gl.bindVertexArray(vao)
+        var position = gl.getAttribLocation(program, 'aPos')
+        gl.enableVertexAttribArray(position)
+        gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
+        texture = gl.createTexture()
+        gl.bindTexture(gl.TEXTURE_2D, texture)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          1,
+          1,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          new Uint8Array([0, 0, 0, 0])
+        )
+        loc = {}
+        for (var i = 0; i < names.length; i += 1) {
+          loc[names[i]] = gl.getUniformLocation(program, names[i])
+        }
+        return true
+      } catch (error) {
+        errors.push(String(error && error.message ? error.message : error).slice(0, 160))
+        program = null
+        return false
+      }
+    }
+
+    if (!buildGlResources()) {
+      // One retry covers a transient driver/shader failure; if it still fails,
+      // release the WebGL context before falling back to SVG instead of
+      // leaving a live context with no program attached.
+      if (!buildGlResources()) {
+        try {
+          var lose = gl.getExtension('WEBGL_lose_context')
+          if (lose) lose.loseContext()
+        } catch (error) {
+          /* context may already be gone */
+        }
+        return createFallbackHandle(opts, 'shader-failed')
+      }
     }
 
     var rectData = new Float32Array(MAX_NODES * 4)
@@ -1223,14 +1311,17 @@
       gl.uniform1i(loc.uNodeCount, nodes.length)
       uploadNodes()
       gl.uniform4fv(loc.uBase, material.base)
-      gl.uniform4fv(loc.uDeep, material.deep)
+      gl.uniform4fv(loc.uDeep, themedDeep(material.deep, theme))
       gl.uniform4fv(loc.uTintA, material.tintA)
       gl.uniform4fv(loc.uTintB, material.tintB)
       gl.uniform4fv(loc.uHighlight, material.highlight)
       gl.uniform4fv(loc.uAccent, accent)
       gl.uniform1f(loc.uReflection, config.reflectionStrength)
       gl.uniform1f(loc.uHighlightAmount, config.highlightBrightness)
-      gl.uniform1f(loc.uRoughness, Math.max(config.roughness, material.roughness * 0.5))
+      // The material preset already seeds this value when the material
+      // changes; flooring it here made the roughness slider inert for
+      // brushed/mirror metals. The slider is now authoritative.
+      gl.uniform1f(loc.uRoughness, config.roughness)
       gl.uniform1f(loc.uDispersion, config.dispersion)
       gl.uniform1f(loc.uEdge, Math.max(0.5, config.edgeThickness))
       gl.uniform1f(loc.uGlow, config.glowRange)
@@ -1324,12 +1415,72 @@
     }
     document.addEventListener('visibilitychange', onVisibility)
 
+    function releaseGlResources() {
+      try {
+        if (texture) gl.deleteTexture(texture)
+        if (buffer) gl.deleteBuffer(buffer)
+        if (vao) gl.deleteVertexArray(vao)
+        if (program) gl.deleteProgram(program)
+      } catch (error) {
+        /* the context may already be gone */
+      }
+      texture = null
+      buffer = null
+      vao = null
+      program = null
+      loc = {}
+    }
+
+    /**
+     * A clean last resort after an unrecoverable context/shader failure:
+     * remove the dead canvas and keep the effect alive as the SVG fallback.
+     */
+    function activateFallback(reason) {
+      if (disposed || fallbackHandle) return
+      stop()
+      errors.push(reason)
+      releaseGlResources()
+      try {
+        var lose = gl.getExtension('WEBGL_lose_context')
+        if (lose) lose.loseContext()
+      } catch (error) {
+        /* context may already be gone */
+      }
+      try {
+        canvas.remove()
+      } catch (error) {
+        /* detached canvas */
+      }
+      fallbackHandle = createFallbackHandle(opts, reason)
+      fallbackHandle.setNodes(nodes)
+      fallbackHandle.setConfig(config, material)
+      fallbackHandle.setReducedMotion(reducedMotion)
+      if (paused) fallbackHandle.pause()
+      else if (!active) fallbackHandle.setActive(false)
+    }
+
     var onContextLost = function (event) {
-      event.preventDefault()
+      if (event && event.preventDefault) event.preventDefault()
       errors.push('webgl-context-lost')
       stop()
     }
     var onContextRestored = function () {
+      if (disposed || fallbackHandle) return
+      // Everything created on the old context is invalid. Rebuild the
+      // program, buffer, VAO, texture and uniform locations before drawing
+      // again; retry once, then degrade to the SVG renderer instead of
+      // leaving a permanently blank overlay.
+      var restored = buildGlResources()
+      if (!restored) restored = buildGlResources()
+      if (!restored) {
+        activateFallback('webgl-restore-failed')
+        return
+      }
+      try {
+        syncSize()
+      } catch (error) {
+        errors.push(String(error && error.message ? error.message : error).slice(0, 160))
+      }
       dirty = true
       maskDirty = true
       start()
@@ -1368,9 +1519,15 @@
 
     return {
       version: VERSION,
-      mode: 'webgl2',
+      get mode() {
+        return fallbackHandle ? fallbackHandle.mode : 'webgl2'
+      },
       setNodes: function (next) {
         nodes = normalizeNodes(next)
+        if (fallbackHandle) {
+          fallbackHandle.setNodes(nodes)
+          return
+        }
         maskDirty = true
         dirty = true
         if (!paused) start()
@@ -1378,10 +1535,18 @@
       setConfig: function (nextConfig, nextMaterial) {
         config = normalizeConfig(nextConfig)
         if (nextMaterial) material = normalizeMaterial(nextMaterial)
+        if (fallbackHandle) {
+          fallbackHandle.setConfig(config, material)
+          return
+        }
         dirty = true
         if (!paused) start()
       },
       setPointer: function (x, y, activeValue) {
+        if (fallbackHandle) {
+          fallbackHandle.setPointer(x, y, activeValue)
+          return
+        }
         pointerTarget.x = Number(x) || 0
         pointerTarget.y = Number(y) || 0
         pointerTarget.active = activeValue === false ? 0 : 1
@@ -1390,10 +1555,28 @@
       },
       setReducedMotion: function (value) {
         reducedMotion = Boolean(value)
+        if (fallbackHandle) {
+          fallbackHandle.setReducedMotion(reducedMotion)
+          return
+        }
+        dirty = true
+        if (!paused) start()
+      },
+      setTheme: function (value) {
+        if (value !== 'light' && value !== 'dark') return
+        theme = value
+        if (fallbackHandle) {
+          if (fallbackHandle.setTheme) fallbackHandle.setTheme(value)
+          return
+        }
         dirty = true
         if (!paused) start()
       },
       setNodeState: function (index, hovered, pressed) {
+        if (fallbackHandle) {
+          fallbackHandle.setNodeState(index, hovered, pressed)
+          return
+        }
         var node = nodes[index]
         if (!node) return
         var nextHovered = Boolean(hovered)
@@ -1406,6 +1589,10 @@
       },
       setActive: function (value) {
         var next = Boolean(value)
+        if (fallbackHandle) {
+          fallbackHandle.setActive(next)
+          return
+        }
         if (active === next) return
         active = next
         dirty = true
@@ -1414,6 +1601,10 @@
         start()
       },
       pause: function () {
+        if (fallbackHandle) {
+          fallbackHandle.pause()
+          return
+        }
         paused = true
         stop()
         // Draw one last frame so a config change is visible while paused.
@@ -1424,11 +1615,19 @@
         }
       },
       resume: function () {
+        if (fallbackHandle) {
+          fallbackHandle.resume()
+          return
+        }
         paused = false
         dirty = true
         start()
       },
       render: function () {
+        if (fallbackHandle) {
+          fallbackHandle.render()
+          return
+        }
         try {
           render(lastTime)
         } catch (error) {
@@ -1436,6 +1635,11 @@
         }
       },
       diagnostics: function () {
+        if (fallbackHandle) {
+          var restored = fallbackHandle.diagnostics()
+          restored.errors = errors.slice(-5)
+          return restored
+        }
         return {
           version: VERSION,
           engine: 'liquid-metal',
@@ -1459,6 +1663,14 @@
         canvas.removeEventListener('webglcontextrestored', onContextRestored)
         if (intersection) intersection.disconnect()
         if (resizeObserver) resizeObserver.disconnect()
+        if (fallbackHandle) {
+          try {
+            fallbackHandle.dispose()
+          } catch (error) {
+            /* already disposed */
+          }
+          fallbackHandle = null
+        }
         try {
           gl.deleteTexture(texture)
           gl.deleteBuffer(buffer)
@@ -1472,6 +1684,73 @@
         nodes = []
       }
     }
+  }
+
+  function parseCssColor(value) {
+    var match =
+      /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i.exec(
+        String(value || '')
+      )
+    if (!match) return null
+    return [
+      Number(match[1]) / 255,
+      Number(match[2]) / 255,
+      Number(match[3]) / 255,
+      match[4] === undefined ? 1 : Number(match[4])
+    ]
+  }
+
+  function luminance(color) {
+    return 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]
+  }
+
+  /**
+   * Best-effort light/dark detection for the surface the metal is drawn on.
+   * The composer button sits on the app theme, so a near-white metal over a
+   * light theme needs a deeper crevice tone to keep its silhouette readable.
+   */
+  function detectTheme(host) {
+    try {
+      if (typeof document === 'undefined') return 'dark'
+      var html = document.documentElement
+      var explicit = html && (html.getAttribute('data-theme') || html.getAttribute('data-color-scheme'))
+      if (explicit === 'light' || explicit === 'dark') return explicit
+      var classes = (html && html.className) || ''
+      if (typeof classes === 'string') {
+        if (/(^|\s)light(\s|$)/.test(classes)) return 'light'
+        if (/(^|\s)dark(\s|$)/.test(classes)) return 'dark'
+      }
+      var compute =
+        typeof root.getComputedStyle === 'function'
+          ? root.getComputedStyle
+          : typeof getComputedStyle === 'function'
+            ? getComputedStyle
+            : null
+      if (!compute) return 'dark'
+      var node = host
+      while (node && node.nodeType === 1) {
+        var background = parseCssColor(compute(node).backgroundColor)
+        if (background && background[3] > 0.1) {
+          return luminance(background) > 0.55 ? 'light' : 'dark'
+        }
+        node = node.parentElement
+      }
+    } catch (error) {
+      /* theme detection is cosmetic only */
+    }
+    return 'dark'
+  }
+
+  /** Deepen the crevice tone on light backgrounds; dark themes keep it as-is. */
+  function themedDeep(deep, theme) {
+    if (theme !== 'light') return deep
+    var target = [0.03, 0.04, 0.06]
+    return [
+      deep[0] * 0.55 + target[0] * 0.45,
+      deep[1] * 0.55 + target[1] * 0.45,
+      deep[2] * 0.55 + target[2] * 0.45,
+      1
+    ]
   }
 
   function readAccent() {
@@ -1704,6 +1983,7 @@
       material: material,
       reducedMotion: reduced,
       accent: readAccent(),
+      theme: detectTheme(buttons[0] || host),
       mode: 'button',
       onBeforeFrame: sync
     })
@@ -1790,6 +2070,7 @@
         material = normalizeMaterial(nextMaterial || material)
         pad = Math.min(64, Math.max(12, config.glowRange + config.edgeThickness + 10))
         engine.setConfig(config, material)
+        if (engine.setTheme) engine.setTheme(detectTheme(buttons[0] || host))
         // Reuse the trigger path so the overlay opacity follows a new
         // trigger/edited-text combination; a config re-injection previously
         // left the old opacity on the host.
@@ -1859,6 +2140,8 @@
     normalizeConfig: normalizeConfig,
     normalizeMaterial: normalizeMaterial,
     getMaterial: getMaterial,
+    themedDeep: themedDeep,
+    detectTheme: detectTheme,
     MATERIALS: MATERIALS,
     DEFAULTS: DEFAULTS,
     shaderSource: function () {

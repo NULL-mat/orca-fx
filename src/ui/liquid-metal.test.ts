@@ -115,10 +115,21 @@ test('parameter visibility follows component, surface, light and motion', () => 
   assert.ok(all.includes('flowSpeed'))
 
   const text = visibleMetalParams(sanitizeMetalConfig({ component: 'text' }))
-  assert.ok(!text.includes('edgeThickness'), 'text has no ring edge')
+  assert.ok(text.includes('edgeThickness'), 'text border uses the glyph outline width')
 
   const highlight = visibleMetalParams(sanitizeMetalConfig({ surface: 'highlight' }))
-  assert.ok(!highlight.includes('edgeThickness'), 'highlight-only has no ring')
+  assert.ok(highlight.includes('edgeThickness'), 'highlight band width follows the edge')
+
+  const glyphHighlight = visibleMetalParams(
+    sanitizeMetalConfig({ component: 'icon', surface: 'highlight' })
+  )
+  assert.ok(
+    !glyphHighlight.includes('edgeThickness'),
+    'a glyph highlight has no ring, so the edge slider would be a no-op'
+  )
+
+  const full = visibleMetalParams(sanitizeMetalConfig({ surface: 'full' }))
+  assert.ok(!full.includes('edgeThickness'), 'full metal never uses the edge width')
 
   const staticMotion = visibleMetalParams(sanitizeMetalConfig({ motion: 'static' }))
   assert.ok(!staticMotion.includes('flowSpeed'))
@@ -140,6 +151,24 @@ test('parameter visibility follows component, surface, light and motion', () => 
     dispersion: 0
   })
   assert.ok(!flat.includes('dispersion'))
+})
+
+test('switching material applies its recommended roughness and dispersion', () => {
+  const current = sanitizeMetalConfig({ material: 'liquid-silver', roughness: 0.26, dispersion: 0.2 })
+  const brushed = sanitizeMetalConfig({ material: 'brushed-metal' }, current)
+  assert.equal(brushed.material, 'brushed-metal')
+  assert.equal(brushed.roughness, getMetalMaterial('brushed-metal').roughness)
+  assert.equal(brushed.dispersion, getMetalMaterial('brushed-metal').dispersion)
+
+  // An explicit value in the same patch still wins over the preset.
+  const tuned = sanitizeMetalConfig({ material: 'brushed-metal', roughness: 0.1 }, current)
+  assert.equal(tuned.roughness, 0.1)
+  assert.equal(tuned.dispersion, getMetalMaterial('brushed-metal').dispersion)
+
+  // Re-sanitising the result is stable (no second preset application).
+  const stable = sanitizeMetalConfig(brushed, current)
+  assert.equal(stable.roughness, brushed.roughness)
+  assert.equal(stable.dispersion, brushed.dispersion)
 })
 
 test('resolveMetalConfig returns the material descriptor and a stable description', () => {

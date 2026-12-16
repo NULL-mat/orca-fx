@@ -307,9 +307,23 @@ export function sanitizeMetalConfig(
   out.motion = oneOf(raw.motion, METAL_MOTIONS, fallback.motion)
   out.trigger = oneOf(raw.trigger, METAL_TRIGGERS, fallback.trigger)
 
+  // Switching material applies that material's recommended finish unless the
+  // same patch explicitly sets it. Without this the sliders kept the previous
+  // material's values (e.g. a mirror's roughness on brushed metal) and the
+  // preset table's roughness/dispersion were dead data.
+  const materialChanged = out.material !== fallback.material
+  const preset = getMetalMaterial(out.material)
   for (const key of Object.keys(METAL_PARAM_RANGES) as MetalParamKey[]) {
     const range = METAL_PARAM_RANGES[key]
-    out[key] = clamp(raw[key], range.min, range.max, fallback[key])
+    const recommended =
+      materialChanged && raw[key] === undefined
+        ? key === 'roughness'
+          ? preset.roughness
+          : key === 'dispersion'
+            ? preset.dispersion
+            : fallback[key]
+        : fallback[key]
+    out[key] = clamp(raw[key], range.min, range.max, recommended)
   }
 
   return out
@@ -329,9 +343,15 @@ export function visibleMetalParams(
     reflectionStrength: config.reflection,
     highlightBrightness: true,
     roughness: true,
-    edgeThickness: ringCapable && config.surface !== 'highlight',
+    // Border uses the value for the shape ring or the glyph outline;
+    // highlight uses it for the specular band, but only on shapes (the glyph
+    // highlight is spec-driven and has no ring). Full metal never uses it.
+    edgeThickness:
+      config.surface === 'border' || (config.surface === 'highlight' && ringCapable),
     glowRange: config.glow,
-    dispersion: material.dispersion > 0.05 && (config.reflection || config.glow),
+    // Dispersion tints the fresnel term independently of the reflection and
+    // glow switches, so hide it only for materials that have no dispersion.
+    dispersion: material.dispersion > 0.05,
     flowSpeed: config.motion !== 'static',
     deformStrength: config.deform,
     neighborDistance: config.neighborReflection,

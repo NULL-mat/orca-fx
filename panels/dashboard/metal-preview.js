@@ -156,6 +156,9 @@
       material: resolveMaterial(materials, config.material),
       reducedMotion: reducedMotion,
       accent: readAccent(stage),
+      // The preview stage paints its own dark backdrop in both themes, so
+      // theme detection from the surrounding panel would pick the wrong tone.
+      theme: 'dark',
       mode: 'preview'
     })
     engine.setActive(config.enabled !== false)
