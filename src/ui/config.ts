@@ -703,23 +703,23 @@ export function uiStatusBarState(
   if (status.connected) {
     return {
       tooltip: zh
-        ? `Orca FX 界面：已连接 ${status.targets} 个目标`
-        : `Orca FX UI: connected · ${status.targets} target(s)`,
+        ? `FX for Orca 界面：已连接 ${status.targets} 个目标`
+        : `FX for Orca UI: connected · ${status.targets} target(s)`,
       tone: 'success'
     }
   }
   if (status.reconnecting) {
     return {
       tooltip: zh
-        ? 'Orca FX 界面：正在重新连接注入器…'
-        : 'Orca FX UI: reconnecting to injector…',
+        ? 'FX for Orca 界面：正在重新连接注入器…'
+        : 'FX for Orca UI: reconnecting to injector…',
       tone: 'accent'
     }
   }
   return {
     tooltip: zh
-      ? 'Orca FX 界面：注入器未连接'
-      : 'Orca FX UI: injector not connected',
+      ? 'FX for Orca 界面：注入器未连接'
+      : 'FX for Orca UI: injector not connected',
     tone: 'neutral'
   }
 }

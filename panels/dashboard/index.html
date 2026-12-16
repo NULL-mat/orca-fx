@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Orca FX</title>
+    <title>FX for Orca</title>
     <link rel="stylesheet" href="visual.css" />
   </head>
   <body>
@@ -13,7 +13,7 @@
     <div class="topbar">
       <header class="app-header">
         <div class="brand">
-          <h1 data-i18n="title">Orca FX</h1>
+          <h1 data-i18n="title">FX for Orca</h1>
           <p class="subtitle" id="subtitle" data-i18n="subtitle">组件 UI 特效与界面增强</p>
         </div>
         <div class="actions">
@@ -66,7 +66,7 @@
         <section class="effects-hero" aria-labelledby="effectsHeroTitle">
           <div class="effects-hero__head">
             <h2 class="effects-hero__title" id="effectsHeroTitle">
-              <span data-i18n="title">Orca FX</span>
+              <span data-i18n="title">FX for Orca</span>
               <span class="effects-hero__badge" data-i18n="effectsHeroBadge">UI 特效</span>
             </h2>
             <div class="effects-hero__status" role="status" aria-live="polite">
@@ -1473,7 +1473,7 @@
           <div class="about-product">
             <span class="about-mark" aria-hidden="true">FX</span>
             <div class="about-product__text">
-              <h2 class="about-product__title" id="aboutProductTitle" data-i18n="title">Orca FX</h2>
+              <h2 class="about-product__title" id="aboutProductTitle" data-i18n="title">FX for Orca</h2>
               <p class="about-product__tagline" data-i18n="subtitle">组件 UI 特效与界面增强</p>
             </div>
           </div>
@@ -1675,8 +1675,8 @@
        * the About tab renders from this object instead of hardcoded markup.
        */
       const PLUGIN_META = Object.freeze({
-        version: '0.1.0',
-        id: 'local.orca-fx',
+        version: '0.2.0',
+        id: 'local.fx',
         publisher: 'local',
         requiredOrca: '>=1.4.310',
         selectorBaseline: 'Orca 1.4.310'
@@ -1749,7 +1749,7 @@
 
       const MESSAGES = {
         'zh-CN': {
-          title: 'Orca FX',
+          title: 'FX for Orca',
           subtitle: '组件 UI 特效与界面增强',
           refresh: '刷新',
           skipToContent: '跳到主要内容',
@@ -2200,12 +2200,12 @@
           guardExpand: '展开',
           guardSession: '会话',
           guardUnavailable: '守卫后端尚未就绪',
-          guardUnavailableNext: '请确认 Orca FX 后台 worker 正在运行，然后点“刷新”。',
+          guardUnavailableNext: '请确认 FX for Orca 后台 worker 正在运行，然后点“刷新”。',
           guardPartial: '部分守卫接口暂不可用',
           guardPartialNext: '其余内容已显示；点“刷新”可重试未加载的部分。',
           guardLoading: '正在读取守卫数据…',
           guardLoadingShort: '载入中…',
-          guardLoadingHint: 'Orca FX 后端响应后，这里会自动填入内容。',
+          guardLoadingHint: 'FX for Orca 后端响应后，这里会自动填入内容。',
           journalBadge: 'Journal',
           journalLoading: '正在读取 Journal 账本…',
           journalOff: 'Journal 账本未启用（设置 → 插件 → journalLedger）。',
@@ -2226,7 +2226,7 @@
           guardModeBannerEnforceTitle: '正在拦截高风险工具调用',
           guardModeBannerEnforceExplain: 'Claude Code 的高风险工具调用会在执行前被检查；命中后会被拦截并告知 Agent 原因。其他 Agent 仍只记录。',
           guardModeBannerUnknownTitle: '无法读取守卫状态',
-          guardModeBannerUnknownExplain: '面板暂时读不到当前守卫模式。请刷新；若仍未知，请确认 Orca FX 后台 worker 正在运行。',
+          guardModeBannerUnknownExplain: '面板暂时读不到当前守卫模式。请刷新；若仍未知，请确认 FX for Orca 后台 worker 正在运行。',
           guardCoveredLabel: '覆盖',
           guardNotCoveredLabel: '不覆盖',
           guardCoveredOff: '无——守卫已关闭。',
@@ -2292,7 +2292,7 @@
           guardAttentionEmpty: '当前筛选下没有被拦截或出错的事件。',
           guardAttentionEmptyNoEvents: '还没有被拦截或出错的事件——守卫尚未需要阻止任何操作。',
           guardAttentionOff: '守卫已关闭，不会记录或拦截任何操作。请在“设置 → 守卫模式”中开启后再查看。',
-          guardAttentionUnavailable: '审计后端不可用，无法列出被拦截事件。请确认 Orca FX 后台 worker 正在运行，然后刷新。',
+          guardAttentionUnavailable: '审计后端不可用，无法列出被拦截事件。请确认 FX for Orca 后台 worker 正在运行，然后刷新。',
           guardAttentionDeniedTitle: '已拦截：{tool}',
           guardAttentionDenyExplain: '{rule} 在执行前拦截了这次调用。',
           guardAttentionDenyExplainNoRule: '守卫在执行前拦截了这次调用。',
@@ -2308,7 +2308,7 @@
           phaseTimeline: '阶段时间线',
           phaseEmpty: '暂无阶段事件',
           phaseUnavailable: '活动时间线不可用。',
-          phaseUnavailableHint: '请刷新；若仍为空，请确认 Orca FX 后台 worker 正在运行。',
+          phaseUnavailableHint: '请刷新；若仍为空，请确认 FX for Orca 后台 worker 正在运行。',
           phasePrompt: '你发出提示',
           phaseWorking: '正在工作',
           phaseTool: '工具调用',
@@ -2413,7 +2413,7 @@
           metalEnabled: '启用液态金属'
         },
         en: {
-          title: 'Orca FX',
+          title: 'FX for Orca',
           subtitle: 'Component UI effects and interface enhancements',
           refresh: 'Refresh',
           skipToContent: 'Skip to main content',
@@ -2867,12 +2867,12 @@
           guardExpand: 'Expand',
           guardSession: 'Session',
           guardUnavailable: 'Guard backend is not available yet',
-          guardUnavailableNext: 'Check that the Orca FX background worker is running, then press Refresh.',
+          guardUnavailableNext: 'Check that the FX for Orca background worker is running, then press Refresh.',
           guardPartial: 'Some guard endpoints are unavailable',
           guardPartialNext: 'The rest is shown; press Refresh to retry the missing parts.',
           guardLoading: 'Loading guard data…',
           guardLoadingShort: 'Loading…',
-          guardLoadingHint: 'This section fills in as soon as the Orca FX backend responds.',
+          guardLoadingHint: 'This section fills in as soon as the FX for Orca backend responds.',
           journalBadge: 'Journal',
           journalLoading: 'Reading the Journal ledger…',
           journalOff: 'The Journal ledger is off (Settings → Plugins → journalLedger).',
@@ -2893,7 +2893,7 @@
           guardModeBannerEnforceTitle: 'Blocking high-risk tool calls',
           guardModeBannerEnforceExplain: 'Risky Claude Code tool calls are checked before they run; a match is blocked and the agent gets the reason. Other agents are still audit-only.',
           guardModeBannerUnknownTitle: 'Guard status is unavailable',
-          guardModeBannerUnknownExplain: 'The panel could not read the current guard mode. Press Refresh; if it stays unknown, check that the Orca FX background worker is running.',
+          guardModeBannerUnknownExplain: 'The panel could not read the current guard mode. Press Refresh; if it stays unknown, check that the FX for Orca background worker is running.',
           guardCoveredLabel: 'Covered',
           guardNotCoveredLabel: 'Not covered',
           guardCoveredOff: 'Nothing — the guard is off.',
@@ -2959,7 +2959,7 @@
           guardAttentionEmpty: 'No blocked or error events in the current filter.',
           guardAttentionEmptyNoEvents: 'No blocked or error events yet — the guard has not had to stop anything.',
           guardAttentionOff: 'Guard is off, so nothing is recorded or blocked. Turn it on in Settings → Guard mode to see events here.',
-          guardAttentionUnavailable: 'Blocked events cannot be listed because the audit backend is unavailable. Check that the Orca FX background worker is running, then refresh.',
+          guardAttentionUnavailable: 'Blocked events cannot be listed because the audit backend is unavailable. Check that the FX for Orca background worker is running, then refresh.',
           guardAttentionDeniedTitle: 'Blocked: {tool}',
           guardAttentionDenyExplain: '{rule} stopped this call before it ran.',
           guardAttentionDenyExplainNoRule: 'The guard stopped this call before it ran.',
@@ -2975,7 +2975,7 @@
           phaseTimeline: 'Phase timeline',
           phaseEmpty: 'No phase events yet',
           phaseUnavailable: 'The activity timeline is unavailable.',
-          phaseUnavailableHint: 'Press Refresh; if it stays empty, check that the Orca FX background worker is running.',
+          phaseUnavailableHint: 'Press Refresh; if it stays empty, check that the FX for Orca background worker is running.',
           phasePrompt: 'You sent a prompt',
           phaseWorking: 'Working',
           phaseTool: 'Tool call',

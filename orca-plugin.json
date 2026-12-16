@@ -1,9 +1,22 @@
 {
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
-  "id": "orca-fx",
-  "name": "Orca FX",
-  "version": "0.1.0",
-  "description": "Orca FX：组件 UI 特效、动态光效、背景与本地用量遥测的 Orca 插件。",
+  "id": "fx",
+  "name": "FX for Orca",
+  "version": "0.2.0",
+  "description": "FX for Orca（Orca FX）：组件 UI 特效、动态光效、背景与本地用量遥测的 Orca 插件。",
+  "author": {
+    "name": "NULL-mat",
+    "url": "https://github.com/NULL-mat"
+  },
+  "repository": "https://github.com/NULL-mat/orca-fx",
+  "license": "MIT",
+  "homepage": "https://github.com/NULL-mat/orca-fx",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "FX for Orca effects hub with UI effect cards and liquid metal preview"
+  },
   "engines": {
     "orca": ">=1.4.310"
   },
@@ -14,7 +27,7 @@
     "panels": [
       {
         "id": "dashboard",
-        "title": "Orca FX",
+        "title": "FX for Orca",
         "icon": "gauge",
         "entry": "panels/dashboard/index.html",
         "ui": "html"
@@ -23,11 +36,11 @@
     "commands": [
       {
         "id": "dashboard.summary",
-        "title": "Orca FX：显示用量摘要"
+        "title": "FX for Orca：显示用量摘要"
       },
       {
         "id": "ui.toggleCompact",
-        "title": "Orca FX：切换紧凑界面"
+        "title": "FX for Orca：切换紧凑界面"
       }
     ],
     "statusBarItems": [
@@ -35,36 +48,36 @@
         "id": "quota",
         "text": "Token --",
         "icon": "gauge",
-        "tooltip": "Orca FX：本地用量"
+        "tooltip": "FX for Orca：本地用量"
       },
       {
         "id": "ui",
         "text": "界面",
         "icon": "layers",
-        "tooltip": "Orca FX 界面：注入器状态"
+        "tooltip": "FX for Orca 界面：注入器状态"
       }
     ],
     "themes": [
       {
         "id": "powertools-graphite",
-        "title": "Orca FX 石墨（深色）",
+        "title": "FX for Orca 石墨（深色）",
         "path": "themes/powertools-graphite.json"
       },
       {
         "id": "powertools-paper",
-        "title": "Orca FX 纸张（浅色）",
+        "title": "FX for Orca 纸张（浅色）",
         "path": "themes/powertools-paper.json"
       }
     ],
     "terminalThemes": [
       {
         "id": "powertools-graphite",
-        "title": "Orca FX 石墨（深色）",
+        "title": "FX for Orca 石墨（深色）",
         "path": "terminal/powertools-graphite.json"
       },
       {
         "id": "powertools-paper",
-        "title": "Orca FX 纸张（浅色）",
+        "title": "FX for Orca 纸张（浅色）",
         "path": "terminal/powertools-paper.json"
       }
     ],
