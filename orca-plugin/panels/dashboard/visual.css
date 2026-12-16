@@ -734,6 +734,113 @@ button[aria-disabled="true"] {
   }
 }
 
+.effect-card.is-open {
+  border-color: var(--ptv-accent);
+  box-shadow: 0 0 0 1px var(--ptv-accent-soft);
+}
+
+.effect-card--utility .effect-card__head {
+  min-height: 44px;
+}
+
+.effect-card__state.is-utility {
+  color: var(--ptv-muted-fg);
+}
+
+.effect-card__state.is-utility::before {
+  background: var(--ptv-muted-fg);
+}
+
+.effect-detail {
+  grid-column: 1 / -1;
+  margin-top: var(--ptv-space-4);
+  overflow: hidden;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius);
+  background: var(--ptv-card);
+  box-shadow: var(--ptv-shadow-1);
+}
+
+.effect-detail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ptv-space-3);
+  padding: var(--ptv-space-3) var(--ptv-space-4);
+  border-bottom: 1px solid var(--ptv-border);
+  background: var(--ptv-muted);
+}
+
+.effect-detail__heading {
+  min-width: 0;
+}
+
+.effect-detail__title {
+  margin: 0;
+  font-size: var(--ptv-text-lg);
+}
+
+.effect-detail__hint {
+  margin: 2px 0 0;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-xs);
+}
+
+.effect-detail__close {
+  flex: none;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  color: var(--ptv-fg);
+  background: var(--ptv-bg);
+  font: inherit;
+  font-size: var(--ptv-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.effect-detail__close:hover {
+  border-color: var(--ptv-accent);
+  background: var(--ptv-accent-soft);
+}
+
+.effect-detail__close:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+.effect-detail__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ptv-space-4);
+  padding: var(--ptv-space-4);
+}
+
+/* The groups already have their own header and controls; avoid a second
+   card border inside the detail surface. */
+.effect-detail__body .settings-group {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.effect-detail__metal .metal-layout {
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .effect-detail__head {
+    padding: var(--ptv-space-3);
+  }
+
+  .effect-detail__body {
+    padding: var(--ptv-space-3);
+  }
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   .settings-group.is-target {
     animation: none;

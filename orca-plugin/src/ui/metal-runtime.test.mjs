@@ -768,12 +768,14 @@ test('injector embeds the runtime and attaches/removes the composer ring', () =>
   assert.ok(!removed.includes('attachOrca'))
 })
 
-test('panel exposes the metal tab, capsules and preview contract', () => {
-  assert.match(html, /id="tab-metal"[^>]*data-tab="metal"/)
-  assert.match(html, /id="view-metal"/)
+test('panel exposes the metal card and inline detail contract', () => {
+  assert.match(html, /data-effect-card="metal"/)
+  assert.match(html, /data-effect-detail="metal"/)
+  assert.match(html, /id="effectDetail"/)
+  assert.match(html, /id="effectDetailBody"/)
   assert.match(html, /<script src="liquid-metal\.js"><\/script>/)
   assert.match(html, /<script src="metal-preview\.js"><\/script>/)
-  assert.match(html, /const TABS = EFFECTS_TABS\.concat\(DATA_TABS, GUARD_TABS, \['settings', 'about'\]\)/)
+  assert.match(html, /const TABS = EFFECTS_TABS\.concat\(DATA_TABS, GUARD_TABS, \['about'\]\)/)
 
   const count = (pattern) => (html.match(pattern) ?? []).length
   assert.equal(count(/data-metal-component="/g), 5)
@@ -792,6 +794,7 @@ test('panel exposes the metal tab, capsules and preview contract', () => {
   assert.match(html, /id="metalEnabled"/)
   assert.match(html, /patchMetal\(\{ enabled:/)
   assert.match(html, /stateData\.metalParams/)
+  assert.match(html, /function openEffectDetail\(/)
   assert.match(html, /ensureMetalPreview\(\)/)
   assert.match(html, /state\.metalHandle\?\.pause\(\)/)
   assert.match(html, /patchMetal\(\{ material:/)

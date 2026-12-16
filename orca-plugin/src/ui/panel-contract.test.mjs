@@ -695,36 +695,36 @@ test('UI effects lead the tabs and the panel opens on the hub', () => {
   )
   assert.deepEqual(tabs, [
     'effects',
-    'metal',
     'overview',
     'requests',
     'models',
     'workspaces',
     'guard',
-    'settings',
     'about'
   ])
   assert.match(html, /id="tab-effects"[^>]*aria-selected="true"/)
   assert.match(html, /id="tab-overview"[^>]*aria-selected="false"/)
   assert.match(html, /<div id="view-effects"[^>]*role="tabpanel"/)
   assert.match(html, /<div id="view-overview"[^>]*hidden>/)
-  assert.match(html, /const EFFECTS_TABS = \['effects', 'metal'\]/)
+  assert.match(html, /const EFFECTS_TABS = \['effects'\]/)
   assert.match(html, /const TABS = EFFECTS_TABS\.concat\(DATA_TABS, GUARD_TABS/)
   assert.match(html, /tab: 'effects'/)
   assert.match(html, /const next = TABS\.includes\(tab\) \? tab : 'effects'/)
   assert.match(html, /subtitle: '组件 UI 特效与界面增强'/)
   // The divider keeps both groups inside one tablist, so arrow keys still
   // walk every tab in order.
-  assert.match(html, /id="tab-metal"[\s\S]*?class="tab-divider"[\s\S]*?id="tab-overview"/)
+  assert.match(html, /id="tab-effects"[\s\S]*?class="tab-divider"[\s\S]*?id="tab-overview"/)
   assert.match(css, /\.tab-divider\s*\{/)
   assert.match(css, /\.tabs\s*\{[^}]*flex-wrap:\s*wrap/)
+  assert.ok(!html.includes('id="tab-metal"'), 'liquid metal has no separate tab')
+  assert.ok(!html.includes('id="tab-settings"'), 'settings has no separate tab')
 })
 
 test('the effects hub exposes one working card per UI effect', () => {
   const cards = [...html.matchAll(/data-effect-card="([A-Za-z]+)"/g)].map(
     (match) => match[1]
   )
-  assert.deepEqual(cards, [
+  const effectCards = [
     'composerBeam',
     'sendEffect',
     'approvalEffect',
@@ -736,26 +736,34 @@ test('the effects hub exposes one working card per UI effect', () => {
     'composerSkin',
     'compact',
     'userBubble'
-  ])
-  for (const key of cards) {
+  ]
+  assert.deepEqual(cards, effectCards.concat(['statusBarItems', 'general']))
+  for (const key of effectCards) {
     assert.ok(html.includes(`data-effect-toggle="${key}"`), `${key} has a quick switch`)
     assert.ok(html.includes(`data-effect-state="${key}"`), `${key} shows its state`)
   }
   // Count attributes in markup only: the script's querySelector templates also
   // spell `data-effect-toggle="` and `data-effect-state="`.
   const markup = html.slice(0, html.indexOf('<script'))
-  assert.equal((markup.match(/data-effect-toggle="/g) ?? []).length, cards.length)
-  assert.equal((markup.match(/data-effect-link="/g) ?? []).length, cards.length)
-  assert.equal((markup.match(/data-effect-state="/g) ?? []).length, cards.length)
-  const links = [...html.matchAll(/data-effect-link="([A-Za-z]+)"/g)].map(
+  assert.equal((markup.match(/data-effect-toggle="/g) ?? []).length, effectCards.length)
+  assert.equal((markup.match(/data-effect-detail="/g) ?? []).length, cards.length)
+  assert.equal((markup.match(/data-effect-state="/g) ?? []).length, effectCards.length)
+  assert.ok(!markup.includes('data-effect-link="'), 'tune links stay in the page')
+  const links = [...html.matchAll(/data-effect-detail="([A-Za-z]+)"/g)].map(
     (match) => match[1]
   )
   for (const target of links) {
     assert.ok(
-      target === 'metal' || html.includes(`id="${target}"`),
-      `${target} is a real view or settings anchor`
+      target === 'metal' || target === 'general' || html.includes(`id="${target}"`),
+      `${target} is a real inline detail anchor`
     )
   }
+  assert.match(html, /id="effectDetail"/)
+  assert.match(html, /id="effectDetailBody"/)
+  assert.match(html, /id="effectDetailClose"/)
+  assert.match(html, /function prepareEffectDetails\(/)
+  assert.match(html, /function openEffectDetail\(/)
+  assert.match(html, /function closeEffectDetail\(/)
   assert.match(html, /id="effectsStatusDot"/)
   assert.match(html, /id="effectsSummary"/)
   assert.match(html, /function renderEffectsHub\(/)
@@ -856,6 +864,14 @@ test('effects hub labels exist in both languages', () => {
     'effectSkinsDesc',
     'effectCompactDesc',
     'effectBubbleDesc',
+    'effectStatusItemsTitle',
+    'effectStatusItemsDesc',
+    'effectStatusItemsState',
+    'effectGeneralTitle',
+    'effectGeneralDesc',
+    'effectGeneralState',
+    'effectDetailHint',
+    'effectDetailClose',
     'settingsSectionEffects',
     'settingsSectionEffectsHint',
     'settingsSectionGeneral',

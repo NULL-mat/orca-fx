@@ -270,7 +270,7 @@ test('the effects hub follows config and injector status without a reload', asyn
   assert.equal(doc.getElementById('effectsStatusDot').dataset.tone, 'error')
 })
 
-test('tune links open the metal tab or a settings group anchor', async (t) => {
+test('tune links expand the inline detail without leaving the effects tab', async (t) => {
   const harness = mount()
   t.after(() => harness.dom.window.close())
   const { window } = harness.dom
@@ -280,22 +280,26 @@ test('tune links open the metal tab or a settings group anchor', async (t) => {
     'the first ui.get render'
   )
 
-  doc.querySelector('[data-effect-link="metal"]').click()
-  assert.equal(doc.getElementById('view-metal').hidden, false)
-  assert.equal(doc.getElementById('view-effects').hidden, true)
+  doc.querySelector('[data-effect-detail="metal"]').click()
+  assert.equal(doc.getElementById('effectDetail').hidden, false)
+  assert.equal(doc.getElementById('effectDetailMetal').hidden, false)
+  assert.equal(doc.getElementById('view-effects').hidden, false)
   assert.equal(doc.getElementById('filterbar').hidden, true)
-  assert.equal(doc.getElementById('tab-metal').getAttribute('aria-selected'), 'true')
+  assert.equal(doc.getElementById('tab-effects').getAttribute('aria-selected'), 'true')
+  assert.ok(!doc.getElementById('tab-metal'))
+  assert.equal(
+    doc.querySelector('[data-effect-card="metal"]').classList.contains('is-open'),
+    true
+  )
 
-  doc.querySelector('[data-effect-link="groupCompact"]').click()
-  assert.equal(doc.getElementById('view-settings').hidden, false)
-  assert.equal(doc.getElementById('filterbar').hidden, true)
-  assert.equal(doc.getElementById('tab-settings').getAttribute('aria-selected'), 'true')
-  assert.equal(doc.getElementById('groupCompact').classList.contains('is-target'), true)
+  doc.querySelector('[data-effect-detail="groupCompact"]').click()
+  assert.equal(doc.getElementById('effectDetail').hidden, false)
   assert.equal(doc.getElementById('groupCompact').hidden, false)
+  assert.equal(doc.getElementById('effectDetailMetal').hidden, true)
+  assert.equal(doc.getElementById('effectDetailTitle').textContent.trim(), '紧凑排版')
+  assert.ok(!doc.getElementById('tab-settings'))
 
-  // Deep links clear a stale settings search so the group cannot stay hidden.
-  doc.getElementById('settingsSearch').value = 'no-match-anywhere'
-  doc.querySelector('[data-effect-link="groupStatus"]').click()
-  assert.equal(doc.getElementById('groupStatus').hidden, false)
-  assert.equal(doc.getElementById('settingsSearch').value, '')
+  doc.getElementById('effectDetailClose').click()
+  assert.equal(doc.getElementById('effectDetail').hidden, true)
+  assert.equal(doc.getElementById('groupCompact').hidden, true)
 })

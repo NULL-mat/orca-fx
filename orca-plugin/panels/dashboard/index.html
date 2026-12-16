@@ -23,14 +23,12 @@
 
       <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="tabsLabel" aria-label="面板页签">
         <button id="tab-effects" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-effects" data-tab="effects" data-i18n="tabEffects">特效</button>
-        <button id="tab-metal" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-metal" data-tab="metal" tabindex="-1" data-i18n="tabMetal">液态金属</button>
         <span class="tab-divider" role="presentation" aria-hidden="true"></span>
         <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-overview" data-tab="overview" tabindex="-1" data-i18n="tabOverview">概览</button>
         <button id="tab-requests" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-requests" data-tab="requests" tabindex="-1" data-i18n="tabRequests">请求</button>
         <button id="tab-models" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-models" data-tab="models" tabindex="-1" data-i18n="tabModels">模型</button>
         <button id="tab-workspaces" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-workspaces" data-tab="workspaces" tabindex="-1" data-i18n="tabWorkspaces">工作区</button>
         <button id="tab-guard" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-guard" data-tab="guard" tabindex="-1" data-i18n="tabGuard">守卫</button>
-        <button id="tab-settings" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-settings" data-tab="settings" tabindex="-1" data-i18n="tabSettings">设置</button>
         <button id="tab-about" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-tab="about" tabindex="-1" data-i18n="tabAbout">关于</button>
       </nav>
 
@@ -78,7 +76,7 @@
             </div>
           </div>
           <p class="effects-hero__summary" id="effectsSummary" role="status" aria-live="polite" data-i18n="effectsSummaryLoading">正在读取特效状态…</p>
-          <p class="effects-hero__hint" data-i18n="effectsHeroHint">开关立即生效；“调整”会跳到对应设置。</p>
+          <p class="effects-hero__hint" data-i18n="effectsHeroHint">开关立即生效；“调整”会在当前页面展开细节。</p>
         </section>
 
         <section class="effect-cards" id="effectCards" aria-label="界面特效" data-i18n-aria="effectsCardsLabel">
@@ -95,7 +93,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="composerBeam">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupComposerBeam" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupComposerBeam" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -112,7 +110,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="sendEffect">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupSendEffect" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupSendEffect" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -129,7 +127,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="approvalEffect">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupApproval" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupApproval" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -146,7 +144,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="statusEffect">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupStatus" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupStatus" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -163,7 +161,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="orbEnabled">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupOrb" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupOrb" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -180,7 +178,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="metal">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="metal" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="metal" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -197,7 +195,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="appBackground">已关闭</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupBackground" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupBackground" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -214,7 +212,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="sidebarBeam">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupSidebar" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupSidebar" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -231,7 +229,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="composerSkin">已关闭</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupSkin" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupSkin" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -248,7 +246,7 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="compact">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupCompact" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupCompact" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -265,9 +263,46 @@
             </div>
             <div class="effect-card__foot">
               <span class="effect-card__state" data-effect-state="userBubble">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-link="groupUserBubble" data-i18n="effectTune">调整</button>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupUserBubble" data-i18n="effectTune">调整</button>
             </div>
           </article>
+
+          <article class="effect-card effect-card--utility" data-effect-card="statusBarItems">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="effectStatusItemsTitle">状态栏项目</h3>
+                <p class="effect-card__desc" data-i18n="effectStatusItemsDesc">Token 与界面状态栏项的显示开关</p>
+              </div>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state is-utility" data-i18n="effectStatusItemsState">2 项</span>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupStatusBarItems" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card effect-card--utility" data-effect-card="general">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="effectGeneralTitle">通用设置</h3>
+                <p class="effect-card__desc" data-i18n="effectGeneralDesc">自定义 CSS、配置导入导出与后台注入</p>
+              </div>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state is-utility" data-i18n="effectGeneralState">高级</span>
+              <button type="button" class="effect-card__tune" data-effect-detail="general" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+        </section>
+
+        <section class="effect-detail" id="effectDetail" hidden>
+          <header class="effect-detail__head">
+            <div class="effect-detail__heading">
+              <h3 class="effect-detail__title" id="effectDetailTitle"></h3>
+              <p class="effect-detail__hint" data-i18n="effectDetailHint">在当前特效页面调整，修改即时保存</p>
+            </div>
+            <button type="button" class="effect-detail__close" id="effectDetailClose" data-i18n="effectDetailClose">收起</button>
+          </header>
+          <div class="effect-detail__body" id="effectDetailBody"></div>
         </section>
       </div>
 
@@ -1299,7 +1334,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupHowTo">
             <div class="group-head">
               <h2 class="group-title" data-i18n="howTo">后台注入</h2>
               <button id="uiCopy" type="button" data-i18n="copyCommand">复制启动命令</button>
@@ -1432,8 +1467,8 @@
       const MAX_IMAGE_DATA_URL_CHARS = 160000
       const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
       const GUARD_TABS = ['guard']
-      const EFFECTS_TABS = ['effects', 'metal']
-      const TABS = EFFECTS_TABS.concat(DATA_TABS, GUARD_TABS, ['settings', 'about'])
+      const EFFECTS_TABS = ['effects']
+      const TABS = EFFECTS_TABS.concat(DATA_TABS, GUARD_TABS, ['about'])
       const AUDIT_FETCH_LIMIT = 1000
       const AUDIT_PAGE_SIZE = 100
 
@@ -1479,11 +1514,18 @@
           tabRequests: '请求',
           tabModels: '模型',
           tabWorkspaces: '工作区',
-          tabSettings: '设置',
           tabAbout: '关于',
           effectsHeroBadge: 'UI 特效',
-          effectsHeroHint: '开关立即生效；“调整”会跳到对应设置。',
+          effectsHeroHint: '开关立即生效；“调整”会在当前页面展开细节。',
           effectsCardsLabel: '界面特效',
+          effectStatusItemsTitle: '状态栏项目',
+          effectStatusItemsDesc: 'Token 与界面状态栏项的显示开关',
+          effectStatusItemsState: '2 项',
+          effectGeneralTitle: '通用设置',
+          effectGeneralDesc: '自定义 CSS、配置导入导出与后台注入',
+          effectGeneralState: '高级',
+          effectDetailHint: '在当前特效页面调整，修改即时保存',
+          effectDetailClose: '收起',
           effectsSummaryLoading: '正在读取特效状态…',
           effectsEnabledSummary: '已启用 {count} 项界面特效',
           effectsStatusIdle: '等待注入器状态',
@@ -1988,11 +2030,18 @@
           tabRequests: 'Requests',
           tabModels: 'Models',
           tabWorkspaces: 'Workspaces',
-          tabSettings: 'Settings',
           tabAbout: 'About',
           effectsHeroBadge: 'UI effects',
-          effectsHeroHint: 'Toggles apply instantly; Tune jumps to the matching settings.',
+          effectsHeroHint: 'Toggles apply instantly; Tune expands the details in this page.',
           effectsCardsLabel: 'UI effects',
+          effectStatusItemsTitle: 'Status bar items',
+          effectStatusItemsDesc: 'Show or hide the Token and UI status items',
+          effectStatusItemsState: '2 items',
+          effectGeneralTitle: 'General',
+          effectGeneralDesc: 'Custom CSS, config import/export and background injector',
+          effectGeneralState: 'Advanced',
+          effectDetailHint: 'Adjust here; changes save immediately',
+          effectDetailClose: 'Collapse',
           effectsSummaryLoading: 'Reading effect state…',
           effectsEnabledSummary: '{count} UI effects enabled',
           effectsStatusIdle: 'Waiting for injector status',
@@ -2936,6 +2985,7 @@
         metalMounted: false,
         metalPaused: false,
         tab: 'effects',
+        effectDetail: null,
         filters: { range: 'all', provider: 'all', model: 'all', workspace: 'all', search: '' },
         language: 'zh-CN',
         currency: 'USD',
@@ -4554,8 +4604,6 @@
           patch: (enabled) => ({ userBubble: enabled })
         }
       ]
-      let effectTargetTimer = null
-
       function effectsStatusInfo(uiStatus) {
         if (!uiStatus) return { text: t('effectsStatusIdle'), tone: 'idle' }
         if (uiStatus.error) {
@@ -4607,36 +4655,104 @@
       }
 
       /**
-       * "Tune" deep links. Metal has its own tab; every other card scrolls to
-       * the matching settings group after clearing a stale settings search.
+       * Move the existing settings groups and the metal editor into the
+       * effects hub. The settings tab is gone; each card's "adjust" button
+       * reveals its group in the inline detail panel under the cards.
        */
-      function openEffectTarget(target) {
-        if (!target) return
-        if (target === 'metal') {
-          switchTab('metal')
-          byId('tab-metal').focus()
-          return
+      const EFFECT_DETAIL_GROUPS = {
+        groupComposerBeam: ['groupComposerBeam'],
+        groupSendEffect: ['groupSendEffect'],
+        groupApproval: ['groupApproval'],
+        groupStatus: ['groupStatus'],
+        groupOrb: ['groupOrb'],
+        metal: ['effectDetailMetal'],
+        groupBackground: ['groupBackground'],
+        groupSidebar: ['groupSidebar'],
+        groupSkin: ['groupSkin'],
+        groupCompact: ['groupCompact'],
+        groupUserBubble: ['groupUserBubble'],
+        groupStatusBarItems: ['groupStatusBarItems'],
+        general: ['groupCustomCss', 'groupConfigIo', 'groupHowTo']
+      }
+
+      function prepareEffectDetails() {
+        const body = byId('effectDetailBody')
+        if (!body) return
+        const settings = byId('view-settings')
+        if (settings) {
+          for (const group of [...settings.querySelectorAll('.settings-group')]) {
+            body.append(group)
+          }
+          settings.remove()
         }
-        const group = byId(target)
-        byId('settingsSearch').value = ''
-        state.settingsQuery = ''
-        filterSettings()
-        switchTab('settings')
-        byId('tab-settings').focus()
-        if (!group) return
-        if (typeof group.scrollIntoView === 'function') {
-          group.scrollIntoView({
-            block: 'start',
-            behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-              ? 'auto'
-              : 'smooth'
+        const metal = byId('view-metal')
+        if (metal) {
+          const section = document.createElement('section')
+          section.id = 'effectDetailMetal'
+          section.className = 'settings-group effect-detail__metal'
+          while (metal.firstChild) section.append(metal.firstChild)
+          body.append(section)
+          metal.remove()
+        }
+        for (const group of body.querySelectorAll('.settings-group')) group.hidden = true
+      }
+
+      function openEffectDetail(target) {
+        if (!target) return
+        const detail = byId('effectDetail')
+        const body = byId('effectDetailBody')
+        if (!detail || !body) return
+        const groups = EFFECT_DETAIL_GROUPS[target] ?? [target]
+        for (const group of body.querySelectorAll('.settings-group')) group.hidden = true
+        let first = null
+        for (const id of groups) {
+          const group = byId(id)
+          if (!group) continue
+          group.hidden = false
+          if (!first) first = group
+        }
+        const button = document.querySelector(`[data-effect-detail="${target}"]`)
+        const card = button?.closest('.effect-card')
+        for (const open of document.querySelectorAll('.effect-card.is-open')) {
+          open.classList.remove('is-open')
+        }
+        card?.classList.add('is-open')
+        byId('effectDetailTitle').textContent =
+          card?.querySelector('.effect-card__title')?.textContent?.trim() ?? ''
+        const grid = byId('effectCards')
+        if (grid) {
+          if (card?.parentElement === grid) card.after(detail)
+          else grid.append(detail)
+        }
+        detail.hidden = false
+        if (target === 'metal') {
+          ensureMetalPreview()
+          state.metalHandle?.resume()
+        } else {
+          state.metalHandle?.pause()
+        }
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        const scrollTarget = first ?? detail
+        if (typeof scrollTarget.scrollIntoView === 'function') {
+          scrollTarget.scrollIntoView({
+            block: 'nearest',
+            behavior: reduced ? 'auto' : 'smooth'
           })
         }
-        group.classList.remove('is-target')
-        void group.offsetWidth
-        group.classList.add('is-target')
-        clearTimeout(effectTargetTimer)
-        effectTargetTimer = setTimeout(() => group.classList.remove('is-target'), 1800)
+      }
+
+      function closeEffectDetail() {
+        const detail = byId('effectDetail')
+        const body = byId('effectDetailBody')
+        if (!detail) return
+        detail.hidden = true
+        if (body) {
+          for (const group of body.querySelectorAll('.settings-group')) group.hidden = true
+        }
+        for (const open of document.querySelectorAll('.effect-card.is-open')) {
+          open.classList.remove('is-open')
+        }
+        state.metalHandle?.pause()
       }
 
       function renderUi(stateData) {
@@ -4789,7 +4905,6 @@
         byId('aboutSelectorBaseline').textContent = PLUGIN_META.selectorBaseline
 
         renderEffectsHub(config, status)
-        if (state.settingsQuery) filterSettings()
       }
 
       async function loadUi() {
@@ -5851,6 +5966,7 @@
         const next = TABS.includes(tab) ? tab : 'effects'
         state.tab = next
         const isData = DATA_TABS.includes(next)
+        if (next !== 'effects') closeEffectDetail()
 
         for (const name of TABS) {
           const button = byId(`tab-${name}`)
@@ -5865,14 +5981,7 @@
         // lazily instead of requesting and rebuilding all of them.
         if (isData) renderCurrentView()
         else if (next === 'guard') void loadGuard()
-        else if (next === 'metal') {
-          ensureMetalPreview()
-          if (state.metalPaused) state.metalHandle?.pause()
-          else state.metalHandle?.resume()
-        } else if (!state.ui) void loadUi()
-        // The metal preview owns a WebGL loop; stop it whenever its tab is
-        // hidden instead of relying on the browser to throttle it.
-        if (next !== 'metal') state.metalHandle?.pause()
+        else if (!state.ui) void loadUi()
       }
 
       function bindTabKeys() {
@@ -5904,7 +6013,6 @@
       function bindEvents() {
         buildUiOptions()
         bindTabKeys()
-
         for (const toggle of document.querySelectorAll('[data-effect-toggle]')) {
           toggle.addEventListener('change', () => {
             const card = EFFECT_HUB_CARDS.find(
@@ -5918,9 +6026,10 @@
             void saveUi(card.patch(toggle.checked))
           })
         }
-        for (const link of document.querySelectorAll('[data-effect-link]')) {
-          link.addEventListener('click', () => openEffectTarget(link.dataset.effectLink))
+        for (const link of document.querySelectorAll('[data-effect-detail]')) {
+          link.addEventListener('click', () => openEffectDetail(link.dataset.effectDetail))
         }
+        byId('effectDetailClose')?.addEventListener('click', closeEffectDetail)
 
         byId('refresh').addEventListener('click', () => {
           if (DATA_TABS.includes(state.tab)) void load(true)
@@ -5993,13 +6102,6 @@
           if (!state.detail) return
           const copied = await copyText(JSON.stringify(state.detail, null, 2))
           notify(copied ? t('jsonCopied') : t('copyFailed'))
-        })
-
-        byId('settingsSearch').addEventListener('input', filterSettings)
-        byId('settingsSearchClear').addEventListener('click', () => {
-          byId('settingsSearch').value = ''
-          filterSettings()
-          byId('settingsSearch').focus()
         })
 
         const toggles = {
@@ -6378,7 +6480,6 @@
               fillFilterSelects(state.snapshot)
               render(state.snapshot)
             }
-            filterSettings()
             if (DATA_TABS.includes(state.tab)) void load()
             else if (state.tab === 'guard') void loadGuard()
             else void loadUi()
@@ -6403,6 +6504,7 @@
 
       async function init() {
         await loadSettings()
+        prepareEffectDetails()
         bindEvents()
         restartTimer()
         const api = frame.api
