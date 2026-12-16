@@ -471,6 +471,7 @@
             </div>
           </div>
           <p id="guardState" class="inline-notice" role="status" hidden></p>
+          <p id="guardJournalBadge" class="inline-notice guard-journal" data-state="off" role="status" hidden></p>
           <div id="guardModeBanner" class="guard-mode-banner"></div>
           <section
             id="guardSummary"
@@ -2217,6 +2218,13 @@
           guardLoading: '正在读取守卫数据…',
           guardLoadingShort: '载入中…',
           guardLoadingHint: 'Orca FX 后端响应后，这里会自动填入内容。',
+          journalBadge: 'Journal',
+          journalLoading: '正在读取 Journal 账本…',
+          journalOff: 'Journal 账本未启用（设置 → 插件 → journalLedger）。',
+          journalUnavailable: 'Journal 账本不可用',
+          journalSessions: '会话',
+          journalEvents: '事件',
+          journalTruncated: '部分会话达到事件上限',
           guardTimeNow: '刚刚',
           guardMode: '模式',
           guardModeOff: '关闭',
@@ -2884,6 +2892,13 @@
           guardLoading: 'Loading guard data…',
           guardLoadingShort: 'Loading…',
           guardLoadingHint: 'This section fills in as soon as the Orca FX backend responds.',
+          journalBadge: 'Journal',
+          journalLoading: 'Reading the Journal ledger…',
+          journalOff: 'The Journal ledger is off (Settings → Plugins → journalLedger).',
+          journalUnavailable: 'Journal ledger unavailable',
+          journalSessions: 'sessions',
+          journalEvents: 'events',
+          journalTruncated: 'some sessions hit the event cap',
           guardTimeNow: 'just now',
           guardMode: 'Mode',
           guardModeOff: 'Off',
@@ -3621,6 +3636,10 @@
           phasesError: null,
           agents: null,
           agentsError: null,
+          journal: null,
+          journalError: null,
+          journalEnabled: false,
+          journalLoading: false,
           sessions: [],
           center: null,
           auditCollapsed: false,
@@ -3640,6 +3659,7 @@
       let uiSaveTimer = null
       let pendingUiPatch = null
       let drawerReturnFocus = null
+      let guardJournalLoad = 0
 
       const numberFormat = new Intl.NumberFormat()
       const compactFormat = new Intl.NumberFormat('en-US', {
@@ -7503,6 +7523,7 @@
           audit: { ...state.guard.audit, events: state.guard.audit.events },
           auditEvents: state.guard.audit.events,
           guard: state.guard.status,
+          journal: state.guard.journal,
           now: Date.now()
         })
         return !!result?.active
@@ -7516,6 +7537,105 @@
         if (button) {
           button.textContent = t(state.guard.auditCollapsed ? 'guardExpand' : 'guardCollapse')
           button.setAttribute('aria-expanded', String(!state.guard.auditCollapsed))
+        }
+      }
+
+      /**
+       * The badge is the only place the panel states whether the experimental
+       * journal ledger is on. It is honest in all three states: off, loading /
+       * unavailable, and available with exact counts.
+       */
+      function renderGuardJournalBadge() {
+        const node = byId('guardJournalBadge')
+        if (!node) return
+        const enabled =
+          state.guard.journalEnabled === true ||
+          state.guard.status?.settings?.journalLedger === true
+        node.hidden = false
+        if (!enabled) {
+          node.dataset.state = 'off'
+          node.textContent = t('journalOff')
+          return
+        }
+        if (state.guard.journalLoading) {
+          node.dataset.state = 'loading'
+          node.textContent = `${t('journalBadge')} · ${t('journalLoading')}`
+          return
+        }
+        const payload = state.guard.journal
+        if (state.guard.journalError) {
+          node.dataset.state = 'unavailable'
+          node.textContent = `${t('journalUnavailable')}: ${state.guard.journalError}`
+          return
+        }
+        if (!payload || payload.available === false) {
+          node.dataset.state = 'unavailable'
+          node.textContent = payload?.reason
+            ? `${t('journalUnavailable')}: ${payload.reason}`
+            : t('journalOff')
+          return
+        }
+        const sessions = Array.isArray(payload.sessions) ? payload.sessions : []
+        const events = sessions.reduce(
+          (sum, session) => sum + (Array.isArray(session?.events) ? session.events.length : 0),
+          0
+        )
+        const parts = [
+          t('journalBadge'),
+          `${sessions.length} ${t('journalSessions')}`,
+          `${events} ${t('journalEvents')}`
+        ]
+        if (Number(payload.coverage?.truncatedSessions) > 0) {
+          parts.push(t('journalTruncated'))
+        }
+        node.dataset.state = 'on'
+        node.textContent = parts.join(' · ')
+        node.title = Array.isArray(payload.coverage?.notes)
+          ? payload.coverage.notes.join(' ')
+          : ''
+      }
+
+      /** Session ids come from `agents.list`, the same id the journal stores. */
+      function journalSessionIds() {
+        const ids = []
+        for (const agent of state.guard.agents ?? []) {
+          if (typeof agent?.sessionId === 'string' && agent.sessionId.trim()) {
+            ids.push(agent.sessionId.trim())
+          }
+        }
+        return [...new Set(ids)].slice(0, 8)
+      }
+
+      /**
+       * Loads the journal after `agents.list`, never blocking Guard. The worker
+       * also refuses to read when `journalLedger` is off, so this is a second
+       * guard against a stale panel.
+       */
+      async function loadGuardJournal() {
+        if (state.guard.status?.settings?.journalLedger !== true) {
+          state.guard.journal = null
+          state.guard.journalLoading = false
+          return
+        }
+        const token = ++guardJournalLoad
+        state.guard.journalLoading = true
+        renderGuardJournalBadge()
+        try {
+          const payload = await frame.plugin.request('guard.journal', {
+            sessionIds: journalSessionIds()
+          })
+          if (token !== guardJournalLoad) return
+          state.guard.journal = payload && typeof payload === 'object' ? payload : null
+          state.guard.journalError = null
+        } catch (error) {
+          if (token !== guardJournalLoad) return
+          state.guard.journal = null
+          state.guard.journalError = guardError(error)
+        } finally {
+          if (token === guardJournalLoad) {
+            state.guard.journalLoading = false
+            if (state.tab === 'guard') renderGuard()
+          }
         }
       }
 
@@ -7545,6 +7665,7 @@
             !guardInitialLoading() && failures.length >= 3
           )
         }
+        renderGuardJournalBadge()
         const centerActive = renderGuardCenter()
         if (!centerActive) {
           renderGuardModeBanner()
@@ -7581,9 +7702,11 @@
           const status = await frame.plugin.request('guard.status', {})
           state.guard.status = status && typeof status === 'object' ? status : null
           state.guard.statusError = null
+          state.guard.journalEnabled = status?.settings?.journalLedger === true
         } catch (error) {
           state.guard.status = null
           state.guard.statusError = guardError(error)
+          state.guard.journalEnabled = false
           failures.push('guard.status')
         }
 
@@ -7619,6 +7742,15 @@
         state.guard.loading = false
         state.guard.everLoaded = true
         renderGuard()
+        // The journal is loaded after `agents.list` and after the existing
+        // Guard data is on screen; it never blocks status/phases/audit.
+        if (state.guard.journalEnabled) {
+          void loadGuardJournal()
+        } else {
+          state.guard.journal = null
+          state.guard.journalError = null
+          renderGuardJournalBadge()
+        }
         refresh.disabled = false
         refresh.textContent = t('refresh')
         if (state.guard.pending) {

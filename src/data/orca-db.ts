@@ -21,11 +21,11 @@ import { readAntigravityTurns } from './antigravity-db'
 
 const require = createRequire(import.meta.url)
 
-type SqliteStatement = {
+export type SqliteStatement = {
   all(...params: unknown[]): unknown[]
   get(...params: unknown[]): unknown
 }
-type SqliteDatabase = {
+export type SqliteDatabase = {
   exec(sql: string): void
   prepare(sql: string): SqliteStatement
   close(): void
@@ -42,8 +42,7 @@ let sqliteLoadError: string | null = null
  * Load `node:sqlite` lazily so a Node build without it cannot crash the worker
  * at import time. Mirrors the vendored parser's `hasSqlite` degradation.
  */
-function loadSqlite(): DatabaseSyncCtor | null {
-  if (sqliteModule !== undefined) return sqliteModule?.DatabaseSync ?? null
+export function loadSqlite(): DatabaseSyncCtor | null {  if (sqliteModule !== undefined) return sqliteModule?.DatabaseSync ?? null
   try {
     const loaded = require('node:sqlite') as { DatabaseSync?: unknown }
     if (typeof loaded.DatabaseSync === 'function') {
@@ -258,7 +257,7 @@ function fileBytes(path: string): number | null {
   }
 }
 
-function databaseStamp(path: string): string {
+export function databaseStamp(path: string): string {
   return `${fileStamp(path)}|${fileStamp(`${path}-wal`)}`
 }
 

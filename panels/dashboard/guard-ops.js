@@ -9,14 +9,18 @@
 //           workspaceId, agent, current, since, events[] }] }` (or the array).
 //   audit   `audit.list` page: `{ events, limit, dropped, ... }` (or the array).
 //   guard   `guard.status`: `{ settings, audit, phases, hooks, coverage }`.
+//   journal `guard.journal`: `{ available, sessions: [{ sessionId, events[] }],
+//           coverage }`. Journal events carry a real session id; audit events
+//           with the same 12-hex `callIdHash` join the journal tool call.
 //   now     epoch milliseconds, used only for the working-session elapsed time.
 //
-// No event payload carries a real session id. `agents.list` has `sessionId` and
-// `terminalId`; audit/phase events carry `terminal` = sha256(terminalId) sliced
-// to 8 hex chars (see `src/hooks/redact.ts`). This module therefore links
-// events to sessions by re-hashing `terminalId`, then by agent + workspace, and
-// otherwise reports `unmapped` instead of inventing an id. `coverage.notes`
-// states the limitation for the panel.
+// No audit/phase payload carries a real session id. `agents.list` has `sessionId`
+// and `terminalId`; audit/phase events carry `terminal` = sha256(terminalId)
+// sliced to 8 hex chars (see `src/hooks/redact.ts`). This module links those
+// events by re-hashing `terminalId`, then by agent + workspace, and otherwise
+// reports `unmapped` instead of inventing an id. When the journal ledger is on,
+// journal events map exactly and audit tool events inherit that session id by
+// `callIdHash`; `coverage` states both paths.
 //
 // Classic browser script: no DOM, network, timers, `node:crypto` or `Date.now`.
 ;(function (global) {
@@ -133,6 +137,13 @@
     return parts.length ? parts[parts.length - 1] : String(path)
   }
 
+  /** First token of a tool string, so `Edit C:\…` compares as `Edit`. */
+  function toolKey(value) {
+    if (!value) return null
+    var first = String(value).trim().split(/\s+/, 1)[0] || ''
+    return basename(first).toLowerCase()
+  }
+
   /**
    * True when a redacted audit summary names a file rather than a command line.
    * Audit summaries are basenames for file tools (see `toolSummary`), so a
@@ -157,6 +168,7 @@
 
   function isToolInvocation(event) {
     if (!event) return false
+    if (event.source === 'journal') return event.journalKind === 'tool-call'
     if (event.source === 'phase') return event.phase === 'tool'
     return event.auditKind === 'tool.before' || event.auditKind === 'tool.after'
   }
@@ -358,6 +370,167 @@
     return { events: asArray(record.events).filter(asRecord), page: record }
   }
 
+  function normalizeJournal(input) {
+    var record = asRecord(input)
+    if (!record) {
+      return { provided: false, available: false, reason: 'not-provided', sessions: [], coverage: null }
+    }
+    return {
+      provided: true,
+      available: record.available === true,
+      reason: text(record.reason),
+      sessions: asArray(record.sessions).filter(asRecord),
+      coverage: asRecord(record.coverage)
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Journal events. The worker never sends payload text; only these safe
+  // fields are copied into the model.
+  // ---------------------------------------------------------------------------
+
+  var JOURNAL_KINDS = {
+    'tool-call': true,
+    question: true,
+    approval: true,
+    diff: true,
+    status: true,
+    'agent-start': true,
+    'agent-handoff': true
+  }
+
+  function journalStatus(raw, question) {
+    if (raw.kind === 'tool-call') {
+      if (raw.state === 'failed') return 'error'
+      if (raw.state === 'running') return 'working'
+      return 'ok'
+    }
+    if (raw.kind === 'question' || raw.kind === 'approval') {
+      return question && question.resolved === true ? 'ok' : 'waiting'
+    }
+    return 'ok'
+  }
+
+  function journalLabel(raw, tool, basename) {
+    if (raw.kind === 'tool-call') return tool || basename || 'tool'
+    if (raw.kind === 'question') return 'question'
+    if (raw.kind === 'approval') return 'approval'
+    if (raw.kind === 'diff') return basename || 'diff'
+    if (raw.kind === 'status') return 'compaction'
+    var agent = raw.agent && text(raw.agent.agent)
+    if (raw.kind === 'agent-start') return agent ? 'agent-start · ' + agent : 'agent-start'
+    if (raw.kind === 'agent-handoff') return agent ? 'handoff · ' + agent : 'handoff'
+    return text(raw.kind) || 'journal'
+  }
+
+  function journalDetail(raw, question, compaction, basename, command) {
+    if (raw.kind === 'tool-call') return basename || command || null
+    if (raw.kind === 'question' || raw.kind === 'approval') {
+      if (!question) return null
+      var state = question.resolved === true ? 'resolved' : 'pending'
+      return String(question.optionCount || 0) + ' options · ' + state
+    }
+    if (raw.kind === 'diff') return basename || null
+    if (raw.kind === 'status') {
+      if (!compaction) return null
+      var before = finite(compaction.tokensBefore)
+      var after = finite(compaction.tokensAfter)
+      if (before === null && after === null) return null
+      return String(before === null ? '—' : before) + ' → ' + String(after === null ? '—' : after)
+    }
+    return null
+  }
+
+  function buildJournalEvents(journal) {
+    var events = []
+    for (var sessionIndex = 0; sessionIndex < journal.sessions.length; sessionIndex += 1) {
+      var session = journal.sessions[sessionIndex]
+      var realSessionId = text(session.sessionId)
+      var rawEvents = asArray(session.events)
+      for (var index = 0; index < rawEvents.length; index += 1) {
+        var raw = asRecord(rawEvents[index])
+        if (!raw || !realSessionId) continue
+        var kind = JOURNAL_KINDS[raw.kind] === true ? raw.kind : 'other'
+        var tool = text(raw.tool)
+        var basename = text(raw.basename)
+        var command = text(raw.command)
+        var question = asRecord(raw.question)
+        var diff = asRecord(raw.diff)
+        var compaction = asRecord(raw.compaction)
+        var subagent = asRecord(raw.subagent)
+        var at = finite(raw.at)
+        var category = toolCategory(tool)
+        var hasFile = Boolean(basename || (diff && text(diff.basename)))
+        var hasSubagent = Boolean(
+          subagent && (subagent.groupKeyHash || subagent.row === true)
+        )
+        var eventKind =
+          kind === 'diff'
+            ? 'file-write'
+            : kind === 'question' || kind === 'approval'
+              ? kind
+              : kind === 'tool-call'
+                ? toolNodeKind(category, hasFile, hasSubagent)
+                : 'session'
+        var label = journalLabel(raw, tool, basename)
+        var detail = journalDetail(raw, question, compaction, basename, command)
+        events.push({
+          id: text(raw.id) || 'journal:' + realSessionId + ':' + index,
+          source: 'journal',
+          journalKind: kind,
+          auditKind: null,
+          at: at,
+          decision: null,
+          tool: tool,
+          rule: null,
+          summary: null,
+          filePath: null,
+          basename: basename || (diff ? text(diff.basename) : null),
+          subagent: subagent && subagent.groupKeyHash ? subagent.groupKeyHash : null,
+          rawSessionId: realSessionId,
+          sessionId: null,
+          mapping: 'unmapped',
+          agent: text(raw.agent && raw.agent.agent),
+          workspaceId: null,
+          workspaceName: null,
+          terminal: null,
+          durationMs: nonNegative(raw.durationMs),
+          bytes: null,
+          callIdHash: text(raw.callIdHash),
+          phase: null,
+          kind: eventKind,
+          label: label,
+          detail: detail,
+          status: journalStatus(raw, question),
+          count: 1,
+          endedAt: at,
+          meta: {
+            source: 'journal',
+            journalKind: kind,
+            state: text(raw.state),
+            command: command,
+            basename: basename,
+            question: question,
+            diff: diff,
+            compaction: compaction,
+            agent: raw.agent || null,
+            subagent: subagent || null,
+            turnIdHash: text(raw.turnIdHash),
+            category: category,
+            exact: true
+          }
+        })
+      }
+    }
+    return events
+  }
+
+  function classifyJournalEvent(event) {
+    if (event.kind === 'file-write' && event.basename) event.meta.fileBasename = event.basename
+    event.meta.source = 'journal'
+    event.meta.exact = true
+  }
+
   // ---------------------------------------------------------------------------
   // Sessions and their indexes.
   // ---------------------------------------------------------------------------
@@ -385,6 +558,10 @@
       toolCount: 0,
       deniedCount: 0,
       riskCount: 0,
+      journalEventCount: 0,
+      journalToolCount: 0,
+      journalTotal: 0,
+      journalTruncated: false,
       mapping: 'unmapped',
       meta: {
         inputIndex: index,
@@ -544,10 +721,20 @@
   }
 
   function classifyEvent(event) {
-    if (event.source === 'phase') {
+    if (event.source === 'journal') {
+      classifyJournalEvent(event)
+    } else if (event.source === 'phase') {
       classifyPhaseEvent(event)
     } else {
       classifyAuditEvent(event)
+    }
+    if (event.source === 'journal') {
+      // Journal state (running/failed, pending question) is status; a joined
+      // audit event can still raise it to denied/risk.
+      if (event.decision === 'deny') event.status = 'denied'
+      else if (event.decision === 'error') event.status = 'error'
+      else if (isRisk(event)) event.status = 'risk'
+      return event
     }
     event.status =
       event.decision === 'deny' || event.phase === 'guard-deny'
@@ -801,7 +988,80 @@
    * copies a phase duration onto the audit event when the `tool.after` write
    * was lost. Audit wins because it has decision/rule/hash detail.
    */
-  function dedupePhaseEvents(phaseEvents, auditEvents) {
+  /**
+   * Joins paired audit events to journal tool calls with the same 12-hex
+   * `callIdHash`. The journal call is the timeline node (it has the real
+   * session id and timestamps); the audit row contributes its decision, rule
+   * and duration. Unmatched audit events stay in the fallback timeline.
+   */
+  function joinAuditToJournal(auditEvents, journalEvents) {
+    var byHash = new Map()
+    for (var journalIndex = 0; journalIndex < journalEvents.length; journalIndex += 1) {
+      var journalEvent = journalEvents[journalIndex]
+      if (journalEvent.journalKind !== 'tool-call' || !journalEvent.callIdHash) continue
+      if (!byHash.has(journalEvent.callIdHash)) byHash.set(journalEvent.callIdHash, [])
+      byHash.get(journalEvent.callIdHash).push(journalEvent)
+    }
+
+    var kept = []
+    var joined = 0
+    for (var index = 0; index < auditEvents.length; index += 1) {
+      var auditEvent = auditEvents[index]
+      var matches = auditEvent.callIdHash ? byHash.get(auditEvent.callIdHash) : null
+      if (matches && matches.length === 1) {
+        var target = matches[0]
+        var sameTool =
+          !auditEvent.tool ||
+          !target.tool ||
+          toolKey(auditEvent.tool) === toolKey(target.tool)
+        if (sameTool) {
+          if (auditEvent.decision) target.decision = auditEvent.decision
+          if (auditEvent.rule) target.rule = auditEvent.rule
+          if (auditEvent.durationMs !== null) {
+            target.durationMs =
+              target.durationMs === null
+                ? auditEvent.durationMs
+                : Math.max(target.durationMs, auditEvent.durationMs)
+          }
+          target.meta = {
+            ...target.meta,
+            joinedBy: 'callIdHash',
+            joinedAudit: true,
+            auditKind: auditEvent.auditKind,
+            auditAt: auditEvent.at,
+            terminalHash: auditEvent.terminal,
+            auditDecision: auditEvent.decision
+          }
+          joined += 1
+          continue
+        }
+      }
+      kept.push(auditEvent)
+    }
+    return { auditEvents: kept, joined: joined }
+  }
+
+  function isJournalDuplicate(phaseEvent, journalEvents) {
+    if (phaseEvent.phase !== 'tool') return false
+    if (phaseEvent.at === null) return false
+    for (var index = 0; index < journalEvents.length; index += 1) {
+      var journalEvent = journalEvents[index]
+      if (journalEvent.journalKind !== 'tool-call') continue
+      if (journalEvent.at === null) continue
+      if (Math.abs(journalEvent.at - phaseEvent.at) > DEDUPE_WINDOW_MS) continue
+      if (
+        phaseEvent.tool &&
+        journalEvent.tool &&
+        toolKey(phaseEvent.tool) !== toolKey(journalEvent.tool)
+      ) {
+        continue
+      }
+      return true
+    }
+    return false
+  }
+
+  function dedupePhaseEvents(phaseEvents, auditEvents, journalEvents) {
     var used = Object.create(null)
     var kept = []
     for (var phaseIndex = 0; phaseIndex < phaseEvents.length; phaseIndex += 1) {
@@ -815,6 +1075,8 @@
         break
       }
       if (!match) {
+        // The journal already has this tool call with an exact session id.
+        if (journalEvents.length && isJournalDuplicate(phaseEvent, journalEvents)) continue
         kept.push(phaseEvent)
         continue
       }
@@ -864,6 +1126,40 @@
     var matches = index.get(event.agent + '\u0000' + event.workspaceId)
     if (matches && matches.length === 1) return { session: matches[0], mode: 'agent-workspace' }
     return null
+  }
+
+  /**
+   * `agents.list` is workspace-scoped and often lacks `terminalId`. Journal
+   * events still identify a real session, so create a minimal session for any
+   * journal session that `agents.list` did not return instead of dropping its
+   * exact timeline.
+   */
+  function ensureJournalSessions(sessions, journalEvents) {
+    var known = new Map()
+    for (var index = 0; index < sessions.length; index += 1) {
+      var session = sessions[index]
+      if (session.realSessionId) known.set(session.realSessionId, session)
+    }
+    for (var eventIndex = 0; eventIndex < journalEvents.length; eventIndex += 1) {
+      var sessionId = journalEvents[eventIndex].rawSessionId
+      if (!sessionId || known.has(sessionId)) continue
+      var created = createSession(
+        {
+          sessionId: sessionId,
+          title: null,
+          agent: null,
+          state: null,
+          stateStartedAt: null,
+          workspaceId: null,
+          workspaceName: null
+        },
+        sessions.length
+      )
+      created.meta.idSource = 'journal'
+      created.meta.journalSource = true
+      sessions.push(created)
+      known.set(sessionId, created)
+    }
   }
 
   function linkEvents(events, sessions) {
@@ -917,6 +1213,12 @@
     session.toolCount = events.filter(isToolInvocation).length
     session.deniedCount = events.filter(isDenied).length
     session.riskCount = events.filter(isRisk).length
+    session.journalEventCount = events.filter(function (event) {
+      return event.source === 'journal'
+    }).length
+    session.journalToolCount = events.filter(function (event) {
+      return event.source === 'journal' && event.journalKind === 'tool-call'
+    }).length
 
     var rank = { exact: 3, terminal: 2, 'agent-workspace': 1, unmapped: 0 }
     var best = 'unmapped'
@@ -1059,7 +1361,7 @@
     }
   }
 
-  function computeCoverage(events, sessions, auditInput, dropped) {
+  function computeCoverage(events, sessions, auditInput, dropped, journalInput, joinedAudit) {
     var exactSessionLink = events.some(function (event) {
       return Boolean(event.rawSessionId)
     })
@@ -1075,7 +1377,53 @@
     var limit = finite(auditInput.page && auditInput.page.limit)
     var auditTruncated = limit !== null && limit > 0 && auditInput.events.length >= limit
 
+    var journal = journalInput && journalInput.provided ? journalInput : null
+    var journalEvents = events.filter(function (event) {
+      return event.source === 'journal'
+    })
+    var journalToolCalls = journalEvents.filter(function (event) {
+      return event.journalKind === 'tool-call'
+    }).length
+    var journalTruncated = Boolean(
+      journal &&
+        journal.sessions.some(function (session) {
+          return session.truncated === true
+        })
+    )
+
     var notes = []
+    if (journal) {
+      if (journal.available) {
+        notes.push(
+          'Journal ledger is on: journal events carry a real sessionId (' +
+            journalEvents.length +
+            ' events, ' +
+            journalToolCalls +
+            ' tool calls), so those links are exact.'
+        )
+        if (joinedAudit > 0) {
+          notes.push(
+            joinedAudit +
+              ' audit event(s) joined a journal tool call by the 12-hex callIdHash and inherited its session id; unmatched audit events keep the terminal / agent + workspace fallback.'
+          )
+        } else {
+          notes.push(
+            'No audit event matched a journal tool call by callIdHash in this view; unmatched audit events keep the existing fallback.'
+          )
+        }
+        if (journalTruncated) {
+          notes.push(
+            'A journal session reached its per-session event cap; older events are not in the timeline.'
+          )
+        }
+      } else {
+        notes.push(
+          'Journal ledger is on but the read was unavailable (' +
+            (journal.reason || 'unknown') +
+            '); the existing phase / audit fallback is unchanged.'
+        )
+      }
+    }
     if (!exactSessionLink) {
       notes.push(
         'Audit and phase events carry no real session id; sessions link by SHA-256 terminal hash (first 8 hex chars), then agent + workspace, else unmapped.'
@@ -1093,7 +1441,7 @@
     )
     if (!filePaths) {
       notes.push(
-        'Full file paths are never stored; file nodes use redacted basenames from audit summaries, and only when auditDetail is summary.'
+        'Full file paths are never stored; file nodes use redacted basenames from audit summaries or the journal, never full paths or patches.'
       )
     } else {
       notes.push(
@@ -1103,6 +1451,10 @@
     if (!subAgents) {
       notes.push(
         'No loaded event identifies a subagent, so no subagent nodes are emitted; subagent tool calls stay tool nodes.'
+      )
+    } else if (journal) {
+      notes.push(
+        'Subagent grouping comes from hashed journal group keys; subagent agent names are not exposed.'
       )
     }
     notes.push(
@@ -1141,7 +1493,7 @@
       notes.push('agents.list returned no sessions.')
     }
     if (events.length === 0) {
-      notes.push('No phase or audit events were loaded; the timeline and every topology are empty.')
+      notes.push('No phase, audit or journal events were loaded; the timeline and every topology are empty.')
     }
 
     return {
@@ -1149,6 +1501,19 @@
       filePaths: filePaths,
       subAgents: subAgents,
       replayHistory: false,
+      journal: journal
+        ? {
+            provided: true,
+            available: journal.available,
+            reason: journal.reason,
+            sessions: journal.sessions.length,
+            events: journalEvents.length,
+            toolCalls: journalToolCalls,
+            joinedAudit: joinedAudit,
+            truncated: journalTruncated,
+            exact: journal.available && journalEvents.length > 0
+          }
+        : null,
       notes: unique(notes)
     }
   }
@@ -1171,6 +1536,10 @@
       toolCount: session.toolCount,
       deniedCount: session.deniedCount,
       riskCount: session.riskCount,
+      journalEventCount: session.journalEventCount,
+      journalToolCount: session.journalToolCount,
+      journalTotal: session.journalTotal,
+      journalTruncated: session.journalTruncated,
       mapping: session.mapping,
       meta: { ...session.meta }
     }
@@ -1197,6 +1566,7 @@
     var agentEntries = normalizeAgents(source.agents)
     var phaseTerminals = normalizePhases(source.phases)
     var auditInput = normalizeAudit(source.audit)
+    var journalInput = normalizeJournal(source.journal)
     var guard = asRecord(source.guard) || {}
 
     var sessions = []
@@ -1212,13 +1582,35 @@
       }
     }
 
+    var journalEvents = buildJournalEvents(journalInput)
     var auditEvents = pairAuditEvents(buildAuditEvents(auditInput.events))
+    var joined = joinAuditToJournal(auditEvents, journalEvents)
+    auditEvents = joined.auditEvents
     var phaseEvents = buildPhaseEvents(phaseTerminals)
-    var events = dedupePhaseEvents(phaseEvents, auditEvents).sort(compareAt)
+    var events = dedupePhaseEvents(phaseEvents, auditEvents, journalEvents)
+      .concat(journalEvents)
+      .sort(compareAt)
 
+    ensureJournalSessions(sessions, journalEvents)
     linkEvents(events, sessions)
     for (var sessionIndex = 0; sessionIndex < sessions.length; sessionIndex += 1) {
       finalizeSession(sessions[sessionIndex], terminalStates, now)
+    }
+
+    var journalById = new Map()
+    for (var journalSessionIndex = 0; journalSessionIndex < journalInput.sessions.length; journalSessionIndex += 1) {
+      var journalSession = journalInput.sessions[journalSessionIndex]
+      var journalSessionId = text(journalSession.sessionId)
+      if (journalSessionId) journalById.set(journalSessionId, journalSession)
+    }
+    for (var countIndex = 0; countIndex < sessions.length; countIndex += 1) {
+      var info = journalById.get(sessions[countIndex].id)
+      if (!info) continue
+      sessions[countIndex].journalTotal = nonNegative(info.total) || 0
+      sessions[countIndex].journalTruncated = info.truncated === true
+      sessions[countIndex].meta.journal = true
+      sessions[countIndex].meta.journalTotal = sessions[countIndex].journalTotal
+      sessions[countIndex].meta.journalTruncated = sessions[countIndex].journalTruncated
     }
     sessions.sort(compareSessions)
 
@@ -1234,13 +1626,39 @@
     if (dropped === null) dropped = 0
 
     var stats = computeStats(publicSessions, events, auditInput, guard, dropped)
-    var coverage = computeCoverage(events, publicSessions, auditInput, dropped)
+    var coverage = computeCoverage(
+      events,
+      publicSessions,
+      auditInput,
+      dropped,
+      journalInput,
+      joined.joined
+    )
+
+    var journalTruncatedSessions = journalInput.sessions.filter(function (session) {
+      return session.truncated === true
+    }).length
+    var journalEventCount = journalEvents.length
+    var journalToolCalls = journalEvents.filter(function (event) {
+      return event.journalKind === 'tool-call'
+    }).length
 
     var model = {
       stats: stats,
       sessions: publicSessions,
       timeline: timeline,
-      coverage: coverage
+      coverage: coverage,
+      journal: {
+        provided: journalInput.provided,
+        available: journalInput.available,
+        reason: journalInput.reason,
+        sessions: journalInput.sessions.length,
+        events: journalEventCount,
+        toolCalls: journalToolCalls,
+        joinedAudit: joined.joined,
+        truncatedSessions: journalTruncatedSessions,
+        coverage: journalInput.coverage
+      }
     }
     // Replay needs the uncollapsed events; keeping them on the model avoids
     // pretending a collapsed run ended before the cursor.

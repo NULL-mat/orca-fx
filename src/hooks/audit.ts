@@ -392,5 +392,6 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   auditEnabled: true,
   auditDetail: 'meta',
   auditMaxEntries: 2000,
-  auditRotateMiB: 2
+  auditRotateMiB: 2,
+  journalLedger: false
 }

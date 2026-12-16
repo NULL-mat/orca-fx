@@ -168,6 +168,13 @@
         "default": 2,
         "minimum": 1,
         "maximum": 16
+      },
+      {
+        "key": "journalLedger",
+        "title": "Journal 会话账本（实验）",
+        "description": "只读打开 Orca 内部的 agent-session-domain.db，读取 journal_items 中的会话、工具调用、问题、差异与压缩事件，并用 callIdHash 把审计事件精确归属到会话。仅返回工具名、状态、时间、哈希 ID、脱敏文件名与计数，不返回提示、消息正文、工具输入/输出、diff 补丁或问题文本。该表是 Orca 内部非公开 schema，升级后可能失效；默认关闭。",
+        "type": "boolean",
+        "default": false
       }
     ],
     "events": [
