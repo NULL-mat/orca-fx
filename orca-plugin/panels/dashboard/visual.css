@@ -2061,3 +2061,155 @@ td .badge {
   }
 }
 
+
+/* ---- Thinking orb settings and preview ---------------------------------- */
+
+.orb-preview {
+  display: grid;
+  gap: var(--ptv-space-3);
+  padding: var(--ptv-space-4);
+  margin-block-end: var(--ptv-space-3);
+  border: 1px solid color-mix(in srgb, var(--ptv-border) 80%, #000 20%);
+  border-radius: var(--ptv-radius-lg);
+  background:
+    radial-gradient(120% 90% at 50% 8%, #162033 0%, #0b0f17 58%, #070a10 100%);
+  color: #e8edf7;
+}
+
+.orb-preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 88px;
+}
+
+.orb-preview-frame {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ptv-space-3);
+  padding: var(--ptv-space-2);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition:
+    background-color var(--ptv-transition),
+    border-color var(--ptv-transition),
+    padding var(--ptv-transition);
+}
+
+.orb-preview[data-mode="capsule"] .orb-preview-frame {
+  padding: 3px 14px 3px 6px;
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 6%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+}
+
+.orb-preview-label {
+  display: none;
+  font-size: var(--ptv-text-sm);
+  color: #c7d2e4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.orb-preview[data-mode="capsule"] .orb-preview-label {
+  display: inline;
+}
+
+.orb-preview-canvas {
+  display: block;
+}
+
+.orb-preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ptv-space-3);
+}
+
+.orb-preview-toolbar .ui-hint {
+  margin: 0;
+  color: #7f8ba1;
+  font-variant-numeric: tabular-nums;
+}
+
+.orb-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.orb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--ptv-border) 72%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ptv-muted-fg);
+  font: inherit;
+  font-size: var(--ptv-text-xs);
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    border-color var(--ptv-transition),
+    background-color var(--ptv-transition),
+    color var(--ptv-transition);
+}
+
+.orb-chip:hover {
+  border-color: color-mix(in srgb, var(--ptv-fg) 26%, transparent);
+  color: var(--ptv-fg);
+}
+
+.orb-chip:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+.orb-chip[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ptv-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--ptv-accent) 13%, transparent);
+  color: var(--ptv-fg);
+}
+
+.orb-color-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+}
+
+#uiOrbCustomColor {
+  inline-size: 44px;
+  block-size: 28px;
+  padding: 2px;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-sm);
+  background: var(--ptv-bg);
+}
+
+#orbPreview .orb-chip {
+  border-color: rgb(255 255 255 / 14%);
+  color: #aab6ca;
+}
+
+#orbPreview .orb-chip:hover {
+  border-color: rgb(255 255 255 / 30%);
+  color: #eef3fb;
+}
+
+#orbPreview .orb-chip[aria-pressed="true"] {
+  border-color: rgb(160 196 255 / 42%);
+  background: rgb(160 196 255 / 12%);
+  color: #eef3fb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-preview-frame,
+  .orb-chip {
+    transition: none;
+  }
+}

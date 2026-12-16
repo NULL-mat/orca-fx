@@ -422,6 +422,89 @@
 
           <section class="settings-group">
             <div class="group-head">
+              <h2 class="group-title" data-i18n="orbOptions">思维球</h2>
+              <button type="button" class="ui-reset" data-reset="orb" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div id="orbPreview" class="orb-preview" data-mode="orb" data-setting>
+              <div class="orb-preview-stage">
+                <div class="orb-preview-frame">
+                  <canvas
+                    id="orbPreviewCanvas"
+                    class="orb-preview-canvas"
+                    width="64"
+                    height="64"
+                    aria-hidden="true"
+                  ></canvas>
+                  <span class="orb-preview-label" data-i18n="orbPreviewStatus">思考中…</span>
+                </div>
+              </div>
+              <div class="orb-preview-toolbar">
+                <div class="orb-chip-group" role="group" aria-label="预览模式" data-i18n-aria="orbPreviewMode">
+                  <button type="button" class="orb-chip" id="orbModeOrb" data-orb-mode="orb" aria-pressed="true" data-i18n="orbModeOrb">独立球</button>
+                  <button type="button" class="orb-chip" id="orbModeCapsule" data-orb-mode="capsule" aria-pressed="false" data-i18n="orbModeCapsule">球 + 状态胶囊</button>
+                </div>
+                <button type="button" class="orb-chip" id="orbPause" data-i18n="orbPause">暂停</button>
+                <button type="button" class="orb-chip" id="orbPreviewReset" data-i18n="orbReset">恢复默认</button>
+                <span id="orbPreviewState" class="ui-hint"></span>
+              </div>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiOrbEnabled" type="checkbox" />
+                  <span data-i18n="orbEnabled">启用思维球</span>
+                </label>
+                <small data-i18n="orbEnabledHint">Agent 工作时在聊天中显示动态思维球</small>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="orbStyle">风格</span>
+                <div id="uiOrbStyles" class="orb-chip-group" role="group" aria-label="风格" data-i18n-aria="orbStyle"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="orbSize">尺寸</span>
+                <div id="uiOrbSizes" class="orb-chip-group" role="group" aria-label="尺寸" data-i18n-aria="orbSize"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="orbColor">颜色</span>
+                <div id="uiOrbColors" class="orb-chip-group" role="group" aria-label="颜色" data-i18n-aria="orbColor"></div>
+              </div>
+              <div class="ui-field setting-item" id="uiOrbCustomColorField" data-setting>
+                <label for="uiOrbCustomColor" data-i18n="orbCustomColor">自定义颜色</label>
+                <input id="uiOrbCustomColor" type="color" />
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiOrbSpeed" data-i18n="orbSpeed">速度</label>
+                <div class="range-row">
+                  <input id="uiOrbSpeed" type="range" min="0.25" max="2.5" step="0.05" aria-label="速度" />
+                  <input id="uiOrbSpeedValue" type="number" min="0.25" max="2.5" step="0.05" aria-label="速度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiOrbGlow" data-i18n="orbGlow">发光强度</label>
+                <div class="range-row">
+                  <input id="uiOrbGlow" type="range" min="0" max="100" step="1" aria-label="发光强度" />
+                  <input id="uiOrbGlowValue" type="number" min="0" max="100" step="1" aria-label="发光强度数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiOrbGravity" type="checkbox" />
+                  <span data-i18n="orbGravity">光标引力</span>
+                </label>
+                <small data-i18n="orbGravityHint">鼠标靠近时局部粒子被吸引，离开后弹性恢复</small>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiOrbReplaceSpinner" type="checkbox" />
+                  <span data-i18n="orbReplaceSpinner">替换原生工作指示</span>
+                </label>
+                <small data-i18n="orbReplaceSpinnerHint">隐藏聊天内原生加载小点；侧栏工作指示不受影响</small>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
               <h2 class="group-title" data-i18n="skinOptions">皮肤库</h2>
               <button type="button" class="ui-reset" data-reset="skin" data-i18n="resetGroup">重置本组</button>
             </div>
@@ -650,6 +733,10 @@
               <dt data-i18n="diagnosticsMissing">缺失选择器</dt>
               <dd id="diagnosticsMissing">—</dd>
             </div>
+            <div class="detail-row">
+              <dt data-i18n="orbDiagnostics">思维球挂载</dt>
+              <dd id="diagnosticsOrb">—</dd>
+            </div>
           </dl>
         </section>
 
@@ -682,6 +769,7 @@
       </div>
     </aside>
 
+    <script src="thinking-orb.js"></script>
     <script>
       const frame = window.orca
       const applyTheme = (theme) => {
@@ -840,6 +928,49 @@
           statusEffectPulse: '呼吸',
           statusEffectGlow: '柔光',
           statusEffectOff: '关闭',
+          orbOptions: '思维球',
+          orbEnabled: '启用思维球',
+          orbEnabledHint: 'Agent 工作时在聊天中显示动态思维球',
+          orbStyle: '风格',
+          orbStyleWorking: '工作',
+          orbStyleSearching: '搜索',
+          orbStyleSolving: '求解',
+          orbStyleListening: '聆听',
+          orbStyleConnecting: '连接',
+          orbStyleComposing: '编排',
+          orbStyleBreathing: '呼吸',
+          orbStyleWeaving: '编织',
+          orbStyleShaping: '塑形',
+          orbSize: '尺寸',
+          orbSize20: '20 px',
+          orbSize32: '32 px',
+          orbSize64: '64 px',
+          orbColor: '颜色',
+          orbColorCoolWhite: '冷白',
+          orbColorSilver: '银灰',
+          orbColorIce: '冰蓝',
+          orbColorAurora: '极光',
+          orbColorRainbow: '彩虹',
+          orbColorCustom: '自定义',
+          orbCustomColor: '自定义颜色',
+          orbSpeed: '速度',
+          orbSpeedValue: '速度数值',
+          orbGlow: '发光强度',
+          orbGlowValue: '发光强度数值',
+          orbGravity: '光标引力',
+          orbGravityHint: '鼠标靠近时局部粒子被吸引，离开后弹性恢复',
+          orbReplaceSpinner: '替换原生工作指示',
+          orbReplaceSpinnerHint: '隐藏聊天内原生加载小点；侧栏工作指示不受影响',
+          orbPreviewMode: '预览模式',
+          orbPreviewStatus: '思考中…',
+          orbModeOrb: '独立球',
+          orbModeCapsule: '球 + 状态胶囊',
+          orbPause: '暂停',
+          orbResume: '继续',
+          orbReset: '恢复默认',
+          orbDiagnostics: '思维球挂载',
+          orbLive: '运行中',
+          orbPausedState: '已暂停',
           beamTrigger: '触发方式',
           beamTriggerContent: '输入内容时',
           beamTriggerFocus: '聚焦输入框时',
@@ -1140,6 +1271,49 @@
           statusEffectPulse: 'Pulse',
           statusEffectGlow: 'Glow',
           statusEffectOff: 'Off',
+          orbOptions: 'Thinking orb',
+          orbEnabled: 'Enable thinking orb',
+          orbEnabledHint: 'Show an animated orb in the chat while an agent works',
+          orbStyle: 'Style',
+          orbStyleWorking: 'Working',
+          orbStyleSearching: 'Searching',
+          orbStyleSolving: 'Solving',
+          orbStyleListening: 'Listening',
+          orbStyleConnecting: 'Connecting',
+          orbStyleComposing: 'Composing',
+          orbStyleBreathing: 'Breathing',
+          orbStyleWeaving: 'Weaving',
+          orbStyleShaping: 'Shaping',
+          orbSize: 'Size',
+          orbSize20: '20 px',
+          orbSize32: '32 px',
+          orbSize64: '64 px',
+          orbColor: 'Colour',
+          orbColorCoolWhite: 'Cool white',
+          orbColorSilver: 'Silver',
+          orbColorIce: 'Ice blue',
+          orbColorAurora: 'Aurora',
+          orbColorRainbow: 'Rainbow',
+          orbColorCustom: 'Custom',
+          orbCustomColor: 'Custom colour',
+          orbSpeed: 'Speed',
+          orbSpeedValue: 'Speed value',
+          orbGlow: 'Glow',
+          orbGlowValue: 'Glow value',
+          orbGravity: 'Cursor gravity',
+          orbGravityHint: 'Nearby particles are pulled toward the pointer and spring back',
+          orbReplaceSpinner: 'Replace native working cue',
+          orbReplaceSpinnerHint: 'Hides the chat-local spinner; the sidebar cue is untouched',
+          orbPreviewMode: 'Preview mode',
+          orbPreviewStatus: 'Thinking…',
+          orbModeOrb: 'Orb only',
+          orbModeCapsule: 'Orb + status pill',
+          orbPause: 'Pause',
+          orbResume: 'Resume',
+          orbReset: 'Reset defaults',
+          orbDiagnostics: 'Thinking orb',
+          orbLive: 'live',
+          orbPausedState: 'paused',
           beamTrigger: 'Trigger',
           beamTriggerContent: 'While there is content',
           beamTriggerFocus: 'While the composer is focused',
@@ -1393,6 +1567,43 @@
         ['off', 'statusEffectOff']
       ]
 
+      const ORB_STYLE_OPTIONS = [
+        ['working', 'orbStyleWorking'],
+        ['searching', 'orbStyleSearching'],
+        ['solving', 'orbStyleSolving'],
+        ['listening', 'orbStyleListening'],
+        ['connecting', 'orbStyleConnecting'],
+        ['composing', 'orbStyleComposing'],
+        ['breathing', 'orbStyleBreathing'],
+        ['weaving', 'orbStyleWeaving'],
+        ['shaping', 'orbStyleShaping']
+      ]
+
+      const ORB_SIZE_OPTIONS = [
+        [20, 'orbSize20'],
+        [32, 'orbSize32'],
+        [64, 'orbSize64']
+      ]
+
+      const ORB_COLOR_OPTIONS = [
+        ['coolWhite', 'orbColorCoolWhite'],
+        ['silver', 'orbColorSilver'],
+        ['ice', 'orbColorIce'],
+        ['aurora', 'orbColorAurora'],
+        ['rainbow', 'orbColorRainbow'],
+        ['custom', 'orbColorCustom']
+      ]
+
+      /** Colour dots for the capsule buttons; the same palette as the engine. */
+      const ORB_COLOR_DOTS = {
+        coolWhite: 'radial-gradient(circle at 35% 35%, #ffffff, #c9d7ea 70%, #8fa6c4)',
+        silver: 'radial-gradient(circle at 35% 35%, #f4f6fa, #b7bec9 70%, #7f8896)',
+        ice: 'radial-gradient(circle at 35% 35%, #e6f9ff, #7fd0ff 70%, #3d9fe0)',
+        aurora: 'linear-gradient(135deg, #8dffd8, #76d0ff 45%, #b39bff)',
+        rainbow: 'conic-gradient(#ff9a9a, #ffd68c, #c6f696, #82dedc, #94aeff, #d6a0ff, #ff9a9a)',
+        custom: 'conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)'
+      }
+
       const SIDEBAR_STYLE_OPTIONS = [
         ['sweep', 'styleSweep'],
         ['pulse-inner', 'stylePulseInner'],
@@ -1482,6 +1693,17 @@
         status: {
           statusEffect: 'sweep'
         },
+        orb: {
+          orbEnabled: true,
+          orbStyle: 'working',
+          orbSize: 32,
+          orbGravity: false,
+          orbColor: 'coolWhite',
+          orbCustomColor: '#dbeafe',
+          orbSpeed: 1,
+          orbGlow: 62,
+          orbReplaceSpinner: true
+        },
         sidebar: {
           sidebarStyle: 'sweep',
           sidebarPalette: 'sync'
@@ -1539,7 +1761,16 @@
         'composerSkin',
         'composerSkinPreset',
         'composerSkinImage',
-        'composerSkinVeil'
+        'composerSkinVeil',
+        'orbEnabled',
+        'orbStyle',
+        'orbSize',
+        'orbGravity',
+        'orbColor',
+        'orbCustomColor',
+        'orbSpeed',
+        'orbGlow',
+        'orbReplaceSpinner'
       ]
 
       const ARIA_LABELS = {
@@ -1564,7 +1795,12 @@
         uiBubbleOpacity: 'bubbleOpacity',
         uiBubbleOpacityValue: 'bubbleOpacityValue',
         uiSkinVeil: 'skinVeil',
-        uiSkinVeilValue: 'skinVeilValue'
+        uiSkinVeilValue: 'skinVeilValue',
+        uiOrbSpeed: 'orbSpeed',
+        uiOrbSpeedValue: 'orbSpeedValue',
+        uiOrbGlow: 'orbGlow',
+        uiOrbGlowValue: 'orbGlowValue',
+        uiOrbCustomColor: 'orbCustomColor'
       }
 
       const state = {
@@ -1585,6 +1821,11 @@
         settingsQuery: '',
         viewVersion: 0,
         renderedVersion: { overview: -1, requests: -1, models: -1, workspaces: -1 },
+        orbPreview: {
+          instance: null,
+          paused: false,
+          mode: 'orb'
+        },
         guard: {
           rendered: false,
           loading: false,
@@ -2565,6 +2806,15 @@
             ? missing.join(', ')
             : t('none')
           : '—'
+
+        const orb = selectors?.orb
+        byId('diagnosticsOrb').textContent = orb
+          ? `${orb.style} · ${orb.size}px · ${orb.particles}p · ${
+              orb.paused ? t('orbPausedState') : t('orbLive')
+            }`
+          : selectors?.orbHost
+            ? t('orbLive')
+            : '—'
       }
 
       function updateRangeProgress(range) {
@@ -2588,6 +2838,201 @@
 
       function skinDisplayName(entry) {
         return state.language.startsWith('en') ? entry.nameEn || entry.name : entry.name
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Thinking orb preview                                                */
+      /* ------------------------------------------------------------------ */
+
+      /**
+       * Map the flat UI config to the engine config. The preview always passes
+       * `enabled: true` so the orb can be configured while it is switched off
+       * for the real chat; the injected runtime receives the real flag.
+       */
+      function orbEngineConfig(config) {
+        const source = config ?? {}
+        return {
+          enabled: true,
+          style: source.orbStyle,
+          size: source.orbSize,
+          cursorGravity: source.orbGravity === true,
+          color: source.orbColor,
+          customColor: source.orbCustomColor,
+          speed: source.orbSpeed,
+          glow: source.orbGlow,
+          replaceSpinner: source.orbReplaceSpinner !== false,
+          /* The preview surface is always dark, like the default chat theme. */
+          theme: 'dark'
+        }
+      }
+
+      function orbChipButton(value, label, pressed, background) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'orb-chip'
+        button.dataset.orbValue = String(value)
+        button.setAttribute('aria-pressed', pressed ? 'true' : 'false')
+        button.setAttribute('aria-label', label)
+        button.title = label
+        if (background) {
+          const dot = document.createElement('span')
+          dot.className = 'orb-color-dot'
+          dot.style.background = background
+          button.append(dot)
+        }
+        button.append(document.createTextNode(label))
+        return button
+      }
+
+      function buildOrbChips(containerId, options, current, onPick) {
+        const container = byId(containerId)
+        if (!container) return
+        container.replaceChildren(
+          ...options.map((item) => {
+            const button = orbChipButton(
+              item.value,
+              item.label,
+              String(item.value) === String(current),
+              item.background
+            )
+            button.addEventListener('click', () => onPick(item.value))
+            return button
+          })
+        )
+      }
+
+      function markOrbChips(containerId, current) {
+        const container = byId(containerId)
+        if (!container) return
+        for (const button of container.querySelectorAll('[data-orb-value]')) {
+          button.setAttribute(
+            'aria-pressed',
+            button.dataset.orbValue === String(current) ? 'true' : 'false'
+          )
+        }
+      }
+
+      function buildOrbOptions() {
+        const config = state.ui?.config ?? {}
+        buildOrbChips(
+          'uiOrbStyles',
+          ORB_STYLE_OPTIONS.map(([value, key]) => ({ value, label: t(key) })),
+          config.orbStyle,
+          (value) => {
+            previewOrbPatch({ orbStyle: value })
+            void saveUi({ orbStyle: value })
+          }
+        )
+        buildOrbChips(
+          'uiOrbSizes',
+          ORB_SIZE_OPTIONS.map(([value, key]) => ({ value, label: t(key) })),
+          config.orbSize,
+          (value) => {
+            previewOrbPatch({ orbSize: Number(value) })
+            void saveUi({ orbSize: Number(value) })
+          }
+        )
+        buildOrbChips(
+          'uiOrbColors',
+          ORB_COLOR_OPTIONS.map(([value, key]) => ({
+            value,
+            label: t(key),
+            background: ORB_COLOR_DOTS[value]
+          })),
+          config.orbColor,
+          (value) => {
+            previewOrbPatch({ orbColor: value })
+            void saveUi({ orbColor: value })
+          }
+        )
+      }
+
+      /** Update the preview immediately, before the worker round-trip lands. */
+      function previewOrbPatch(patch) {
+        if (!state.ui) return
+        state.ui.config = { ...state.ui.config, ...patch }
+        renderOrbPreview(state.ui.config)
+      }
+
+      function ensureOrbPreview() {
+        const engine = window.ThinkingOrb
+        const canvas = byId('orbPreviewCanvas')
+        if (!engine || !canvas) return null
+        if (state.orbPreview.instance) return state.orbPreview.instance
+        const config = state.ui?.config ?? {}
+        const instance = engine.create({
+          canvas,
+          config: orbEngineConfig(config),
+          win: window,
+          doc: document,
+          observe: canvas.parentElement,
+          paused: state.orbPreview.paused
+        })
+        state.orbPreview.instance = instance
+        if (!instance) return null
+        const preview = byId('orbPreview')
+        if (preview) {
+          preview.addEventListener('pointermove', (event) => {
+            const rect = canvas.getBoundingClientRect()
+            instance.setPointer(event.clientX - rect.left, event.clientY - rect.top, true)
+          })
+          preview.addEventListener('pointerleave', () => instance.clearPointer())
+        }
+        return instance
+      }
+
+      function renderOrbPreview(config) {
+        const instance = ensureOrbPreview()
+        const stateNode = byId('orbPreviewState')
+        const preview = byId('orbPreview')
+        if (preview) preview.dataset.mode = state.orbPreview.mode
+        const pauseButton = byId('orbPause')
+        if (pauseButton) {
+          pauseButton.textContent = t(state.orbPreview.paused ? 'orbResume' : 'orbPause')
+          pauseButton.setAttribute('aria-pressed', String(state.orbPreview.paused))
+        }
+        for (const button of document.querySelectorAll('[data-orb-mode]')) {
+          button.setAttribute(
+            'aria-pressed',
+            String(button.dataset.orbMode === state.orbPreview.mode)
+          )
+        }
+        const colorField = byId('uiOrbCustomColorField')
+        if (colorField) colorField.hidden = config.orbColor !== 'custom'
+        if (byId('uiOrbCustomColor') && document.activeElement !== byId('uiOrbCustomColor')) {
+          byId('uiOrbCustomColor').value = config.orbCustomColor
+        }
+        markOrbChips('uiOrbStyles', config.orbStyle)
+        markOrbChips('uiOrbSizes', config.orbSize)
+        markOrbChips('uiOrbColors', config.orbColor)
+        if (!instance) {
+          if (stateNode) stateNode.textContent = '—'
+          return
+        }
+        instance.apply(orbEngineConfig(config))
+        instance.setPaused(state.orbPreview.paused)
+        const info = instance.diagnostics()
+        if (stateNode) {
+          stateNode.textContent = `${info.style} · ${info.size}px · ${info.particles}p · ${
+            state.orbPreview.paused ? t('orbPausedState') : t('orbLive')
+          }`
+        }
+      }
+
+      function setOrbPreviewMode(mode) {
+        state.orbPreview.mode = mode === 'capsule' ? 'capsule' : 'orb'
+        if (state.ui) renderOrbPreview(state.ui.config)
+      }
+
+      function toggleOrbPreview() {
+        state.orbPreview.paused = !state.orbPreview.paused
+        if (state.ui) renderOrbPreview(state.ui.config)
+      }
+
+      function resetOrbPreview() {
+        state.orbPreview.paused = false
+        state.orbPreview.mode = 'orb'
+        void saveUi(RESET_DEFAULTS.orb)
       }
 
       function selectSkin(id, veil) {
@@ -2728,6 +3173,13 @@
             : t('skinImageEmpty')
         renderSkinGallery()
 
+        byId('uiOrbEnabled').checked = config.orbEnabled === true
+        byId('uiOrbGravity').checked = config.orbGravity === true
+        byId('uiOrbReplaceSpinner').checked = config.orbReplaceSpinner !== false
+        setRange('uiOrbSpeed', 'uiOrbSpeedValue', config.orbSpeed)
+        setRange('uiOrbGlow', 'uiOrbGlowValue', config.orbGlow)
+        renderOrbPreview(config)
+
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
         })
@@ -2844,6 +3296,7 @@
           'uiBubblePreset',
           BUBBLE_PRESET_OPTIONS.map(([value, key]) => [value, t(key)])
         )
+        buildOrbOptions()
         buildDecisionOptions()
       }
 
@@ -3814,6 +4267,26 @@
         byId('uiBeamIdleFade').addEventListener('change', (event) => {
           void saveUi({ beamIdleFade: event.target.checked })
         })
+
+        byId('uiOrbEnabled').addEventListener('change', (event) => {
+          previewOrbPatch({ orbEnabled: event.target.checked })
+          void saveUi({ orbEnabled: event.target.checked })
+        })
+        byId('uiOrbGravity').addEventListener('change', (event) => {
+          previewOrbPatch({ orbGravity: event.target.checked })
+          void saveUi({ orbGravity: event.target.checked })
+        })
+        byId('uiOrbReplaceSpinner').addEventListener('change', (event) => {
+          void saveUi({ orbReplaceSpinner: event.target.checked })
+        })
+        byId('uiOrbCustomColor').addEventListener('input', (event) => {
+          previewOrbPatch({ orbCustomColor: event.target.value })
+          scheduleUiSave({ orbCustomColor: event.target.value })
+        })
+        byId('orbModeOrb').addEventListener('click', () => setOrbPreviewMode('orb'))
+        byId('orbModeCapsule').addEventListener('click', () => setOrbPreviewMode('capsule'))
+        byId('orbPause').addEventListener('click', toggleOrbPreview)
+        byId('orbPreviewReset').addEventListener('click', resetOrbPreview)
         byId('uiSkinFile').addEventListener('change', async (event) => {
           const input = event.target
           const file = input.files?.[0]
@@ -3868,6 +4341,22 @@
         )
         bindRange('uiBubbleOpacity', 'uiBubbleOpacityValue', 'bubbleOpacity', 0, 100, 1)
         bindRange('uiSkinVeil', 'uiSkinVeilValue', 'composerSkinVeil', 0, 90, 1)
+        bindRange('uiOrbSpeed', 'uiOrbSpeedValue', 'orbSpeed', 0.25, 2.5, 0.05)
+        bindRange('uiOrbGlow', 'uiOrbGlowValue', 'orbGlow', 0, 100, 1)
+        byId('uiOrbSpeed').addEventListener('input', (event) => {
+          previewOrbPatch({ orbSpeed: Number(event.target.value) })
+        })
+        byId('uiOrbSpeedValue').addEventListener('input', (event) => {
+          const value = Number(event.target.value)
+          if (Number.isFinite(value)) previewOrbPatch({ orbSpeed: value })
+        })
+        byId('uiOrbGlow').addEventListener('input', (event) => {
+          previewOrbPatch({ orbGlow: Number(event.target.value) })
+        })
+        byId('uiOrbGlowValue').addEventListener('input', (event) => {
+          const value = Number(event.target.value)
+          if (Number.isFinite(value)) previewOrbPatch({ orbGlow: value })
+        })
 
         for (const button of document.querySelectorAll('[data-reset]')) {
           button.addEventListener('click', () => {

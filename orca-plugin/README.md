@@ -19,15 +19,25 @@ Token Lens 是面向 Orca 的本地用量与界面增强插件，由 Agy Powerto
   - `模型`：模型统计表；缓存命中、平均/峰值 TPS、P50 TTFT、上下文与压缩次数都来自完整筛选集，不再从请求页推导。
   - `工作区`：工作区统计表。
   - `守卫`：只读守卫模式与规则、阶段时间线、审计事件表（决策/来源过滤、搜索、分页、清空）；后端未就绪时显示明确的空态/错误态。
-  - `设置`：五组可调项 + 设置搜索 + 分组重置 + JSON 导入导出：
+  - `设置`：六组可调项 + 设置搜索 + 分组重置 + JSON 导入导出：
     - 输入框流光：触发方式可选“输入内容时 / 聚焦输入框时 / 一直显示 / Agent 工作时”；6 套配色、0.25x–2x 速度、1–4px 粗细、空闲淡出。
     - 皮肤库：8 套内置纹理（霜蓝 / 纸纹 / 晨雾 / 樱粉 / 极光 / 石墨 / 深海 / 暮色）+ 自定义图片；遮罩强度 0–90%，点卡片即可应用。
+    - 思维球：9 种风格、20/32/64px 三档尺寸、6 套颜色（冷白 / 银灰 / 冰蓝 / 极光 / 彩虹 / 自定义）、光标引力、0.25x–2.5x 速度、0–100 发光；深色实时预览支持独立球与“球 + 状态胶囊”、暂停/继续，切换风格不重建画布。
     - 侧栏流光：底部扫光 / 内发光脉冲 / 外发光脉冲 3 种样式、6 套配色；作用在运行中的标签页与当前活动工作区卡片，等待审批琥珀色。
     - 紧凑排版：字号 12–18px、行高 1.2–1.8、字重 300–700、代码字号 10–16px、消息间距 0–12px、段落间距 0–0.6em。
     - 用户气泡：7 套预设 + 自定义颜色、0–100% 不透明度、描边开关、链接/代码对比度。
-  - `关于`：版本、插件 ID、发布者、所需 Orca、选择器基准与 `db` / `selectors` / `missing` 诊断。
+  - `关于`：版本、插件 ID、发布者、所需 Orca、选择器基准与 `db` / `selectors` / `orb` / `missing` 诊断。
   - 面板视觉系统位于 `panels/dashboard/visual.css`（唯一样式源），跟随 Orca 明暗主题。
 - **状态栏**：`Token` 显示总 Token；`界面` 是注入器连接状态的**唯一**位置，点击可快速切换紧凑模式。
+
+### 思维球（Thinking Orb）
+
+- 引擎在 `panels/dashboard/thinking-orb.js`，面板预览与 CDP 注入共用同一份代码；`tools/thinking-orb-runtime.mjs` 只负责把配置和引擎源码交给注入器。
+- 九种风格分别是：工作（松散球体粒子）、搜索（三层倾斜粒子环 + 扫描高亮）、求解（稠密 3D 点阵重组）、聆听（紧凑球体径向声波）、连接（极细动态连线）、编排（多层螺旋轨道）、呼吸（中空环 + 放射短线）、编织（经纬/莫比乌斯线条）、塑形（球/环/螺旋/椭球连续形变）。
+- 挂载点：优先注入 `[data-native-chat-turn-status="active"]` 这一行（零尺寸宿主，不改变行高），没有活动行时回退为 `[data-native-chat-root]` 内的浮层；只在 `[data-native-chat-working="true"]` 或有活动行时显示。宿主为 `position:absolute`/零尺寸，不改变 Orca 组件尺寸、布局与交互。
+- 性能：每实例单一 rAF，隐藏、离屏、后台标签、暂停、`prefers-reduced-motion` 时停止；DPR 上限 2；粒子数按风格与尺寸限制（64px 时 120–260 粒子，编织约 300–500 线段）；同时运行 3 个以上实例时降低帧率上限。
+- 兼容：深/浅主题下都使用冷白/银灰光晕；也可选择“替换原生工作指示”，只隐藏聊天内原生小点，侧栏工作指示不受影响。
+
 
 ### 皮肤库
 
@@ -132,12 +142,14 @@ src/ui/config.ts                # UI 开关配置与注入器状态文件
 src/ui/skins.ts                 # 皮肤库读取与 IPC 上限校验
 src/hooks/                      # 工具/终端审计、守卫规则、阶段时间线与 hook 注册
 src/vendor/                     # 从 agy-powertools 复制的 Antigravity DB 解析器（MIT）
-panels/dashboard/index.html     # Token Lens 单面板（七页签 + 皮肤库 + 守卫）
+panels/dashboard/index.html     # Token Lens 单面板（七页签 + 皮肤库 + 守卫 + 思维球）
+panels/dashboard/thinking-orb.js # 思维球引擎（面板预览与注入共用）
 panels/dashboard/visual.css      # 面板唯一样式源（内联样式已合并到这里）
 themes/                         # Token Lens 石墨 / 纸张 应用主题
 terminal/                       # 同名终端配色
 tools/powertools-ui.css         # 主界面注入的 CSS
 tools/ui-inject.mjs             # 本地 CDP 注入器
+tools/thinking-orb-runtime.mjs  # 思维球注入桥（读取引擎 + 配置）
 tools/powertools-ui.cmd         # Windows 启动入口
 tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束）
 ```
