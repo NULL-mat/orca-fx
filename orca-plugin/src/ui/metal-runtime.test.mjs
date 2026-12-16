@@ -773,7 +773,7 @@ test('panel exposes the metal tab, capsules and preview contract', () => {
   assert.match(html, /id="view-metal"/)
   assert.match(html, /<script src="liquid-metal\.js"><\/script>/)
   assert.match(html, /<script src="metal-preview\.js"><\/script>/)
-  assert.match(html, /const TABS = DATA_TABS\.concat\(GUARD_TABS, \['metal', 'settings', 'about'\]\)/)
+  assert.match(html, /const TABS = EFFECTS_TABS\.concat\(DATA_TABS, GUARD_TABS, \['settings', 'about'\]\)/)
 
   const count = (pattern) => (html.match(pattern) ?? []).length
   assert.equal(count(/data-metal-component="/g), 5)
