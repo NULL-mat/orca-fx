@@ -17,7 +17,7 @@ const css = readFileSync(
 const uiCss = readFileSync(
   new URL('../../tools/powertools-ui.css', import.meta.url),
   'utf8'
-)
+).replace(/\r\n/g, '\n')
 const manifest = JSON.parse(
   readFileSync(new URL('../../orca-plugin.json', import.meta.url), 'utf8')
 )
