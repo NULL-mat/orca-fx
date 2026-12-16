@@ -166,7 +166,7 @@ test('skips malformed and foreign lines', () => {
   const { root, env, log, cleanup } = fixture()
   try {
     const good = JSON.stringify(event({ at: 7 }))
-    mkdirSync(join(root, 'agy-powertools'), { recursive: true })
+    mkdirSync(join(root, 'orca-fx'), { recursive: true })
     writeFileSync(
       auditPath(env),
       [
@@ -200,7 +200,7 @@ test('reports a write failure once and keeps events in memory', () => {
   const root = mkdtempSync(join(tmpdir(), 'orca-audit-bad-'))
   const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
   // Make the plugin data path a file so mkdir/append fail.
-  writeFileSync(join(root, 'agy-powertools'), 'not a directory', 'utf8')
+  writeFileSync(join(root, 'orca-fx'), 'not a directory', 'utf8')
   const errors: string[] = []
   const log = new AuditLog({ env, flushMs: 60_000, onError: (message) => errors.push(message) })
   try {
@@ -221,7 +221,7 @@ test('reports a write failure once and keeps events in memory', () => {
 test('dropped counts queue overflow while writes are failing', () => {
   const root = mkdtempSync(join(tmpdir(), 'orca-audit-drop-'))
   const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
-  writeFileSync(join(root, 'agy-powertools'), 'not a directory', 'utf8')
+  writeFileSync(join(root, 'orca-fx'), 'not a directory', 'utf8')
   const log = new AuditLog({ env, flushMs: 60_000, maxMemoryEvents: 16 })
   try {
     for (let index = 0; index < 80; index += 1) log.append(event({ at: index }))

@@ -102,7 +102,7 @@ Orca FX 把输入框、发送按钮、审批栏、状态栏和侧栏变成可配
 - **审计表**：时间 / 来源 / 工具 / 决策 / 规则 / 脱敏摘要 / 工作区；支持过滤、搜索、分页。
 - **阶段时间线**：每个终端最近 20 个推断阶段。
 - **边界**：只有 Claude Code 的工具调用可被 deny；其他 Agent 仅记录，SSH/WSL 不 hook，手动输入不触发。
-- 审计写入插件自己的 `%APPDATA%\orca\agy-powertools\audit.jsonl`；不写 Orca 数据库、不读取凭据。
+- 审计写入插件自己的 `%APPDATA%\orca\orca-fx\audit.jsonl`；不写 Orca 数据库、不读取凭据。
 
 ## 安装
 
@@ -166,7 +166,7 @@ Remove-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Powertoo
 
 ## 数据来源
 
-插件只读打开以下本地数据，不写入 Orca 数据库，也不读取凭据；只写入插件自己的 `%APPDATA%\orca\agy-powertools` 配置目录（`ui-config.json` / `ui-status.json` 等）。
+插件只读打开以下本地数据，不写入 Orca 数据库，也不读取凭据；只写入插件自己的 `%APPDATA%\orca\orca-fx` 配置目录（`ui-config.json` / `ui-status.json` 等）。
 
 | 来源 | 内容 |
 | --- | --- |
@@ -180,7 +180,7 @@ Antigravity 数据优先使用 `agy-sessions` 的 conversation DB；如果某个
 ```sh
 orca plugin validate .
 orca plugin dev load .
-orca plugin open local.agy-powertools
+orca plugin open local.orca-fx
 orca plugin test .
 orca plugin dev reload
 orca plugin dev unload .
@@ -215,7 +215,7 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 
 ## 说明
 
-- 插件 id 为 `agy-powertools`（保留以兼容已有配置），显示名为 `Orca FX`。
+- 插件 id 为 `orca-fx`，显示名为 `Orca FX`。
 - 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准。
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
 - 第三方组件、版权与 MIT 许可文本见 [NOTICE.md](NOTICE.md)。

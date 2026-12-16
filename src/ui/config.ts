@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
   AppBackgroundScope,
@@ -180,8 +180,41 @@ const DEFAULTS: UiConfig = {
 
 const MAX_CUSTOM_CSS = 100_000
 
+const DATA_DIR_NAME = 'orca-fx'
+const LEGACY_DATA_DIR_NAME = 'agy-powertools'
+/** Files worth keeping across the plugin-id change; transient process files are not. */
+const MIGRATED_DATA_FILES = [
+  'ui-config.json',
+  'ui-status.json',
+  'audit.jsonl',
+  'audit.1.jsonl'
+] as const
+
+/**
+ * Copy the old plugin data into the new `orca-fx` folder once. The injector
+ * lock and relaunch marker are deliberately excluded: they describe a live
+ * process, not user data, and copying a stale lock would block the new
+ * injector. A failed copy falls back to defaults instead of blocking startup.
+ */
+function migrateLegacyDataDir(root: string): void {
+  const next = join(root, DATA_DIR_NAME)
+  const legacy = join(root, LEGACY_DATA_DIR_NAME)
+  if (existsSync(next) || !existsSync(legacy)) return
+  try {
+    mkdirSync(next, { recursive: true })
+    for (const name of MIGRATED_DATA_FILES) {
+      const source = join(legacy, name)
+      if (existsSync(source)) copyFileSync(source, join(next, name))
+    }
+  } catch {
+    // Defaults are still usable; the next write creates a fresh directory.
+  }
+}
+
 export function powertoolsDataDir(env: NodeJS.ProcessEnv = process.env): string {
-  return join(resolveOrcaDataDir(env), 'agy-powertools')
+  const root = resolveOrcaDataDir(env)
+  migrateLegacyDataDir(root)
+  return join(root, DATA_DIR_NAME)
 }
 
 export function uiConfigPath(env: NodeJS.ProcessEnv = process.env): string {

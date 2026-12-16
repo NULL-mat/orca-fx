@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -13,7 +13,7 @@ function withConfig(config: Record<string, unknown>): {
   read: () => ReturnType<typeof readUiConfig>
 } {
   const root = mkdtempSync(join(tmpdir(), 'orca-skin-'))
-  const dir = join(root, 'agy-powertools')
+  const dir = join(root, 'orca-fx')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'ui-config.json'), JSON.stringify({ version: 1, ...config }))
   return {
@@ -21,6 +21,28 @@ function withConfig(config: Record<string, unknown>): {
     read: () => readUiConfig({ ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv)
   }
 }
+
+test('migrates the legacy plugin data directory once', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-fx-migrate-'))
+  try {
+    const legacy = join(root, 'agy-powertools')
+    mkdirSync(legacy, { recursive: true })
+    writeFileSync(
+      join(legacy, 'ui-config.json'),
+      JSON.stringify({ version: 1, beamSuccess: true })
+    )
+    writeFileSync(join(legacy, 'audit.jsonl'), '{"v":1}\n')
+
+    const config = readUiConfig({ ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv)
+    assert.equal(config.beamSuccess, true)
+    assert.ok(existsSync(join(root, 'orca-fx', 'ui-config.json')))
+    assert.ok(existsSync(join(root, 'orca-fx', 'audit.jsonl')))
+    // Process-owned files are not copied into the new folder.
+    assert.equal(existsSync(join(root, 'orca-fx', 'ui-inject.lock')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
 
 test('reads a bounded custom composer skin', () => {
   const fixture = withConfig({

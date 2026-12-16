@@ -225,7 +225,9 @@
     '    } else if (kind < 1.5) {',
     '      sd = length(p) - min(halfSize.x, halfSize.y);',
     '    } else if (kind < 3.5) {',
-    '      vec2 muv = (pixel - rect.xy) / max(rect.zw, vec2(1.0));',
+    '      // The mask is one stage-sized atlas, not a per-node texture: sample',
+    '      // it in stage space so a glyph keeps its size and position.',
+    '      vec2 muv = pixel / uResolution;',
     '      alphaMask = texture(uMask, muv).a;',
     '      sd = sdRoundBox(p, halfSize, uRadius[i]);',
     '    } else {',
@@ -240,9 +242,9 @@
     '    // Bevel normal: the mask gradient for glyphs, the SDF gradient for shapes.',
     '    vec2 grad;',
     '    if (kind > 1.5 && kind < 3.5) {',
-    '      vec2 muv = (pixel - rect.xy) / max(rect.zw, vec2(1.0));',
-    '      float ax = texture(uMask, muv + vec2(1.0 / max(rect.z, 1.0), 0.0)).a;',
-    '      float ay = texture(uMask, muv + vec2(0.0, 1.0 / max(rect.w, 1.0))).a;',
+    '      vec2 muv = pixel / uResolution;',
+    '      float ax = texture(uMask, muv + vec2(1.0 / max(uResolution.x, 1.0), 0.0)).a;',
+    '      float ay = texture(uMask, muv + vec2(0.0, 1.0 / max(uResolution.y, 1.0))).a;',
     '      grad = vec2(ax - alphaMask, ay - alphaMask) * 6.0;',
     '    } else {',
     '      float gx = sdRoundBox(p + vec2(1.0, 0.0), halfSize, uRadius[i]) - sd;',
@@ -270,7 +272,8 @@
     '',
     '    // Neighbour reflection: a soft, distance-attenuated tint from every',
     '    // other node, so adjacent components visibly reflect into the metal.',
-    '    float neighbour = 0.0;',
+    '    // The whole tint is gated by uNeighborOn: the switch must be able to',
+    '    // turn the reflection off, not just hide its slider.',
     '    vec3 neighbourTint = vec3(0.0);',
     '    for (int j = 0; j < 8; j++) {',
     '      if (j >= uNodeCount) break;',
@@ -278,10 +281,9 @@
     '      vec2 oc = uRect[j].xy + uRect[j].zw * 0.5;',
     '      float d = max(0.0, distance(pixel, oc) - length(uRect[j].zw) * 0.4);',
     '      float f = 1.0 - smoothstep(0.0, max(1.0, uNeighbor), d);',
-    '      neighbour += f;',
     '      neighbourTint += uTintA.rgb * f * 0.35 + uBase.rgb * f * 0.1;',
     '    }',
-    '    neighbour = clamp(neighbour, 0.0, 1.5) * uNeighborOn;',
+    '    neighbourTint *= uNeighborOn;',
     '',
     '    vec3 col;',
     '    if (kind > 3.5) {',
@@ -319,11 +321,11 @@
     '    float shape = (kind > 1.5 && kind < 3.5) ? alphaMask * surface * outer : surface;',
     '',
     '    float glow = 0.0;',
-    '    if (uGlowOn > 0.5) {',
+    '    if (uGlowOn > 0.5 && uActive > 0.5) {',
     '      glow = (1.0 - smoothstep(0.0, max(1.0, uGlow), max(sd, 0.0))) * step(0.0, sd);',
     '    }',
     '',
-    '    if (uSelected[i] > 0.5) {',
+    '    if (uSelected[i] > 0.5 && uActive > 0.5) {',
     '      float sel = 1.0 - smoothstep(0.0, 1.5, abs(sd - 3.0));',
     '      color += uAccent.rgb * sel * 0.55;',
     '      alpha = max(alpha, sel * 0.45);',
@@ -366,15 +368,33 @@
     ]
   }
 
+  /**
+   * Accept either a CSS hex colour or an already-normalised rgba array.
+   * `normalizeMaterial` is called with its own output when a config update
+   * omits the material, so it must be idempotent instead of resetting a
+   * valid material to the default silver.
+   */
+  function colorToRgba(value, fallback) {
+    if (Array.isArray(value) && value.length >= 3) {
+      return [
+        clamp(value[0], 0, 1, fallback[0]),
+        clamp(value[1], 0, 1, fallback[1]),
+        clamp(value[2], 0, 1, fallback[2]),
+        1
+      ]
+    }
+    return hexToRgba(value, fallback)
+  }
+
   function normalizeMaterial(material) {
     var source = material && typeof material === 'object' ? material : {}
     return {
       id: typeof source.id === 'string' ? source.id : DEFAULT_MATERIAL.id,
-      base: hexToRgba(source.base, hexToRgba(DEFAULT_MATERIAL.base, [0.85, 0.89, 0.93, 1])),
-      deep: hexToRgba(source.deep, hexToRgba(DEFAULT_MATERIAL.deep, [0.27, 0.32, 0.37, 1])),
-      tintA: hexToRgba(source.tintA, hexToRgba(DEFAULT_MATERIAL.tintA, [0.62, 0.83, 1, 1])),
-      tintB: hexToRgba(source.tintB, hexToRgba(DEFAULT_MATERIAL.tintB, [0.81, 0.75, 1, 1])),
-      highlight: hexToRgba(
+      base: colorToRgba(source.base, hexToRgba(DEFAULT_MATERIAL.base, [0.85, 0.89, 0.93, 1])),
+      deep: colorToRgba(source.deep, hexToRgba(DEFAULT_MATERIAL.deep, [0.27, 0.32, 0.37, 1])),
+      tintA: colorToRgba(source.tintA, hexToRgba(DEFAULT_MATERIAL.tintA, [0.62, 0.83, 1, 1])),
+      tintB: colorToRgba(source.tintB, hexToRgba(DEFAULT_MATERIAL.tintB, [0.81, 0.75, 1, 1])),
+      highlight: colorToRgba(
         source.highlight,
         hexToRgba(DEFAULT_MATERIAL.highlight, [1, 1, 1, 1])
       ),
@@ -522,7 +542,9 @@
     var animatedLight = reduced
       ? ''
       : '<animate attributeName="azimuth" dur="13s" repeatCount="indefinite" values="235;305;235"/>'
-    var deformScale = (2 + cfg.deformStrength * 10).toFixed(2)
+    // Match the WebGL path: `deform` off leaves only the small base warp, so
+    // the deform-strength slider cannot keep displacing the surface.
+    var deformScale = (2 + (cfg.deform ? cfg.deformStrength * 10 : 0)).toFixed(2)
     var surfaceScale = (1 + cfg.reflectionStrength * 7).toFixed(2)
     var specConstant = (1.2 + cfg.highlightBrightness * 1.8).toFixed(2)
     var specExponent = Math.round(12 + (1 - cfg.roughness) * 70)
@@ -982,6 +1004,7 @@
     var frames = 0
     var errors = []
     var raf = 0
+    var inFrame = false
     var lastTime = 0
     var pointer = { x: -9999, y: -9999, active: 0 }
     var pointerTarget = { x: -9999, y: -9999, active: 0 }
@@ -1246,6 +1269,7 @@
     function loop(now) {
       raf = 0
       if (disposed || paused || !visible || document.hidden) return
+      inFrame = true
       var time = now / 1000
       lastTime = time
       if (typeof opts.onBeforeFrame === 'function') {
@@ -1263,12 +1287,27 @@
       pointer.y += dy * 0.18
       pointer.active += da * 0.18
       if (moving) dirty = true
-      if (shouldAnimate() || dirty) render(time)
-      if (!disposed && !paused) raf = root.requestAnimationFrame(loop)
+      var animate = shouldAnimate()
+      var failed = false
+      try {
+        if (animate || dirty) render(time)
+      } catch (error) {
+        errors.push(String(error && error.message ? error.message : error).slice(0, 160))
+        failed = true
+      } finally {
+        inFrame = false
+      }
+      // Keep the loop alive while the surface animates or the eased pointer
+      // is still catching up to its target. Static, reduced-motion and
+      // settled frames stop; the next setNodes/setConfig/setPointer/resize
+      // starts it again. This also prevents the start() calls made by
+      // onBeforeFrame from queueing a second rAF alongside the one this
+      // callback would schedule.
+      if (!failed && (animate || moving)) start()
     }
 
     function start() {
-      if (raf || disposed || paused || !visible || document.hidden) return
+      if (raf || inFrame || disposed || paused || !visible || document.hidden) return
       raf = root.requestAnimationFrame(loop)
     }
 
@@ -1370,7 +1409,9 @@
         if (active === next) return
         active = next
         dirty = true
-        if (active) start()
+        // Deactivating still needs one dirty frame to clear the surface; a
+        // static/idle loop is otherwise parked and would keep the last frame.
+        start()
       },
       pause: function () {
         paused = true
@@ -1491,6 +1532,12 @@
     var material = normalizeMaterial(opts.material || getMaterial(config.material))
     var existing = root.__orcaLiquidMetal
     if (existing && existing.version === VERSION && existing.update) {
+      if (!config.enabled) {
+        // A re-injection that turns the effect off must remove the overlay,
+        // not leave a transparent or stale host behind.
+        if (existing.dispose) existing.dispose()
+        return null
+      }
       existing.update(config, material)
       return existing
     }
@@ -1663,6 +1710,10 @@
 
     function updateActive() {
       if (disposed) return
+      // A parked loop (static motion, reduced motion, inactive trigger) does
+      // not run sync every frame. Re-read the targets on the events that can
+      // move or replace the composer button, then re-evaluate the trigger.
+      sync()
       var next = computeActive(config)
       host.style.opacity = next ? '1' : '0'
       if (next === active) return
@@ -1680,6 +1731,9 @@
     }
     function onPointerLeave() {
       engine.setPointer(0, 0, false)
+      // The idle loop stops for static/reduced-motion configs, so clear the
+      // hover/press state explicitly instead of waiting for the next frame.
+      sync()
     }
     function onViewportChange() {
       sync()
@@ -1693,6 +1747,8 @@
 
     root.addEventListener('pointermove', onPointerMove, { passive: true })
     root.addEventListener('pointerdown', onPointerMove, { passive: true })
+    root.addEventListener('pointerup', onViewportChange, { passive: true })
+    root.addEventListener('pointercancel', onPointerLeave, { passive: true })
     root.addEventListener('blur', onPointerLeave)
     root.addEventListener('resize', onViewportChange, { passive: true })
     root.addEventListener('scroll', onViewportChange, { passive: true, capture: true })
@@ -1734,10 +1790,10 @@
         material = normalizeMaterial(nextMaterial || material)
         pad = Math.min(64, Math.max(12, config.glowRange + config.edgeThickness + 10))
         engine.setConfig(config, material)
-        active = computeActive(config)
-        engine.setActive(active)
-        if (active) engine.resume()
-        else engine.pause()
+        // Reuse the trigger path so the overlay opacity follows a new
+        // trigger/edited-text combination; a config re-injection previously
+        // left the old opacity on the host.
+        updateActive()
       },
       diagnostics: function () {
         var diag = engine.diagnostics()
@@ -1751,6 +1807,8 @@
         disposed = true
         root.removeEventListener('pointermove', onPointerMove)
         root.removeEventListener('pointerdown', onPointerMove)
+        root.removeEventListener('pointerup', onViewportChange)
+        root.removeEventListener('pointercancel', onPointerLeave)
         root.removeEventListener('blur', onPointerLeave)
         root.removeEventListener('resize', onViewportChange)
         root.removeEventListener('scroll', onViewportChange, true)

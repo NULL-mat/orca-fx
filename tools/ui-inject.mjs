@@ -20,7 +20,7 @@
  *   node ui-inject.mjs --restart      # close Orca, start it with a debug port, watch
  *
  * Only a single injector may run at a time (including the plugin's worker
- * thread). A lock file in `<userDataDir>/agy-powertools` enforces this.
+ * thread). A lock file in `<userDataDir>/orca-fx` enforces this.
  *
  * `--restart` closes Orca and every agent running in it. Use it only when you
  * are ready for the current chat to end.
@@ -34,6 +34,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import {
   closeSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   openSync,
@@ -148,12 +149,39 @@ function defaultUserDataDir() {
 }
 
 const USER_DATA_DIR = defaultUserDataDir()
-const DATA_DIR = join(USER_DATA_DIR, 'agy-powertools')
+const DATA_DIR_NAME = 'orca-fx'
+const LEGACY_DATA_DIR = join(USER_DATA_DIR, 'agy-powertools')
+const DATA_DIR = join(USER_DATA_DIR, DATA_DIR_NAME)
 const CONFIG_PATH = join(DATA_DIR, 'ui-config.json')
 const STATUS_PATH = join(DATA_DIR, 'ui-status.json')
 const PORT_PATH = join(USER_DATA_DIR, 'DevToolsActivePort')
 const LOCK_PATH = join(DATA_DIR, 'ui-inject.lock')
 const RELAUNCH_PATH = join(DATA_DIR, 'ui-relaunch.json')
+
+/**
+ * One-time copy from the old plugin data folder. Do not copy the lock or
+ * relaunch marker: they belong to the previous process and would block the
+ * new injector.
+ */
+function migrateLegacyDataDir() {
+  if (existsSync(DATA_DIR) || !existsSync(LEGACY_DATA_DIR)) return
+  try {
+    mkdirSync(DATA_DIR, { recursive: true })
+    for (const name of [
+      'ui-config.json',
+      'ui-status.json',
+      'audit.jsonl',
+      'audit.1.jsonl'
+    ]) {
+      const source = join(LEGACY_DATA_DIR, name)
+      if (existsSync(source)) copyFileSync(source, join(DATA_DIR, name))
+    }
+  } catch {
+    // A failed copy must not prevent the injector from starting.
+  }
+}
+
+migrateLegacyDataDir()
 
 const LOCK_STALE_MS = 45_000
 const LOCK_HEARTBEAT_MS = 10_000
