@@ -66,7 +66,7 @@ Orca FX 是面向 Orca 的组件 UI 特效与界面增强插件，由 Agy Powert
 - **阶段时间线**：每个终端最近 20 个推断阶段（prompt / working / tool / blocked / waiting / done / guard-deny）。
 - **清空**：二次确认后调用 `audit.clear`，删除 `audit.jsonl` 与 `audit.1.jsonl`。
 - **边界**：只有 Claude Code 的工具调用可被 deny；其他 Agent 仅记录，SSH/WSL 不 hook，手动输入/手动提交 prompt 不触发，原生审批按钮无法点击，也不改写工具参数或 prompt。
-- 审计写入插件自己的 `%APPDATA%\orca\agy-powertools\audit.jsonl`；不写 Orca 数据库、不读取凭据。
+- 审计写入插件自己的 `%APPDATA%\orca\orca-fx\audit.jsonl`；不写 Orca 数据库、不读取凭据。
 
 
 
@@ -115,7 +115,7 @@ Remove-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Powertoo
 
 ## 数据来源
 
-插件只读打开以下本地数据，不写入 Orca 数据库，也不读取凭据；只写入插件自己的 `%APPDATA%\orca\agy-powertools` 配置目录（`ui-config.json` / `ui-status.json` 等）。
+插件只读打开以下本地数据，不写入 Orca 数据库，也不读取凭据；只写入插件自己的 `%APPDATA%\orca\orca-fx` 配置目录（`ui-config.json` / `ui-status.json` 等）。
 
 | 来源 | 内容 |
 | --- | --- |
@@ -129,7 +129,7 @@ Antigravity 数据优先使用 `agy-sessions` 的 conversation DB；如果某个
 ```sh
 orca plugin validate .
 orca plugin dev load .
-orca plugin open agy-powertools
+orca plugin open orca-fx
 orca plugin test .
 orca plugin dev reload .\orca-plugin
 orca plugin dev unload .\orca-plugin
@@ -168,7 +168,7 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 
 ## 说明
 
-- 插件 id 为 `agy-powertools`，publisher 由安装来源推导（本地文件夹为 `local`）；面板显示为 `local.agy-powertools`。
+- 插件 id 为 `orca-fx`，publisher 由安装来源推导（本地文件夹为 `local`）；面板显示为 `local.orca-fx`。
 - 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准（当前 `0.1.0` / `>=1.4.310`）。
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
 - `src/vendor/database.mjs` 与 `protobuf.mjs` 复制自 agy-powertools（MIT），见 `src/vendor/NOTICE.md`。
