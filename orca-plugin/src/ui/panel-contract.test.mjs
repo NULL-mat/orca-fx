@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { Script } from 'node:vm'
 
 const html = readFileSync(
   new URL('../../panels/dashboard/index.html', import.meta.url),
@@ -20,6 +21,30 @@ const uiCss = readFileSync(
 const manifest = JSON.parse(
   readFileSync(new URL('../../orca-plugin.json', import.meta.url), 'utf8')
 )
+
+test('panel scripts are valid classic JavaScript', () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  assert.ok(scripts.length > 0, 'panel has scripts')
+  for (const [, attrs, inline] of scripts) {
+    const src = attrs.match(/\bsrc\s*=\s*"([^"]+)"/)?.[1]
+    if (src) {
+      const code = readFileSync(
+        new URL(`../../panels/dashboard/${src}`, import.meta.url),
+        'utf8'
+      )
+      assert.doesNotThrow(
+        () => new Script(code, { filename: src }),
+        `${src} parses as a classic script`
+      )
+      continue
+    }
+    assert.ok(inline.trim(), 'inline script is not empty')
+    assert.doesNotThrow(
+      () => new Script(inline, { filename: 'panels/dashboard/index.html' }),
+      'inline panel script parses'
+    )
+  }
+})
 
 function messages() {
   const start = html.indexOf('const MESSAGES = {')
