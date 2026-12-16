@@ -676,9 +676,186 @@ test('guard is its own tab and never a DATA_TAB', () => {
   const dataTabs = html.match(/const DATA_TABS = \[([^\]]+)\]/)?.[1] ?? ''
   assert.ok(!dataTabs.includes('guard'), 'guard is not in DATA_TABS')
   assert.match(html, /const GUARD_TABS = \['guard'\]/)
-  assert.match(html, /const TABS = DATA_TABS\.concat\(GUARD_TABS/)
+  assert.match(html, /const TABS = EFFECTS_TABS\.concat\(DATA_TABS, GUARD_TABS/)
   assert.match(html, /function loadGuard\(/)
   assert.match(html, /state\.tab === 'guard'/)
+})
+
+test('UI effects lead the tabs and the panel opens on the hub', () => {
+  const tabs = [...html.matchAll(/<button id="tab-[a-z]+"[^>]*data-tab="([a-z]+)"/g)].map(
+    (match) => match[1]
+  )
+  assert.deepEqual(tabs, [
+    'effects',
+    'metal',
+    'overview',
+    'requests',
+    'models',
+    'workspaces',
+    'guard',
+    'settings',
+    'about'
+  ])
+  assert.match(html, /id="tab-effects"[^>]*aria-selected="true"/)
+  assert.match(html, /id="tab-overview"[^>]*aria-selected="false"/)
+  assert.match(html, /<div id="view-effects"[^>]*role="tabpanel"/)
+  assert.match(html, /<div id="view-overview"[^>]*hidden>/)
+  assert.match(html, /const EFFECTS_TABS = \['effects', 'metal'\]/)
+  assert.match(html, /const TABS = EFFECTS_TABS\.concat\(DATA_TABS, GUARD_TABS/)
+  assert.match(html, /tab: 'effects'/)
+  assert.match(html, /const next = TABS\.includes\(tab\) \? tab : 'effects'/)
+  assert.match(html, /subtitle: '组件 UI 特效与界面增强'/)
+  // The divider keeps both groups inside one tablist, so arrow keys still
+  // walk every tab in order.
+  assert.match(html, /id="tab-metal"[\s\S]*?class="tab-divider"[\s\S]*?id="tab-overview"/)
+  assert.match(css, /\.tab-divider\s*\{/)
+  assert.match(css, /\.tabs\s*\{[^}]*flex-wrap:\s*wrap/)
+})
+
+test('the effects hub exposes one working card per UI effect', () => {
+  const cards = [...html.matchAll(/data-effect-card="([A-Za-z]+)"/g)].map(
+    (match) => match[1]
+  )
+  assert.deepEqual(cards, [
+    'composerBeam',
+    'sendEffect',
+    'approvalEffect',
+    'statusEffect',
+    'orbEnabled',
+    'metal',
+    'appBackground',
+    'sidebarBeam',
+    'composerSkin',
+    'compact',
+    'userBubble'
+  ])
+  for (const key of cards) {
+    assert.ok(html.includes(`data-effect-toggle="${key}"`), `${key} has a quick switch`)
+    assert.ok(html.includes(`data-effect-state="${key}"`), `${key} shows its state`)
+  }
+  // Count attributes in markup only: the script's querySelector templates also
+  // spell `data-effect-toggle="` and `data-effect-state="`.
+  const markup = html.slice(0, html.indexOf('<script'))
+  assert.equal((markup.match(/data-effect-toggle="/g) ?? []).length, cards.length)
+  assert.equal((markup.match(/data-effect-link="/g) ?? []).length, cards.length)
+  assert.equal((markup.match(/data-effect-state="/g) ?? []).length, cards.length)
+  const links = [...html.matchAll(/data-effect-link="([A-Za-z]+)"/g)].map(
+    (match) => match[1]
+  )
+  for (const target of links) {
+    assert.ok(
+      target === 'metal' || html.includes(`id="${target}"`),
+      `${target} is a real view or settings anchor`
+    )
+  }
+  assert.match(html, /id="effectsStatusDot"/)
+  assert.match(html, /id="effectsSummary"/)
+  assert.match(html, /function renderEffectsHub\(/)
+  assert.match(html, /renderEffectsHub\(config, status\)/)
+  assert.match(html, /void saveUi\(card\.patch\(toggle\.checked\)\)/)
+  assert.match(html, /void patchMetal\(\{ enabled: toggle\.checked \}\)/)
+  assert.match(html, /effectsEnabledSummary/)
+})
+
+test('settings split UI effects from general controls with stable anchors', () => {
+  const effectsAt = html.indexOf('id="settingsSectionEffects"')
+  const generalAt = html.indexOf('id="settingsSectionGeneral"')
+  assert.ok(effectsAt > 0 && generalAt > effectsAt, 'the effects section comes first')
+  for (const key of [
+    'settingsSectionEffects',
+    'settingsSectionEffectsHint',
+    'settingsSectionGeneral',
+    'settingsSectionGeneralHint'
+  ]) {
+    assert.ok(html.includes(`data-i18n="${key}"`), `${key} is translated`)
+  }
+  for (const id of [
+    'groupCompact',
+    'groupUserBubble',
+    'groupComposerBeam',
+    'groupSendEffect',
+    'groupApproval',
+    'groupStatus',
+    'groupOrb',
+    'groupSkin',
+    'groupBackground',
+    'groupSidebar',
+    'groupCustomCss'
+  ]) {
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, `exactly one #${id}`)
+    assert.ok(html.indexOf(`id="${id}"`) > effectsAt, `${id} sits under the effects heading`)
+    assert.ok(html.indexOf(`id="${id}"`) < generalAt, `${id} stays out of the general section`)
+  }
+  assert.ok(html.indexOf('id="groupConfigIo"') > generalAt, 'import/export is general')
+  // The settings markup is not duplicated for the hub.
+  for (const id of [
+    'uiComposerBeam',
+    'uiSendEffect',
+    'uiApprovalEffectEnabled',
+    'uiStatusEffectEnabled',
+    'uiOrbEnabled',
+    'uiComposerSkin',
+    'uiAppBackground',
+    'uiSidebarBeam',
+    'uiCompact',
+    'uiUserBubble'
+  ]) {
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, `exactly one #${id}`)
+  }
+  assert.match(css, /\.settings-section-title\s*\{/)
+  assert.match(css, /\.settings-group\.is-target\s*\{/)
+})
+
+test('the filterbar only appears on telemetry tabs', () => {
+  assert.match(html, /const DATA_TABS = \['overview', 'requests', 'models', 'workspaces'\]/)
+  assert.match(html, /<div class="filterbar" id="filterbar" hidden>/)
+  assert.match(html, /const isData = DATA_TABS\.includes\(next\)/)
+  assert.match(html, /byId\('filterbar'\)\.hidden = !isData/)
+  // switchTab hides it for effects/metal/guard/settings/about before the next
+  // render, so no view can leak the filters.
+  assert.match(html, /for \(const name of TABS\) \{/)
+  assert.match(html, /if \(isData\) renderCurrentView\(\)/)
+})
+
+test('effects hub labels exist in both languages', () => {
+  const all = messages()
+  assert.equal(all['zh-CN'].subtitle, '组件 UI 特效与界面增强')
+  assert.equal(all.en.subtitle, 'Component UI effects and interface enhancements')
+  assert.equal(all.en.tabEffects, 'Effects')
+  for (const key of [
+    'tabEffects',
+    'effectsHeroBadge',
+    'effectsHeroHint',
+    'effectsCardsLabel',
+    'effectsSummaryLoading',
+    'effectsEnabledSummary',
+    'effectsStatusIdle',
+    'effectsStatusConnected',
+    'effectsStatusDisconnected',
+    'effectsStatusError',
+    'effectOn',
+    'effectOff',
+    'effectTune',
+    'effectStatusTitle',
+    'effectComposerBeamDesc',
+    'effectSendDesc',
+    'effectApprovalDesc',
+    'effectStatusDesc',
+    'effectOrbDesc',
+    'effectMetalDesc',
+    'effectBackgroundDesc',
+    'effectSidebarDesc',
+    'effectSkinsDesc',
+    'effectCompactDesc',
+    'effectBubbleDesc',
+    'settingsSectionEffects',
+    'settingsSectionEffectsHint',
+    'settingsSectionGeneral',
+    'settingsSectionGeneralHint'
+  ]) {
+    assert.ok(key in all['zh-CN'], `zh-CN defines ${key}`)
+    assert.ok(key in all.en, `en defines ${key}`)
+  }
 })
 
 test('guard view exposes the audit, phase and status ids', () => {
