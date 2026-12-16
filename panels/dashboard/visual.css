@@ -503,6 +503,245 @@ button[aria-disabled="true"] {
   background: var(--ptv-accent);
 }
 
+/* Group separator: effects come first, telemetry and utilities follow. */
+.tab-divider {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--ptv-space-2);
+  border-radius: 1px;
+  background: var(--ptv-border);
+}
+
+/* ---- effects hub -------------------------------------------------------- */
+
+.effects-hero {
+  padding: var(--ptv-space-4);
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-lg);
+  background:
+    radial-gradient(130% 150% at 0% 0%, var(--ptv-accent-soft), transparent 62%),
+    var(--ptv-card);
+  box-shadow: var(--ptv-shadow-1);
+}
+
+.effects-hero__head {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ptv-space-2) var(--ptv-space-3);
+}
+
+.effects-hero__title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--ptv-space-2);
+  margin: 0;
+  font-size: var(--ptv-text-lg);
+}
+
+.effects-hero__badge {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--ptv-accent) 45%, transparent);
+  border-radius: 999px;
+  color: var(--ptv-accent);
+  background: var(--ptv-accent-soft);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.effects-hero__status {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--ptv-space-2);
+  padding: 3px 9px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  color: var(--ptv-muted-fg);
+  background: color-mix(in srgb, var(--ptv-bg) 70%, transparent);
+  font-size: var(--ptv-text-xs);
+  font-weight: 600;
+}
+
+.effects-hero__status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.effects-status-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ptv-muted-fg);
+}
+
+.effects-status-dot[data-tone="on"] {
+  background: var(--ptv-success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ptv-success) 18%, transparent);
+}
+
+.effects-status-dot[data-tone="off"] {
+  background: var(--ptv-warning);
+}
+
+.effects-status-dot[data-tone="error"] {
+  background: var(--ptv-danger);
+}
+
+.effects-hero__summary {
+  margin: var(--ptv-space-3) 0 0;
+  font-size: var(--ptv-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.effects-hero__hint {
+  margin: var(--ptv-space-1) 0 0;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-xs);
+}
+
+.effect-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--ptv-space-3);
+  margin-top: var(--ptv-space-4);
+}
+
+.effect-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--ptv-space-3);
+  padding: var(--ptv-space-3) var(--ptv-space-4);
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius);
+  background: var(--ptv-bg);
+  box-shadow: var(--ptv-shadow-1);
+  transition:
+    border-color var(--ptv-transition),
+    background-color var(--ptv-transition);
+}
+
+.effect-card.is-on {
+  border-color: color-mix(in srgb, var(--ptv-accent) 36%, var(--ptv-border));
+}
+
+.effect-card__head {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ptv-space-3);
+}
+
+.effect-card__text {
+  min-width: 0;
+}
+
+.effect-card__title {
+  margin: 0;
+  font-size: var(--ptv-text-base);
+}
+
+.effect-card__desc {
+  margin: 2px 0 0;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-xs);
+  line-height: 1.4;
+}
+
+/* The switch reuses the settings track; only spacing differs here. */
+.effect-card__switch {
+  flex: none;
+  margin: -3px -4px -4px 0;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.effect-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ptv-space-2);
+}
+
+.effect-card__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 650;
+}
+
+.effect-card__state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ptv-muted-fg);
+}
+
+.effect-card__state.is-on {
+  color: var(--ptv-success);
+}
+
+.effect-card__state.is-on::before {
+  background: var(--ptv-success);
+}
+
+.effect-card__tune {
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  color: var(--ptv-fg);
+  background: var(--ptv-muted);
+  font: inherit;
+  font-size: var(--ptv-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--ptv-transition),
+    background-color var(--ptv-transition);
+}
+
+.effect-card__tune:hover {
+  border-color: var(--ptv-accent);
+  background: var(--ptv-accent-soft);
+}
+
+.effect-card__tune:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .effect-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-group.is-target {
+    animation: none;
+    outline: 2px solid var(--ptv-accent-soft);
+    outline-offset: 2px;
+  }
+}
+
 /* ---- filters ------------------------------------------------------------ */
 
 .filterbar {
@@ -1013,12 +1252,61 @@ td.empty {
   min-width: 0;
 }
 
+.settings-section-head {
+  display: grid;
+  gap: 1px;
+  margin-top: var(--ptv-space-2);
+  padding: 0 var(--ptv-space-1);
+}
+
+.settings-section-head:first-child {
+  margin-top: 0;
+}
+
+.settings-section-head:not(:first-child) {
+  margin-top: var(--ptv-space-3);
+  padding-top: var(--ptv-space-4);
+  border-top: 1px solid var(--ptv-border);
+}
+
+.settings-section-title {
+  margin: 0;
+  color: var(--ptv-fg);
+  font-size: var(--ptv-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.settings-section-hint {
+  margin: 0;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+}
+
 .settings-group {
   min-width: 0;
   padding: var(--ptv-space-3);
   border: 1px solid var(--ptv-border);
   border-radius: var(--ptv-radius);
   background: var(--ptv-bg);
+  scroll-margin-top: 128px;
+}
+
+/* Deep links from the effects hub land here for a moment. */
+.settings-group.is-target {
+  animation: ptv-target-pulse 1.8s ease-out;
+}
+
+@keyframes ptv-target-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  15%,
+  60% {
+    box-shadow: 0 0 0 3px var(--ptv-accent-soft);
+  }
 }
 
 .group-head {

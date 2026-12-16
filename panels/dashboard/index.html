@@ -14,7 +14,7 @@
       <header class="app-header">
         <div class="brand">
           <h1 data-i18n="title">Orca FX</h1>
-          <p class="subtitle" id="subtitle" data-i18n="subtitle">本地用量与上下文遥测</p>
+          <p class="subtitle" id="subtitle" data-i18n="subtitle">组件 UI 特效与界面增强</p>
         </div>
         <div class="actions">
           <button id="refresh" type="button" data-i18n="refresh">刷新</button>
@@ -22,17 +22,19 @@
       </header>
 
       <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="tabsLabel" aria-label="面板页签">
-        <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-overview" data-tab="overview" data-i18n="tabOverview">概览</button>
+        <button id="tab-effects" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-effects" data-tab="effects" data-i18n="tabEffects">特效</button>
+        <button id="tab-metal" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-metal" data-tab="metal" tabindex="-1" data-i18n="tabMetal">液态金属</button>
+        <span class="tab-divider" role="presentation" aria-hidden="true"></span>
+        <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-overview" data-tab="overview" tabindex="-1" data-i18n="tabOverview">概览</button>
         <button id="tab-requests" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-requests" data-tab="requests" tabindex="-1" data-i18n="tabRequests">请求</button>
         <button id="tab-models" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-models" data-tab="models" tabindex="-1" data-i18n="tabModels">模型</button>
         <button id="tab-workspaces" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-workspaces" data-tab="workspaces" tabindex="-1" data-i18n="tabWorkspaces">工作区</button>
         <button id="tab-guard" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-guard" data-tab="guard" tabindex="-1" data-i18n="tabGuard">守卫</button>
-        <button id="tab-metal" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-metal" data-tab="metal" tabindex="-1" data-i18n="tabMetal">液态金属</button>
         <button id="tab-settings" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-settings" data-tab="settings" tabindex="-1" data-i18n="tabSettings">设置</button>
         <button id="tab-about" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-tab="about" tabindex="-1" data-i18n="tabAbout">关于</button>
       </nav>
 
-      <div class="filterbar" id="filterbar">
+      <div class="filterbar" id="filterbar" hidden>
         <label class="filter-field">
           <span data-i18n="range">范围</span>
           <select id="range"></select>
@@ -63,7 +65,213 @@
     <section id="error" class="error" role="alert" hidden></section>
 
     <main id="mainContent">
-      <div id="view-overview" class="view" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+      <div id="view-effects" class="view" role="tabpanel" aria-labelledby="tab-effects" tabindex="0">
+        <section class="effects-hero" aria-labelledby="effectsHeroTitle">
+          <div class="effects-hero__head">
+            <h2 class="effects-hero__title" id="effectsHeroTitle">
+              <span data-i18n="title">Orca FX</span>
+              <span class="effects-hero__badge" data-i18n="effectsHeroBadge">UI 特效</span>
+            </h2>
+            <div class="effects-hero__status" role="status" aria-live="polite">
+              <span class="effects-status-dot" id="effectsStatusDot" data-tone="idle" aria-hidden="true"></span>
+              <span id="effectsStatus" class="effects-hero__status-text">等待注入器状态</span>
+            </div>
+          </div>
+          <p class="effects-hero__summary" id="effectsSummary" role="status" aria-live="polite" data-i18n="effectsSummaryLoading">正在读取特效状态…</p>
+          <p class="effects-hero__hint" data-i18n="effectsHeroHint">开关立即生效；“调整”会跳到对应设置。</p>
+        </section>
+
+        <section class="effect-cards" id="effectCards" aria-label="界面特效" data-i18n-aria="effectsCardsLabel">
+          <article class="effect-card" data-effect-card="composerBeam">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="composerBeam">输入框流光</h3>
+                <p class="effect-card__desc" data-i18n="effectComposerBeamDesc">输入框边缘的流光与配色</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="composerBeam" data-i18n-aria="composerBeam" aria-label="输入框流光" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="composerBeam">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupComposerBeam" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="sendEffect">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="sendEffect">发送特效</h3>
+                <p class="effect-card__desc" data-i18n="effectSendDesc">发送消息时的一次性动画</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="sendEffect" data-i18n-aria="sendEffect" aria-label="发送特效" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="sendEffect">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupSendEffect" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="approvalEffect">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="approvalOptions">审批提示</h3>
+                <p class="effect-card__desc" data-i18n="effectApprovalDesc">审批与提问卡片的注意力提示</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="approvalEffect" data-i18n-aria="approvalOptions" aria-label="审批提示" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="approvalEffect">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupApproval" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="statusEffect">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="effectStatusTitle">状态栏特效</h3>
+                <p class="effect-card__desc" data-i18n="effectStatusDesc">Agent 工作时状态栏的扫光</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="statusEffect" data-i18n-aria="effectStatusTitle" aria-label="状态栏特效" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="statusEffect">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupStatus" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="orbEnabled">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="orbOptions">思维球</h3>
+                <p class="effect-card__desc" data-i18n="effectOrbDesc">聊天中的动态思维球</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="orbEnabled" data-i18n-aria="orbEnabled" aria-label="启用思维球" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="orbEnabled">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupOrb" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="metal">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="tabMetal">液态金属</h3>
+                <p class="effect-card__desc" data-i18n="effectMetalDesc">液态金属按钮、边框与高光</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="metal" data-i18n-aria="metalEnabled" aria-label="启用液态金属" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="metal">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="metal" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="appBackground">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="appBackgroundOptions">Orca 背景</h3>
+                <p class="effect-card__desc" data-i18n="effectBackgroundDesc">为画布与侧栏铺背景图</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="appBackground" data-i18n-aria="appBackground" aria-label="启用背景" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="appBackground">已关闭</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupBackground" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="sidebarBeam">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="sidebarBeam">侧栏运行流光</h3>
+                <p class="effect-card__desc" data-i18n="effectSidebarDesc">运行中会话的侧栏扫光</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="sidebarBeam" data-i18n-aria="sidebarBeam" aria-label="侧栏运行流光" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="sidebarBeam">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupSidebar" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="composerSkin">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="skinOptions">皮肤库</h3>
+                <p class="effect-card__desc" data-i18n="effectSkinsDesc">输入框纹理与自定义图片</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="composerSkin" data-i18n-aria="composerSkin" aria-label="启用皮肤" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="composerSkin">已关闭</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupSkin" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="compact">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="compact">紧凑排版</h3>
+                <p class="effect-card__desc" data-i18n="effectCompactDesc">收紧消息间距与行高</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="compact" data-i18n-aria="compact" aria-label="紧凑排版" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="compact">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupCompact" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
+          <article class="effect-card" data-effect-card="userBubble">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="userBubble">用户气泡</h3>
+                <p class="effect-card__desc" data-i18n="effectBubbleDesc">用户消息底色、圆角与描边</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="userBubble" data-i18n-aria="userBubble" aria-label="用户气泡" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="userBubble">已开启</span>
+              <button type="button" class="effect-card__tune" data-effect-link="groupUserBubble" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <div id="view-overview" class="view" role="tabpanel" aria-labelledby="tab-overview" tabindex="0" hidden>
         <section class="cards" id="cards" aria-label="汇总"></section>
 
         <p id="truncationNote" class="inline-notice" role="status" hidden></p>
@@ -474,7 +682,12 @@
         <p id="settingsNoMatch" class="empty" data-i18n="noSettingsMatch" hidden>没有匹配的设置项</p>
 
         <div class="settings-grid">
-          <section class="settings-group">
+          <header class="settings-section-head">
+            <h2 class="settings-section-title" id="settingsSectionEffects" data-i18n="settingsSectionEffects">界面特效</h2>
+            <p class="settings-section-hint" data-i18n="settingsSectionEffectsHint">选择要启用的组件特效，并调整细节。</p>
+          </header>
+
+          <section class="settings-group" id="groupCompact">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="compact">紧凑排版</h2>
@@ -535,7 +748,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupUserBubble">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="userBubble">用户气泡</h2>
@@ -576,7 +789,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupComposerBeam">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="composerBeam">输入框流光</h2>
@@ -758,7 +971,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupSendEffect">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="sendEffect">发送特效</h2>
@@ -788,7 +1001,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupApproval">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="approvalOptions">审批提示</h2>
@@ -811,7 +1024,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupStatus">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="statusOptions">底部状态栏</h2>
@@ -860,7 +1073,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupOrb">
             <div class="group-head">
               <h2 class="group-title" data-i18n="orbOptions">思维球</h2>
               <button type="button" class="ui-reset" data-reset="orb" data-i18n="resetGroup">重置本组</button>
@@ -943,7 +1156,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupSkin">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="skinOptions">皮肤库</h2>
@@ -981,7 +1194,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupBackground">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="appBackgroundOptions">Orca 背景</h2>
@@ -1023,7 +1236,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupSidebar">
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="sidebarBeam">侧栏运行流光</h2>
@@ -1051,7 +1264,7 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <section class="settings-group" id="groupCustomCss">
             <div class="group-head">
               <h2 class="group-title" data-i18n="customCss">自定义 CSS</h2>
             </div>
@@ -1065,7 +1278,12 @@
             </div>
           </section>
 
-          <section class="settings-group">
+          <header class="settings-section-head">
+            <h2 class="settings-section-title" id="settingsSectionGeneral" data-i18n="settingsSectionGeneral">通用</h2>
+            <p class="settings-section-hint" data-i18n="settingsSectionGeneralHint">配置导入导出与后台注入；语言、币种与刷新间隔在 Orca 的插件设置中调整。</p>
+          </header>
+
+          <section class="settings-group" id="groupConfigIo">
             <div class="group-head">
               <h2 class="group-title" data-i18n="configIo">配置导入导出</h2>
             </div>
@@ -1214,7 +1432,8 @@
       const MAX_IMAGE_DATA_URL_CHARS = 160000
       const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
       const GUARD_TABS = ['guard']
-      const TABS = DATA_TABS.concat(GUARD_TABS, ['metal', 'settings', 'about'])
+      const EFFECTS_TABS = ['effects', 'metal']
+      const TABS = EFFECTS_TABS.concat(DATA_TABS, GUARD_TABS, ['settings', 'about'])
       const AUDIT_FETCH_LIMIT = 1000
       const AUDIT_PAGE_SIZE = 100
 
@@ -1251,16 +1470,46 @@
       const MESSAGES = {
         'zh-CN': {
           title: 'Orca FX',
-          subtitle: '本地用量与上下文遥测',
+          subtitle: '组件 UI 特效与界面增强',
           refresh: '刷新',
           skipToContent: '跳到主要内容',
           tabsLabel: '面板页签',
+          tabEffects: '特效',
           tabOverview: '概览',
           tabRequests: '请求',
           tabModels: '模型',
           tabWorkspaces: '工作区',
           tabSettings: '设置',
           tabAbout: '关于',
+          effectsHeroBadge: 'UI 特效',
+          effectsHeroHint: '开关立即生效；“调整”会跳到对应设置。',
+          effectsCardsLabel: '界面特效',
+          effectsSummaryLoading: '正在读取特效状态…',
+          effectsEnabledSummary: '已启用 {count} 项界面特效',
+          effectsStatusIdle: '等待注入器状态',
+          effectsStatusConnected: '已连接 · {targets} 个目标',
+          effectsStatusDisconnected: '未连接注入器',
+          effectsStatusError: '注入异常：{error}',
+          effectOn: '已开启',
+          effectOff: '已关闭',
+          effectTune: '调整',
+          effectStatusTitle: '状态栏特效',
+          effectComposerBeamDesc: '输入框边缘的流光与配色',
+          effectSendDesc: '发送消息时的一次性动画',
+          effectApprovalDesc: '审批与提问卡片的注意力提示',
+          effectStatusDesc: 'Agent 工作时状态栏的扫光',
+          effectOrbDesc: '聊天中的动态思维球',
+          effectMetalDesc: '液态金属按钮、边框与高光',
+          effectBackgroundDesc: '为画布与侧栏铺背景图',
+          effectSidebarDesc: '运行中会话的侧栏扫光',
+          effectSkinsDesc: '输入框纹理与自定义图片',
+          effectCompactDesc: '收紧消息间距与行高',
+          effectBubbleDesc: '用户消息底色、圆角与描边',
+          settingsSectionEffects: '界面特效',
+          settingsSectionEffectsHint: '选择要启用的组件特效，并调整细节。',
+          settingsSectionGeneral: '通用',
+          settingsSectionGeneralHint:
+            '配置导入导出与后台注入；语言、币种与刷新间隔在 Orca 的插件设置中调整。',
           range: '范围',
           provider: 'Provider',
           model: '模型',
@@ -1730,16 +1979,46 @@
         },
         en: {
           title: 'Orca FX',
-          subtitle: 'Local usage and context telemetry',
+          subtitle: 'Component UI effects and interface enhancements',
           refresh: 'Refresh',
           skipToContent: 'Skip to main content',
           tabsLabel: 'Panel sections',
+          tabEffects: 'Effects',
           tabOverview: 'Overview',
           tabRequests: 'Requests',
           tabModels: 'Models',
           tabWorkspaces: 'Workspaces',
           tabSettings: 'Settings',
           tabAbout: 'About',
+          effectsHeroBadge: 'UI effects',
+          effectsHeroHint: 'Toggles apply instantly; Tune jumps to the matching settings.',
+          effectsCardsLabel: 'UI effects',
+          effectsSummaryLoading: 'Reading effect state…',
+          effectsEnabledSummary: '{count} UI effects enabled',
+          effectsStatusIdle: 'Waiting for injector status',
+          effectsStatusConnected: 'Connected · {targets} targets',
+          effectsStatusDisconnected: 'Injector not connected',
+          effectsStatusError: 'Injection error: {error}',
+          effectOn: 'On',
+          effectOff: 'Off',
+          effectTune: 'Tune',
+          effectStatusTitle: 'Status bar effects',
+          effectComposerBeamDesc: 'Glowing beam around the composer',
+          effectSendDesc: 'One-shot animation when a message is sent',
+          effectApprovalDesc: 'Attention cue for approval and question cards',
+          effectStatusDesc: 'Status bar sweep while the agent works',
+          effectOrbDesc: 'Animated thinking orb inside the chat',
+          effectMetalDesc: 'Liquid metal buttons, borders and highlights',
+          effectBackgroundDesc: 'Background image for canvas and sidebar',
+          effectSidebarDesc: 'Sidebar sweep for running sessions',
+          effectSkinsDesc: 'Composer textures and custom images',
+          effectCompactDesc: 'Tighter message spacing and line height',
+          effectBubbleDesc: 'Tint, radius and border for user messages',
+          settingsSectionEffects: 'Interface effects',
+          settingsSectionEffectsHint: 'Choose which component effects run and tune the details.',
+          settingsSectionGeneral: 'General',
+          settingsSectionGeneralHint:
+            'Config import/export and background injection; language, currency and refresh live in Orca plugin settings.',
           range: 'Range',
           provider: 'Provider',
           model: 'Model',
@@ -2656,7 +2935,7 @@
         metalHandle: null,
         metalMounted: false,
         metalPaused: false,
-        tab: 'overview',
+        tab: 'effects',
         filters: { range: 'all', provider: 'all', model: 'all', workspace: 'all', search: '' },
         language: 'zh-CN',
         currency: 'USD',
@@ -2790,6 +3069,7 @@
           renderCurrentView()
         }
         if (state.guard.rendered) renderGuard()
+        if (state.ui) renderEffectsHub(state.ui.config, state.ui.status)
       }
 
       function notify(message) {
@@ -4207,6 +4487,158 @@
         return saveUi({ metal: patch })
       }
 
+      /*
+       * The effects hub is the panel's front page. Each card maps onto one
+       * existing config key so the quick switch and the settings group keep a
+       * single source of truth: saving goes through saveUi/patchMetal and the
+       * returned ui state re-renders both places.
+       */
+      const EFFECT_HUB_CARDS = [
+        {
+          key: 'composerBeam',
+          on: (config) => config.composerBeam === true,
+          patch: (enabled) => ({ composerBeam: enabled })
+        },
+        {
+          key: 'sendEffect',
+          on: (config) => config.sendEffect === true,
+          patch: (enabled) => ({ sendEffect: enabled })
+        },
+        {
+          key: 'approvalEffect',
+          on: (config) => config.approvalEffect !== 'off',
+          patch: (enabled) => ({
+            approvalEffect: enabled ? state.lastApprovalEffect : 'off'
+          })
+        },
+        {
+          key: 'statusEffect',
+          on: (config) => config.statusEffect !== 'off',
+          patch: (enabled) => ({
+            statusEffect: enabled ? state.lastStatusEffect : 'off'
+          })
+        },
+        {
+          key: 'orbEnabled',
+          on: (config) => config.orbEnabled === true,
+          patch: (enabled) => ({ orbEnabled: enabled })
+        },
+        {
+          key: 'metal',
+          on: (config) => config.metal?.enabled !== false,
+          metal: true
+        },
+        {
+          key: 'appBackground',
+          on: (config) => config.appBackground === true,
+          patch: (enabled) => ({ appBackground: enabled })
+        },
+        {
+          key: 'sidebarBeam',
+          on: (config) => config.sidebarBeam === true,
+          patch: (enabled) => ({ sidebarBeam: enabled })
+        },
+        {
+          key: 'composerSkin',
+          on: (config) => config.composerSkin === true,
+          patch: (enabled) => ({ composerSkin: enabled })
+        },
+        {
+          key: 'compact',
+          on: (config) => config.compact === true,
+          patch: (enabled) => ({ compact: enabled })
+        },
+        {
+          key: 'userBubble',
+          on: (config) => config.userBubble === true,
+          patch: (enabled) => ({ userBubble: enabled })
+        }
+      ]
+      let effectTargetTimer = null
+
+      function effectsStatusInfo(uiStatus) {
+        if (!uiStatus) return { text: t('effectsStatusIdle'), tone: 'idle' }
+        if (uiStatus.error) {
+          return {
+            text: t('effectsStatusError').replace('{error}', uiStatus.error),
+            tone: 'error'
+          }
+        }
+        if (uiStatus.connected) {
+          return {
+            text: t('effectsStatusConnected').replace(
+              '{targets}',
+              String(uiStatus.targets ?? 0)
+            ),
+            tone: 'on'
+          }
+        }
+        return { text: t('effectsStatusDisconnected'), tone: 'off' }
+      }
+
+      function renderEffectsHub(config, uiStatus) {
+        if (!config) return
+        let enabled = 0
+        for (const card of EFFECT_HUB_CARDS) {
+          const on = card.on(config)
+          if (on) enabled += 1
+          const toggle = document.querySelector(`[data-effect-toggle="${card.key}"]`)
+          if (toggle) toggle.checked = on
+          const stateNode = document.querySelector(`[data-effect-state="${card.key}"]`)
+          if (stateNode) {
+            stateNode.textContent = t(on ? 'effectOn' : 'effectOff')
+            stateNode.classList.toggle('is-on', on)
+          }
+          const cardNode = document.querySelector(`[data-effect-card="${card.key}"]`)
+          if (cardNode) cardNode.classList.toggle('is-on', on)
+        }
+        const summary = byId('effectsSummary')
+        if (summary) {
+          summary.textContent = t('effectsEnabledSummary').replace(
+            '{count}',
+            String(enabled)
+          )
+        }
+        const status = effectsStatusInfo(uiStatus)
+        const statusText = byId('effectsStatus')
+        if (statusText) statusText.textContent = status.text
+        const dot = byId('effectsStatusDot')
+        if (dot) dot.dataset.tone = status.tone
+      }
+
+      /**
+       * "Tune" deep links. Metal has its own tab; every other card scrolls to
+       * the matching settings group after clearing a stale settings search.
+       */
+      function openEffectTarget(target) {
+        if (!target) return
+        if (target === 'metal') {
+          switchTab('metal')
+          byId('tab-metal').focus()
+          return
+        }
+        const group = byId(target)
+        byId('settingsSearch').value = ''
+        state.settingsQuery = ''
+        filterSettings()
+        switchTab('settings')
+        byId('tab-settings').focus()
+        if (!group) return
+        if (typeof group.scrollIntoView === 'function') {
+          group.scrollIntoView({
+            block: 'start',
+            behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth'
+          })
+        }
+        group.classList.remove('is-target')
+        void group.offsetWidth
+        group.classList.add('is-target')
+        clearTimeout(effectTargetTimer)
+        effectTargetTimer = setTimeout(() => group.classList.remove('is-target'), 1800)
+      }
+
       function renderUi(stateData) {
         state.ui = stateData
         state.skins = Array.isArray(stateData.skins) ? stateData.skins : state.skins
@@ -4356,6 +4788,7 @@
         byId('aboutRequiredOrca').textContent = PLUGIN_META.requiredOrca
         byId('aboutSelectorBaseline').textContent = PLUGIN_META.selectorBaseline
 
+        renderEffectsHub(config, status)
         if (state.settingsQuery) filterSettings()
       }
 
@@ -4745,6 +5178,20 @@
           const showGroup = !query || (items.length > 0 ? visible > 0 : title.includes(query))
           group.hidden = !showGroup
           if (showGroup) anyVisible = true
+        }
+
+        // Section headings only make sense while their section has a match.
+        for (const head of document.querySelectorAll('.settings-section-head')) {
+          let next = head.nextElementSibling
+          let sectionVisible = false
+          while (next && !next.classList.contains('settings-section-head')) {
+            if (next.classList.contains('settings-group') && !next.hidden) {
+              sectionVisible = true
+              break
+            }
+            next = next.nextElementSibling
+          }
+          head.hidden = Boolean(query) && !sectionVisible
         }
 
         byId('settingsNoMatch').hidden = anyVisible
@@ -5401,7 +5848,7 @@
       }
 
       function switchTab(tab) {
-        const next = TABS.includes(tab) ? tab : 'overview'
+        const next = TABS.includes(tab) ? tab : 'effects'
         state.tab = next
         const isData = DATA_TABS.includes(next)
 
@@ -5457,6 +5904,23 @@
       function bindEvents() {
         buildUiOptions()
         bindTabKeys()
+
+        for (const toggle of document.querySelectorAll('[data-effect-toggle]')) {
+          toggle.addEventListener('change', () => {
+            const card = EFFECT_HUB_CARDS.find(
+              (item) => item.key === toggle.dataset.effectToggle
+            )
+            if (!card) return
+            if (card.metal) {
+              void patchMetal({ enabled: toggle.checked })
+              return
+            }
+            void saveUi(card.patch(toggle.checked))
+          })
+        }
+        for (const link of document.querySelectorAll('[data-effect-link]')) {
+          link.addEventListener('click', () => openEffectTarget(link.dataset.effectLink))
+        }
 
         byId('refresh').addEventListener('click', () => {
           if (DATA_TABS.includes(state.tab)) void load(true)
@@ -5895,6 +6359,7 @@
         frame.plugin.on('ui.status', (status) => {
           if (state.ui) state.ui.status = status
           renderDiagnostics(status)
+          renderEffectsHub(state.ui?.config, status)
         })
 
         document.addEventListener('visibilitychange', () => {
