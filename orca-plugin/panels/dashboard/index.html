@@ -4324,7 +4324,10 @@
         setRange('uiOrbSpeed', 'uiOrbSpeedValue', config.orbSpeed)
         setRange('uiOrbGlow', 'uiOrbGlowValue', config.orbGlow)
         renderOrbPreview(config)
-        renderMetal(config, stateData.metalParams)
+        // `config` is the whole UI config; renderMetal expects the nested
+        // metal configuration. Passing the outer object left every chip
+        // unmatched and made the preview ignore component/material/motion.
+        renderMetal(config.metal, stateData.metalParams)
 
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
