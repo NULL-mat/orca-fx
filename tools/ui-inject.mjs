@@ -69,6 +69,13 @@ import {
   frostSnowEnabled,
   readFrostSnowEngine
 } from './frost-snow-runtime.mjs'
+import {
+  buildCaretGlowDisposeSource,
+  buildCaretGlowSource,
+  caretGlowConfigFromUi,
+  caretGlowEnabled,
+  readCaretGlowEngine
+} from './caret-glow-runtime.mjs'
 // The runtime is self-contained (materials, defaults, shader). Importing it
 // for its side effect gives this Node script the same normalisation the page
 // uses, without depending on TypeScript type stripping.
@@ -88,6 +95,7 @@ const METAL_RUNTIME_PATH = join(HERE, '..', 'panels', 'dashboard', 'liquid-metal
 const METAL_RUNTIME_SOURCE = readFileSync(METAL_RUNTIME_PATH, 'utf8')
 const CRYSTAL_RUNTIME_SOURCE = readCrystalEngine()
 const FROST_SNOW_RUNTIME_SOURCE = readFrostSnowEngine()
+const CARET_GLOW_RUNTIME_SOURCE = readCaretGlowEngine()
 const IS_WORKER = workerData?.mode === 'worker'
 const DEFAULT_CONFIG = {
   version: 1,
@@ -160,6 +168,22 @@ const DEFAULT_CONFIG = {
   frostSnowRelief: 55,
   frostSnowDepositSpeed: 45,
   frostSnowTrigger: 'content',
+  caretGlow: false,
+  caretGlowStyle: 'soft-glow',
+  caretGlowTheme: 'coolWhite',
+  caretGlowColor: '#c4b5fd',
+  caretGlowForm: 'symmetric',
+  caretGlowTrigger: 'content',
+  caretGlowWidth: 2,
+  caretGlowBrightness: 88,
+  caretGlowInnerGlow: 65,
+  caretGlowOuterGlow: 55,
+  caretGlowTrailLength: 45,
+  caretGlowTrailDecay: 55,
+  caretGlowParticleDensity: 45,
+  caretGlowBreathRate: 0.6,
+  caretGlowOpacity: 95,
+  caretGlowSmoothing: 55,
   appBackground: false,
   appBackgroundScope: 'both',
   appBackgroundPreset: 'aurora',
@@ -887,6 +911,7 @@ function enabled(config) {
       config.composerSkin ||
       crystalEnabled(config) ||
       frostSnowEnabled(config) ||
+      caretGlowEnabled(config) ||
       config.appBackground ||
       config.sidebarBeam ||
       orbEnabled(config) ||
@@ -2444,6 +2469,7 @@ const BOOTSTRAP_SOURCE = `(() => {
 ;${METAL_RUNTIME_SOURCE}
 ;${CRYSTAL_RUNTIME_SOURCE}
 ;${FROST_SNOW_RUNTIME_SOURCE}
+;${CARET_GLOW_RUNTIME_SOURCE}
 ;(() => {
   try {
     const raw = localStorage.getItem('powertools-metal');
@@ -2466,6 +2492,14 @@ const BOOTSTRAP_SOURCE = `(() => {
     if (!raw) return;
     const settings = JSON.parse(raw);
     window.OrcaFrostSnow?.attach(settings);
+  } catch {}
+})()
+;(() => {
+  try {
+    const raw = localStorage.getItem('powertools-caret-glow');
+    if (!raw) return;
+    const settings = JSON.parse(raw);
+    window.OrcaCaretGlow?.attach(settings);
   } catch {}
 })()`
 
@@ -2527,6 +2561,7 @@ export function buildSource(config, live = readLive()) {
         localStorage.removeItem('powertools-metal');
         localStorage.removeItem('powertools-crystal');
         localStorage.removeItem('powertools-frost-snow');
+        localStorage.removeItem('powertools-caret-glow');
         localStorage.removeItem('powertools-agent');
       } catch {}
       document.getElementById('powertools-ui-style')?.remove();
@@ -2537,11 +2572,12 @@ export function buildSource(config, live = readLive()) {
       window.__powertoolsCrystal?.dispose?.();
       window.__powertoolsAgentTint?.dispose?.();
       window.__powertoolsFrostSnow?.dispose?.();
-      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas').forEach((el) => el.remove());
+      window.__powertoolsCaretGlow?.dispose?.();
+      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas, .pt-caret-glow-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger','powertoolsCaretGlow','powertoolsCaretGlowStyle','powertoolsCaretGlowTheme','powertoolsCaretGlowForm','powertoolsCaretGlowTrigger']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify([...CSS_VARS, ...AGENT_VARS])}) root.style.removeProperty(key);
@@ -2571,6 +2607,11 @@ export function buildSource(config, live = readLive()) {
   const frostSnowSource = frostSnowActive
     ? buildFrostSnowSource(config)
     : buildFrostSnowDisposeSource()
+  const caretGlowActive = caretGlowEnabled(config)
+  const caretGlowSettings = caretGlowConfigFromUi(config)
+  const caretGlowSource = caretGlowActive
+    ? buildCaretGlowSource(config)
+    : buildCaretGlowDisposeSource()
   const backgroundImage = resolveBackgroundImage(config)
   const backgroundVeil = Math.min(90, Math.max(0, Number(config.appBackgroundVeil) || 0))
   const backgroundScope = APP_BACKGROUND_SCOPES.includes(config.appBackgroundScope)
@@ -2641,6 +2682,11 @@ export function buildSource(config, live = readLive()) {
     powertoolsFrostSnowPlacement: frostSnowSettings.placement,
     powertoolsFrostSnowTheme: frostSnowSettings.theme,
     powertoolsFrostSnowTrigger: frostSnowSettings.trigger,
+    powertoolsCaretGlow: on(caretGlowActive),
+    powertoolsCaretGlowStyle: caretGlowSettings.style,
+    powertoolsCaretGlowTheme: caretGlowSettings.theme,
+    powertoolsCaretGlowForm: caretGlowSettings.form,
+    powertoolsCaretGlowTrigger: caretGlowSettings.trigger,
     powertoolsBackground: on(Boolean(backgroundImage)),
     powertoolsBackgroundScope: backgroundScope,
     powertoolsSidebar: on(config.sidebarBeam),
@@ -2718,6 +2764,16 @@ export function buildSource(config, live = readLive()) {
         localStorage.setItem('powertools-frost-snow', JSON.stringify(${JSON.stringify(frostSnowSettings)}));
       } else {
         localStorage.removeItem('powertools-frost-snow');
+      }
+    } catch {}
+  })()
+  ;${caretGlowSource}
+  ;(() => {
+    try {
+      if (${caretGlowActive ? 'true' : 'false'}) {
+        localStorage.setItem('powertools-caret-glow', JSON.stringify(${JSON.stringify(caretGlowSettings)}));
+      } else {
+        localStorage.removeItem('powertools-caret-glow');
       }
     } catch {}
   })()`

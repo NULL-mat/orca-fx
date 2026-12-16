@@ -533,12 +533,13 @@ test('each effect group pairs its switch with its own options', () => {
     'uiStatusEffectEnabled',
     'uiComposerSkin',
     'uiFrostSnow',
+    'uiCaretGlow',
     'uiAppBackground',
     'uiSidebarBeam'
   ])
   assert.equal(
     (html.match(/class="group-options ui-grid/g) ?? []).length,
-    10,
+    11,
     'every effect group has one options container'
   )
   assert.ok(!html.includes('data-reset="toggles"'), 'the standalone switch group is gone')
@@ -949,6 +950,7 @@ test('the effects hub exposes one working card per UI effect', () => {
     'composerBeam',
     'sendEffect',
     'approvalEffect',
+    'caretGlow',
     'statusEffect',
     'orbEnabled',
     'metal',
