@@ -216,6 +216,7 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 ## 说明
 
 - 插件 id 为 `orca-fx`，显示名为 `Orca FX`。
+- 从旧版插件升级时，首次读取会把 `ui-config.json`、`ui-status.json` 和审计日志迁移到 `%APPDATA%\orca\orca-fx`；旧目录保留作为备份。
 - 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准。
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
 - 第三方组件、版权与 MIT 许可文本见 [NOTICE.md](NOTICE.md)。
