@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import vm from 'node:vm'
+import { JSDOM } from 'jsdom'
 import { buildSource } from '../../tools/ui-inject.mjs'
 import { METAL_DEFAULTS, METAL_MATERIALS } from './liquid-metal.ts'
 
@@ -833,4 +834,193 @@ test('metal styles define the dark stage, capsules and reduced motion', () => {
   assert.match(css, /\.metal-chip\[aria-pressed="true"\]/)
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
   assert.match(reduced, /\.metal-stage/)
+})
+
+// ---- focused preview ------------------------------------------------------
+//
+// metal-preview.js is a classic script, so it is loaded into a jsdom window
+// with a recording stand-in for the shared engine. That keeps the check on
+// the preview adapter itself (which component nodes it hands the engine)
+// without needing WebGL, and fails if the old "all five types at once"
+// layout ever returns.
+
+function loadPreview(win) {
+  const source =
+    preview +
+    '\n;return (typeof window !== "undefined" ? window : globalThis).OrcaMetalPreview'
+  const factory = new Function('window', 'document', 'getComputedStyle', source)
+  return factory(win, win.document, win.getComputedStyle.bind(win))
+}
+
+function focusedPreview(component) {
+  const dom = new JSDOM(
+    '<!doctype html><html><body><div id="metalStage" class="metal-stage">' +
+      '<div class="metal-stage__labels">' +
+      '<span class="metal-label" data-metal-label="circle"></span>' +
+      '<span class="metal-label" data-metal-label="button"></span>' +
+      '<span class="metal-label" data-metal-label="badge"></span>' +
+      '<span class="metal-label" data-metal-label="neighbor"></span>' +
+      '</div></div></body></html>'
+  )
+  const win = dom.window
+  const stage = win.document.getElementById('metalStage')
+  stage.getBoundingClientRect = () => ({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 360,
+    bottom: 320,
+    width: 360,
+    height: 320
+  })
+  const registered = []
+  const add = stage.addEventListener.bind(stage)
+  stage.addEventListener = (type, listener, options) => {
+    registered.push(type)
+    add(type, listener, options)
+  }
+  const engineCalls = []
+  win.OrcaLiquidMetal = {
+    create(options) {
+      const call = { nodes: options.nodes, config: options.config, updates: [] }
+      engineCalls.push(call)
+      return {
+        mode: 'fallback',
+        setNodes(nodes) {
+          call.nodes = nodes
+          call.updates.push(nodes)
+        },
+        setConfig(config) {
+          call.config = config
+        },
+        setActive() {},
+        setReducedMotion() {},
+        setPointer() {},
+        setNodeState() {},
+        render() {},
+        pause() {},
+        resume() {},
+        dispose() {},
+        diagnostics() {
+          return {
+            version: 1,
+            engine: 'liquid-metal',
+            mode: 'fallback',
+            contexts: 0,
+            nodes: call.nodes.length
+          }
+        }
+      }
+    }
+  }
+  const handle = loadPreview(win).mount({
+    stage,
+    config: { ...METAL_DEFAULTS, component },
+    materials: [],
+    reducedMotion: false
+  })
+  return { dom, win, stage, handle, engineCalls, registered }
+}
+
+function nodeSignature(node) {
+  return [
+    node.kind,
+    Math.round(node.rect.x),
+    Math.round(node.rect.y),
+    Math.round(node.rect.w),
+    Math.round(node.rect.h)
+  ].join(':')
+}
+
+test('preview draws only the selected component type, large and centred', () => {
+  const components = ['circle', 'text', 'button', 'badge', 'icon']
+  const signatures = new Set()
+  for (const component of components) {
+    const { handle, engineCalls, stage } = focusedPreview(component)
+    assert.equal(engineCalls.length, 1, 'one engine per mount')
+    const nodes = engineCalls[0].nodes
+    assert.equal(nodes.length, 2, `${component}: subject plus neighbour only`)
+    const kinds = nodes.map((node) => node.kind).sort()
+    assert.deepEqual(kinds, [component, 'plain'].sort(), `${component}: other types are not drawn`)
+    const primary = nodes.find((node) => node.selected)
+    assert.ok(primary, `${component}: subject is selected`)
+    assert.equal(primary.kind, component)
+    const neighbour = nodes.find((node) => node.kind === 'plain')
+    assert.equal(neighbour.selected, false)
+    // The subject is the preview subject, not one of five small chips.
+    const widthShare = primary.rect.w / 360
+    const heightShare = primary.rect.h / 320
+    assert.ok(
+      Math.max(widthShare, heightShare) >= 0.38,
+      `${component}: subject is large (${widthShare.toFixed(2)} × ${heightShare.toFixed(2)})`
+    )
+    assert.ok(
+      Math.abs(primary.rect.x + primary.rect.w / 2 - 180) < 1,
+      `${component}: subject is horizontally centred`
+    )
+    // Neighbour sits below the subject so it can still reflect into it.
+    assert.ok(neighbour.rect.y >= primary.rect.y + primary.rect.h, 'neighbour is below')
+    signatures.add(nodeSignature(primary))
+    assert.equal(stage.getAttribute('data-metal-component'), component)
+    handle.dispose()
+  }
+  assert.equal(signatures.size, components.length, 'each type has distinct geometry')
+})
+
+test('changing 组件类型 through update() changes the preview nodes', () => {
+  const { handle, engineCalls, stage, win } = focusedPreview('circle')
+  assert.deepEqual(engineCalls[0].nodes.map((node) => node.kind), ['circle', 'plain'])
+  const labels = (id) => win.document.querySelector(`[data-metal-label="${id}"]`)
+  assert.equal(labels('circle').hidden, false)
+  assert.equal(labels('button').hidden, true)
+
+  handle.update({ ...METAL_DEFAULTS, component: 'button' })
+  const nodes = engineCalls[0].nodes
+  assert.deepEqual(
+    nodes.map((node) => node.kind),
+    ['button', 'plain'],
+    'the previous subject is replaced, not highlighted'
+  )
+  assert.equal(nodes[0].id, 'button')
+  assert.equal(nodes[0].selected, true)
+  assert.equal(stage.getAttribute('data-metal-component'), 'button')
+  assert.equal(labels('button').hidden, false)
+  assert.equal(labels('circle').hidden, true)
+  assert.ok(Number.parseFloat(labels('button').style.fontSize) >= 12, 'button label scales up')
+
+  handle.update({ ...METAL_DEFAULTS, component: 'icon' })
+  assert.deepEqual(engineCalls[0].nodes.map((node) => node.kind), ['icon', 'plain'])
+  assert.equal(labels('button').hidden, true, 'stale label is hidden')
+  assert.equal(labels('neighbor').hidden, false)
+  handle.dispose()
+})
+
+test('focused preview stays idempotent across repeated config renders', () => {
+  const { handle, stage, engineCalls, registered } = focusedPreview('circle')
+  const listenerCount = registered.length
+  for (let index = 0; index < 6; index += 1) {
+    handle.update({ ...METAL_DEFAULTS, component: index % 2 ? 'text' : 'circle' })
+  }
+  assert.equal(engineCalls.length, 1, 'no second engine/WebGL context')
+  assert.equal(stage.querySelectorAll('canvas').length, 1, 'one canvas')
+  assert.equal(stage.querySelectorAll('.metal-fallback').length, 1, 'one fallback host')
+  assert.equal(registered.length, listenerCount, 'no duplicate pointer listeners')
+  assert.equal(stage.querySelectorAll('[data-metal-label]').length, 4, 'labels are not cloned')
+  handle.dispose()
+})
+
+test('metal card stacks preview above controls at every width', () => {
+  // Match the standalone rule, not `.effect-detail__metal .metal-layout`.
+  const start = css.search(/^\.metal-layout\s*\{/m)
+  assert.ok(start > -1, 'CSS defines the metal layout')
+  const rule = css.slice(start, css.indexOf('}', start))
+  assert.match(rule, /grid-template-columns:\s*minmax\(0,\s*1fr\)/)
+  assert.doesNotMatch(css, /grid-template-columns:\s*minmax\(0,\s*1\.25fr\)/)
+  assert.doesNotMatch(css, /@media \(min-width: 640px\)\s*\{[^}]*\.metal-layout/)
+  // DOM order matches visual order: preview section, then config controls.
+  const previewAt = html.indexOf('class="metal-preview-panel"')
+  const configAt = html.indexOf('class="metal-config-panel"')
+  assert.ok(previewAt > -1 && configAt > previewAt)
+  assert.match(html, /class="metal-layout">\s*<section class="metal-preview-panel">/)
 })

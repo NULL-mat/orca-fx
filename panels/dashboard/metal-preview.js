@@ -2,12 +2,16 @@
  * Liquid Metal preview adapter for the Token Lens panel.
  *
  * The panel owns the capsule configuration UI; this file only owns the stage:
- * it lays out the five component types plus a plain neighbour card, hands
- * them to the shared WebGL engine, forwards pointer movement so the cursor
- * reflection and liquid bending can be felt, and reports the render mode.
+ * it lays out the selected component type as the focused preview subject plus
+ * one plain neighbour card, hands them to the shared WebGL engine, forwards
+ * pointer movement so the cursor reflection and liquid bending can be felt,
+ * and reports the render mode.
  *
- * The stage canvas is created here, not in index.html, so a WebGL failure
- * falls back to the SVG metal without leaving a dead canvas behind.
+ * The other component types stay selectable in the config panel; only the
+ * selected one is drawn, large and centred, so changing 组件类型 is visible
+ * immediately. The stage canvas is created here, not in index.html, so a
+ * WebGL failure falls back to the SVG metal without leaving a dead canvas
+ * behind.
  */
 ;(function (root) {
   'use strict'
@@ -49,52 +53,99 @@
   }
 
   /**
-   * Design-space layout (360 × 220) scaled to the stage. All five component
-   * types are visible at once, and the plain card on the right is what the
-   * metal components reflect.
+   * Focused layout: the configured component type is the subject, drawn large
+   * and centred, with one plain neighbour card kept below it so the neighbour
+   * reflection still has something to reflect.
+   *
+   * Before this, all five component types were drawn at once and `selected`
+   * only toggled an outline, so switching 组件类型 looked like nothing had
+   * changed. Laying out two nodes whose geometry depends on `config.component`
+   * makes the choice visible, and keeps the shared engine untouched.
    */
   function layout(stage, config) {
     var rect = stage.getBoundingClientRect()
-    var width = Math.max(260, rect.width || stage.clientWidth || 360)
-    var height = Math.max(200, rect.height || stage.clientHeight || 260)
-    var scale = clamp(Math.min(width / 360, height / 220), 0.62, 1.5)
-    var offsetX = (width - 360 * scale) / 2
-    var offsetY = (height - 220 * scale) / 2 - 6
+    var width = Math.max(240, rect.width || stage.clientWidth || 360)
+    var height = Math.max(200, rect.height || stage.clientHeight || 320)
     var family = ''
     try {
       family = getComputedStyle(stage).fontFamily || ''
     } catch (error) {
       family = ''
     }
-    var font =
-      '700 ' + (46 * scale).toFixed(1) + 'px ' + (family || 'system-ui, sans-serif')
+    var font = family || 'system-ui, sans-serif'
+    var component = config && config.component ? config.component : 'circle'
 
-    function node(id, kind, x, y, w, h, radius, extra) {
+    var pad = 14
+    var hint = 24
+    var gap = 16
+    var neighbourH = clamp(height * 0.15, 32, 54)
+    var neighbourW = clamp(width * 0.58, 150, 280)
+    var neighbourY = height - hint - neighbourH
+    var areaTop = pad
+    var areaH = Math.max(70, neighbourY - gap - areaTop)
+    var cx = width / 2
+
+    function subject(kind, w, h, radius, extra) {
       return Object.assign(
         {
-          id: id,
+          id: kind,
           kind: kind,
           rect: {
-            x: offsetX + x * scale,
-            y: offsetY + y * scale,
-            w: w * scale,
-            h: h * scale
+            x: cx - w / 2,
+            y: areaTop + (areaH - h) / 2,
+            w: w,
+            h: h
           },
-          radius: radius * scale,
-          selected: kind === config.component
+          radius: radius,
+          selected: kind === component
         },
         extra || {}
       )
     }
 
-    return [
-      node('circle', 'circle', 14, 12, 58, 58, 29, { text: 'ArrowUp' }),
-      node('text', 'text', 88, 10, 170, 62, 10, { text: 'Liquid', font: font }),
-      node('badge', 'badge', 274, 32, 58, 24, 12, { text: 'NEW' }),
-      node('button', 'button', 14, 104, 120, 40, 20, { text: 'Send' }),
-      node('icon', 'icon', 150, 105, 38, 38, 10, { path: SPARK }),
-      node('neighbor', 'plain', 204, 100, 142, 48, 14, { text: 'Neighbour' })
-    ]
+    var primary
+    if (component === 'text') {
+      var textH = clamp(areaH * 0.46, 52, 132)
+      primary = subject('text', Math.min(width * 0.86, 420), textH, 10, {
+        text: 'Liquid',
+        font: '700 ' + (textH * 0.82).toFixed(1) + 'px ' + font
+      })
+    } else if (component === 'button') {
+      var buttonH = clamp(areaH * 0.34, 48, 96)
+      primary = subject('button', Math.min(width * 0.68, 300), buttonH, buttonH / 2, {
+        text: 'Send',
+        labelSize: clamp(buttonH * 0.3, 12, 26)
+      })
+    } else if (component === 'badge') {
+      var badgeH = clamp(areaH * 0.24, 30, 64)
+      primary = subject('badge', Math.min(width * 0.46, 210), badgeH, badgeH / 2, {
+        text: 'NEW',
+        labelSize: clamp(badgeH * 0.36, 10, 20)
+      })
+    } else if (component === 'icon') {
+      var iconSize = Math.min(areaH * 0.82, width * 0.44)
+      primary = subject('icon', iconSize, iconSize, iconSize * 0.22, { path: SPARK })
+    } else {
+      var circleSize = Math.min(areaH * 0.94, width * 0.62)
+      primary = subject('circle', circleSize, circleSize, circleSize / 2, { text: 'ArrowUp' })
+    }
+
+    var neighbour = {
+      id: 'neighbor',
+      kind: 'plain',
+      rect: {
+        x: cx - neighbourW / 2,
+        y: neighbourY,
+        w: neighbourW,
+        h: neighbourH
+      },
+      radius: Math.min(14, neighbourH / 2),
+      selected: false,
+      text: 'Neighbour',
+      labelSize: clamp(neighbourH * 0.26, 10, 15)
+    }
+
+    return [primary, neighbour]
   }
 
   function placeLabels(stage, nodes) {
@@ -104,11 +155,15 @@
     for (var j = 0; j < labels.length; j += 1) {
       var label = labels[j]
       var node = byId[label.getAttribute('data-metal-label')]
+      // Tight, non-overlapping layout: a label without a node must not
+      // linger at a stale position from the previous component type.
+      label.hidden = !node
       if (!node) continue
       label.style.left = node.rect.x + 'px'
       label.style.top = node.rect.y + 'px'
       label.style.width = node.rect.w + 'px'
       label.style.height = node.rect.h + 'px'
+      label.style.fontSize = node.labelSize ? node.labelSize + 'px' : ''
     }
   }
 
@@ -147,6 +202,11 @@
     stage.insertBefore(fallback, canvas.nextSibling)
 
     var nodes = layout(stage, config)
+    try {
+      stage.setAttribute('data-metal-component', config.component || 'circle')
+    } catch (error) {
+      /* attribute is diagnostic only */
+    }
     placeLabels(stage, nodes)
     var engine = root.OrcaLiquidMetal.create({
       canvas: canvas,
@@ -176,6 +236,11 @@
     function relayout() {
       if (disposed) return
       nodes = layout(stage, config)
+      try {
+        stage.setAttribute('data-metal-component', config.component || 'circle')
+      } catch (error) {
+        /* attribute is diagnostic only */
+      }
       placeLabels(stage, nodes)
       engine.setNodes(nodes)
       engine.setConfig(config, resolveMaterial(materials, config.material))
