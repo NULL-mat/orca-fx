@@ -235,6 +235,23 @@
             </div>
           </article>
 
+          <article class="effect-card" data-effect-card="frostSnow">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="frostSnow">冰霜飘雪</h3>
+                <p class="effect-card__desc" data-i18n="effectFrostSnowDesc">边缘霜层与上方缓慢飘落的微雪</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="frostSnow" data-i18n-aria="frostSnow" aria-label="冰霜飘雪" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="frostSnow">已关闭</span>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupFrostSnow" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
           <h3 class="effect-group-label" data-i18n="effectGroupLayout">排版与气泡</h3>
           <article class="effect-card" data-effect-card="compact">
             <div class="effect-card__head">
@@ -1362,6 +1379,98 @@
             </div>
           </section>
 
+          <section class="settings-group" id="groupFrostSnow">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="frostSnow">冰霜飘雪</h2>
+                <small class="group-hint" data-i18n="frostSnowHint">输入框边缘自然凝结的霜层与上方微雪</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiFrostSnow" type="checkbox" />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="frostSnow">冰霜飘雪</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="frostSnow" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid frost-snow-options">
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowMotion" data-i18n="frostSnowMotion">粒子运动</label>
+                <select id="uiFrostSnowMotion"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowForm" data-i18n="frostSnowForm">霜层形态</label>
+                <select id="uiFrostSnowForm"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowPlacement" data-i18n="frostSnowPlacement">装饰位置</label>
+                <select id="uiFrostSnowPlacement"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowTheme" data-i18n="frostSnowTheme">色彩主题</label>
+                <select id="uiFrostSnowTheme"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowColor" data-i18n="frostSnowColor">自定义颜色</label>
+                <input id="uiFrostSnowColor" type="color" />
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowTrigger" data-i18n="frostSnowTrigger">触发方式</label>
+                <select id="uiFrostSnowTrigger"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowCount" data-i18n="frostSnowCount">粒子数量</label>
+                <div class="range-row">
+                  <input id="uiFrostSnowCount" type="range" min="0" max="60" step="1" aria-label="粒子数量" />
+                  <input id="uiFrostSnowCountValue" type="number" min="0" max="60" step="1" aria-label="粒子数量数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowSize" data-i18n="frostSnowSize">粒子大小</label>
+                <div class="range-row">
+                  <input id="uiFrostSnowSize" type="range" min="0" max="100" step="1" aria-label="粒子大小" />
+                  <input id="uiFrostSnowSizeValue" type="number" min="0" max="100" step="1" aria-label="粒子大小数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowSpeed" data-i18n="frostSnowSpeed">运动速度</label>
+                <div class="range-row">
+                  <input id="uiFrostSnowSpeed" type="range" min="0" max="100" step="1" aria-label="运动速度" />
+                  <input id="uiFrostSnowSpeedValue" type="number" min="0" max="100" step="1" aria-label="运动速度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowParticleOpacity" data-i18n="frostSnowParticleOpacity">粒子不透明度</label>
+                <div class="range-row">
+                  <input id="uiFrostSnowParticleOpacity" type="range" min="0" max="100" step="1" aria-label="粒子不透明度" />
+                  <input id="uiFrostSnowParticleOpacityValue" type="number" min="0" max="100" step="1" aria-label="粒子不透明度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowThickness" data-i18n="frostSnowThickness">霜层厚度</label>
+                <div class="range-row">
+                  <input id="uiFrostSnowThickness" type="range" min="0" max="100" step="1" aria-label="霜层厚度" />
+                  <input id="uiFrostSnowThicknessValue" type="number" min="0" max="100" step="1" aria-label="霜层厚度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowRelief" data-i18n="frostSnowRelief">边缘起伏</label>
+                <div class="range-row">
+                  <input id="uiFrostSnowRelief" type="range" min="0" max="100" step="1" aria-label="边缘起伏" />
+                  <input id="uiFrostSnowReliefValue" type="number" min="0" max="100" step="1" aria-label="边缘起伏数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiFrostSnowDepositSpeed" data-i18n="frostSnowDepositSpeed">凝结速度</label>
+                <div class="range-row">
+                  <input id="uiFrostSnowDepositSpeed" type="range" min="0" max="100" step="1" aria-label="凝结速度" />
+                  <input id="uiFrostSnowDepositSpeedValue" type="number" min="0" max="100" step="1" aria-label="凝结速度数值" />
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section class="settings-group" id="groupBackground">
             <div class="group-head">
               <div class="group-label">
@@ -2047,6 +2156,48 @@
           crystalModeGrow: '动态生长',
           crystalModeShimmer: '微光闪动',
           crystalHint: '冰晶由运行时按配置程序化生成，不依赖固定图片；中心区域保持干净',
+          frostSnow: '冰霜飘雪',
+          frostSnowHint: '输入框边缘自然凝结的霜层与上方微雪',
+          effectFrostSnowDesc: '边缘霜层与上方缓慢飘落的微雪',
+          frostSnowMotion: '粒子运动',
+          frostSnowMotionFall: '飘落',
+          frostSnowMotionRise: '上浮',
+          frostSnowMotionFloat: '悬浮',
+          frostSnowMotionTwinkle: '闪烁',
+          frostSnowForm: '霜层形态',
+          frostSnowFormThin: '薄霜',
+          frostSnowFormSnow: '积雪',
+          frostSnowFormCrystal: '冰晶',
+          frostSnowPlacement: '装饰位置',
+          frostSnowPlacementTop: '顶部',
+          frostSnowPlacementBottom: '底部',
+          frostSnowPlacementAll: '四周',
+          frostSnowPlacementCorners: '边角',
+          frostSnowTheme: '色彩主题',
+          frostSnowThemeIce: '冰蓝',
+          frostSnowThemeSilver: '银白',
+          frostSnowThemeLilac: '淡紫',
+          frostSnowThemeCustom: '自定义',
+          frostSnowColor: '自定义颜色',
+          frostSnowTrigger: '触发方式',
+          frostSnowTriggerContent: '输入内容时',
+          frostSnowTriggerFocus: '聚焦输入框时',
+          frostSnowTriggerAlways: '一直显示',
+          frostSnowTriggerWorking: 'Agent 工作时',
+          frostSnowCount: '粒子数量',
+          frostSnowCountValue: '粒子数量数值',
+          frostSnowSize: '粒子大小',
+          frostSnowSizeValue: '粒子大小数值',
+          frostSnowSpeed: '运动速度',
+          frostSnowSpeedValue: '运动速度数值',
+          frostSnowParticleOpacity: '粒子不透明度',
+          frostSnowParticleOpacityValue: '粒子不透明度数值',
+          frostSnowThickness: '霜层厚度',
+          frostSnowThicknessValue: '霜层厚度数值',
+          frostSnowRelief: '边缘起伏',
+          frostSnowReliefValue: '边缘起伏数值',
+          frostSnowDepositSpeed: '凝结速度',
+          frostSnowDepositSpeedValue: '凝结速度数值',
           appBackground: '启用背景',
           appBackgroundOptions: 'Orca 背景',
           appBackgroundHint: '为聊天画布与侧栏铺一层背景图',
@@ -2719,6 +2870,48 @@
           crystalModeGrow: 'Dynamic growth',
           crystalModeShimmer: 'Shimmer',
           crystalHint: 'The frost is generated from these settings at runtime, not a fixed image; the centre stays clean',
+          frostSnow: 'Frost & Snow',
+          frostSnowHint: 'Natural frost along the composer edge with micro-snow above',
+          effectFrostSnowDesc: 'Edge frost and slowly drifting micro-snow above',
+          frostSnowMotion: 'Particle motion',
+          frostSnowMotionFall: 'Falling',
+          frostSnowMotionRise: 'Rising',
+          frostSnowMotionFloat: 'Floating',
+          frostSnowMotionTwinkle: 'Twinkling',
+          frostSnowForm: 'Frost form',
+          frostSnowFormThin: 'Thin frost',
+          frostSnowFormSnow: 'Snow cover',
+          frostSnowFormCrystal: 'Crystal',
+          frostSnowPlacement: 'Placement',
+          frostSnowPlacementTop: 'Top',
+          frostSnowPlacementBottom: 'Bottom',
+          frostSnowPlacementAll: 'All around',
+          frostSnowPlacementCorners: 'Corners',
+          frostSnowTheme: 'Colour theme',
+          frostSnowThemeIce: 'Ice blue',
+          frostSnowThemeSilver: 'Silver',
+          frostSnowThemeLilac: 'Lilac',
+          frostSnowThemeCustom: 'Custom',
+          frostSnowColor: 'Custom colour',
+          frostSnowTrigger: 'Trigger',
+          frostSnowTriggerContent: 'While typing',
+          frostSnowTriggerFocus: 'On editor focus',
+          frostSnowTriggerAlways: 'Always on',
+          frostSnowTriggerWorking: 'While an agent works',
+          frostSnowCount: 'Particle count',
+          frostSnowCountValue: 'Particle count value',
+          frostSnowSize: 'Particle size',
+          frostSnowSizeValue: 'Particle size value',
+          frostSnowSpeed: 'Motion speed',
+          frostSnowSpeedValue: 'Motion speed value',
+          frostSnowParticleOpacity: 'Particle opacity',
+          frostSnowParticleOpacityValue: 'Particle opacity value',
+          frostSnowThickness: 'Frost thickness',
+          frostSnowThicknessValue: 'Frost thickness value',
+          frostSnowRelief: 'Edge relief',
+          frostSnowReliefValue: 'Edge relief value',
+          frostSnowDepositSpeed: 'Deposit speed',
+          frostSnowDepositSpeedValue: 'Deposit speed value',
           appBackground: 'Enable background',
           appBackgroundOptions: 'Orca background',
           appBackgroundHint: 'Paint a background behind the chat canvas and sidebar',
@@ -3211,6 +3404,40 @@
         ['shimmer', 'crystalModeShimmer']
       ]
 
+      const FROST_SNOW_MOTION_OPTIONS = [
+        ['fall', 'frostSnowMotionFall'],
+        ['rise', 'frostSnowMotionRise'],
+        ['float', 'frostSnowMotionFloat'],
+        ['twinkle', 'frostSnowMotionTwinkle']
+      ]
+
+      const FROST_SNOW_FORM_OPTIONS = [
+        ['thin', 'frostSnowFormThin'],
+        ['snow', 'frostSnowFormSnow'],
+        ['crystal', 'frostSnowFormCrystal']
+      ]
+
+      const FROST_SNOW_PLACEMENT_OPTIONS = [
+        ['top', 'frostSnowPlacementTop'],
+        ['bottom', 'frostSnowPlacementBottom'],
+        ['all', 'frostSnowPlacementAll'],
+        ['corners', 'frostSnowPlacementCorners']
+      ]
+
+      const FROST_SNOW_THEME_OPTIONS = [
+        ['ice', 'frostSnowThemeIce'],
+        ['silver', 'frostSnowThemeSilver'],
+        ['lilac', 'frostSnowThemeLilac'],
+        ['custom', 'frostSnowThemeCustom']
+      ]
+
+      const FROST_SNOW_TRIGGER_OPTIONS = [
+        ['content', 'frostSnowTriggerContent'],
+        ['focus', 'frostSnowTriggerFocus'],
+        ['always', 'frostSnowTriggerAlways'],
+        ['working', 'frostSnowTriggerWorking']
+      ]
+
       const ORB_STYLE_OPTIONS = [
         ['working', 'orbStyleWorking'],
         ['searching', 'orbStyleSearching'],
@@ -3422,6 +3649,22 @@
           crystalPlacement: 'diagonal',
           crystalMode: 'static'
         },
+        frostSnow: {
+          frostSnow: false,
+          frostSnowMotion: 'fall',
+          frostSnowForm: 'thin',
+          frostSnowPlacement: 'top',
+          frostSnowTheme: 'ice',
+          frostSnowColor: '#bfe4f2',
+          frostSnowCount: 24,
+          frostSnowSize: 42,
+          frostSnowSpeed: 34,
+          frostSnowParticleOpacity: 68,
+          frostSnowThickness: 40,
+          frostSnowRelief: 55,
+          frostSnowDepositSpeed: 45,
+          frostSnowTrigger: 'content'
+        },
         background: {
           appBackground: false,
           appBackgroundScope: 'both',
@@ -3494,6 +3737,20 @@
         'crystalComplexity',
         'crystalPlacement',
         'crystalMode',
+        'frostSnow',
+        'frostSnowMotion',
+        'frostSnowForm',
+        'frostSnowPlacement',
+        'frostSnowTheme',
+        'frostSnowColor',
+        'frostSnowCount',
+        'frostSnowSize',
+        'frostSnowSpeed',
+        'frostSnowParticleOpacity',
+        'frostSnowThickness',
+        'frostSnowRelief',
+        'frostSnowDepositSpeed',
+        'frostSnowTrigger',
         'appBackground',
         'appBackgroundScope',
         'appBackgroundPreset',
@@ -3562,6 +3819,20 @@
         uiCrystalGrainValue: 'crystalGrainValue',
         uiCrystalComplexity: 'crystalComplexity',
         uiCrystalComplexityValue: 'crystalComplexityValue',
+        uiFrostSnowCount: 'frostSnowCount',
+        uiFrostSnowCountValue: 'frostSnowCountValue',
+        uiFrostSnowSize: 'frostSnowSize',
+        uiFrostSnowSizeValue: 'frostSnowSizeValue',
+        uiFrostSnowSpeed: 'frostSnowSpeed',
+        uiFrostSnowSpeedValue: 'frostSnowSpeedValue',
+        uiFrostSnowParticleOpacity: 'frostSnowParticleOpacity',
+        uiFrostSnowParticleOpacityValue: 'frostSnowParticleOpacityValue',
+        uiFrostSnowThickness: 'frostSnowThickness',
+        uiFrostSnowThicknessValue: 'frostSnowThicknessValue',
+        uiFrostSnowRelief: 'frostSnowRelief',
+        uiFrostSnowReliefValue: 'frostSnowReliefValue',
+        uiFrostSnowDepositSpeed: 'frostSnowDepositSpeed',
+        uiFrostSnowDepositSpeedValue: 'frostSnowDepositSpeedValue',
         uiAppBackgroundVeil: 'appBackgroundVeil',
         uiAppBackgroundVeilValue: 'appBackgroundVeilValue',
         uiOrbSpeed: 'orbSpeed',
@@ -5430,6 +5701,11 @@
           patch: (enabled) => ({ composerSkin: enabled })
         },
         {
+          key: 'frostSnow',
+          on: (config) => config.frostSnow === true,
+          patch: (enabled) => ({ frostSnow: enabled })
+        },
+        {
           key: 'compact',
           on: (config) => config.compact === true,
           patch: (enabled) => ({ compact: enabled })
@@ -5505,6 +5781,7 @@
         groupBackground: ['groupBackground'],
         groupSidebar: ['groupSidebar'],
         groupSkin: ['groupSkin'],
+        groupFrostSnow: ['groupFrostSnow'],
         groupCompact: ['groupCompact'],
         groupUserBubble: ['groupUserBubble'],
         groupStatusBarItems: ['groupStatusBarItems'],
@@ -5702,6 +5979,32 @@
         setRange('uiCrystalComplexity', 'uiCrystalComplexityValue', config.crystalComplexity)
         byId('uiCrystalPlacement').value = config.crystalPlacement
         byId('uiCrystalMode').value = config.crystalMode
+        byId('uiFrostSnow').checked = config.frostSnow === true
+        byId('uiFrostSnowMotion').value = config.frostSnowMotion
+        byId('uiFrostSnowForm').value = config.frostSnowForm
+        byId('uiFrostSnowPlacement').value = config.frostSnowPlacement
+        byId('uiFrostSnowTheme').value = config.frostSnowTheme
+        byId('uiFrostSnowColor').value = config.frostSnowColor
+        byId('uiFrostSnowTrigger').value = config.frostSnowTrigger
+        setRange('uiFrostSnowCount', 'uiFrostSnowCountValue', config.frostSnowCount)
+        setRange('uiFrostSnowSize', 'uiFrostSnowSizeValue', config.frostSnowSize)
+        setRange('uiFrostSnowSpeed', 'uiFrostSnowSpeedValue', config.frostSnowSpeed)
+        setRange(
+          'uiFrostSnowParticleOpacity',
+          'uiFrostSnowParticleOpacityValue',
+          config.frostSnowParticleOpacity
+        )
+        setRange(
+          'uiFrostSnowThickness',
+          'uiFrostSnowThicknessValue',
+          config.frostSnowThickness
+        )
+        setRange('uiFrostSnowRelief', 'uiFrostSnowReliefValue', config.frostSnowRelief)
+        setRange(
+          'uiFrostSnowDepositSpeed',
+          'uiFrostSnowDepositSpeedValue',
+          config.frostSnowDepositSpeed
+        )
         renderSkinGallery()
         byId('uiAppBackground').checked = config.appBackground === true
         byId('uiAppBackgroundScope').value = config.appBackgroundScope
@@ -5993,6 +6296,26 @@
         fillUiSelect(
           'uiCrystalMode',
           CRYSTAL_MODE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiFrostSnowMotion',
+          FROST_SNOW_MOTION_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiFrostSnowForm',
+          FROST_SNOW_FORM_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiFrostSnowPlacement',
+          FROST_SNOW_PLACEMENT_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiFrostSnowTheme',
+          FROST_SNOW_THEME_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiFrostSnowTrigger',
+          FROST_SNOW_TRIGGER_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         buildOrbOptions()
         buildDecisionOptions()
@@ -7936,6 +8259,7 @@
           userBubble: 'uiUserBubble',
           composerBeam: 'uiComposerBeam',
           composerSkin: 'uiComposerSkin',
+          frostSnow: 'uiFrostSnow',
           appBackground: 'uiAppBackground',
           sendEffect: 'uiSendEffect',
           statusBarToken: 'uiStatusBarToken',
@@ -8244,6 +8568,48 @@
         byId('uiCrystalMode').addEventListener('change', (event) => {
           void saveUi({ crystalMode: event.target.value })
         })
+        bindRange('uiFrostSnowCount', 'uiFrostSnowCountValue', 'frostSnowCount', 0, 60, 1)
+        bindRange('uiFrostSnowSize', 'uiFrostSnowSizeValue', 'frostSnowSize', 0, 100, 1)
+        bindRange('uiFrostSnowSpeed', 'uiFrostSnowSpeedValue', 'frostSnowSpeed', 0, 100, 1)
+        bindRange(
+          'uiFrostSnowParticleOpacity',
+          'uiFrostSnowParticleOpacityValue',
+          'frostSnowParticleOpacity',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiFrostSnowThickness',
+          'uiFrostSnowThicknessValue',
+          'frostSnowThickness',
+          0,
+          100,
+          1
+        )
+        bindRange('uiFrostSnowRelief', 'uiFrostSnowReliefValue', 'frostSnowRelief', 0, 100, 1)
+        bindRange(
+          'uiFrostSnowDepositSpeed',
+          'uiFrostSnowDepositSpeedValue',
+          'frostSnowDepositSpeed',
+          0,
+          100,
+          1
+        )
+        byId('uiFrostSnowColor').addEventListener('input', (event) => {
+          scheduleUiSave({ frostSnowColor: event.target.value })
+        })
+        for (const [id, key] of [
+          ['uiFrostSnowMotion', 'frostSnowMotion'],
+          ['uiFrostSnowForm', 'frostSnowForm'],
+          ['uiFrostSnowPlacement', 'frostSnowPlacement'],
+          ['uiFrostSnowTheme', 'frostSnowTheme'],
+          ['uiFrostSnowTrigger', 'frostSnowTrigger']
+        ]) {
+          byId(id).addEventListener('change', (event) => {
+            void saveUi({ [key]: event.target.value })
+          })
+        }
         bindRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', 'appBackgroundVeil', 0, 90, 1)
         bindRange('uiOrbSpeed', 'uiOrbSpeedValue', 'orbSpeed', 0.25, 2.5, 0.05)
         bindRange('uiOrbGlow', 'uiOrbGlowValue', 'orbGlow', 0, 100, 1)
@@ -8283,6 +8649,7 @@
               statusBarToken: false,
               statusBarUi: false,
               composerSkin: false,
+              frostSnow: false,
               appBackground: false,
               sidebarBeam: false,
               metal: { enabled: false },

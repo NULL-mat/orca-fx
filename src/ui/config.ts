@@ -30,6 +30,7 @@ import type {
 } from '../protocol'
 import { METAL_DEFAULTS, sanitizeMetalConfig } from './liquid-metal'
 import { CRYSTAL_DEFAULTS, sanitizeCrystalPatch } from './frosted-crystal'
+import { FROST_SNOW_DEFAULTS, sanitizeFrostSnowPatch } from './frost-snow'
 import { resolveOrcaDataDir } from '../data/orca-db'
 import { readSkinLibrary } from './skins'
 
@@ -162,6 +163,7 @@ const DEFAULTS: UiConfig = {
   composerSkinImage: '',
   composerSkinVeil: 35,
   ...CRYSTAL_DEFAULTS,
+  ...FROST_SNOW_DEFAULTS,
   appBackground: false,
   appBackgroundScope: 'both',
   appBackgroundPreset: 'aurora',
@@ -482,6 +484,9 @@ function sanitizePatch(
   // The crystal controls are flat config keys like every other effect; the
   // sanitiser only touches the fields a patch actually named.
   Object.assign(clean, sanitizeCrystalPatch(patch))
+  // Frost & Snow is a standalone effect with flat config keys, like the
+  // crystal controls; the sanitiser only touches the fields a patch named.
+  Object.assign(clean, sanitizeFrostSnowPatch(patch))
   if (patch.appBackgroundScope !== undefined) {
     clean.appBackgroundScope = oneOf(
       patch.appBackgroundScope,

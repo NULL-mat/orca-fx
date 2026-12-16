@@ -1599,6 +1599,16 @@ td.empty {
   display: none;
 }
 
+/* Frost & Snow controls span the full group grid; the effect itself is drawn
+   by a fixed canvas overlay, so nothing here changes the composer layout. */
+.frost-snow-options {
+  grid-column: 1 / -1;
+}
+
+.frost-snow-options[hidden] {
+  display: none;
+}
+
 .ui-field {
   display: grid;
   gap: var(--ptv-space-1);
