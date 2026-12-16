@@ -779,7 +779,10 @@ test('panel exposes the metal card and inline detail contract', () => {
   assert.match(html, /const TABS = EFFECTS_TABS\.concat\(DATA_TABS, GUARD_TABS, \['about'\]\)/)
 
   const count = (pattern) => (html.match(pattern) ?? []).length
-  assert.equal(count(/data-metal-component="/g), 5)
+  // The component-type chips and their preview attribute are gone; the
+  // preview always draws the default circle button.
+  assert.equal(count(/data-metal-component="/g), 0)
+  assert.equal(count(/data-i18n="metalComponent/g), 0)
   assert.equal(count(/data-metal-material="/g), 8)
   assert.equal(count(/data-metal-surface="/g), 3)
   assert.equal(count(/data-metal-light="/g), 4)
@@ -810,9 +813,11 @@ test('preview adapter owns the stage and exposes a disposable handle', () => {
   for (const token of ['stage', 'layout', 'setPointer', 'setNodeState', 'onPointerDown', 'dispose', 'diagnostics']) {
     assert.ok(preview.includes(token), `preview uses ${token}`)
   }
-  for (const kind of ['plain', 'circle', 'text', 'button', 'badge', 'icon']) {
+  for (const kind of ['plain', 'circle']) {
     assert.ok(preview.includes(`'${kind}'`), `preview renders ${kind}`)
   }
+  assert.ok(!preview.includes('data-metal-component'), 'no component diagnostic attribute')
+  assert.ok(!preview.includes("component === 'text'"), 'no selectable component branches')
 })
 
 test('metal styles define the dark stage, capsules and reduced motion', () => {
@@ -832,6 +837,9 @@ test('metal styles define the dark stage, capsules and reduced motion', () => {
   }
   assert.match(css, /\.metal-field\[hidden\]\s*\{\s*display:\s*none/)
   assert.match(css, /\.metal-chip\[aria-pressed="true"\]/)
+  // Compact real-time preview: roughly 180–240px tall at every viewport.
+  assert.match(css, /\.metal-stage\s*\{[^}]*height:\s*clamp\(180px,\s*30vh,\s*240px\)/)
+  assert.doesNotMatch(css, /height:\s*clamp\(280px,\s*42vh,\s*380px\)/)
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
   assert.match(reduced, /\.metal-stage/)
 })
@@ -840,9 +848,9 @@ test('metal styles define the dark stage, capsules and reduced motion', () => {
 //
 // metal-preview.js is a classic script, so it is loaded into a jsdom window
 // with a recording stand-in for the shared engine. That keeps the check on
-// the preview adapter itself (which component nodes it hands the engine)
-// without needing WebGL, and fails if the old "all five types at once"
-// layout ever returns.
+// the preview adapter itself (which nodes it hands the engine) without needing
+// WebGL, and fails if a selectable component type or the old "all five types
+// at once" layout ever returns.
 
 function loadPreview(win) {
   const source =
@@ -857,22 +865,21 @@ function focusedPreview(component) {
     '<!doctype html><html><body><div id="metalStage" class="metal-stage">' +
       '<div class="metal-stage__labels">' +
       '<span class="metal-label" data-metal-label="circle"></span>' +
-      '<span class="metal-label" data-metal-label="button"></span>' +
-      '<span class="metal-label" data-metal-label="badge"></span>' +
       '<span class="metal-label" data-metal-label="neighbor"></span>' +
       '</div></div></body></html>'
   )
   const win = dom.window
   const stage = win.document.getElementById('metalStage')
+  // Matches the compact 180–240px stage in the panel.
   stage.getBoundingClientRect = () => ({
     x: 0,
     y: 0,
     left: 0,
     top: 0,
     right: 360,
-    bottom: 320,
+    bottom: 200,
     width: 360,
-    height: 320
+    height: 200
   })
   const registered = []
   const add = stage.addEventListener.bind(stage)
@@ -933,65 +940,64 @@ function nodeSignature(node) {
   ].join(':')
 }
 
-test('preview draws only the selected component type, large and centred', () => {
-  const components = ['circle', 'text', 'button', 'badge', 'icon']
+test('preview always draws the fixed circle subject in a compact stage', () => {
+  const savedComponents = ['circle', 'text', 'button', 'badge', 'icon', 'unknown']
   const signatures = new Set()
-  for (const component of components) {
+  for (const component of savedComponents) {
     const { handle, engineCalls, stage } = focusedPreview(component)
     assert.equal(engineCalls.length, 1, 'one engine per mount')
     const nodes = engineCalls[0].nodes
     assert.equal(nodes.length, 2, `${component}: subject plus neighbour only`)
     const kinds = nodes.map((node) => node.kind).sort()
-    assert.deepEqual(kinds, [component, 'plain'].sort(), `${component}: other types are not drawn`)
+    assert.deepEqual(kinds, ['circle', 'plain'], `${component}: saved type is ignored`)
     const primary = nodes.find((node) => node.selected)
-    assert.ok(primary, `${component}: subject is selected`)
-    assert.equal(primary.kind, component)
+    assert.ok(primary, `${component}: circle subject is selected`)
+    assert.equal(primary.kind, 'circle')
     const neighbour = nodes.find((node) => node.kind === 'plain')
     assert.equal(neighbour.selected, false)
-    // The subject is the preview subject, not one of five small chips.
+    // The compact stage still gives the circle a legible share of the height.
     const widthShare = primary.rect.w / 360
-    const heightShare = primary.rect.h / 320
+    const heightShare = primary.rect.h / 200
     assert.ok(
       Math.max(widthShare, heightShare) >= 0.38,
       `${component}: subject is large (${widthShare.toFixed(2)} × ${heightShare.toFixed(2)})`
     )
+    assert.ok(primary.rect.h <= 150, `${component}: subject fits the compact stage`)
+    assert.ok(primary.rect.y >= 0, `${component}: subject starts inside the stage`)
     assert.ok(
       Math.abs(primary.rect.x + primary.rect.w / 2 - 180) < 1,
       `${component}: subject is horizontally centred`
     )
-    // Neighbour sits below the subject so it can still reflect into it.
+    // Neighbour sits below the subject and above the hint line.
     assert.ok(neighbour.rect.y >= primary.rect.y + primary.rect.h, 'neighbour is below')
+    assert.ok(neighbour.rect.y + neighbour.rect.h <= 200, 'neighbour stays in the stage')
+    assert.ok(neighbour.rect.h >= 26, 'neighbour card is visible')
     signatures.add(nodeSignature(primary))
-    assert.equal(stage.getAttribute('data-metal-component'), component)
+    assert.equal(stage.hasAttribute('data-metal-component'), false)
     handle.dispose()
   }
-  assert.equal(signatures.size, components.length, 'each type has distinct geometry')
+  assert.equal(signatures.size, 1, 'every saved component type has identical geometry')
 })
 
-test('changing 组件类型 through update() changes the preview nodes', () => {
+test('saved metal.component values never change the preview through update()', () => {
   const { handle, engineCalls, stage, win } = focusedPreview('circle')
   assert.deepEqual(engineCalls[0].nodes.map((node) => node.kind), ['circle', 'plain'])
   const labels = (id) => win.document.querySelector(`[data-metal-label="${id}"]`)
   assert.equal(labels('circle').hidden, false)
-  assert.equal(labels('button').hidden, true)
+  assert.equal(labels('neighbor').hidden, false)
+  assert.equal(labels('button'), null, 'no stale component label in the markup')
 
-  handle.update({ ...METAL_DEFAULTS, component: 'button' })
-  const nodes = engineCalls[0].nodes
-  assert.deepEqual(
-    nodes.map((node) => node.kind),
-    ['button', 'plain'],
-    'the previous subject is replaced, not highlighted'
-  )
-  assert.equal(nodes[0].id, 'button')
-  assert.equal(nodes[0].selected, true)
-  assert.equal(stage.getAttribute('data-metal-component'), 'button')
-  assert.equal(labels('button').hidden, false)
-  assert.equal(labels('circle').hidden, true)
-  assert.ok(Number.parseFloat(labels('button').style.fontSize) >= 12, 'button label scales up')
+  handle.update({ ...METAL_DEFAULTS, component: 'text', material: 'liquid-gold' })
+  assert.deepEqual(engineCalls[0].nodes.map((node) => node.kind), ['circle', 'plain'])
+  assert.equal(engineCalls[0].nodes[0].selected, true, 'the circle stays the subject')
+  assert.equal(engineCalls[0].nodes[0].id, 'circle')
+  assert.equal(engineCalls[0].config.material, 'liquid-gold', 'other config still reaches the engine')
+  assert.equal(stage.hasAttribute('data-metal-component'), false)
+  assert.equal(labels('circle').hidden, false)
+  assert.equal(labels('neighbor').hidden, false)
 
   handle.update({ ...METAL_DEFAULTS, component: 'icon' })
-  assert.deepEqual(engineCalls[0].nodes.map((node) => node.kind), ['icon', 'plain'])
-  assert.equal(labels('button').hidden, true, 'stale label is hidden')
+  assert.deepEqual(engineCalls[0].nodes.map((node) => node.kind), ['circle', 'plain'])
   assert.equal(labels('neighbor').hidden, false)
   handle.dispose()
 })
@@ -1006,7 +1012,7 @@ test('focused preview stays idempotent across repeated config renders', () => {
   assert.equal(stage.querySelectorAll('canvas').length, 1, 'one canvas')
   assert.equal(stage.querySelectorAll('.metal-fallback').length, 1, 'one fallback host')
   assert.equal(registered.length, listenerCount, 'no duplicate pointer listeners')
-  assert.equal(stage.querySelectorAll('[data-metal-label]').length, 4, 'labels are not cloned')
+  assert.equal(stage.querySelectorAll('[data-metal-label]').length, 2, 'labels are not cloned')
   handle.dispose()
 })
 

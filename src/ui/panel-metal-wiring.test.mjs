@@ -116,29 +116,138 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
 
     assert.equal(updates.length, 1, 'the preview adapter is updated once')
     const next = updates[0].config
-    assert.equal(next.component, 'text', 'component reaches the preview')
+    // The saved component value still reaches the adapter (backward
+    // compatibility), but nothing in the panel selects or edits it.
+    assert.equal(next.component, 'text', 'saved component is passed through')
+    assert.equal(window.document.querySelectorAll('[data-metal-component]').length, 0)
+    assert.equal(window.document.querySelector('h3[data-i18n="metalComponent"]'), null)
     assert.equal(next.material, 'liquid-gold', 'material reaches the preview')
     assert.equal(next.motion, 'wave', 'motion reaches the preview')
     assert.equal(next.surface, 'border')
     assert.equal(next.enabled, true)
     assert.equal(
-      window.document.querySelector('[data-metal-component="text"]').getAttribute('aria-pressed'),
+      window.document.querySelector('[data-metal-material="liquid-gold"]').getAttribute('aria-pressed'),
       'true'
     )
     assert.equal(
-      window.document.querySelector('[data-metal-material="liquid-gold"]').getAttribute('aria-pressed'),
+      window.document.querySelector('[data-metal-surface="border"]').getAttribute('aria-pressed'),
       'true'
     )
     assert.equal(
       window.document.querySelector('[data-metal-motion="wave"]').getAttribute('aria-pressed'),
       'true'
     )
+    assert.equal(
+      window.document.querySelector('[data-metal-trigger="always"]').getAttribute('aria-pressed'),
+      'true'
+    )
+    assert.equal(
+      window.document.querySelector('[data-metal-deform="on"]').getAttribute('aria-pressed'),
+      'true'
+    )
+    for (const key of ['glow', 'reflection', 'cursorReflection', 'neighborReflection']) {
+      assert.equal(
+        window.document.querySelector(`[data-metal-light="${key}"]`).getAttribute('aria-pressed'),
+        'true',
+        `${key} light chip is selected`
+      )
+    }
     // Parameters come from the metal config rather than the outer UI object.
     assert.equal(window.document.getElementById('metalRoughness').value, '0.24')
     assert.equal(window.document.getElementById('metalRoughnessValue').value, '0.24')
     assert.equal(
       window.document.querySelector('[data-metal-param="roughness"]').hidden,
       false
+    )
+    // Params the worker did not list stay hidden, so removing the component
+    // group did not disturb the rest of the parameter panel.
+    assert.equal(window.document.querySelector('[data-metal-param="glowRange"]').hidden, true)
+    assert.equal(window.document.querySelector('[data-metal-param="reflectionStrength"]').hidden, true)
+  } finally {
+    dom.window.close()
+  }
+})
+
+test('the remaining metal chips still patch their own config field', () => {
+  const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+  const dom = new JSDOM(markup, {
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    url: 'http://localhost/'
+  })
+  const { window } = dom
+  window.orca = {
+    on() {},
+    plugin: {
+      on() {},
+      request: async () => null
+    },
+    settings: {
+      onDidChange() {},
+      get: async () => ({}),
+      set: async () => undefined
+    }
+  }
+  try {
+    const script = window.document.createElement('script')
+    script.textContent = panelScript()
+    window.document.body.appendChild(script)
+    window.__metal = METAL
+    window.eval(`
+      applyPanelBackground = function () {};
+      renderDiagnostics = function () {};
+      renderPills = function () {};
+      setRange = function () {};
+      updateBeamVisibility = function () {};
+      updateBeamPreview = function () {};
+      renderSkinGallery = function () {};
+      renderBackgroundGallery = function () {};
+      renderOrbPreview = function () {};
+      renderSwatches = function () {};
+      filterSettings = function () {};
+      state.ui = { config: { metal: window.__metal }, metalParams: [], metalMaterials: [] };
+      window.__patches = [];
+      // The real saveUi would round-trip to the worker; record patches instead.
+      saveUi = function (patch) {
+        window.__patches.push(patch);
+        return Promise.resolve(true);
+      };
+      bindEvents();
+    `)
+    const click = (selector) => {
+      const button = window.document.querySelector(selector)
+      assert.ok(button, `${selector} exists`)
+      button.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+    }
+    const patches = window.__patches
+
+    click('[data-metal-material="liquid-gold"]')
+    click('[data-metal-surface="full"]')
+    click('[data-metal-light="glow"]')
+    click('[data-metal-deform="off"]')
+    click('[data-metal-motion="static"]')
+    click('[data-metal-trigger="focus"]')
+
+    assert.deepEqual(JSON.parse(JSON.stringify(patches)), [
+      { metal: { material: 'liquid-gold' } },
+      { metal: { surface: 'full' } },
+      // glow was true in METAL, so the toggle asks for false.
+      { metal: { glow: false } },
+      { metal: { deform: false } },
+      { metal: { motion: 'static' } },
+      { metal: { trigger: 'focus' } }
+    ])
+
+    // Parameters bind through the shared range helper; "change" flushes with
+    // the same nested metal patch shape.
+    const roughness = window.document.getElementById('metalRoughness')
+    roughness.value = '0.6'
+    roughness.dispatchEvent(new window.Event('change', { bubbles: true }))
+    assert.deepEqual(JSON.parse(JSON.stringify(patches.at(-1))), { metal: { roughness: 0.6 } })
+    assert.equal(
+      window.document.querySelectorAll('[data-metal-component]').length,
+      0,
+      'no component listener or chip is left'
     )
   } finally {
     dom.window.close()

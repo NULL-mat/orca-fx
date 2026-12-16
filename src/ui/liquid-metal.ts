@@ -71,6 +71,11 @@ export type MetalMaterial = {
 
 export type MetalConfig = {
   enabled: boolean
+  /**
+   * Accepted for backward compatibility with saved configs and the injected
+   * composer button. The panel no longer offers a component-type control and
+   * the panel preview always draws the default circle button.
+   */
   component: MetalComponent
   material: MetalMaterialId
   surface: MetalSurface

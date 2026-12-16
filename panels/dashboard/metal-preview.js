@@ -2,23 +2,21 @@
  * Liquid Metal preview adapter for the Token Lens panel.
  *
  * The panel owns the capsule configuration UI; this file only owns the stage:
- * it lays out the selected component type as the focused preview subject plus
- * one plain neighbour card, hands them to the shared WebGL engine, forwards
- * pointer movement so the cursor reflection and liquid bending can be felt,
- * and reports the render mode.
+ * it lays out one fixed circle-button subject plus one plain neighbour card,
+ * hands them to the shared WebGL engine, forwards pointer movement so the
+ * cursor reflection and liquid bending can be felt, and reports the render
+ * mode.
  *
- * The other component types stay selectable in the config panel; only the
- * selected one is drawn, large and centred, so changing 组件类型 is visible
- * immediately. The stage canvas is created here, not in index.html, so a
- * WebGL failure falls back to the SVG metal without leaving a dead canvas
- * behind.
+ * The preview subject is always the default circle button. The component type
+ * is no longer selectable; an old saved `metal.component` value is accepted by
+ * the config model for backward compatibility but deliberately ignored here.
+ * The stage canvas is created here, not in index.html, so a WebGL failure falls
+ * back to the SVG metal without leaving a dead canvas behind.
  */
 ;(function (root) {
   'use strict'
 
   var VERSION = 1
-  var SPARK =
-    'M12 2l2.2 6.2L21 10l-5.4 3.6L17.8 21 12 17.2 6.2 21l2.2-7.4L3 10l6.8-1.8z'
   var FALLBACK_MATERIAL = {
     id: 'liquid-silver',
     base: '#d9e2ec',
@@ -53,36 +51,24 @@
   }
 
   /**
-   * Focused layout: the configured component type is the subject, drawn large
-   * and centred, with one plain neighbour card kept below it so the neighbour
-   * reflection still has something to reflect.
-   *
-   * Before this, all five component types were drawn at once and `selected`
-   * only toggled an outline, so switching 组件类型 looked like nothing had
-   * changed. Laying out two nodes whose geometry depends on `config.component`
-   * makes the choice visible, and keeps the shared engine untouched.
+   * Compact layout: one fixed circle-button subject, drawn above a plain
+   * neighbour card so the neighbour reflection still has something to
+   * reflect. The stage is intentionally short (about 180–240px), so sizes are
+   * derived from the available subject area instead of fixed pixels.
    */
-  function layout(stage, config) {
+  function layout(stage) {
     var rect = stage.getBoundingClientRect()
-    var width = Math.max(240, rect.width || stage.clientWidth || 360)
-    var height = Math.max(200, rect.height || stage.clientHeight || 320)
-    var family = ''
-    try {
-      family = getComputedStyle(stage).fontFamily || ''
-    } catch (error) {
-      family = ''
-    }
-    var font = family || 'system-ui, sans-serif'
-    var component = config && config.component ? config.component : 'circle'
+    var width = Math.max(220, rect.width || stage.clientWidth || 320)
+    var height = Math.max(160, rect.height || stage.clientHeight || 200)
 
-    var pad = 14
-    var hint = 24
-    var gap = 16
-    var neighbourH = clamp(height * 0.15, 32, 54)
-    var neighbourW = clamp(width * 0.58, 150, 280)
+    var pad = 12
+    var hint = 22
+    var gap = 12
+    var neighbourH = clamp(height * 0.16, 26, 44)
+    var neighbourW = clamp(width * 0.56, 140, 260)
     var neighbourY = height - hint - neighbourH
     var areaTop = pad
-    var areaH = Math.max(70, neighbourY - gap - areaTop)
+    var areaH = Math.max(60, neighbourY - gap - areaTop)
     var cx = width / 2
 
     function subject(kind, w, h, radius, extra) {
@@ -97,38 +83,16 @@
             h: h
           },
           radius: radius,
-          selected: kind === component
+          selected: kind === 'circle'
         },
         extra || {}
       )
     }
 
-    var primary
-    if (component === 'text') {
-      var textH = clamp(areaH * 0.46, 52, 132)
-      primary = subject('text', Math.min(width * 0.86, 420), textH, 10, {
-        text: 'Liquid',
-        font: '700 ' + (textH * 0.82).toFixed(1) + 'px ' + font
-      })
-    } else if (component === 'button') {
-      var buttonH = clamp(areaH * 0.34, 48, 96)
-      primary = subject('button', Math.min(width * 0.68, 300), buttonH, buttonH / 2, {
-        text: 'Send',
-        labelSize: clamp(buttonH * 0.3, 12, 26)
-      })
-    } else if (component === 'badge') {
-      var badgeH = clamp(areaH * 0.24, 30, 64)
-      primary = subject('badge', Math.min(width * 0.46, 210), badgeH, badgeH / 2, {
-        text: 'NEW',
-        labelSize: clamp(badgeH * 0.36, 10, 20)
-      })
-    } else if (component === 'icon') {
-      var iconSize = Math.min(areaH * 0.82, width * 0.44)
-      primary = subject('icon', iconSize, iconSize, iconSize * 0.22, { path: SPARK })
-    } else {
-      var circleSize = Math.min(areaH * 0.94, width * 0.62)
-      primary = subject('circle', circleSize, circleSize, circleSize / 2, { text: 'ArrowUp' })
-    }
+    var circleSize = Math.min(areaH * 0.94, width * 0.62)
+    var primary = subject('circle', circleSize, circleSize, circleSize / 2, {
+      text: 'ArrowUp'
+    })
 
     var neighbour = {
       id: 'neighbor',
@@ -139,10 +103,10 @@
         w: neighbourW,
         h: neighbourH
       },
-      radius: Math.min(14, neighbourH / 2),
+      radius: Math.min(12, neighbourH / 2),
       selected: false,
       text: 'Neighbour',
-      labelSize: clamp(neighbourH * 0.26, 10, 15)
+      labelSize: clamp(neighbourH * 0.3, 10, 14)
     }
 
     return [primary, neighbour]
@@ -201,12 +165,7 @@
     fallback.setAttribute('aria-hidden', 'true')
     stage.insertBefore(fallback, canvas.nextSibling)
 
-    var nodes = layout(stage, config)
-    try {
-      stage.setAttribute('data-metal-component', config.component || 'circle')
-    } catch (error) {
-      /* attribute is diagnostic only */
-    }
+    var nodes = layout(stage)
     placeLabels(stage, nodes)
     var engine = root.OrcaLiquidMetal.create({
       canvas: canvas,
@@ -235,12 +194,7 @@
 
     function relayout() {
       if (disposed) return
-      nodes = layout(stage, config)
-      try {
-        stage.setAttribute('data-metal-component', config.component || 'circle')
-      } catch (error) {
-        /* attribute is diagnostic only */
-      }
+      nodes = layout(stage)
       placeLabels(stage, nodes)
       engine.setNodes(nodes)
       engine.setConfig(config, resolveMaterial(materials, config.material))

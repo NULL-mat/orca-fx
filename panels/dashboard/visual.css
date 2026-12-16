@@ -3310,7 +3310,9 @@ td .badge {
 
 .metal-stage {
   position: relative;
-  height: clamp(280px, 42vh, 380px);
+  /* Compact preview: short enough for the narrow inline detail/sidebar while
+     still leaving room for the circle subject, its neighbour card and labels. */
+  height: clamp(180px, 30vh, 240px);
   margin-top: var(--ptv-space-2);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--ptv-border) 70%, #000);
@@ -3371,14 +3373,14 @@ td .badge {
   pointer-events: none;
 }
 
-/* A label whose component is not the current preview subject is removed from
-   flow instead of lingering at the previous position. */
+/* A label without a matching preview node is removed from flow instead of
+   lingering at a stale position. */
 .metal-label[hidden] {
   display: none;
 }
 
-/* The focused circle subject is drawn at several times the old size; the
-   arrow overlay scales with it instead of staying an 18px dot. */
+/* The focused circle subject is the only preview subject; the arrow overlay
+   scales with it instead of staying an 18px dot. */
 .metal-label[data-metal-label="circle"] svg {
   width: 38%;
   height: 38%;
@@ -3389,10 +3391,6 @@ td .badge {
 .metal-label[data-metal-label="circle"] {
   color: #e9eff8;
   text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
-}
-
-.metal-label[data-metal-label="badge"] {
-  letter-spacing: 0.08em;
 }
 
 .metal-label[data-metal-label="neighbor"] {
