@@ -29,10 +29,19 @@ Token Lens 是面向 Orca 的本地用量与界面增强插件，由 Agy Powerto
   - 面板视觉系统位于 `panels/dashboard/visual.css`（唯一样式源），跟随 Orca 明暗主题。
 - **状态栏**：`Token` 显示总 Token；`界面` 是注入器连接状态的**唯一**位置，点击可快速切换紧凑模式。
 
+### 液态金属（Liquid Metal）
+
+- 页签 `液态金属`：左侧深色实时预览（圆形按钮、金属文字、胶囊按钮、徽章、图标 + 邻近组件），右侧胶囊配置。
+- 8 种材质：液态银 / 镜面铬 / 彩色铬 / 钛金属 / 液态金 / 深色金属 / 磨砂金属 / 极光金属；默认液态银。
+- 组件类型、表现形式、光影（光晕 / 环境反射 / 光标反射 / 邻近反射）、液态形变、运动、触发方式与 10 个参数；参数按组件/材质/开关动态显示，修改即时保存。
+- 预览支持鼠标移动体验光标反射与液态弯曲；可暂停/继续或恢复默认。
+- 渲染：`panels/dashboard/liquid-metal.js` 的单个 WebGL2 上下文（DPR≤2、单 rAF、不可见暂停、reduced-motion 冻结），片元着色器包含 fbm 反射纹理、镜面高光、粗糙度、色散、光标光、液态扭曲与邻近反射；WebGL2 不可用时降级为 `feTurbulence + feSpecularLighting + feDisplacementMap` 的 SVG 金属，而不是普通渐变。
+- 集成：`tools/ui-inject.mjs` 把同一运行时注入 Orca composer 发送/停止按钮 `button[data-variant="composer-primary"][data-size="icon-round"]`；覆盖层 `pointer-events:none`，不改变布局/尺寸/命中区，`--remove` 可逆。
+- 测试：`src/ui/liquid-metal.test.ts`（配置/材质/参数可见性）、`src/ui/metal-runtime.test.mjs`（着色器技法、SVG 降级、清理、预览契约、注入器契约）。
+
 ### 皮肤库
 
-- 在 `设置 → 皮肤库` 中点击卡片即可应用；`无皮肤` 关闭，`自定义图片` 打开文件选择器。
-- 浅色皮肤建议 35% 左右遮罩，深色皮肤建议 10–15%；遮罩用当前主题画布色，保证输入文字可读。
+- 在 `设置 → 皮肤库` 中点击卡片即可应用；`无皮肤` 关闭，`自定义图片` 打开文件选择器。- 浅色皮肤建议 35% 左右遮罩，深色皮肤建议 10–15%；遮罩用当前主题画布色，保证输入文字可读。
 - 内置皮肤在根目录 `skins.json`，每条为 `{ id, name, nameEn, tone, veil, image }`，`image` 使用 `data:image/svg+xml,...`。追加条目后重新打开面板或修改一次界面设置即可看到；单条图片上限 96K 字符、总计 200K，较大的照片请用自定义图片槽。
 - 自定义图片只在面板内压缩（WebP/JPEG，≤160K 字符）并存入本机 `ui-config.json`，不会上传。
 
@@ -130,10 +139,13 @@ src/metrics/aggregate.ts        # 过滤、聚合、分布、请求行
 src/metrics/pricing.ts          # 已知模型单价与费用估算
 src/ui/config.ts                # UI 开关配置与注入器状态文件
 src/ui/skins.ts                 # 皮肤库读取与 IPC 上限校验
+src/ui/liquid-metal.ts          # 液态金属共享模型（材质/默认值/参数可见性）
 src/hooks/                      # 工具/终端审计、守卫规则、阶段时间线与 hook 注册
 src/vendor/                     # 从 agy-powertools 复制的 Antigravity DB 解析器（MIT）
 panels/dashboard/index.html     # Token Lens 单面板（七页签 + 皮肤库 + 守卫）
 panels/dashboard/visual.css      # 面板唯一样式源（内联样式已合并到这里）
+panels/dashboard/liquid-metal.js # WebGL2 金属引擎 + SVG 降级（经典脚本）
+panels/dashboard/metal-preview.js # 面板液态金属预览适配器（经典脚本）
 themes/                         # Token Lens 石墨 / 纸张 应用主题
 terminal/                       # 同名终端配色
 tools/powertools-ui.css         # 主界面注入的 CSS

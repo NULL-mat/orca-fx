@@ -27,6 +27,7 @@
         <button id="tab-models" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-models" data-tab="models" tabindex="-1" data-i18n="tabModels">模型</button>
         <button id="tab-workspaces" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-workspaces" data-tab="workspaces" tabindex="-1" data-i18n="tabWorkspaces">工作区</button>
         <button id="tab-guard" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-guard" data-tab="guard" tabindex="-1" data-i18n="tabGuard">守卫</button>
+        <button id="tab-metal" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-metal" data-tab="metal" tabindex="-1" data-i18n="tabMetal">液态金属</button>
         <button id="tab-settings" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-settings" data-tab="settings" tabindex="-1" data-i18n="tabSettings">设置</button>
         <button id="tab-about" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-tab="about" tabindex="-1" data-i18n="tabAbout">关于</button>
       </nav>
@@ -277,6 +278,189 @@
             <button id="auditNextPage" type="button" data-i18n="nextPage">下一页</button>
           </div>
         </section>
+      </div>
+
+      <div id="view-metal" class="view" role="tabpanel" aria-labelledby="tab-metal" tabindex="0" hidden>
+        <div class="metal-layout">
+          <section class="metal-preview-panel">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="metalPreview">实时预览</h2>
+              <div class="metal-actions">
+                <button id="metalPause" type="button" data-i18n="metalPause">暂停</button>
+                <button id="metalReset" type="button" data-i18n="metalReset">恢复默认</button>
+              </div>
+            </div>
+            <div id="metalStage" class="metal-stage">
+              <div class="metal-stage__labels">
+                <span class="metal-label" data-metal-label="circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+                </span>
+                <span class="metal-label" data-metal-label="button" data-i18n="metalLabelSend">发送</span>
+                <span class="metal-label" data-metal-label="badge" data-i18n="metalLabelNew">新</span>
+                <span class="metal-label" data-metal-label="neighbor" data-i18n="metalLabelNeighbor">邻近组件</span>
+              </div>
+              <p class="metal-stage__hint" data-i18n="metalStageHint">在预览上移动鼠标体验光标反射与液态弯曲</p>
+            </div>
+            <p id="metalStatus" class="metal-status" aria-live="polite" data-i18n="metalStatusIdle">等待预览…</p>
+          </section>
+
+          <section class="metal-config-panel">
+            <div class="metal-group">
+              <label class="ui-check">
+                <input id="metalEnabled" type="checkbox" />
+                <span data-i18n="metalEnabled">启用液态金属</span>
+              </label>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalComponent">组件类型</h3>
+              <div class="metal-chips" role="group" aria-label="组件类型" data-i18n-aria="metalComponent">
+                <button type="button" class="metal-chip" data-metal-component="circle" aria-pressed="false"><span data-i18n="metalComponentCircle">圆形按钮</span></button>
+                <button type="button" class="metal-chip" data-metal-component="text" aria-pressed="false"><span data-i18n="metalComponentText">文字</span></button>
+                <button type="button" class="metal-chip" data-metal-component="button" aria-pressed="false"><span data-i18n="metalComponentButton">按钮</span></button>
+                <button type="button" class="metal-chip" data-metal-component="badge" aria-pressed="false"><span data-i18n="metalComponentBadge">徽章</span></button>
+                <button type="button" class="metal-chip" data-metal-component="icon" aria-pressed="false"><span data-i18n="metalComponentIcon">图标</span></button>
+              </div>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalMaterial">材质</h3>
+              <div class="metal-chips" role="group" aria-label="材质" data-i18n-aria="metalMaterial">
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="liquid-silver" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 30% 24%, #ffffff 0%, #d9e2ec 38%, #8b98a8 70%, #46525f 100%);"></span><span data-i18n="metalMaterialLiquidSilver">液态银</span></button>
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="mirror-chrome" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 28% 20%, #ffffff 0%, #eef2f7 30%, #7f8b9c 62%, #2b3442 100%);"></span><span data-i18n="metalMaterialMirrorChrome">镜面铬</span></button>
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="color-chrome" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: linear-gradient(135deg, #7db9ff 0%, #dfe7f5 38%, #ff9ad5 66%, #3b2a5a 100%);"></span><span data-i18n="metalMaterialColorChrome">彩色铬</span></button>
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="titanium" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: linear-gradient(145deg, #d9c7a8 0%, #b8b2a8 40%, #6f6a63 72%, #4b4640 100%);"></span><span data-i18n="metalMaterialTitanium">钛金属</span></button>
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="liquid-gold" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 32% 22%, #fff8df 0%, #f2cf7a 36%, #c9942f 68%, #6b4a12 100%);"></span><span data-i18n="metalMaterialLiquidGold">液态金</span></button>
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="dark-metal" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 30% 24%, #b8c0cc 0%, #6f7784 40%, #2a303a 72%, #14181f 100%);"></span><span data-i18n="metalMaterialDarkMetal">深色金属</span></button>
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="brushed-metal" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: repeating-linear-gradient(115deg, #dfe6ee 0 2px, #c3c8cf 2px 5px, #9aa3ae 5px 6px, #c3c8cf 6px 9px);"></span><span data-i18n="metalMaterialBrushed">磨砂金属</span></button>
+                <button type="button" class="metal-chip metal-chip--material" data-metal-material="aurora-metal" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: linear-gradient(125deg, #7cf0d0 0%, #cfe3ee 36%, #b18cff 68%, #24424f 100%);"></span><span data-i18n="metalMaterialAurora">极光金属</span></button>
+              </div>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalSurface">表现形式</h3>
+              <div class="metal-chips" role="group" aria-label="表现形式" data-i18n-aria="metalSurface">
+                <button type="button" class="metal-chip" data-metal-surface="border" aria-pressed="false"><span data-i18n="metalSurfaceBorder">金属边框</span></button>
+                <button type="button" class="metal-chip" data-metal-surface="full" aria-pressed="false"><span data-i18n="metalSurfaceFull">全金属</span></button>
+                <button type="button" class="metal-chip" data-metal-surface="highlight" aria-pressed="false"><span data-i18n="metalSurfaceHighlight">局部高光</span></button>
+              </div>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalLight">光影</h3>
+              <div class="metal-chips" role="group" aria-label="光影" data-i18n-aria="metalLight">
+                <button type="button" class="metal-chip" data-metal-light="glow" aria-pressed="false"><span data-i18n="metalGlow">光晕</span></button>
+                <button type="button" class="metal-chip" data-metal-light="reflection" aria-pressed="false"><span data-i18n="metalReflection">环境反射</span></button>
+                <button type="button" class="metal-chip" data-metal-light="cursorReflection" aria-pressed="false"><span data-i18n="metalCursorReflection">光标反射</span></button>
+                <button type="button" class="metal-chip" data-metal-light="neighborReflection" aria-pressed="false"><span data-i18n="metalNeighborReflection">邻近反射</span></button>
+              </div>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalDeform">液态形变</h3>
+              <div class="metal-chips" role="group" aria-label="液态形变" data-i18n-aria="metalDeform">
+                <button type="button" class="metal-chip" data-metal-deform="off" aria-pressed="false"><span data-i18n="metalDeformOff">关闭</span></button>
+                <button type="button" class="metal-chip" data-metal-deform="on" aria-pressed="false"><span data-i18n="metalDeformOn">开启</span></button>
+              </div>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalMotion">运动</h3>
+              <div class="metal-chips" role="group" aria-label="运动" data-i18n-aria="metalMotion">
+                <button type="button" class="metal-chip" data-metal-motion="static" aria-pressed="false"><span data-i18n="metalMotionStatic">静态</span></button>
+                <button type="button" class="metal-chip" data-metal-motion="flow" aria-pressed="false"><span data-i18n="metalMotionFlow">缓慢流动</span></button>
+                <button type="button" class="metal-chip" data-metal-motion="ring-sweep" aria-pressed="false"><span data-i18n="metalMotionRing">环形扫光</span></button>
+                <button type="button" class="metal-chip" data-metal-motion="wave" aria-pressed="false"><span data-i18n="metalMotionWave">波浪流动</span></button>
+              </div>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalTrigger">触发</h3>
+              <div class="metal-chips" role="group" aria-label="触发" data-i18n-aria="metalTrigger">
+                <button type="button" class="metal-chip" data-metal-trigger="content" aria-pressed="false"><span data-i18n="metalTriggerContent">输入内容时</span></button>
+                <button type="button" class="metal-chip" data-metal-trigger="focus" aria-pressed="false"><span data-i18n="metalTriggerFocus">聚焦输入框时</span></button>
+                <button type="button" class="metal-chip" data-metal-trigger="always" aria-pressed="false"><span data-i18n="metalTriggerAlways">一直显示</span></button>
+                <button type="button" class="metal-chip" data-metal-trigger="working" aria-pressed="false"><span data-i18n="metalTriggerWorking">Agent 工作时</span></button>
+              </div>
+            </div>
+
+            <div class="metal-group">
+              <h3 class="metal-group__title" data-i18n="metalParams">参数</h3>
+              <div class="metal-params">
+                <label class="metal-field" data-metal-param="reflectionStrength">
+                  <span data-i18n="metalParamReflection">反射强度</span>
+                  <div class="range-row">
+                    <input id="metalReflectionStrength" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamReflection" />
+                    <input id="metalReflectionStrengthValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamReflection" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="highlightBrightness">
+                  <span data-i18n="metalParamHighlight">高光亮度</span>
+                  <div class="range-row">
+                    <input id="metalHighlightBrightness" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamHighlight" />
+                    <input id="metalHighlightBrightnessValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamHighlight" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="roughness">
+                  <span data-i18n="metalParamRoughness">粗糙度</span>
+                  <div class="range-row">
+                    <input id="metalRoughness" type="range" min="0" max="1" step="0.01" data-i18n-aria="metalParamRoughness" />
+                    <input id="metalRoughnessValue" type="number" min="0" max="1" step="0.01" data-i18n-aria="metalParamRoughness" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="edgeThickness">
+                  <span data-i18n="metalParamEdge">边缘厚度</span>
+                  <div class="range-row">
+                    <input id="metalEdgeThickness" type="range" min="0" max="8" step="0.1" data-i18n-aria="metalParamEdge" />
+                    <input id="metalEdgeThicknessValue" type="number" min="0" max="8" step="0.1" data-i18n-aria="metalParamEdge" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="glowRange">
+                  <span data-i18n="metalParamGlow">光晕范围</span>
+                  <div class="range-row">
+                    <input id="metalGlowRange" type="range" min="0" max="48" step="1" data-i18n-aria="metalParamGlow" />
+                    <input id="metalGlowRangeValue" type="number" min="0" max="48" step="1" data-i18n-aria="metalParamGlow" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="dispersion">
+                  <span data-i18n="metalParamDispersion">色散强度</span>
+                  <div class="range-row">
+                    <input id="metalDispersion" type="range" min="0" max="1" step="0.01" data-i18n-aria="metalParamDispersion" />
+                    <input id="metalDispersionValue" type="number" min="0" max="1" step="0.01" data-i18n-aria="metalParamDispersion" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="flowSpeed">
+                  <span data-i18n="metalParamFlow">流动速度</span>
+                  <div class="range-row">
+                    <input id="metalFlowSpeed" type="range" min="0.1" max="2.5" step="0.1" data-i18n-aria="metalParamFlow" />
+                    <input id="metalFlowSpeedValue" type="number" min="0.1" max="2.5" step="0.1" data-i18n-aria="metalParamFlow" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="deformStrength">
+                  <span data-i18n="metalParamDeform">形变强度</span>
+                  <div class="range-row">
+                    <input id="metalDeformStrength" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamDeform" />
+                    <input id="metalDeformStrengthValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamDeform" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="neighborDistance">
+                  <span data-i18n="metalParamNeighbor">邻近反射距离</span>
+                  <div class="range-row">
+                    <input id="metalNeighborDistance" type="range" min="0" max="160" step="1" data-i18n-aria="metalParamNeighbor" />
+                    <input id="metalNeighborDistanceValue" type="number" min="0" max="160" step="1" data-i18n-aria="metalParamNeighbor" />
+                  </div>
+                </label>
+                <label class="metal-field" data-metal-param="cursorRange">
+                  <span data-i18n="metalParamCursor">光标感应范围</span>
+                  <div class="range-row">
+                    <input id="metalCursorRange" type="range" min="0" max="240" step="1" data-i18n-aria="metalParamCursor" />
+                    <input id="metalCursorRangeValue" type="number" min="0" max="240" step="1" data-i18n-aria="metalParamCursor" />
+                  </div>
+                </label>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
 
       <div id="view-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
@@ -682,6 +866,8 @@
       </div>
     </aside>
 
+    <script src="liquid-metal.js"></script>
+    <script src="metal-preview.js"></script>
     <script>
       const frame = window.orca
       const applyTheme = (theme) => {
@@ -710,7 +896,7 @@
       const MAX_SKIN_IMAGE_CHARS = 160000
       const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
       const GUARD_TABS = ['guard']
-      const TABS = DATA_TABS.concat(GUARD_TABS, ['settings', 'about'])
+      const TABS = DATA_TABS.concat(GUARD_TABS, ['metal', 'settings', 'about'])
       const AUDIT_FETCH_LIMIT = 1000
       const AUDIT_PAGE_SIZE = 100
 
@@ -1043,7 +1229,70 @@
           auditCount: '条记录',
           auditUnavailable: '审计接口不可用',
           auditWriteFailed: '审计写入失败',
-          auditTruncated: '仅显示最近 {n} 条审计记录。'
+          auditTruncated: '仅显示最近 {n} 条审计记录。',
+          tabMetal: '液态金属',
+          metalPreview: '实时预览',
+          metalStageHint: '在预览上移动鼠标体验光标反射与液态弯曲',
+          metalPause: '暂停',
+          metalResume: '继续',
+          metalReset: '恢复默认',
+          metalStatusIdle: '等待预览…',
+          metalModeWebgl: 'WebGL2 金属',
+          metalModeFallback: 'SVG 降级',
+          metalModeOff: '未启用',
+          metalNodes: '组件',
+          metalComponent: '组件类型',
+          metalComponentCircle: '圆形按钮',
+          metalComponentText: '文字',
+          metalComponentButton: '按钮',
+          metalComponentBadge: '徽章',
+          metalComponentIcon: '图标',
+          metalMaterial: '材质',
+          metalMaterialLiquidSilver: '液态银',
+          metalMaterialMirrorChrome: '镜面铬',
+          metalMaterialColorChrome: '彩色铬',
+          metalMaterialTitanium: '钛金属',
+          metalMaterialLiquidGold: '液态金',
+          metalMaterialDarkMetal: '深色金属',
+          metalMaterialBrushed: '磨砂金属',
+          metalMaterialAurora: '极光金属',
+          metalSurface: '表现形式',
+          metalSurfaceBorder: '金属边框',
+          metalSurfaceFull: '全金属',
+          metalSurfaceHighlight: '局部高光',
+          metalLight: '光影',
+          metalGlow: '光晕',
+          metalReflection: '环境反射',
+          metalCursorReflection: '光标反射',
+          metalNeighborReflection: '邻近反射',
+          metalDeform: '液态形变',
+          metalDeformOff: '关闭',
+          metalDeformOn: '开启',
+          metalMotion: '运动',
+          metalMotionStatic: '静态',
+          metalMotionFlow: '缓慢流动',
+          metalMotionRing: '环形扫光',
+          metalMotionWave: '波浪流动',
+          metalTrigger: '触发',
+          metalTriggerContent: '输入内容时',
+          metalTriggerFocus: '聚焦输入框时',
+          metalTriggerAlways: '一直显示',
+          metalTriggerWorking: 'Agent 工作时',
+          metalParams: '参数',
+          metalParamReflection: '反射强度',
+          metalParamHighlight: '高光亮度',
+          metalParamRoughness: '粗糙度',
+          metalParamEdge: '边缘厚度',
+          metalParamGlow: '光晕范围',
+          metalParamDispersion: '色散强度',
+          metalParamFlow: '流动速度',
+          metalParamDeform: '形变强度',
+          metalParamNeighbor: '邻近反射距离',
+          metalParamCursor: '光标感应范围',
+          metalLabelSend: '发送',
+          metalLabelNew: '新',
+          metalLabelNeighbor: '邻近组件',
+          metalEnabled: '启用液态金属'
         },
         en: {
           title: 'Token Lens',
@@ -1345,7 +1594,70 @@
           auditCount: 'records',
           auditUnavailable: 'Audit endpoint unavailable',
           auditWriteFailed: 'Audit write failed',
-          auditTruncated: 'Showing only the newest {n} audit records.'
+          auditTruncated: 'Showing only the newest {n} audit records.',
+          tabMetal: 'Liquid metal',
+          metalPreview: 'Live preview',
+          metalStageHint: 'Move the pointer over the preview to feel the cursor reflection and liquid bending',
+          metalPause: 'Pause',
+          metalResume: 'Resume',
+          metalReset: 'Reset defaults',
+          metalStatusIdle: 'Waiting for preview…',
+          metalModeWebgl: 'WebGL2 metal',
+          metalModeFallback: 'SVG fallback',
+          metalModeOff: 'Off',
+          metalNodes: 'components',
+          metalComponent: 'Component',
+          metalComponentCircle: 'Circle button',
+          metalComponentText: 'Text',
+          metalComponentButton: 'Button',
+          metalComponentBadge: 'Badge',
+          metalComponentIcon: 'Icon',
+          metalMaterial: 'Material',
+          metalMaterialLiquidSilver: 'Liquid silver',
+          metalMaterialMirrorChrome: 'Mirror chrome',
+          metalMaterialColorChrome: 'Color chrome',
+          metalMaterialTitanium: 'Titanium',
+          metalMaterialLiquidGold: 'Liquid gold',
+          metalMaterialDarkMetal: 'Dark metal',
+          metalMaterialBrushed: 'Brushed metal',
+          metalMaterialAurora: 'Aurora metal',
+          metalSurface: 'Surface',
+          metalSurfaceBorder: 'Metal border',
+          metalSurfaceFull: 'Full metal',
+          metalSurfaceHighlight: 'Highlight only',
+          metalLight: 'Light & reflection',
+          metalGlow: 'Glow',
+          metalReflection: 'Environment reflection',
+          metalCursorReflection: 'Cursor reflection',
+          metalNeighborReflection: 'Neighbour reflection',
+          metalDeform: 'Liquid bending',
+          metalDeformOff: 'Off',
+          metalDeformOn: 'On',
+          metalMotion: 'Motion',
+          metalMotionStatic: 'Static',
+          metalMotionFlow: 'Slow flow',
+          metalMotionRing: 'Ring sweep',
+          metalMotionWave: 'Wave flow',
+          metalTrigger: 'Trigger',
+          metalTriggerContent: 'On content',
+          metalTriggerFocus: 'On focus',
+          metalTriggerAlways: 'Always',
+          metalTriggerWorking: 'While agent works',
+          metalParams: 'Parameters',
+          metalParamReflection: 'Reflection strength',
+          metalParamHighlight: 'Highlight brightness',
+          metalParamRoughness: 'Roughness',
+          metalParamEdge: 'Edge thickness',
+          metalParamGlow: 'Glow range',
+          metalParamDispersion: 'Dispersion',
+          metalParamFlow: 'Flow speed',
+          metalParamDeform: 'Deform strength',
+          metalParamNeighbor: 'Neighbour distance',
+          metalParamCursor: 'Cursor range',
+          metalLabelSend: 'Send',
+          metalLabelNew: 'NEW',
+          metalLabelNeighbor: 'Neighbour',
+          metalEnabled: 'Enable liquid metal'
         }
       }
 
@@ -1539,7 +1851,8 @@
         'composerSkin',
         'composerSkinPreset',
         'composerSkinImage',
-        'composerSkinVeil'
+        'composerSkinVeil',
+        'metal'
       ]
 
       const ARIA_LABELS = {
@@ -1567,10 +1880,27 @@
         uiSkinVeilValue: 'skinVeilValue'
       }
 
+      /* Range ids for the metal parameter sliders; the worker decides which apply. */
+      const METAL_PARAMS = {
+        reflectionStrength: ['metalReflectionStrength', 'metalReflectionStrengthValue'],
+        highlightBrightness: ['metalHighlightBrightness', 'metalHighlightBrightnessValue'],
+        roughness: ['metalRoughness', 'metalRoughnessValue'],
+        edgeThickness: ['metalEdgeThickness', 'metalEdgeThicknessValue'],
+        glowRange: ['metalGlowRange', 'metalGlowRangeValue'],
+        dispersion: ['metalDispersion', 'metalDispersionValue'],
+        flowSpeed: ['metalFlowSpeed', 'metalFlowSpeedValue'],
+        deformStrength: ['metalDeformStrength', 'metalDeformStrengthValue'],
+        neighborDistance: ['metalNeighborDistance', 'metalNeighborDistanceValue'],
+        cursorRange: ['metalCursorRange', 'metalCursorRangeValue']
+      }
+
       const state = {
         snapshot: null,
         ui: null,
         skins: [],
+        metalHandle: null,
+        metalMounted: false,
+        metalPaused: false,
         tab: 'overview',
         filters: { range: 'all', provider: 'all', model: 'all', workspace: 'all', search: '' },
         language: 'zh-CN',
@@ -2667,6 +2997,99 @@
         )
       }
 
+      function metalModeLabel(mode) {
+        return t(
+          mode === 'webgl2'
+            ? 'metalModeWebgl'
+            : mode === 'fallback'
+              ? 'metalModeFallback'
+              : 'metalModeOff'
+        )
+      }
+
+      function renderMetalStatus(diagnostic) {
+        const status = byId('metalStatus')
+        if (!status) return
+        const enabled = state.ui?.config.metal?.enabled !== false
+        const mode = enabled ? (diagnostic?.mode ?? 'off') : 'off'
+        const nodes = enabled ? Number(diagnostic?.nodes) || 0 : 0
+        status.textContent = `${metalModeLabel(mode)} · ${nodes} ${t('metalNodes')}`
+      }
+
+      function renderMetalChips(config) {
+        const select = (selector, attribute, value) => {
+          for (const button of document.querySelectorAll(selector)) {
+            button.setAttribute('aria-pressed', String(button.dataset[attribute] === value))
+          }
+        }
+        select('[data-metal-component]', 'metalComponent', config.component)
+        select('[data-metal-material]', 'metalMaterial', config.material)
+        select('[data-metal-surface]', 'metalSurface', config.surface)
+        select('[data-metal-motion]', 'metalMotion', config.motion)
+        select('[data-metal-trigger]', 'metalTrigger', config.trigger)
+        select('[data-metal-deform]', 'metalDeform', config.deform ? 'on' : 'off')
+        for (const button of document.querySelectorAll('[data-metal-light]')) {
+          button.setAttribute(
+            'aria-pressed',
+            String(config[button.dataset.metalLight] === true)
+          )
+        }
+      }
+
+      function renderMetalParams(config, visibleParams) {
+        const visible = new Set(Array.isArray(visibleParams) ? visibleParams : [])
+        for (const [param, [rangeId, numberId]] of Object.entries(METAL_PARAMS)) {
+          const range = byId(rangeId)
+          const number = byId(numberId)
+          if (!range || !number) continue
+          const field = document.querySelector(`[data-metal-param="${param}"]`)
+          if (field) field.hidden = !visible.has(param)
+          // Never fight a slider the person is currently dragging.
+          if (document.activeElement !== range && document.activeElement !== number) {
+            range.value = String(config[param])
+            number.value = String(config[param])
+          }
+          updateRangeProgress(range)
+        }
+      }
+
+      function renderMetal(config, visibleParams) {
+        if (!config) return
+        byId('metalEnabled').checked = config.enabled === true
+        renderMetalChips(config)
+        renderMetalParams(config, visibleParams)
+        byId('metalPause').textContent = t(state.metalPaused ? 'metalResume' : 'metalPause')
+        if (state.metalHandle) {
+          state.metalHandle.update(config, state.ui?.metalMaterials)
+        } else if (!state.metalMounted) {
+          renderMetalStatus({ mode: 'off', nodes: 0 })
+        }
+      }
+
+      function ensureMetalPreview() {
+        if (state.metalMounted) return
+        state.metalMounted = true
+        const stage = byId('metalStage')
+        if (!stage || !window.OrcaMetalPreview) {
+          renderMetalStatus({ mode: 'off', nodes: 0 })
+          return
+        }
+        state.metalHandle = window.OrcaMetalPreview.mount({
+          stage,
+          config: state.ui?.config.metal,
+          materials: state.ui?.metalMaterials ?? [],
+          reducedMotion: Boolean(
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+          ),
+          onStatus: renderMetalStatus
+        })
+        if (!state.metalHandle) renderMetalStatus({ mode: 'off', nodes: 0 })
+      }
+
+      function patchMetal(patch) {
+        return saveUi({ metal: patch })
+      }
+
       function renderUi(stateData) {
         state.ui = stateData
         state.skins = Array.isArray(stateData.skins) ? stateData.skins : state.skins
@@ -2727,6 +3150,7 @@
             ? t('skinCustomNeedsImage')
             : t('skinImageEmpty')
         renderSkinGallery()
+        renderMetal(config, stateData.metalParams)
 
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
@@ -2896,10 +3320,11 @@
         if (patch && Object.keys(patch).length) void saveUi(patch)
       }
 
-      function bindRange(rangeId, numberId, key, min, max, step) {
+      function bindRange(rangeId, numberId, key, min, max, step, makePatch) {
         const range = byId(rangeId)
         const number = byId(numberId)
         let skipBlurChange = false
+        const emit = (value) => (makePatch ? makePatch(value) : { [key]: value })
         const clamp = (raw) => {
           if (raw === '' || raw === null || raw === undefined) return null
           const parsed = Number(raw)
@@ -2920,18 +3345,18 @@
           range.value = String(value)
           number.value = String(value)
           updateRangeProgress(range)
-          scheduleUiSave({ [key]: value })
+          scheduleUiSave(emit(value))
           flushUiSave()
         }
 
         range.addEventListener('input', () => {
           number.value = range.value
           updateRangeProgress(range)
-          scheduleUiSave({ [key]: Number(range.value) })
+          scheduleUiSave(emit(Number(range.value)))
         })
         range.addEventListener('change', () => {
           const value = clamp(range.value)
-          if (value !== null) scheduleUiSave({ [key]: value })
+          if (value !== null) scheduleUiSave(emit(value))
           updateRangeProgress(range)
           flushUiSave()
         })
@@ -2940,7 +3365,7 @@
           if (value === null) return
           range.value = String(value)
           updateRangeProgress(range)
-          scheduleUiSave({ [key]: value })
+          scheduleUiSave(emit(value))
         })
         number.addEventListener('keydown', (event) => {
           if (event.key !== 'Enter') return
@@ -3654,7 +4079,14 @@
         // lazily instead of requesting and rebuilding all of them.
         if (isData) renderCurrentView()
         else if (next === 'guard') void loadGuard()
-        else if (!state.ui) void loadUi()
+        else if (next === 'metal') {
+          ensureMetalPreview()
+          if (state.metalPaused) state.metalHandle?.pause()
+          else state.metalHandle?.resume()
+        } else if (!state.ui) void loadUi()
+        // The metal preview owns a WebGL loop; stop it whenever its tab is
+        // hidden instead of relying on the browser to throttle it.
+        if (next !== 'metal') state.metalHandle?.pause()
       }
 
       function bindTabKeys() {
@@ -3836,6 +4268,74 @@
           void saveUi({ composerSkinImage: '', composerSkinPreset: 'none', composerSkin: false })
         })
 
+        byId('metalEnabled').addEventListener('change', (event) => {
+          void patchMetal({ enabled: event.target.checked })
+        })
+        for (const button of document.querySelectorAll('[data-metal-component]')) {
+          button.addEventListener('click', () => {
+            void patchMetal({ component: button.dataset.metalComponent })
+          })
+        }
+        for (const button of document.querySelectorAll('[data-metal-material]')) {
+          button.addEventListener('click', () => {
+            void patchMetal({ material: button.dataset.metalMaterial })
+          })
+        }
+        for (const button of document.querySelectorAll('[data-metal-surface]')) {
+          button.addEventListener('click', () => {
+            void patchMetal({ surface: button.dataset.metalSurface })
+          })
+        }
+        for (const button of document.querySelectorAll('[data-metal-light]')) {
+          button.addEventListener('click', () => {
+            const key = button.dataset.metalLight
+            void patchMetal({ [key]: state.ui?.config.metal?.[key] !== true })
+          })
+        }
+        for (const button of document.querySelectorAll('[data-metal-deform]')) {
+          button.addEventListener('click', () => {
+            void patchMetal({ deform: button.dataset.metalDeform === 'on' })
+          })
+        }
+        for (const button of document.querySelectorAll('[data-metal-motion]')) {
+          button.addEventListener('click', () => {
+            void patchMetal({ motion: button.dataset.metalMotion })
+          })
+        }
+        for (const button of document.querySelectorAll('[data-metal-trigger]')) {
+          button.addEventListener('click', () => {
+            void patchMetal({ trigger: button.dataset.metalTrigger })
+          })
+        }
+        for (const [param, [rangeId, numberId]] of Object.entries(METAL_PARAMS)) {
+          const range = byId(rangeId)
+          if (!range) continue
+          bindRange(
+            rangeId,
+            numberId,
+            param,
+            Number(range.min),
+            Number(range.max),
+            Number(range.step),
+            (value) => ({ metal: { [param]: value } })
+          )
+        }
+        byId('metalPause').addEventListener('click', () => {
+          state.metalPaused = !state.metalPaused
+          if (state.metalPaused) state.metalHandle?.pause()
+          else state.metalHandle?.resume()
+          byId('metalPause').textContent = t(state.metalPaused ? 'metalResume' : 'metalPause')
+        })
+        byId('metalReset').addEventListener('click', () => {
+          state.metalPaused = false
+          void saveUi({ metal: null })
+        })
+        window.addEventListener('pagehide', () => {
+          state.metalHandle?.dispose()
+          state.metalHandle = null
+          state.metalMounted = false
+        })
+
         bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
         bindRange('uiBeamSpeed', 'uiBeamSpeedValue', 'beamSpeed', 0.25, 2, 0.25)
         bindRange(
@@ -3889,6 +4389,7 @@
               statusEffect: 'off',
               composerSkin: false,
               sidebarBeam: false,
+              metal: { enabled: false },
               customCss: ''
             },
             { silent: true }

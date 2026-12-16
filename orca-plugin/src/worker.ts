@@ -20,6 +20,10 @@ import {
 } from './data/orca-db'
 import { readSkinLibrary } from './ui/skins'
 import {
+  METAL_MATERIALS,
+  visibleMetalParams
+} from './ui/liquid-metal'
+import {
   readUiConfig,
   readUiStatus,
   uiStatusPath,
@@ -238,6 +242,8 @@ function makeUiState(config: UiConfig = readUiConfig()): UiState {
     config,
     status: withDiagnostics(readUiStatus()),
     skins: readSkinLibrary(),
+    metalMaterials: [...METAL_MATERIALS],
+    metalParams: visibleMetalParams(config.metal),
     injectorPath: INJECTOR_PATH,
     launchCommand: LAUNCH_COMMAND
   }
