@@ -18,6 +18,12 @@ test('resolves built-in and custom composer skins', () => {
   )
   assert.equal(resolveSkinImage({ composerSkin: true, composerSkinPreset: 'none' }), '')
   assert.equal(resolveSkinImage({ composerSkin: true, composerSkinPreset: 'missing-skin' }), '')
+  // The procedural preset has a gallery preview, but the composer must never
+  // paint that static image: its canvas overlay owns the real effect.
+  assert.equal(
+    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'frosted-crystal' }),
+    ''
+  )
 
   const custom = 'data:image/webp;base64,AAAA'
   assert.equal(
@@ -272,5 +278,61 @@ test('buildSource removes the beam canvas and attributes when disabled', () => {
     assert.ok(source.includes(`'${key}'`), `cleanup deletes ${key}`)
   }
   assert.match(source, /__powertoolsBeamCanvas\?\.dispose\?\.\(\)/)
-  assert.match(source, /\.pt-beam-canvas'\)\.forEach/)
+  assert.match(source, /\.pt-beam-canvas[\s\S]{0,80}\.forEach/)
+})
+
+test('injects the frosted crystal runtime only for its preset', () => {
+  const base = {
+    compact: false,
+    userBubble: false,
+    composerBeam: false,
+    sendEffect: false,
+    approvalEffect: 'off',
+    statusEffect: 'off',
+    appBackground: false,
+    sidebarBeam: false,
+    customCss: '',
+    crystalColor: '#bfe4f2',
+    crystalDensity: 70,
+    crystalOpacity: 55,
+    crystalReach: 60,
+    crystalGrain: 40,
+    crystalComplexity: 65,
+    crystalPlacement: 'all',
+    crystalMode: 'shimmer'
+  }
+  const active = buildSource({
+    ...base,
+    composerSkin: true,
+    composerSkinPreset: 'frosted-crystal'
+  })
+  assert.match(active, /"powertoolsCrystal":"on"/)
+  // The static gallery preview stays out of the composer background path.
+  assert.match(active, /"powertoolsSkin":"off"/)
+  assert.match(active, /OrcaFrostedCrystal/)
+  assert.match(active, /__powertoolsCrystal/)
+  assert.match(active, /powertools-crystal/)
+  assert.match(active, /pt-crystal-canvas/)
+  assert.match(active, /prefers-reduced-motion/)
+  assert.match(active, /ResizeObserver/)
+  assert.match(active, /IntersectionObserver/)
+  assert.match(active, /requestAnimationFrame/)
+  assert.match(active, /"placement":"all"/)
+  assert.match(active, /"mode":"shimmer"/)
+
+  // Another skin is still enabled, so the injector must dispose the overlay.
+  const other = buildSource({
+    ...base,
+    composerSkin: true,
+    composerSkinPreset: 'frost'
+  })
+  assert.match(other, /"powertoolsCrystal":"off"/)
+  assert.match(other, /__powertoolsCrystal\?\.dispose\?\.\(\)/)
+  assert.match(other, /removeItem\('powertools-crystal'\)/)
+
+  const off = buildSource({ ...base, composerSkin: false })
+  assert.match(off, /'powertoolsCrystal'/)
+  assert.match(off, /__powertoolsCrystal\?\.dispose\?\.\(\)/)
+  assert.match(off, /removeItem\('powertools-crystal'\)/)
+  assert.match(off, /\.pt-crystal-canvas/)
 })

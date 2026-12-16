@@ -55,6 +55,13 @@ import {
   buildOrbSource,
   orbEnabled
 } from './thinking-orb-runtime.mjs'
+import {
+  buildCrystalDisposeSource,
+  buildCrystalSource,
+  crystalConfigFromUi,
+  crystalEnabled,
+  readCrystalEngine
+} from './frosted-crystal-runtime.mjs'
 // The runtime is self-contained (materials, defaults, shader). Importing it
 // for its side effect gives this Node script the same normalisation the page
 // uses, without depending on TypeScript type stripping.
@@ -68,6 +75,7 @@ const CSS_PATH = join(HERE, 'powertools-ui.css')
 const SKINS_PATH = join(HERE, '..', 'skins.json')
 const METAL_RUNTIME_PATH = join(HERE, '..', 'panels', 'dashboard', 'liquid-metal.js')
 const METAL_RUNTIME_SOURCE = readFileSync(METAL_RUNTIME_PATH, 'utf8')
+const CRYSTAL_RUNTIME_SOURCE = readCrystalEngine()
 const IS_WORKER = workerData?.mode === 'worker'
 const DEFAULT_CONFIG = {
   version: 1,
@@ -118,6 +126,14 @@ const DEFAULT_CONFIG = {
   composerSkinPreset: 'frost',
   composerSkinImage: '',
   composerSkinVeil: 35,
+  crystalColor: '#bfe4f2',
+  crystalDensity: 55,
+  crystalOpacity: 62,
+  crystalReach: 52,
+  crystalGrain: 45,
+  crystalComplexity: 58,
+  crystalPlacement: 'diagonal',
+  crystalMode: 'static',
   appBackground: false,
   appBackgroundScope: 'both',
   appBackgroundPreset: 'aurora',
@@ -600,6 +616,7 @@ function enabled(config) {
       config.approvalEffect !== 'off' ||
       config.statusEffect !== 'off' ||
       config.composerSkin ||
+      crystalEnabled(config) ||
       config.appBackground ||
       config.sidebarBeam ||
       orbEnabled(config) ||
@@ -659,6 +676,10 @@ export function readSkinLibrary() {
 export function resolveSkinImage(config, library = readSkinLibrary()) {
   if (!config || config.composerSkin !== true) return ''
   const preset = config.composerSkinPreset
+  // The frosted-crystal preset is drawn by a procedural canvas overlay. Its
+  // skins.json entry only supplies the static gallery preview, so painting it
+  // onto the composer here would double the effect and freeze the animation.
+  if (preset === 'frosted-crystal') return ''
   if (preset === 'custom') {
     return typeof config.composerSkinImage === 'string' ? config.composerSkinImage : ''
   }
@@ -2049,12 +2070,21 @@ const BOOTSTRAP_SOURCE = `(() => {
 ;${SEND_EFFECT_SOURCE}
 ;${BEAM_CANVAS_SOURCE}
 ;${METAL_RUNTIME_SOURCE}
+;${CRYSTAL_RUNTIME_SOURCE}
 ;(() => {
   try {
     const raw = localStorage.getItem('powertools-metal');
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.config) window.OrcaLiquidMetal?.attachOrca(parsed);
+  } catch {}
+})()
+;(() => {
+  try {
+    const raw = localStorage.getItem('powertools-crystal');
+    if (!raw) return;
+    const settings = JSON.parse(raw);
+    window.OrcaFrostedCrystal?.attach(settings);
   } catch {}
 })()`
 
@@ -2114,17 +2144,19 @@ export function buildSource(config) {
         localStorage.removeItem('powertools-ui-attrs');
         localStorage.removeItem('powertools-ui-vars');
         localStorage.removeItem('powertools-metal');
+        localStorage.removeItem('powertools-crystal');
       } catch {}
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
       window.__powertoolsSendEffect?.dispose?.();
       window.OrcaLiquidMetal?.removeOrca?.();
       window.__powertoolsBeamCanvas?.dispose?.();
-      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas').forEach((el) => el.remove());
+      window.__powertoolsCrystal?.dispose?.();
+      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -2144,6 +2176,11 @@ export function buildSource(config) {
   const bubbleText = isLightColor(bubbleColor) ? '#111827' : '#ffffff'
   const skinImage = resolveSkinImage(config)
   const skinVeil = Math.min(90, Math.max(0, Number(config.composerSkinVeil) || 0))
+  const crystalActive = crystalEnabled(config)
+  const crystalSettings = crystalConfigFromUi(config)
+  const crystalSource = crystalActive
+    ? buildCrystalSource(config)
+    : buildCrystalDisposeSource()
   const backgroundImage = resolveBackgroundImage(config)
   const backgroundVeil = Math.min(90, Math.max(0, Number(config.appBackgroundVeil) || 0))
   const backgroundScope = APP_BACKGROUND_SCOPES.includes(config.appBackgroundScope)
@@ -2196,6 +2233,7 @@ export function buildSource(config) {
     powertoolsApprovalEffect: approvalEffect,
     powertoolsStatusEffect: statusEffect,
     powertoolsSkin: on(Boolean(skinImage)),
+    powertoolsCrystal: on(crystalActive),
     powertoolsBackground: on(Boolean(backgroundImage)),
     powertoolsBackgroundScope: backgroundScope,
     powertoolsSidebar: on(config.sidebarBeam),
@@ -2245,6 +2283,16 @@ export function buildSource(config) {
       } else {
         localStorage.removeItem('powertools-metal');
         window.OrcaLiquidMetal?.removeOrca?.();
+      }
+    } catch {}
+  })()
+  ;${crystalSource}
+  ;(() => {
+    try {
+      if (${crystalActive ? 'true' : 'false'}) {
+        localStorage.setItem('powertools-crystal', JSON.stringify(${JSON.stringify(crystalSettings)}));
+      } else {
+        localStorage.removeItem('powertools-crystal');
       }
     } catch {}
   })()`

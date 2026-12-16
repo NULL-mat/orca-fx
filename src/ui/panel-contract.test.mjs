@@ -284,7 +284,15 @@ test('reset-group defaults restore the config defaults', () => {
     composerSkin: false,
     composerSkinPreset: 'frost',
     composerSkinImage: '',
-    composerSkinVeil: 35
+    composerSkinVeil: 35,
+    crystalColor: '#bfe4f2',
+    crystalDensity: 55,
+    crystalOpacity: 62,
+    crystalReach: 52,
+    crystalGrain: 45,
+    crystalComplexity: 58,
+    crystalPlacement: 'diagonal',
+    crystalMode: 'static'
   })
   assert.deepEqual(defaults.background, {
     appBackground: false,
@@ -300,8 +308,80 @@ test('reset-group defaults restore the config defaults', () => {
   })
 })
 
-test('status bar items stay in the manifest without a command', () => {
-  const items = manifest.contributes.statusBarItems
+test('frosted crystal controls appear for the preset and persist every field', () => {
+  assert.match(html, /id="uiCrystalOptions"[^>]*hidden/)
+  assert.match(html, /class="ui-grid crystal-options"/)
+  for (const id of [
+    'uiCrystalColor',
+    'uiCrystalDensity',
+    'uiCrystalDensityValue',
+    'uiCrystalOpacity',
+    'uiCrystalOpacityValue',
+    'uiCrystalReach',
+    'uiCrystalReachValue',
+    'uiCrystalGrain',
+    'uiCrystalGrainValue',
+    'uiCrystalComplexity',
+    'uiCrystalComplexityValue',
+    'uiCrystalPlacement',
+    'uiCrystalMode'
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `${id} exists`)
+  }
+  for (const key of [
+    'crystalColor',
+    'crystalDensity',
+    'crystalOpacity',
+    'crystalReach',
+    'crystalGrain',
+    'crystalComplexity',
+    'crystalPlacement',
+    'crystalMode'
+  ]) {
+    assert.ok(html.includes(`data-i18n="${key}"`), `${key} has a label`)
+    assert.ok(
+      html.slice(html.indexOf('const UI_CONFIG_KEYS'), html.indexOf('const ARIA_LABELS'))
+        .includes(`'${key}'`),
+      `UI_CONFIG_KEYS includes ${key}`
+    )
+    assert.ok(
+      html.slice(html.indexOf('const RESET_DEFAULTS'), html.indexOf('const UI_CONFIG_KEYS'))
+        .includes(`${key}:`),
+      `the skin reset includes ${key}`
+    )
+  }
+  // Controls are visible only for the procedural preset, and every control is
+  // wired to a save call so the injected overlay updates without a reload.
+  assert.match(
+    html,
+    /byId\('uiCrystalOptions'\)\.hidden = config\.composerSkinPreset !== 'frosted-crystal'/
+  )
+  assert.match(html, /bindRange\('uiCrystalDensity', 'uiCrystalDensityValue', 'crystalDensity'/)
+  assert.match(html, /bindRange\('uiCrystalOpacity', 'uiCrystalOpacityValue', 'crystalOpacity'/)
+  assert.match(html, /bindRange\('uiCrystalReach', 'uiCrystalReachValue', 'crystalReach'/)
+  assert.match(html, /bindRange\('uiCrystalGrain', 'uiCrystalGrainValue', 'crystalGrain'/)
+  assert.match(
+    html,
+    /bindRange\('uiCrystalComplexity', 'uiCrystalComplexityValue', 'crystalComplexity'/
+  )
+  assert.match(html, /scheduleUiSave\(\{ crystalColor: event\.target\.value \}\)/)
+  assert.match(html, /void saveUi\(\{ crystalPlacement: event\.target\.value \}\)/)
+  assert.match(html, /void saveUi\(\{ crystalMode: event\.target\.value \}\)/)
+  for (const key of [
+    'crystalPlacementDiagonal',
+    'crystalPlacementBottomLeft',
+    'crystalPlacementTopRight',
+    'crystalPlacementAll',
+    'crystalModeStatic',
+    'crystalModeGrow',
+    'crystalModeShimmer'
+  ]) {
+    assert.ok(html.includes(key), `${key} is offered`)
+  }
+  assert.match(css, /\.crystal-options\[hidden\]\s*\{[^}]*display:\s*none/)
+})
+
+test('status bar items stay in the manifest without a command', () => {  const items = manifest.contributes.statusBarItems
   assert.ok(Array.isArray(items), 'statusBarItems is declared')
   assert.deepEqual(
     items.map((item) => item.id),

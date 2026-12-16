@@ -4,6 +4,7 @@ import type {
   MetalMaterial,
   MetalParamKey
 } from './ui/liquid-metal'
+import type { CrystalMode, CrystalPlacement } from './ui/frosted-crystal'
 
 export type RangeKey = 'today' | '24h' | '7d' | '30d' | 'all'
 
@@ -463,6 +464,25 @@ export type UiConfig = {
   composerSkinImage: string
   /** How much of the theme canvas is laid over the image, 0–90%. */
   composerSkinVeil: number
+  /**
+   * Procedural `frosted-crystal` skin. These fields persist even while another
+   * skin is selected, so switching back restores the person's crystal.
+   */
+  crystalColor: string
+  /** 0–100; branch, micro-net and grain count. */
+  crystalDensity: number
+  /** 0–100; overall frost opacity. */
+  crystalOpacity: number
+  /** 0–100; how far the frost reaches inward from its corners. */
+  crystalReach: number
+  /** 0–100; grain size and line thickness. */
+  crystalGrain: number
+  /** 0–100; branch depth and side-branch probability. */
+  crystalComplexity: number
+  /** Which corners carry frost. */
+  crystalPlacement: CrystalPlacement
+  /** Static, slow growth, or static plus subtle shimmer. */
+  crystalMode: CrystalMode
   /** Paints a background image behind the chat canvas and/or the sidebar. */
   appBackground: boolean
   appBackgroundScope: AppBackgroundScope

@@ -11,6 +11,13 @@ test('loads the editable built-in skin library', () => {
     assert.ok(ids.has(id), `missing skin: ${id}`)
   }
 
+  // The procedural preset still ships a gallery preview entry.
+  const crystal = skins.find((skin) => skin.id === 'frosted-crystal')
+  assert.ok(crystal, 'missing skin: frosted-crystal')
+  assert.equal(crystal.name, '冰晶')
+  assert.equal(crystal.nameEn, 'Frosted Crystal')
+  assert.match(crystal.image, /^data:image\/svg\+xml/)
+
   for (const skin of skins) {
     assert.match(skin.id, /^[a-z0-9][a-z0-9-]*$/)
     assert.ok(skin.name.length > 0)

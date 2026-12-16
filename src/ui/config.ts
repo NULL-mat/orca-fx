@@ -29,6 +29,7 @@ import type {
   UiStatusDiagnostics
 } from '../protocol'
 import { METAL_DEFAULTS, sanitizeMetalConfig } from './liquid-metal'
+import { CRYSTAL_DEFAULTS, sanitizeCrystalPatch } from './frosted-crystal'
 import { resolveOrcaDataDir } from '../data/orca-db'
 import { readSkinLibrary } from './skins'
 
@@ -160,6 +161,7 @@ const DEFAULTS: UiConfig = {
   composerSkinPreset: 'frost',
   composerSkinImage: '',
   composerSkinVeil: 35,
+  ...CRYSTAL_DEFAULTS,
   appBackground: false,
   appBackgroundScope: 'both',
   appBackgroundPreset: 'aurora',
@@ -468,6 +470,9 @@ function sanitizePatch(
       DEFAULTS.composerSkinVeil
     )
   }
+  // The crystal controls are flat config keys like every other effect; the
+  // sanitiser only touches the fields a patch actually named.
+  Object.assign(clean, sanitizeCrystalPatch(patch))
   if (patch.appBackgroundScope !== undefined) {
     clean.appBackgroundScope = oneOf(
       patch.appBackgroundScope,

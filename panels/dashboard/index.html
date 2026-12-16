@@ -1308,6 +1308,56 @@
                 </div>
                 <small id="uiSkinFileState" class="ui-hint"></small>
               </div>
+              <div id="uiCrystalOptions" class="ui-grid crystal-options" hidden>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalColor" data-i18n="crystalColor">冰晶颜色</label>
+                  <input id="uiCrystalColor" type="color" />
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalDensity" data-i18n="crystalDensity">纹理密度</label>
+                  <div class="range-row">
+                    <input id="uiCrystalDensity" type="range" min="0" max="100" step="1" aria-label="纹理密度" />
+                    <input id="uiCrystalDensityValue" type="number" min="0" max="100" step="1" aria-label="纹理密度数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalOpacity" data-i18n="crystalOpacity">纹理不透明度</label>
+                  <div class="range-row">
+                    <input id="uiCrystalOpacity" type="range" min="0" max="100" step="1" aria-label="纹理不透明度" />
+                    <input id="uiCrystalOpacityValue" type="number" min="0" max="100" step="1" aria-label="纹理不透明度数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalReach" data-i18n="crystalReach">冰晶覆盖范围</label>
+                  <div class="range-row">
+                    <input id="uiCrystalReach" type="range" min="0" max="100" step="1" aria-label="冰晶覆盖范围" />
+                    <input id="uiCrystalReachValue" type="number" min="0" max="100" step="1" aria-label="冰晶覆盖范围数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalGrain" data-i18n="crystalGrain">颗粒尺寸</label>
+                  <div class="range-row">
+                    <input id="uiCrystalGrain" type="range" min="0" max="100" step="1" aria-label="颗粒尺寸" />
+                    <input id="uiCrystalGrainValue" type="number" min="0" max="100" step="1" aria-label="颗粒尺寸数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalComplexity" data-i18n="crystalComplexity">晶体复杂度</label>
+                  <div class="range-row">
+                    <input id="uiCrystalComplexity" type="range" min="0" max="100" step="1" aria-label="晶体复杂度" />
+                    <input id="uiCrystalComplexityValue" type="number" min="0" max="100" step="1" aria-label="晶体复杂度数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalPlacement" data-i18n="crystalPlacement">装饰位置</label>
+                  <select id="uiCrystalPlacement"></select>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiCrystalMode" data-i18n="crystalMode">冰晶模式</label>
+                  <select id="uiCrystalMode"></select>
+                </div>
+                <small class="ui-hint ui-field-wide" data-i18n="crystalHint">冰晶由运行时按配置程序化生成，不依赖固定图片；中心区域保持干净</small>
+              </div>
             </div>
           </section>
 
@@ -1911,6 +1961,27 @@
           skinImageTooLarge: '图片过大，请换一张更小的图片',
           skinImageFailed: '读取图片失败',
           skinCustomNeedsImage: '自定义预设需要先选择图片',
+          crystalColor: '冰晶颜色',
+          crystalDensity: '纹理密度',
+          crystalDensityValue: '纹理密度数值',
+          crystalOpacity: '纹理不透明度',
+          crystalOpacityValue: '纹理不透明度数值',
+          crystalReach: '冰晶覆盖范围',
+          crystalReachValue: '冰晶覆盖范围数值',
+          crystalGrain: '颗粒尺寸',
+          crystalGrainValue: '颗粒尺寸数值',
+          crystalComplexity: '晶体复杂度',
+          crystalComplexityValue: '晶体复杂度数值',
+          crystalPlacement: '装饰位置',
+          crystalPlacementDiagonal: '左下 + 右上',
+          crystalPlacementBottomLeft: '仅左下',
+          crystalPlacementTopRight: '仅右上',
+          crystalPlacementAll: '四角',
+          crystalMode: '冰晶模式',
+          crystalModeStatic: '静态',
+          crystalModeGrow: '动态生长',
+          crystalModeShimmer: '微光闪动',
+          crystalHint: '冰晶由运行时按配置程序化生成，不依赖固定图片；中心区域保持干净',
           appBackground: '启用背景',
           appBackgroundOptions: 'Orca 背景',
           appBackgroundHint: '为聊天画布与侧栏铺一层背景图',
@@ -2555,6 +2626,27 @@
           skinImageTooLarge: 'Image is too large; choose a smaller one',
           skinImageFailed: 'Could not read the image',
           skinCustomNeedsImage: 'Choose an image for the custom preset',
+          crystalColor: 'Ice colour',
+          crystalDensity: 'Texture density',
+          crystalDensityValue: 'Texture density value',
+          crystalOpacity: 'Texture opacity',
+          crystalOpacityValue: 'Texture opacity value',
+          crystalReach: 'Corner reach',
+          crystalReachValue: 'Corner reach value',
+          crystalGrain: 'Grain size',
+          crystalGrainValue: 'Grain size value',
+          crystalComplexity: 'Crystal complexity',
+          crystalComplexityValue: 'Crystal complexity value',
+          crystalPlacement: 'Decoration position',
+          crystalPlacementDiagonal: 'Bottom-left + top-right',
+          crystalPlacementBottomLeft: 'Bottom-left only',
+          crystalPlacementTopRight: 'Top-right only',
+          crystalPlacementAll: 'All four corners',
+          crystalMode: 'Crystal mode',
+          crystalModeStatic: 'Static',
+          crystalModeGrow: 'Dynamic growth',
+          crystalModeShimmer: 'Shimmer',
+          crystalHint: 'The frost is generated from these settings at runtime, not a fixed image; the centre stays clean',
           appBackground: 'Enable background',
           appBackgroundOptions: 'Orca background',
           appBackgroundHint: 'Paint a background behind the chat canvas and sidebar',
@@ -3027,6 +3119,19 @@
         ['glow', 'statusEffectGlow']
       ]
 
+      const CRYSTAL_PLACEMENT_OPTIONS = [
+        ['diagonal', 'crystalPlacementDiagonal'],
+        ['bottom-left', 'crystalPlacementBottomLeft'],
+        ['top-right', 'crystalPlacementTopRight'],
+        ['all', 'crystalPlacementAll']
+      ]
+
+      const CRYSTAL_MODE_OPTIONS = [
+        ['static', 'crystalModeStatic'],
+        ['grow', 'crystalModeGrow'],
+        ['shimmer', 'crystalModeShimmer']
+      ]
+
       const ORB_STYLE_OPTIONS = [
         ['working', 'orbStyleWorking'],
         ['searching', 'orbStyleSearching'],
@@ -3228,7 +3333,15 @@
           composerSkin: false,
           composerSkinPreset: 'frost',
           composerSkinImage: '',
-          composerSkinVeil: 35
+          composerSkinVeil: 35,
+          crystalColor: '#bfe4f2',
+          crystalDensity: 55,
+          crystalOpacity: 62,
+          crystalReach: 52,
+          crystalGrain: 45,
+          crystalComplexity: 58,
+          crystalPlacement: 'diagonal',
+          crystalMode: 'static'
         },
         background: {
           appBackground: false,
@@ -3294,6 +3407,14 @@
         'composerSkinPreset',
         'composerSkinImage',
         'composerSkinVeil',
+        'crystalColor',
+        'crystalDensity',
+        'crystalOpacity',
+        'crystalReach',
+        'crystalGrain',
+        'crystalComplexity',
+        'crystalPlacement',
+        'crystalMode',
         'appBackground',
         'appBackgroundScope',
         'appBackgroundPreset',
@@ -3352,6 +3473,16 @@
         uiBubbleOpacityValue: 'bubbleOpacityValue',
         uiSkinVeil: 'skinVeil',
         uiSkinVeilValue: 'skinVeilValue',
+        uiCrystalDensity: 'crystalDensity',
+        uiCrystalDensityValue: 'crystalDensityValue',
+        uiCrystalOpacity: 'crystalOpacity',
+        uiCrystalOpacityValue: 'crystalOpacityValue',
+        uiCrystalReach: 'crystalReach',
+        uiCrystalReachValue: 'crystalReachValue',
+        uiCrystalGrain: 'crystalGrain',
+        uiCrystalGrainValue: 'crystalGrainValue',
+        uiCrystalComplexity: 'crystalComplexity',
+        uiCrystalComplexityValue: 'crystalComplexityValue',
         uiAppBackgroundVeil: 'appBackgroundVeil',
         uiAppBackgroundVeilValue: 'appBackgroundVeilValue',
         uiOrbSpeed: 'orbSpeed',
@@ -5454,6 +5585,17 @@
           : config.composerSkinPreset === 'custom'
             ? t('skinCustomNeedsImage')
             : t('skinImageEmpty')
+        // The crystal controls belong to one preset; every other skin keeps
+        // the group short. Their values stay stored even while hidden.
+        byId('uiCrystalOptions').hidden = config.composerSkinPreset !== 'frosted-crystal'
+        byId('uiCrystalColor').value = config.crystalColor
+        setRange('uiCrystalDensity', 'uiCrystalDensityValue', config.crystalDensity)
+        setRange('uiCrystalOpacity', 'uiCrystalOpacityValue', config.crystalOpacity)
+        setRange('uiCrystalReach', 'uiCrystalReachValue', config.crystalReach)
+        setRange('uiCrystalGrain', 'uiCrystalGrainValue', config.crystalGrain)
+        setRange('uiCrystalComplexity', 'uiCrystalComplexityValue', config.crystalComplexity)
+        byId('uiCrystalPlacement').value = config.crystalPlacement
+        byId('uiCrystalMode').value = config.crystalMode
         renderSkinGallery()
         byId('uiAppBackground').checked = config.appBackground === true
         byId('uiAppBackgroundScope').value = config.appBackgroundScope
@@ -5737,6 +5879,14 @@
         fillUiSelect(
           'uiAppBackgroundScope',
           APP_BACKGROUND_SCOPE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiCrystalPlacement',
+          CRYSTAL_PLACEMENT_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiCrystalMode',
+          CRYSTAL_MODE_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         buildOrbOptions()
         buildDecisionOptions()
@@ -7858,6 +8008,20 @@
         )
         bindRange('uiBubbleOpacity', 'uiBubbleOpacityValue', 'bubbleOpacity', 0, 100, 1)
         bindRange('uiSkinVeil', 'uiSkinVeilValue', 'composerSkinVeil', 0, 90, 1)
+        bindRange('uiCrystalDensity', 'uiCrystalDensityValue', 'crystalDensity', 0, 100, 1)
+        bindRange('uiCrystalOpacity', 'uiCrystalOpacityValue', 'crystalOpacity', 0, 100, 1)
+        bindRange('uiCrystalReach', 'uiCrystalReachValue', 'crystalReach', 0, 100, 1)
+        bindRange('uiCrystalGrain', 'uiCrystalGrainValue', 'crystalGrain', 0, 100, 1)
+        bindRange('uiCrystalComplexity', 'uiCrystalComplexityValue', 'crystalComplexity', 0, 100, 1)
+        byId('uiCrystalColor').addEventListener('input', (event) => {
+          scheduleUiSave({ crystalColor: event.target.value })
+        })
+        byId('uiCrystalPlacement').addEventListener('change', (event) => {
+          void saveUi({ crystalPlacement: event.target.value })
+        })
+        byId('uiCrystalMode').addEventListener('change', (event) => {
+          void saveUi({ crystalMode: event.target.value })
+        })
         bindRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', 'appBackgroundVeil', 0, 90, 1)
         bindRange('uiOrbSpeed', 'uiOrbSpeedValue', 'orbSpeed', 0.25, 2.5, 0.05)
         bindRange('uiOrbGlow', 'uiOrbGlowValue', 'orbGlow', 0, 100, 1)
