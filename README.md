@@ -13,7 +13,7 @@
   <img src="docs/images/panel-liquid-metal.png" alt="Orca FX 液态金属面板" width="520" />
 </p>
 
-> **上游与署名**：Orca FX 是 [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools) 的衍生项目。上游由 **WhiteBr1ck 及贡献者**开发，采用 MIT 许可；Orca 插件适配、面板、光效系统与本地遥测由 **NULL-mat** 维护。完整来源与许可信息见 [NOTICE](NOTICE)。
+> **项目说明**：Orca FX 由 **NULL-mat** 开发与维护。第三方组件、版权与 MIT 许可见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
 
 Orca FX 把输入框、发送按钮、审批栏、状态栏和侧栏变成可配置的动态界面，同时保留**只读**的本地用量与上下文遥测：只读 Orca 数据库，只写插件自己的配置目录，不上传任何数据。
 
@@ -202,7 +202,7 @@ src/metrics/pricing.ts          # 已知模型单价与费用估算
 src/ui/config.ts                # UI 开关配置与注入器状态文件
 src/ui/skins.ts                 # 皮肤库读取与 IPC 上限校验
 src/hooks/                      # 工具/终端审计、守卫规则、阶段时间线与 hook 注册
-src/vendor/                     # 从 Agy Powertools 复制的 Antigravity DB 解析器（MIT）
+src/vendor/                     # 只读 Antigravity DB 解析器（第三方许可见 NOTICE.md）
 panels/dashboard/index.html     # Orca FX 单面板（八页签 + 皮肤库 + 守卫）
 panels/dashboard/visual.css     # 面板唯一样式源
 themes/                         # Orca FX 石墨 / 纸张 应用主题
@@ -218,10 +218,9 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 - 插件 id 为 `agy-powertools`（保留以兼容已有配置），显示名为 `Orca FX`。
 - 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准。
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
-- `src/vendor/database.mjs` 与 `protobuf.mjs` 复制自 Agy Powertools（MIT），见 `src/vendor/NOTICE.md`。
+- 第三方组件、版权与 MIT 许可文本见 [NOTICE.md](NOTICE.md)。
 
-## 许可与署名
+## 许可
 
-- Orca FX 由 **NULL-mat** 维护。
-- 基于 **WhiteBr1ck 及 Agy Powertools 贡献者** 的上游项目：[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)。
-- 本项目与上游均采用 MIT 许可；完整版权与许可文本见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+- Orca FX 由 **NULL-mat** 开发与维护。
+- 第三方组件、版权与 MIT 许可文本见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。

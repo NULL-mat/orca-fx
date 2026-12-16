@@ -1,6 +1,6 @@
 /**
- * Speed and TTFT definitions ported from agy-powertools `lib/dashboard.mjs`
- * (MIT, see src/vendor/NOTICE.md).
+ * Speed and TTFT definitions ported from the upstream dashboard implementation
+ * (MIT; see NOTICE.md).
  *
  * Semantics, kept identical to upstream:
  * - `durationMs` is the whole request: Antigravity step start → finish, or

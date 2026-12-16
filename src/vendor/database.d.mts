@@ -1,5 +1,5 @@
 // Minimal typings for the vendored Antigravity parser (src/vendor/database.mjs).
-// The parser is copied from agy-powertools (MIT); see NOTICE.md.
+// Third-party parser; see the repository NOTICE.md for attribution and license.
 
 export type GenerationTime = {
   createdMs?: number | null
