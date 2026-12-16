@@ -1263,12 +1263,18 @@ td.empty {
   margin-top: 0;
 }
 
+.settings-section-head:not(:first-child) {
+  margin-top: var(--ptv-space-3);
+  padding-top: var(--ptv-space-4);
+  border-top: 1px solid var(--ptv-border);
+}
+
 .settings-section-title {
   margin: 0;
-  color: var(--ptv-muted-fg);
-  font-size: var(--ptv-text-xs);
+  color: var(--ptv-fg);
+  font-size: var(--ptv-text-sm);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
