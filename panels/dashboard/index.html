@@ -454,7 +454,7 @@
         </section>
       </div>
 
-      <div id="view-guard" class="view" role="tabpanel" aria-labelledby="tab-guard" tabindex="0" hidden>
+      <div id="view-guard" class="view guard-view" role="tabpanel" aria-labelledby="tab-guard" tabindex="0" hidden>
         <section class="block">
           <div class="section-head">
             <div>
@@ -467,8 +467,49 @@
             </div>
           </div>
           <p id="guardState" class="inline-notice" role="status" hidden></p>
-          <dl id="guardStatus" class="detail-list guard-status"></dl>
-          <p class="hint" data-i18n="guardCoverageNote">仅 Claude Code 的工具调用可被拦截；其他 Agent 只记录，SSH/WSL 不覆盖，手动输入不触发。</p>
+          <div id="guardModeBanner" class="guard-mode-banner"></div>
+          <section
+            id="guardSummary"
+            class="cards guard-summary"
+            aria-label="守卫摘要"
+            data-i18n-aria="guardSummaryLabel"
+          ></section>
+        </section>
+
+        <section class="block">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="guardRules">检查内容</h2>
+              <p class="hint" data-i18n="guardRulesHint">每条规则只检查一类风险操作；规则编号仅用于对照审计日志。</p>
+            </div>
+          </div>
+          <div id="guardStatus" class="guard-status"></div>
+          <details class="guard-meta-details">
+            <summary data-i18n="guardMetaSummary">技术细节</summary>
+            <dl id="guardBackendMeta" class="detail-list guard-meta"></dl>
+          </details>
+        </section>
+
+        <section class="block">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="guardAttentionTitle">需要处理</h2>
+              <p class="hint" data-i18n="guardAttentionHint">最近审计中被拦截或出错的事件；打开可查看完整详情。</p>
+            </div>
+            <span id="guardAttentionCount" class="block-summary"></span>
+          </div>
+          <div id="guardAttention" class="guard-attention"></div>
+        </section>
+
+        <section id="guardDetailPanel" class="block guard-detail-panel" hidden>
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="guardDetailTitle">事件详情</h2>
+              <p class="hint" data-i18n="guardDetailSecondary">终端与调用 ID 均为哈希值；不会保存提示正文或工具输出。</p>
+            </div>
+            <button id="guardDetailClose" type="button" data-i18n="guardDetailClose">关闭</button>
+          </div>
+          <dl id="guardDetailBody" class="detail-list guard-detail-body"></dl>
         </section>
 
         <section class="block">
@@ -481,9 +522,30 @@
 
         <section class="block">
           <div class="section-head">
-            <h2 data-i18n="auditEvents">审计事件</h2>
+            <div>
+              <h2 data-i18n="auditAllEventsTitle">全部事件</h2>
+              <p class="hint" data-i18n="auditAllEventsHint">完整审计日志；用筛选器缩小范围，或打开单条事件查看详情。</p>
+            </div>
             <span id="auditSummary" class="block-summary"></span>
           </div>
+          <ul class="decision-legend" aria-label="决策含义" data-i18n-aria="guardDecisionLegend">
+            <li>
+              <span class="badge badge-allow" data-i18n="decisionAllow">允许</span>
+              <span data-i18n="decisionAllowExplain">未命中规则，工具调用正常执行。</span>
+            </li>
+            <li>
+              <span class="badge badge-observe" data-i18n="decisionObserve">观察</span>
+              <span data-i18n="decisionObserveExplain">命中规则并已记录，但未拦截。</span>
+            </li>
+            <li>
+              <span class="badge badge-deny" data-i18n="decisionDeny">拦截</span>
+              <span data-i18n="decisionDenyExplainGeneric">守卫在工具调用执行前将其拦截。</span>
+            </li>
+            <li>
+              <span class="badge badge-error" data-i18n="decisionError">错误</span>
+              <span data-i18n="decisionErrorExplain">事件处理失败，结果未知。</span>
+            </li>
+          </ul>
           <div class="filterbar guard-filterbar">
             <label class="filter-field">
               <span data-i18n="decision">决策</span>
@@ -498,7 +560,9 @@
               <input id="auditSearch" type="search" data-i18n-placeholder="auditSearchPlaceholder" />
             </label>
           </div>
-          <div class="table-wrap">
+          <p id="auditNotice" class="inline-notice guard-audit-notice" role="status" hidden></p>
+          <div id="auditEmptyState" class="guard-empty-state" role="status" hidden></div>
+          <div id="auditTableWrap" class="table-wrap">
             <table>
               <caption class="sr-only" data-i18n="auditEvents">审计事件</caption>
               <thead>
@@ -510,6 +574,7 @@
                   <th data-i18n="rule">规则</th>
                   <th data-i18n="summary">摘要</th>
                   <th data-i18n="workspace">工作区</th>
+                  <th data-i18n="guardDetails">详情</th>
                 </tr>
               </thead>
               <tbody id="auditTable"></tbody>
@@ -1502,6 +1567,32 @@
         enforce: 'guardModeEnforce'
       }
 
+      // The three guard rules the settings expose. `canDeny` marks the rules
+      // that may actually stop a call; R2 only ever records a match.
+      const GUARD_RULE_DEFS = [
+        {
+          id: 'R1',
+          setting: 'guardShell',
+          canDeny: true,
+          nameKey: 'guardRuleR1Name',
+          descKey: 'guardRuleR1Desc'
+        },
+        {
+          id: 'R2',
+          setting: 'guardSecrets',
+          canDeny: false,
+          nameKey: 'guardRuleR2Name',
+          descKey: 'guardRuleR2Desc'
+        },
+        {
+          id: 'R3',
+          setting: 'terminalGuard',
+          canDeny: true,
+          nameKey: 'guardRuleR3Name',
+          descKey: 'guardRuleR3Desc'
+        }
+      ]
+
       const MESSAGES = {
         'zh-CN': {
           title: 'Orca FX',
@@ -1915,38 +2006,142 @@
           guardClearConfirm: '清空全部审计记录？此操作不可撤销。',
           guardCleared: '审计已清空',
           guardUnavailable: '守卫后端尚未就绪',
-          guardUnavailableHint: '未能读取守卫与审计接口，后台 hooks worker 落地后会自动出现。',
+          guardUnavailableNext: '请确认 Orca FX 后台 worker 正在运行，然后点“刷新”。',
           guardPartial: '部分守卫接口暂不可用',
+          guardPartialNext: '其余内容已显示；点“刷新”可重试未加载的部分。',
+          guardLoading: '正在读取守卫数据…',
+          guardLoadingShort: '载入中…',
+          guardLoadingHint: 'Orca FX 后端响应后，这里会自动填入内容。',
+          guardTimeNow: '刚刚',
           guardMode: '模式',
           guardModeOff: '关闭',
           guardModeAudit: '仅审计',
           guardModeEnforce: '审计并拦截',
-          guardRules: '规则',
-          guardNoRules: '暂无规则信息',
+          guardModeUnknown: '未知',
+          guardModeBannerOffTitle: '守卫已关闭',
+          guardModeBannerOffExplain: '不会检查、记录或拦截任何操作。需要观察工具调用时，请在“设置 → 守卫模式”中开启。',
+          guardModeBannerAuditTitle: '正在观察，不会拦截',
+          guardModeBannerAuditExplain: 'Claude Code 的工具调用会写入审计日志，但不会被阻止。适合先观察规则会命中什么。',
+          guardModeBannerEnforceTitle: '正在拦截高风险工具调用',
+          guardModeBannerEnforceExplain: 'Claude Code 的高风险工具调用会在执行前被检查；命中后会被拦截并告知 Agent 原因。其他 Agent 仍只记录。',
+          guardModeBannerUnknownTitle: '无法读取守卫状态',
+          guardModeBannerUnknownExplain: '面板暂时读不到当前守卫模式。请刷新；若仍未知，请确认 Orca FX 后台 worker 正在运行。',
+          guardCoveredLabel: '覆盖',
+          guardNotCoveredLabel: '不覆盖',
+          guardCoveredOff: '无——守卫已关闭。',
+          guardCoveredAudit: 'Claude Code 的工具调用会被记录；不会拦截。',
+          guardCoveredEnforce: 'Claude Code 的工具调用可被拦截；其他 Agent 只记录。',
+          guardCoveredUnknown: '后端响应前无法确认覆盖范围。',
+          guardNotCovered: 'SSH/WSL 会话、手动在终端输入，以及 Orca 原生审批按钮。',
+          guardSummaryLabel: '守卫摘要',
+          guardSummaryMode: '当前模式',
+          guardSummaryRules: '已启用规则',
+          guardSummaryEvents: '24 小时事件',
+          guardSummaryDenied: '24 小时拦截',
+          guardSummaryLast: '最近事件',
+          guardSummaryScope: '统计来自最近 {n} 条已载入的审计事件。',
+          guardNoEventsYet: '暂无事件',
+          guardUnavailableShort: '不可用',
+          guardRules: '检查内容',
+          guardRulesHint: '每条规则只检查一类风险操作；规则编号仅用于对照审计日志。',
+          guardNoRules: '规则设置暂不可用，请先刷新。',
+          guardRuleR1Name: '灾难性 Shell 命令',
+          guardRuleR1Desc: '检查 rm -rf /、mkfs、格式化磁盘和强制关机等可能破坏数据的命令；enforce 模式下会拦截。',
+          guardRuleR2Name: '凭据文件读取',
+          guardRuleR2Desc: '记录对 .env、id_rsa、*.pem 等凭据文件的读取；只记录，不会拦截。',
+          guardRuleR3Name: '终端写入',
+          guardRuleR3Desc: '检查 Orca 发往终端的灾难性命令；不覆盖人手输入，enforce 模式下会拦截。',
+          guardRuleStateEnforce: '拦截中',
+          guardRuleStateEnforceHint: 'enforce 模式下，命中后会在 Claude Code 执行前拦截。',
+          guardRuleStateObserve: '观察中',
+          guardRuleStateObserveOnly: '仅观察',
+          guardRuleStateObserveHint: '命中后只写入审计，不会拦截。',
+          guardRuleStateDisabled: '已关闭',
+          guardRuleStateDisabledHint: '该规则在设置中已关闭，不会被评估。',
+          guardRuleStatePaused: '已暂停',
+          guardRuleStatePausedHint: '守卫当前处于关闭模式，规则不会被评估。',
+          guardRuleStateUnknown: '未知',
+          guardRuleStateUnknownHint: '后端尚未返回该规则的状态。',
+          guardRuleMatchCount: '已命中 {n} 次',
+          guardRuleLastMatched: '最近 {time}',
+          guardRuleNoMatches: '当前审计中无命中',
+          guardRuleStatsUnavailable: '命中记录不可用',
+          guardRuleStatsScope: '统计来自最近 {n} 条审计事件。',
+          guardDetails: '详情',
+          guardDetailsFor: '查看 {tool} 的事件详情',
+          guardDetailTitle: '事件详情',
+          guardDetailSecondary: '终端与调用 ID 均为哈希值；不会保存提示正文或工具输出。',
+          guardDetailClose: '关闭',
+          guardDetailExplanation: '这意味着什么',
+          guardDetailKind: '事件类型',
+          guardDetailHost: '主机',
+          guardDetailTerminal: '终端（哈希）',
+          guardDetailDuration: '耗时',
+          guardDetailBytes: '大小',
+          guardDetailCallId: '调用 ID（哈希）',
+          guardUnknownAgent: '未知 Agent',
+          guardUnknownTerminal: '未知终端',
+          guardUnknownTool: '未知工具',
+          guardUnknownRule: '未知规则',
+          guardAgentClaude: 'Claude Code',
+          guardAttentionTitle: '需要处理',
+          guardAttentionHint: '最近审计中被拦截或出错的事件；打开可查看完整详情。',
+          guardAttentionCount: '{n} 项需处理',
+          guardAttentionMore: '还有 {n} 条拦截或错误事件，见下方“全部事件”。',
+          guardAttentionEmpty: '当前筛选下没有被拦截或出错的事件。',
+          guardAttentionEmptyNoEvents: '还没有被拦截或出错的事件——守卫尚未需要阻止任何操作。',
+          guardAttentionOff: '守卫已关闭，不会记录或拦截任何操作。请在“设置 → 守卫模式”中开启后再查看。',
+          guardAttentionUnavailable: '审计后端不可用，无法列出被拦截事件。请确认 Orca FX 后台 worker 正在运行，然后刷新。',
+          guardAttentionDeniedTitle: '已拦截：{tool}',
+          guardAttentionDenyExplain: '{rule} 在执行前拦截了这次调用。',
+          guardAttentionDenyExplainNoRule: '守卫在执行前拦截了这次调用。',
+          guardAttentionErrorTitle: '处理失败：{tool}',
+          guardAttentionErrorExplain: '该事件处理失败，结果未知。',
           guardPath: '审计文件',
           guardDropped: '丢弃记录',
+          guardDroppedHint: '队列已满，有 {n} 条事件被丢弃，最近记录可能不完整。',
           guardHooks: '钩子事件',
+          guardHooksErrors: '{n} 个钩子错误',
           guardDenyAgents: '可拦截 Agent',
-          guardCoverageNote: '仅 Claude Code 的工具调用可被拦截；其他 Agent 只记录，SSH/WSL 不覆盖，手动输入不触发。',
+          guardMetaSummary: '技术细节',
           phaseTimeline: '阶段时间线',
           phaseEmpty: '暂无阶段事件',
-          phasePrompt: '提示',
-          phaseWorking: '工作',
-          phaseTool: '工具',
-          phaseBlocked: '受阻',
-          phaseWaiting: '等待',
-          phaseDone: '完成',
-          phaseGuardDeny: '守卫拦截',
+          phaseUnavailable: '活动时间线不可用。',
+          phaseUnavailableHint: '请刷新；若仍为空，请确认 Orca FX 后台 worker 正在运行。',
+          phasePrompt: '你发出提示',
+          phaseWorking: '正在工作',
+          phaseTool: '工具调用',
+          phaseBlocked: '被阻塞',
+          phaseWaiting: '等待你处理',
+          phaseDone: '已完成',
+          phaseGuardDeny: '被守卫拦截',
+          phaseExplainPrompt: '你提交了提示，Agent 即将开始。',
+          phaseExplainWorking: 'Agent 正在思考或输出回答。',
+          phaseExplainTool: '工具调用：{tool}。',
+          phaseExplainToolGeneric: '正在执行工具调用。',
+          phaseExplainToolDuration: '耗时 {duration}。',
+          phaseExplainBlocked: 'Agent 被阻塞，需要你处理。',
+          phaseExplainWaiting: '等待你批准或回答。',
+          phaseExplainDone: 'Agent 已完成本轮。',
+          phaseExplainGuardDeny: '守卫拦截了这次工具调用（{rule}）。',
+          phaseExplainGuardDenyNoRule: '守卫拦截了这次工具调用。',
+          phaseShowNewest: '显示最近 {shown} / {total} 个步骤。',
           terminal: '终端',
           terminalsUnit: '个终端',
+          auditAllEventsTitle: '全部事件',
+          auditAllEventsHint: '完整审计日志；用筛选器缩小范围，或打开单条事件查看详情。',
           auditEvents: '审计事件',
-          auditEmpty: '暂无审计记录',
           auditSearchPlaceholder: '工具 / 摘要 / 规则 / 工作区',
           decision: '决策',
           decisionAllow: '允许',
           decisionDeny: '拦截',
           decisionObserve: '观察',
           decisionError: '错误',
+          decisionAllowExplain: '未命中规则，工具调用正常执行。',
+          decisionObserveExplain: '命中规则并已记录，但未拦截。',
+          decisionDenyExplainGeneric: '守卫在工具调用执行前将其拦截。',
+          decisionErrorExplain: '事件处理失败，结果未知。',
+          guardDecisionLegend: '决策含义',
           source: '来源',
           tool: '工具',
           summary: '摘要',
@@ -1954,7 +2149,12 @@
           auditCount: '条记录',
           auditUnavailable: '审计接口不可用',
           auditWriteFailed: '审计写入失败',
+          auditWriteFailedHint: '新事件可能没有写入。请检查插件数据目录的权限与磁盘空间，然后刷新。',
           auditTruncated: '仅显示最近 {n} 条审计记录。',
+          auditTruncatedHint: '更早的事件仍在磁盘上；可清空审计，或在设置中提高读取上限。',
+          auditEmptyGuardOff: '守卫已关闭，不会记录事件。请在“设置 → 守卫模式”中开启后再审计。',
+          auditEmptyNoRecords: '审计已开启，但还没有记录到工具调用。运行一次 Agent 工具调用后再刷新。',
+          auditEmptyFiltered: '没有事件符合当前筛选。清空搜索，或将决策/来源筛选改回“全部”。',
           tabMetal: '液态金属',
           metalPreview: '实时预览',
           metalStageHint: '在预览上移动鼠标体验光标反射与液态弯曲',
@@ -2433,38 +2633,142 @@
           guardClearConfirm: 'Clear every audit record? This cannot be undone.',
           guardCleared: 'Audit cleared',
           guardUnavailable: 'Guard backend is not available yet',
-          guardUnavailableHint: 'The guard and audit endpoints could not be read; they appear once the background hooks worker lands.',
+          guardUnavailableNext: 'Check that the Orca FX background worker is running, then press Refresh.',
           guardPartial: 'Some guard endpoints are unavailable',
+          guardPartialNext: 'The rest is shown; press Refresh to retry the missing parts.',
+          guardLoading: 'Loading guard data…',
+          guardLoadingShort: 'Loading…',
+          guardLoadingHint: 'This section fills in as soon as the Orca FX backend responds.',
+          guardTimeNow: 'just now',
           guardMode: 'Mode',
           guardModeOff: 'Off',
           guardModeAudit: 'Audit only',
           guardModeEnforce: 'Audit and enforce',
-          guardRules: 'Rules',
-          guardNoRules: 'No rule information',
+          guardModeUnknown: 'Unknown',
+          guardModeBannerOffTitle: 'Guard is off',
+          guardModeBannerOffExplain: 'Nothing is checked, recorded, or blocked. Turn the guard on in Settings → Guard mode when you want to watch agent tool calls.',
+          guardModeBannerAuditTitle: 'Watching, not blocking',
+          guardModeBannerAuditExplain: 'Claude Code tool calls are written to the audit log but nothing is stopped. Use this mode to see what the rules would catch.',
+          guardModeBannerEnforceTitle: 'Blocking high-risk tool calls',
+          guardModeBannerEnforceExplain: 'Risky Claude Code tool calls are checked before they run; a match is blocked and the agent gets the reason. Other agents are still audit-only.',
+          guardModeBannerUnknownTitle: 'Guard status is unavailable',
+          guardModeBannerUnknownExplain: 'The panel could not read the current guard mode. Press Refresh; if it stays unknown, check that the Orca FX background worker is running.',
+          guardCoveredLabel: 'Covered',
+          guardNotCoveredLabel: 'Not covered',
+          guardCoveredOff: 'Nothing — the guard is off.',
+          guardCoveredAudit: 'Claude Code tool calls are recorded; nothing is blocked.',
+          guardCoveredEnforce: 'Claude Code tool calls can be blocked; other agents are recorded only.',
+          guardCoveredUnknown: 'Coverage cannot be confirmed until the backend responds.',
+          guardNotCovered: 'SSH/WSL sessions, manual terminal typing, and Orca native approval buttons.',
+          guardSummaryLabel: 'Guard summary',
+          guardSummaryMode: 'Current mode',
+          guardSummaryRules: 'Rules on',
+          guardSummaryEvents: 'Events · 24h',
+          guardSummaryDenied: 'Blocked · 24h',
+          guardSummaryLast: 'Last event',
+          guardSummaryScope: 'Counts use the newest {n} loaded audit events.',
+          guardNoEventsYet: 'No events yet',
+          guardUnavailableShort: 'Unavailable',
+          guardRules: 'What it checks',
+          guardRulesHint: 'Each rule watches one kind of risky action. Rule IDs are only for matching the audit log.',
+          guardNoRules: 'Rule settings are not available yet. Press Refresh.',
+          guardRuleR1Name: 'Catastrophic shell commands',
+          guardRuleR1Desc: 'Catches commands like rm -rf /, mkfs, disk formatting, and forced shutdown that can destroy data; blocked in enforce mode.',
+          guardRuleR2Name: 'Credential file reads',
+          guardRuleR2Desc: 'Records reads of .env, id_rsa, *.pem and similar secret files. It never blocks them.',
+          guardRuleR3Name: 'Terminal writes',
+          guardRuleR3Desc: 'Catches catastrophic commands Orca sends to a terminal; manual typing is not checked, and enforce mode blocks them.',
+          guardRuleStateEnforce: 'Enforcing',
+          guardRuleStateEnforceHint: 'In enforce mode a match is blocked before Claude Code runs it.',
+          guardRuleStateObserve: 'Observing',
+          guardRuleStateObserveOnly: 'Observe only',
+          guardRuleStateObserveHint: 'Matches are written to the audit but never blocked.',
+          guardRuleStateDisabled: 'Disabled',
+          guardRuleStateDisabledHint: 'This rule is off in settings and is not evaluated.',
+          guardRuleStatePaused: 'Paused',
+          guardRuleStatePausedHint: 'The guard is off, so this rule is not evaluated.',
+          guardRuleStateUnknown: 'Unknown',
+          guardRuleStateUnknownHint: 'The backend has not reported this rule yet.',
+          guardRuleMatchCount: '{n} matches',
+          guardRuleLastMatched: 'last {time}',
+          guardRuleNoMatches: 'No matches in the loaded audit',
+          guardRuleStatsUnavailable: 'Match history unavailable',
+          guardRuleStatsScope: 'Counts use the newest {n} audit events.',
+          guardDetails: 'Details',
+          guardDetailsFor: 'Open event details for {tool}',
+          guardDetailTitle: 'Event details',
+          guardDetailSecondary: 'Terminal and call IDs are hashed; prompts and tool output are never stored.',
+          guardDetailClose: 'Close',
+          guardDetailExplanation: 'What this means',
+          guardDetailKind: 'Event kind',
+          guardDetailHost: 'Host',
+          guardDetailTerminal: 'Terminal (hashed)',
+          guardDetailDuration: 'Duration',
+          guardDetailBytes: 'Size',
+          guardDetailCallId: 'Call ID (hashed)',
+          guardUnknownAgent: 'Unknown agent',
+          guardUnknownTerminal: 'Unknown terminal',
+          guardUnknownTool: 'Unknown tool',
+          guardUnknownRule: 'Unknown rule',
+          guardAgentClaude: 'Claude Code',
+          guardAttentionTitle: 'Needs attention',
+          guardAttentionHint: 'Blocked or failed events from the newest audit records; open one for the full details.',
+          guardAttentionCount: '{n} need attention',
+          guardAttentionMore: '{n} more blocked or error events are listed under all events below.',
+          guardAttentionEmpty: 'No blocked or error events in the current filter.',
+          guardAttentionEmptyNoEvents: 'No blocked or error events yet — the guard has not had to stop anything.',
+          guardAttentionOff: 'Guard is off, so nothing is recorded or blocked. Turn it on in Settings → Guard mode to see events here.',
+          guardAttentionUnavailable: 'Blocked events cannot be listed because the audit backend is unavailable. Check that the Orca FX background worker is running, then refresh.',
+          guardAttentionDeniedTitle: 'Blocked: {tool}',
+          guardAttentionDenyExplain: '{rule} stopped this call before it ran.',
+          guardAttentionDenyExplainNoRule: 'The guard stopped this call before it ran.',
+          guardAttentionErrorTitle: 'Failed: {tool}',
+          guardAttentionErrorExplain: 'This event could not be processed; its outcome is unknown.',
           guardPath: 'Audit file',
           guardDropped: 'Dropped records',
+          guardDroppedHint: 'The queue filled and dropped {n} events, so the newest records may be incomplete.',
           guardHooks: 'Hook events',
+          guardHooksErrors: '{n} hook errors',
           guardDenyAgents: 'Can deny',
-          guardCoverageNote: 'Only Claude Code tool calls can be blocked; other agents are observed only, SSH/WSL is not hooked, and manual input does not trigger.',
+          guardMetaSummary: 'Technical details',
           phaseTimeline: 'Phase timeline',
           phaseEmpty: 'No phase events yet',
-          phasePrompt: 'Prompt',
+          phaseUnavailable: 'The activity timeline is unavailable.',
+          phaseUnavailableHint: 'Press Refresh; if it stays empty, check that the Orca FX background worker is running.',
+          phasePrompt: 'You sent a prompt',
           phaseWorking: 'Working',
-          phaseTool: 'Tool',
+          phaseTool: 'Tool call',
           phaseBlocked: 'Blocked',
-          phaseWaiting: 'Waiting',
+          phaseWaiting: 'Waiting for you',
           phaseDone: 'Done',
-          phaseGuardDeny: 'Guard deny',
+          phaseGuardDeny: 'Blocked by guard',
+          phaseExplainPrompt: 'You sent a prompt; the agent is about to start.',
+          phaseExplainWorking: 'The agent is thinking or writing a response.',
+          phaseExplainTool: 'Tool call: {tool}.',
+          phaseExplainToolGeneric: 'A tool call is running.',
+          phaseExplainToolDuration: 'Finished in {duration}.',
+          phaseExplainBlocked: 'The agent is blocked and needs your input.',
+          phaseExplainWaiting: 'Waiting for you to approve or answer.',
+          phaseExplainDone: 'The agent finished this turn.',
+          phaseExplainGuardDeny: 'The guard blocked this tool call ({rule}).',
+          phaseExplainGuardDenyNoRule: 'The guard blocked this tool call.',
+          phaseShowNewest: 'Showing the newest {shown} of {total} steps.',
           terminal: 'Terminal',
           terminalsUnit: 'terminals',
+          auditAllEventsTitle: 'All events',
+          auditAllEventsHint: 'The full audit log. Narrow it with the filters, or open a single event for details.',
           auditEvents: 'Audit events',
-          auditEmpty: 'No audit records',
           auditSearchPlaceholder: 'Tool / summary / rule / workspace',
           decision: 'Decision',
-          decisionAllow: 'Allow',
-          decisionDeny: 'Deny',
-          decisionObserve: 'Observe',
+          decisionAllow: 'Allowed',
+          decisionDeny: 'Blocked',
+          decisionObserve: 'Observed',
           decisionError: 'Error',
+          decisionAllowExplain: 'No rule matched, so the tool call ran normally.',
+          decisionObserveExplain: 'A rule matched and was recorded, but nothing was blocked.',
+          decisionDenyExplainGeneric: 'The guard stopped the tool call before it ran.',
+          decisionErrorExplain: 'The event failed to process, so its outcome is unknown.',
+          guardDecisionLegend: 'What the decisions mean',
           source: 'Source',
           tool: 'Tool',
           summary: 'Summary',
@@ -2472,7 +2776,12 @@
           auditCount: 'records',
           auditUnavailable: 'Audit endpoint unavailable',
           auditWriteFailed: 'Audit write failed',
+          auditWriteFailedHint: 'New events may be missing. Check the plugin data folder permissions and free space, then refresh.',
           auditTruncated: 'Showing only the newest {n} audit records.',
+          auditTruncatedHint: 'Older events are still on disk; clear the audit or raise the read limit in settings to see more.',
+          auditEmptyGuardOff: 'Guard is off, so no events are recorded. Turn it on in Settings → Guard mode to start auditing.',
+          auditEmptyNoRecords: 'Audit is on, but no tool calls have been recorded yet. Run an agent tool call, then refresh.',
+          auditEmptyFiltered: 'No events match the current filters. Clear the search, or set the decision and source filters back to All.',
           tabMetal: 'Liquid metal',
           metalPreview: 'Live preview',
           metalStageHint: 'Move the pointer over the preview to feel the cursor reflection and liquid bending',
@@ -3013,6 +3322,7 @@
           rendered: false,
           loading: false,
           pending: false,
+          everLoaded: false,
           failures: [],
           status: null,
           statusError: null,
@@ -3022,7 +3332,9 @@
           page: 1,
           filters: { decision: 'all', source: 'all', search: '' },
           modeSetting: null,
-          ruleSettings: {}
+          ruleSettings: {},
+          detailEvent: null,
+          detailTrigger: null
         }
       }
 
@@ -3053,6 +3365,45 @@
               minute: '2-digit'
             })
           : '—'
+
+      const relativeFormatCache = { language: '', formatter: null }
+      function relativeTimeFormatter() {
+        if (relativeFormatCache.language !== state.language) {
+          let formatter = null
+          try {
+            formatter = new Intl.RelativeTimeFormat(state.language, {
+              numeric: 'auto',
+              style: 'short'
+            })
+          } catch {
+            formatter = null
+          }
+          relativeFormatCache.language = state.language
+          relativeFormatCache.formatter = formatter
+        }
+        return relativeFormatCache.formatter
+      }
+
+      /** "2 hr. ago" for recent values; a short clock time past a week. */
+      const formatRelative = (value) => {
+        if (!Number.isFinite(value) || value <= 0) return '—'
+        const diff = Date.now() - value
+        if (Math.abs(diff) < 45_000) return t('guardTimeNow')
+        const formatter = relativeTimeFormatter()
+        const steps = [
+          [86_400_000, 'day'],
+          [3_600_000, 'hour'],
+          [60_000, 'minute']
+        ]
+        for (const [ms, unit] of steps) {
+          if (Math.abs(diff) >= ms) {
+            return formatter
+              ? formatter.format(-Math.round(diff / ms), unit)
+              : formatShortTime(value)
+          }
+        }
+        return formatShortTime(value)
+      }
       const formatDuration = (value) =>
         value === null || value === undefined ? '—' : `${(value / 1000).toFixed(1)}s`
       const formatTps = (value) =>
@@ -5527,79 +5878,389 @@
         return raw === 'off' || raw === 'audit' || raw === 'enforce' ? raw : null
       }
 
+      function guardStatusSettings() {
+        const status = state.guard.status ?? {}
+        return { ...(state.guard.ruleSettings ?? {}), ...(status.settings ?? {}) }
+      }
+
+      /**
+       * The three rules always render, even before the backend answers, so the
+       * section explains itself instead of collapsing to a single empty line.
+       * `enabled: null` means "not reported yet".
+       */
       function guardRuleEntries() {
         const status = state.guard.status ?? {}
         const raw = status.rules ?? status.guardRules ?? status.settings?.rules ?? null
-        const entries = []
+        const overrides = new Map()
         if (Array.isArray(raw)) {
           for (const item of raw) {
             if (typeof item === 'string') {
-              entries.push({ id: item, enabled: true })
+              overrides.set(item, true)
               continue
             }
             if (!item || typeof item !== 'object') continue
             const id = item.id ?? item.rule ?? item.name
             if (!id) continue
-            entries.push({ id: String(id), enabled: item.enabled !== false })
+            overrides.set(String(id), item.enabled !== false)
           }
         } else if (raw && typeof raw === 'object') {
           for (const [id, value] of Object.entries(raw)) {
             if (!/^R\d+$/i.test(id)) continue
-            entries.push({ id, enabled: value !== false })
+            overrides.set(id, value !== false)
           }
         }
-        if (entries.length) return entries
 
-        const settings = status.settings ?? state.guard.ruleSettings ?? {}
-        return [
-          ['R1', settings.guardShell],
-          ['R2', settings.guardSecrets],
-          ['R3', settings.terminalGuard]
-        ]
-          .filter(([, value]) => value !== undefined)
-          .map(([id, value]) => ({ id, enabled: value !== false }))
+        const settings = guardStatusSettings()
+        return GUARD_RULE_DEFS.map((def) => {
+          let enabled = overrides.has(def.id) ? overrides.get(def.id) : null
+          if (enabled === null) {
+            const value = settings[def.setting]
+            if (value !== undefined && value !== null) enabled = value !== false
+          }
+          return { ...def, enabled }
+        })
+      }
+
+      function guardRuleState(rule, mode) {
+        if (rule.enabled === null) {
+          return {
+            key: 'guardRuleStateUnknown',
+            hintKey: 'guardRuleStateUnknownHint',
+            tone: 'badge-muted'
+          }
+        }
+        if (!rule.enabled) {
+          return {
+            key: 'guardRuleStateDisabled',
+            hintKey: 'guardRuleStateDisabledHint',
+            tone: 'badge-muted'
+          }
+        }
+        if (!mode) {
+          return {
+            key: 'guardRuleStateUnknown',
+            hintKey: 'guardRuleStateUnknownHint',
+            tone: 'badge-muted'
+          }
+        }
+        if (mode === 'off') {
+          return {
+            key: 'guardRuleStatePaused',
+            hintKey: 'guardRuleStatePausedHint',
+            tone: 'badge-muted'
+          }
+        }
+        if (mode === 'enforce' && rule.canDeny) {
+          return {
+            key: 'guardRuleStateEnforce',
+            hintKey: 'guardRuleStateEnforceHint',
+            tone: 'badge-danger'
+          }
+        }
+        if (mode === 'enforce') {
+          return {
+            key: 'guardRuleStateObserveOnly',
+            hintKey: 'guardRuleStateObserveHint',
+            tone: 'badge-info'
+          }
+        }
+        return {
+          key: 'guardRuleStateObserve',
+          hintKey: 'guardRuleStateObserveHint',
+          tone: 'badge-info'
+        }
+      }
+
+      function guardInitialLoading() {
+        return state.guard.loading && !state.guard.everLoaded
+      }
+
+      function guardAuditReady() {
+        if (state.guard.audit.error) return false
+        if (state.guard.audit.available !== false) return true
+        // A missing or empty audit file is a normal "no events yet" state.
+        const reason = state.guard.audit.reason
+        return reason === 'audit-not-found' || reason === 'audit-empty'
+      }
+
+      function guardAuditEvents() {
+        return guardAuditReady() && Array.isArray(state.guard.audit.events)
+          ? state.guard.audit.events
+          : []
+      }
+
+      function guardModeLabel(mode) {
+        return mode ? t(GUARD_MODE_KEYS[mode]) : t('guardModeUnknown')
+      }
+
+      function agentLabel(agent) {
+        if (!agent) return t('guardUnknownAgent')
+        return agent === 'claude' ? t('guardAgentClaude') : String(agent)
+      }
+
+      function workspaceName(workspaceId) {
+        if (!workspaceId) return null
+        const list = Array.isArray(state.snapshot?.byWorkspace) ? state.snapshot.byWorkspace : []
+        const hit = list.find((item) => item.workspaceId === workspaceId)
+        return hit?.workspaceName ?? null
+      }
+
+      function workspaceDisplay(workspaceId) {
+        if (!workspaceId) return '—'
+        const name = workspaceName(workspaceId)
+        return name ?? `${t('workspace')} ${String(workspaceId).slice(0, 8)}`
+      }
+
+      function terminalDisplay(terminalId) {
+        if (!terminalId) return t('guardUnknownTerminal')
+        return `${t('terminal')} ${String(terminalId).slice(0, 8)}`
+      }
+
+      function toolLabel(event) {
+        const tool = event?.tool ?? event?.kind
+        return tool ? String(tool) : t('guardUnknownTool')
+      }
+
+      function ruleName(ruleId) {
+        if (!ruleId) return t('guardUnknownRule')
+        const def = GUARD_RULE_DEFS.find((item) => item.id === ruleId)
+        return def ? `${ruleId} · ${t(def.nameKey)}` : String(ruleId)
+      }
+
+      function decisionLabel(decision) {
+        return DECISION_KEYS[decision] ? t(DECISION_KEYS[decision]) : String(decision ?? '—')
+      }
+
+      /** One plain sentence for a decision, shared by the legend and detail. */
+      function decisionExplanation(event) {
+        const decision = event?.decision ?? 'observe'
+        if (decision === 'deny') {
+          return event?.rule
+            ? t('guardAttentionDenyExplain').replace('{rule}', ruleName(event.rule))
+            : t('guardAttentionDenyExplainNoRule')
+        }
+        if (decision === 'error') return t('guardAttentionErrorExplain')
+        if (decision === 'observe') return t('decisionObserveExplain')
+        return t('decisionAllowExplain')
+      }
+
+      function guardEmpty(message) {
+        return element('p', 'guard-empty-state', message)
+      }
+
+      function guardAuditStats() {
+        const events = guardAuditEvents()
+        const since = Date.now() - 24 * 60 * 60 * 1000
+        let events24h = 0
+        let denied24h = 0
+        let lastAt = 0
+        for (const event of events) {
+          const at = Number(event.at)
+          if (!Number.isFinite(at)) continue
+          if (at >= since) {
+            events24h += 1
+            if (event.decision === 'deny') denied24h += 1
+          }
+          if (at > lastAt) lastAt = at
+        }
+        return { events24h, denied24h, lastAt, total: events.length }
+      }
+
+      function renderGuardModeBanner() {
+        const banner = byId('guardModeBanner')
+        if (!banner) return
+        banner.replaceChildren()
+        const mode = resolvedGuardMode()
+        const loading = guardInitialLoading()
+        const tone = mode ?? 'unknown'
+        banner.className = `guard-mode-banner mode-${tone}`
+
+        const titleKey =
+          mode === 'off'
+            ? 'guardModeBannerOffTitle'
+            : mode === 'enforce'
+              ? 'guardModeBannerEnforceTitle'
+              : mode === 'audit'
+                ? 'guardModeBannerAuditTitle'
+                : loading
+                  ? 'guardLoadingShort'
+                  : 'guardModeBannerUnknownTitle'
+        const explainKey =
+          mode === 'off'
+            ? 'guardModeBannerOffExplain'
+            : mode === 'enforce'
+              ? 'guardModeBannerEnforceExplain'
+              : mode === 'audit'
+                ? 'guardModeBannerAuditExplain'
+                : loading
+                  ? 'guardLoadingHint'
+                  : 'guardModeBannerUnknownExplain'
+
+        const head = element('div', 'mode-banner-head')
+        head.append(element('span', 'mode-dot'))
+        head.append(element('strong', 'mode-title', t(titleKey)))
+        const badge = element(
+          'span',
+          `badge ${
+            mode === 'enforce'
+              ? 'badge-danger'
+              : mode === 'off'
+                ? 'badge-muted'
+                : mode === 'audit'
+                  ? 'badge-info'
+                  : 'badge-warn'
+          }`,
+          guardModeLabel(mode)
+        )
+        badge.title = t('guardMode')
+        head.append(badge)
+        banner.append(head)
+        banner.append(element('p', 'mode-explain', t(explainKey)))
+
+        const coverage = element('div', 'mode-coverage')
+        const coveredKey =
+          mode === 'off'
+            ? 'guardCoveredOff'
+            : mode === 'audit'
+              ? 'guardCoveredAudit'
+              : mode === 'enforce'
+                ? 'guardCoveredEnforce'
+                : 'guardCoveredUnknown'
+        const covered = element('div', 'coverage-item')
+        covered.append(
+          element('span', 'coverage-label', t('guardCoveredLabel')),
+          element('span', 'coverage-value', t(coveredKey))
+        )
+        const notCovered = element('div', 'coverage-item')
+        notCovered.append(
+          element('span', 'coverage-label', t('guardNotCoveredLabel')),
+          element('span', 'coverage-value', t('guardNotCovered'))
+        )
+        coverage.append(covered, notCovered)
+        banner.append(coverage)
+      }
+
+      function renderGuardSummary() {
+        const host = byId('guardSummary')
+        if (!host) return
+        host.replaceChildren()
+        const mode = resolvedGuardMode()
+        const rules = guardRuleEntries()
+        const enabledRules = rules.filter((rule) => rule.enabled === true).length
+        const stats = guardAuditStats()
+        const ready = guardAuditReady() && !guardInitialLoading()
+        const pending = guardInitialLoading()
+        const unavailable = pending ? t('guardLoadingShort') : t('guardUnavailableShort')
+
+        const card = (value, label, title, textStyle = false) => {
+          const node = element('div', 'card')
+          const valueNode = element('div', `value${textStyle ? ' is-text' : ''}`, value)
+          if (title) valueNode.title = title
+          node.append(valueNode, element('div', 'label', label))
+          return node
+        }
+
+        const scope = ready
+          ? t('guardSummaryScope').replace('{n}', formatCount(stats.total))
+          : t('guardLoadingHint')
+        host.append(
+          card(guardModeLabel(mode), t('guardSummaryMode'), '', true),
+          card(`${formatCount(enabledRules)} / ${formatCount(rules.length)}`, t('guardSummaryRules')),
+          card(ready ? formatCount(stats.events24h) : unavailable, t('guardSummaryEvents'), scope, !ready),
+          card(ready ? formatCount(stats.denied24h) : unavailable, t('guardSummaryDenied'), scope, !ready),
+          card(
+            ready
+              ? stats.lastAt
+                ? formatRelative(stats.lastAt)
+                : t('guardNoEventsYet')
+              : unavailable,
+            t('guardSummaryLast'),
+            ready && stats.lastAt ? formatTime(stats.lastAt) : scope,
+            true
+          )
+        )
       }
 
       function renderGuardStatus() {
-        const list = byId('guardStatus')
-        list.replaceChildren()
+        const host = byId('guardStatus')
+        if (!host) return
+        host.replaceChildren()
         const mode = resolvedGuardMode()
-
-        const modeRow = element('div', 'detail-row')
-        const modeCell = element('dd')
-        if (mode) {
-          const className =
-            mode === 'enforce'
-              ? 'badge badge-danger'
-              : mode === 'off'
-                ? 'badge badge-muted'
-                : 'badge badge-info'
-          modeCell.append(element('span', className, t(GUARD_MODE_KEYS[mode])))
-        } else {
-          modeCell.textContent = '—'
-        }
-        modeRow.append(element('dt', '', t('guardMode')), modeCell)
-        list.append(modeRow)
-
-        const rulesRow = element('div', 'detail-row')
-        const rulesCell = element('dd', 'guard-rules')
         const rules = guardRuleEntries()
-        if (rules.length) {
-          for (const rule of rules) {
-            const chip = element(
-              'span',
-              `guard-rule ${rule.enabled ? 'is-on' : 'is-off'}`,
-              `${rule.id} ${rule.enabled ? '✓' : '✗'}`
-            )
-            rulesCell.append(chip)
-          }
-        } else {
-          rulesCell.textContent = t('guardNoRules')
+        const events = guardAuditEvents()
+        const ready = guardAuditReady() && !guardInitialLoading()
+        const stats = new Map()
+        for (const event of events) {
+          if (!event?.rule) continue
+          const entry = stats.get(event.rule) ?? { count: 0, lastAt: 0 }
+          entry.count += 1
+          const at = Number(event.at)
+          if (Number.isFinite(at) && at > entry.lastAt) entry.lastAt = at
+          stats.set(event.rule, entry)
         }
-        rulesRow.append(element('dt', '', t('guardRules')), rulesCell)
-        list.append(rulesRow)
+        const fetchLimit = state.guard.audit.limit ?? AUDIT_FETCH_LIMIT
+        const scope =
+          ready && events.length >= fetchLimit
+            ? t('guardRuleStatsScope').replace('{n}', formatCount(events.length))
+            : ''
 
+        for (const rule of rules) {
+          const stateInfo = guardRuleState(rule, mode)
+          const card = element(
+            'article',
+            `guard-rule ${rule.enabled === false ? 'is-off' : 'is-on'}`
+          )
+          const head = element('div', 'guard-rule-head')
+          head.append(element('h3', 'guard-rule-name', t(rule.nameKey)))
+          const badge = element('span', `badge ${stateInfo.tone}`, t(stateInfo.key))
+          badge.title = t(stateInfo.hintKey)
+          head.append(badge)
+          card.append(head)
+          card.append(element('p', 'guard-rule-desc', t(rule.descKey)))
+
+          const meta = element('div', 'guard-rule-meta')
+          meta.append(element('span', 'guard-rule-id', rule.id))
+          const stat = stats.get(rule.id)
+          if (!ready) {
+            meta.append(
+              element(
+                'span',
+                'guard-rule-stat',
+                guardInitialLoading() ? t('guardLoadingShort') : t('guardRuleStatsUnavailable')
+              )
+            )
+          } else if (stat) {
+            meta.append(
+              element(
+                'span',
+                'guard-rule-stat',
+                t('guardRuleMatchCount').replace('{n}', formatCount(stat.count))
+              ),
+              element(
+                'span',
+                'guard-rule-stat',
+                t('guardRuleLastMatched').replace('{time}', formatRelative(stat.lastAt))
+              )
+            )
+          } else {
+            meta.append(element('span', 'guard-rule-stat', t('guardRuleNoMatches')))
+          }
+          if (scope) {
+            meta.title = scope
+          }
+          card.append(meta)
+          host.append(card)
+        }
+        if (!rules.length) host.append(guardEmpty(t('guardNoRules')))
+        renderGuardBackendMeta()
+      }
+
+      function renderGuardBackendMeta() {
+        const list = byId('guardBackendMeta')
+        if (!list) return
+        list.replaceChildren()
         const status = state.guard.status ?? {}
+        const mode = resolvedGuardMode()
         const auditPath = status.auditPath ?? status.path ?? status.audit?.path
         if (typeof auditPath === 'string' && auditPath) {
           appendDetailRow(list, t('guardPath'), auditPath, auditPath)
@@ -5618,7 +6279,7 @@
             list,
             t('guardHooks'),
             hookText,
-            errors > 0 ? `${errors} errors` : hookText
+            errors > 0 ? t('guardHooksErrors').replace('{n}', formatCount(errors)) : hookText
           )
         }
         const denyAgents = status.coverage?.denyAgents
@@ -5628,19 +6289,59 @@
           // Before the hooks backend lands, state the coverage we can rely on.
           appendDetailRow(list, t('guardDenyAgents'), 'claude', 'claude')
         }
+        if (!list.childElementCount) {
+          appendDetailRow(list, t('guardMetaSummary'), t('noData'))
+        }
+      }
+
+      function phaseExplain(event) {
+        const phase = event?.phase ?? 'working'
+        if (phase === 'prompt') return t('phaseExplainPrompt')
+        if (phase === 'working') return t('phaseExplainWorking')
+        if (phase === 'tool') {
+          const base = event?.detail
+            ? t('phaseExplainTool').replace('{tool}', String(event.detail))
+            : t('phaseExplainToolGeneric')
+          return Number.isFinite(event?.durationMs)
+            ? `${base} ${t('phaseExplainToolDuration').replace(
+                '{duration}',
+                formatMs(event.durationMs)
+              )}`
+            : base
+        }
+        if (phase === 'blocked') return t('phaseExplainBlocked')
+        if (phase === 'waiting') return t('phaseExplainWaiting')
+        if (phase === 'done') return t('phaseExplainDone')
+        if (phase === 'guard-deny') {
+          return event?.detail
+            ? t('phaseExplainGuardDeny').replace('{rule}', String(event.detail))
+            : t('phaseExplainGuardDenyNoRule')
+        }
+        return ''
+      }
+
+      function phaseCurrentClass(phase) {
+        if (phase === 'guard-deny') return 'badge badge-deny'
+        if (phase === 'blocked' || phase === 'waiting') return 'badge badge-warn'
+        if (phase === 'done') return 'badge badge-allow'
+        return 'badge badge-info'
       }
 
       function renderPhases() {
         const wrap = byId('phaseTimeline')
         const summary = byId('phaseSummary')
+        if (!wrap) return
         wrap.replaceChildren()
+        if (guardInitialLoading()) {
+          if (summary) summary.textContent = ''
+          wrap.append(guardEmpty(t('guardLoadingShort')))
+          return
+        }
         if (state.guard.phasesError) {
-          summary.textContent = ''
+          if (summary) summary.textContent = ''
           wrap.append(
-            element(
-              'p',
-              'empty',
-              `${t('guardUnavailable')}: ${state.guard.phasesError}`
+            guardEmpty(
+              `${t('phaseUnavailable')} ${t('phaseUnavailableHint')} (${state.guard.phasesError})`
             )
           )
           return
@@ -5650,42 +6351,72 @@
           ? state.guard.phases.terminals
           : []
         if (!terminals.length) {
-          summary.textContent = ''
-          wrap.append(element('p', 'empty', t('phaseEmpty')))
+          if (summary) summary.textContent = ''
+          wrap.append(guardEmpty(t('phaseEmpty')))
           return
         }
 
-        summary.textContent = `${formatCount(terminals.length)} ${t('terminalsUnit')}`
-        for (const item of terminals) {
+        if (summary) {
+          summary.textContent = `${formatCount(terminals.length)} ${t('terminalsUnit')}`
+        }
+
+        const lastAtOf = (item) => {
+          let last = Number(item.since) || 0
+          for (const event of Array.isArray(item.events) ? item.events : []) {
+            const at = Number(event.at)
+            if (Number.isFinite(at) && at > last) last = at
+          }
+          return last
+        }
+        const ordered = terminals
+          .slice()
+          .sort((a, b) => lastAtOf(b) - lastAtOf(a))
+
+        for (const item of ordered) {
           const row = element('div', 'phase-row')
           const meta = element('div', 'phase-meta')
-          meta.append(element('span', 'phase-agent', item.agent ?? '—'))
-          if (item.terminal) {
-            const terminal = element('span', 'phase-terminal', item.terminal)
-            terminal.title = `${t('terminal')} ${item.terminal}`
-            meta.append(terminal)
+          const titleWrap = element('div', 'phase-title-wrap')
+          const friendlyWorkspace = item.workspaceId
+            ? workspaceName(item.workspaceId)
+            : null
+          titleWrap.append(
+            element(
+              'h3',
+              'phase-title',
+              friendlyWorkspace ?? terminalDisplay(item.terminal)
+            )
+          )
+          const subParts = []
+          if (friendlyWorkspace) subParts.push(terminalDisplay(item.terminal))
+          else if (item.workspaceId) subParts.push(workspaceDisplay(item.workspaceId))
+          if (item.agent) subParts.push(agentLabel(item.agent))
+          if (subParts.length) {
+            titleWrap.append(element('p', 'phase-sub', subParts.join(' · ')))
           }
-          if (item.workspaceId) {
-            const workspace = element('span', 'phase-workspace', item.workspaceId)
-            workspace.title = item.workspaceId
-            meta.append(workspace)
-          }
+          meta.append(titleWrap)
           if (item.current) {
-            const className =
-              item.current === 'guard-deny'
-                ? 'badge badge-deny'
-                : item.current === 'blocked' || item.current === 'waiting'
-                  ? 'badge badge-warn'
-                  : 'badge badge-info'
-            meta.append(element('span', className, phaseLabel(item.current)))
+            meta.append(
+              element('span', phaseCurrentClass(item.current), phaseLabel(item.current))
+            )
+          }
+          const lastAt = lastAtOf(item)
+          if (lastAt) {
+            const relative = element('span', 'phase-relative', formatRelative(lastAt))
+            relative.title = formatTime(lastAt)
+            meta.append(relative)
           }
 
-          const track = element('div', 'phase-track')
-          const events = Array.isArray(item.events) ? item.events.slice(-20) : []
+          const track = element('ol', 'phase-track phase-steps')
+          const allEvents = Array.isArray(item.events) ? item.events : []
+          const events = allEvents.slice(-8)
           if (!events.length) {
-            track.append(element('span', 'hint', t('phaseEmpty')))
+            row.append(meta, element('p', 'hint', t('phaseEmpty')))
+            wrap.append(row)
+            continue
           }
           for (const event of events) {
+            const step = element('li', `phase-step phase-${event.phase ?? 'working'}`)
+            const line = element('div', 'phase-step-line')
             const chip = element(
               'span',
               `phase-chip phase-${event.phase ?? 'working'}`,
@@ -5694,11 +6425,185 @@
             chip.title = `${formatShortTime(event.at)} · ${phaseLabel(event.phase)}${
               event.detail ? ` · ${event.detail}` : ''
             }`
-            track.append(chip)
+            line.append(chip)
+            if (event.at) {
+              const relative = element('span', 'phase-time', formatRelative(event.at))
+              relative.title = formatTime(event.at)
+              line.append(relative)
+            }
+            step.append(line)
+            const explain = phaseExplain(event)
+            if (explain) step.append(element('p', 'phase-explain', explain))
+            track.append(step)
           }
           row.append(meta, track)
+          if (allEvents.length > events.length) {
+            row.append(
+              element(
+                'p',
+                'hint phase-limit',
+                t('phaseShowNewest')
+                  .replace('{shown}', formatCount(events.length))
+                  .replace('{total}', formatCount(allEvents.length))
+              )
+            )
+          }
           wrap.append(row)
         }
+      }
+
+      function attentionItem(event) {
+        const decision = event.decision === 'deny' ? 'deny' : 'error'
+        const tool = toolLabel(event)
+        const item = element('article', `attention-item is-${decision}`)
+        const head = element('div', 'attention-head')
+        head.append(
+          element(
+            'span',
+            `badge ${decision === 'deny' ? 'badge-deny' : 'badge-error'}`,
+            decisionLabel(decision)
+          ),
+          element(
+            'strong',
+            'attention-title',
+            t(
+              decision === 'deny'
+                ? 'guardAttentionDeniedTitle'
+                : 'guardAttentionErrorTitle'
+            ).replace('{tool}', tool)
+          )
+        )
+        if (event.at) {
+          head.append(element('span', 'attention-time', formatRelative(event.at)))
+        }
+        item.append(head)
+        item.append(element('p', 'attention-explain', decisionExplanation(event)))
+
+        const metaParts = [agentLabel(event.agent)]
+        if (event.ws) metaParts.push(workspaceDisplay(event.ws))
+        if (event.rule) metaParts.push(ruleName(event.rule))
+        item.append(element('p', 'attention-meta', metaParts.join(' · ')))
+
+        const button = element('button', 'link-button', t('guardDetails'))
+        button.type = 'button'
+        button.setAttribute('aria-label', t('guardDetailsFor').replace('{tool}', tool))
+        button.addEventListener('click', () => openAuditDetail(event, button))
+        item.append(button)
+        return item
+      }
+
+      function renderAttention() {
+        const host = byId('guardAttention')
+        const count = byId('guardAttentionCount')
+        if (!host) return
+        host.replaceChildren()
+        if (count) count.textContent = ''
+        if (guardInitialLoading()) {
+          host.append(guardEmpty(t('guardLoadingShort')))
+          return
+        }
+        if (state.guard.audit.error) {
+          host.append(
+            guardEmpty(
+              `${t('guardUnavailable')} ${t('guardUnavailableNext')} (${state.guard.audit.error})`
+            )
+          )
+          return
+        }
+        if (!guardAuditReady()) {
+          host.append(guardEmpty(t('guardAttentionUnavailable')))
+          return
+        }
+        const { decision, source, search } = state.guard.filters
+        const filtering = decision !== 'all' || source !== 'all' || search.trim() !== ''
+        const all = auditFiltered().filter(
+          (event) => event.decision === 'deny' || event.decision === 'error'
+        )
+        const items = all.slice(0, 5)
+        if (!items.length) {
+          const hasEvents = state.guard.audit.events.length > 0
+          const message =
+            resolvedGuardMode() === 'off'
+              ? t('guardAttentionOff')
+              : hasEvents && filtering
+                ? t('guardAttentionEmpty')
+                : t('guardAttentionEmptyNoEvents')
+          host.append(guardEmpty(message))
+          return
+        }
+        if (count) {
+          count.textContent = t('guardAttentionCount').replace('{n}', formatCount(all.length))
+        }
+        for (const event of items) host.append(attentionItem(event))
+        if (all.length > items.length) {
+          host.append(
+            element(
+              'p',
+              'hint',
+              t('guardAttentionMore').replace('{n}', formatCount(all.length - items.length))
+            )
+          )
+        }
+      }
+
+      function renderAuditDetail() {
+        const panel = byId('guardDetailPanel')
+        const body = byId('guardDetailBody')
+        if (!panel || !body) return
+        const event = state.guard.detailEvent
+        if (!event) {
+          panel.hidden = true
+          body.replaceChildren()
+          return
+        }
+        body.replaceChildren()
+        appendDetailRow(body, t('guardDetailExplanation'), decisionExplanation(event))
+        appendDetailRow(body, t('time'), formatTime(event.at))
+        appendDetailRow(body, t('decision'), decisionLabel(event.decision))
+        appendDetailRow(body, t('source'), agentLabel(event.agent))
+        appendDetailRow(body, t('tool'), toolLabel(event))
+        if (event.kind) appendDetailRow(body, t('guardDetailKind'), String(event.kind))
+        appendDetailRow(body, t('rule'), event.rule ? ruleName(event.rule) : '—')
+        if (event.summary) appendDetailRow(body, t('summary'), event.summary)
+        appendDetailRow(body, t('workspace'), workspaceDisplay(event.ws))
+        if (event.host) appendDetailRow(body, t('guardDetailHost'), String(event.host))
+        if (event.terminal) {
+          appendDetailRow(body, t('guardDetailTerminal'), String(event.terminal))
+        }
+        if (Number.isFinite(event.durMs)) {
+          appendDetailRow(body, t('guardDetailDuration'), formatMs(event.durMs))
+        }
+        if (Number.isFinite(event.bytes)) {
+          appendDetailRow(body, t('guardDetailBytes'), `${formatCount(event.bytes)} B`)
+        }
+        if (event.callIdHash) {
+          appendDetailRow(body, t('guardDetailCallId'), String(event.callIdHash))
+        }
+        panel.hidden = false
+      }
+
+      function openAuditDetail(event, trigger) {
+        state.guard.detailEvent = event
+        state.guard.detailTrigger = trigger ?? null
+        renderAuditDetail()
+        const panel = byId('guardDetailPanel')
+        if (panel && typeof panel.scrollIntoView === 'function') {
+          try {
+            panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+          } catch {
+            // Older webviews may reject the options object.
+          }
+        }
+        const close = byId('guardDetailClose')
+        if (close) close.focus({ preventScroll: true })
+      }
+
+      function closeAuditDetail() {
+        const trigger = state.guard.detailTrigger
+        state.guard.detailEvent = null
+        state.guard.detailTrigger = null
+        renderAuditDetail()
+        if (trigger && typeof trigger.focus === 'function') trigger.focus()
       }
 
       function applyAuditPayload(payload) {
@@ -5758,74 +6663,120 @@
         state.guard.filters.decision = select.value
       }
 
+      function auditEmptyMessage(hasEvents) {
+        if (hasEvents) return t('auditEmptyFiltered')
+        const mode = resolvedGuardMode()
+        if (mode === 'off') return t('auditEmptyGuardOff')
+        if (!mode) return `${t('guardUnavailable')} ${t('guardUnavailableNext')}`
+        return t('auditEmptyNoRecords')
+      }
+
       function renderAudit() {
         const body = byId('auditTable')
         const summary = byId('auditSummary')
+        const notice = byId('auditNotice')
+        const emptyState = byId('auditEmptyState')
+        const wrap = byId('auditTableWrap')
+        if (!body) return
         body.replaceChildren()
+        if (notice) {
+          notice.hidden = true
+          notice.textContent = ''
+        }
+        if (emptyState) {
+          emptyState.hidden = true
+          emptyState.textContent = ''
+        }
         buildDecisionOptions()
 
         const events = state.guard.audit.events
         const agents = [...new Set(events.map((event) => event.agent).filter(Boolean))].sort()
         state.guard.filters.source = fillSelect(
           'auditSource',
-          agents.map((value) => ({ value, label: value })),
+          agents.map((value) => ({ value, label: agentLabel(value) })),
           state.guard.filters.source,
           t('all')
         )
 
-        if (state.guard.audit.error) {
-          body.append(
-            emptyRow(body, 7, `${t('guardUnavailable')}: ${state.guard.audit.error}`)
-          )
-          summary.textContent = ''
+        const resetPager = () => {
           byId('auditPrevPage').disabled = true
           byId('auditNextPage').disabled = true
           byId('auditPageInfo').textContent = '—'
+        }
+        const setEmpty = (message) => {
+          if (emptyState) {
+            emptyState.textContent = message
+            emptyState.hidden = false
+          }
+          if (wrap) wrap.hidden = true
+          if (summary) summary.textContent = `${formatCount(0)} ${t('auditCount')}`
+          resetPager()
+        }
+
+        if (guardInitialLoading()) {
+          setEmpty(`${t('guardLoadingShort')} ${t('guardLoadingHint')}`)
           return
         }
-        if (state.guard.audit.available === false) {
+        if (state.guard.audit.error) {
+          setEmpty(
+            `${t('guardUnavailable')} ${t('guardUnavailableNext')} (${state.guard.audit.error})`
+          )
+          return
+        }
+        if (!guardAuditReady()) {
           // `audit-not-found` / `audit-empty` are normal empty states; only an
           // unreadable file is an actual error.
           const reason = state.guard.audit.reason
-          const unavailable = reason !== null && !['audit-not-found', 'audit-empty'].includes(reason)
-          body.append(
-            emptyRow(
-              body,
-              7,
-              unavailable
-                ? `${t('auditUnavailable')}: ${reason}`
-                : t('auditEmpty')
-            )
+          const unavailable =
+            reason !== null && !['audit-not-found', 'audit-empty'].includes(reason)
+          setEmpty(
+            unavailable
+              ? `${t('auditUnavailable')}: ${reason}. ${t('guardUnavailableNext')}`
+              : auditEmptyMessage(false)
           )
-          summary.textContent = `${formatCount(0)} ${t('auditCount')}`
-          byId('auditPrevPage').disabled = true
-          byId('auditNextPage').disabled = true
-          byId('auditPageInfo').textContent = '—'
           return
         }
 
         const filtered = auditFiltered()
+        if (!filtered.length) {
+          setEmpty(auditEmptyMessage(events.length > 0))
+          return
+        }
+
         const pages = Math.max(1, Math.ceil(filtered.length / AUDIT_PAGE_SIZE))
         state.guard.page = Math.min(pages, Math.max(1, state.guard.page))
         const start = (state.guard.page - 1) * AUDIT_PAGE_SIZE
         const visible = filtered.slice(start, start + AUDIT_PAGE_SIZE)
+        if (wrap) wrap.hidden = false
 
-        const parts = [`${formatCount(filtered.length)} ${t('auditCount')}`]
+        if (summary) {
+          summary.textContent = `${formatCount(filtered.length)} ${t('auditCount')}`
+        }
+
+        const notices = []
         const fetchLimit = state.guard.audit.limit ?? AUDIT_FETCH_LIMIT
         if (events.length >= fetchLimit && fetchLimit > 0) {
-          parts.push(t('auditTruncated').replace('{n}', formatCount(events.length)))
+          notices.push(
+            `${t('auditTruncated').replace('{n}', formatCount(events.length))} ${t(
+              'auditTruncatedHint'
+            )}`
+          )
         }
         if (Number.isFinite(state.guard.audit.dropped) && state.guard.audit.dropped > 0) {
-          parts.push(`${t('guardDropped')} ${formatCount(state.guard.audit.dropped)}`)
+          notices.push(
+            t('guardDroppedHint').replace('{n}', formatCount(state.guard.audit.dropped))
+          )
         }
-        summary.textContent = parts.join(' · ')
-
-        if (!visible.length) {
-          body.append(emptyRow(body, 7, t('auditEmpty')))
-          byId('auditPrevPage').disabled = true
-          byId('auditNextPage').disabled = true
-          byId('auditPageInfo').textContent = '—'
-          return
+        if (state.guard.audit.writeError) {
+          notices.push(
+            `${t('auditWriteFailed')}: ${state.guard.audit.writeError}. ${t(
+              'auditWriteFailedHint'
+            )}`
+          )
+        }
+        if (notice) {
+          notice.hidden = !notices.length
+          notice.textContent = notices.join(' ')
         }
 
         for (const event of visible) {
@@ -5837,23 +6788,42 @@
             element(
               'span',
               `badge ${DECISION_CLASSES[decision] ?? 'badge-muted'}`,
-              DECISION_KEYS[decision] ? t(DECISION_KEYS[decision]) : String(decision)
+              decisionLabel(decision)
             )
           )
+          const timeCell = element('td', '', formatRelative(event.at))
+          timeCell.title = formatTime(event.at)
+          const sourceCell = element('td', '', agentLabel(event.agent))
+          const toolCell = element('td', '', toolLabel(event))
+          const ruleCell = element('td', '', event.rule || '—')
+          const summaryCell = element('td', 'audit-summary', event.summary ?? '')
+          const workspaceCell = element('td', '', workspaceDisplay(event.ws))
+          const detailCell = element('td')
+          const detailButton = element('button', 'link-button', t('guardDetails'))
+          detailButton.type = 'button'
+          detailButton.setAttribute(
+            'aria-label',
+            t('guardDetailsFor').replace('{tool}', toolLabel(event))
+          )
+          detailButton.addEventListener('click', () => openAuditDetail(event, detailButton))
+          detailCell.append(detailButton)
+
           const cells = [
-            element('td', '', formatShortTime(event.at)),
-            element('td', '', event.agent ?? '—'),
-            element('td', '', event.tool ?? event.kind ?? '—'),
+            timeCell,
+            sourceCell,
+            toolCell,
             decisionCell,
-            element('td', '', event.rule || '—'),
-            element('td', 'audit-summary', event.summary ?? ''),
-            element('td', '', event.ws ?? '—')
+            ruleCell,
+            summaryCell,
+            workspaceCell,
+            detailCell
           ]
           const host = event.host && event.host !== 'local' ? ` · ${event.host}` : ''
-          cells[1].title = `${event.agent ?? '—'}${host}`
-          cells[2].title = String(event.tool ?? event.kind ?? '')
-          cells[5].title = event.summary ?? ''
-          cells[6].title = event.ws ?? ''
+          sourceCell.title = `${event.agent ?? '—'}${host}`
+          toolCell.title = String(event.tool ?? event.kind ?? '')
+          ruleCell.title = event.rule ? ruleName(event.rule) : ''
+          summaryCell.title = event.summary ?? ''
+          workspaceCell.title = event.ws ?? ''
           for (const cell of cells) row.append(cell)
           body.append(row)
         }
@@ -5865,22 +6835,35 @@
 
       function renderGuard() {
         state.guard.rendered = true
+        const view = byId('view-guard')
+        if (view) view.setAttribute('aria-busy', state.guard.loading ? 'true' : 'false')
         const stateNode = byId('guardState')
         const failures = state.guard.failures ?? []
         const notes = []
-        if (failures.length >= 3) {
-          notes.push(
-            `${t('guardUnavailable')}：${t('guardUnavailableHint')} (${failures.join(', ')})`
-          )
+        if (guardInitialLoading()) {
+          notes.push(`${t('guardLoading')} ${t('guardLoadingHint')}`)
+        } else if (failures.length >= 3) {
+          notes.push(`${t('guardUnavailable')} ${t('guardUnavailableNext')}`)
         } else {
-          if (failures.length) notes.push(`${t('guardPartial')}：${failures.join(', ')}`)
+          if (failures.length) notes.push(`${t('guardPartial')} ${t('guardPartialNext')}`)
           if (state.guard.audit.writeError) {
-            notes.push(`${t('auditWriteFailed')}: ${state.guard.audit.writeError}`)
+            notes.push(`${t('auditWriteFailed')} ${t('auditWriteFailedHint')}`)
           }
         }
-        stateNode.hidden = !notes.length
-        stateNode.textContent = notes.join(' · ')
+        if (stateNode) {
+          stateNode.hidden = !notes.length
+          stateNode.textContent = notes.join(' ')
+          stateNode.title = failures.length ? failures.join(', ') : ''
+          stateNode.classList.toggle(
+            'is-error',
+            !guardInitialLoading() && failures.length >= 3
+          )
+        }
+        renderGuardModeBanner()
+        renderGuardSummary()
         renderGuardStatus()
+        renderAttention()
+        renderAuditDetail()
         renderPhases()
         renderAudit()
       }
@@ -5895,6 +6878,7 @@
           return
         }
         state.guard.loading = true
+        if (!state.guard.everLoaded) renderGuard()
         const refresh = byId('guardRefresh')
         if (manual) {
           refresh.disabled = true
@@ -5940,8 +6924,9 @@
         }
 
         state.guard.failures = failures
-        renderGuard()
         state.guard.loading = false
+        state.guard.everLoaded = true
+        renderGuard()
         refresh.disabled = false
         refresh.textContent = t('refresh')
         if (state.guard.pending) {
@@ -6057,6 +7042,7 @@
 
         byId('guardRefresh').addEventListener('click', () => void loadGuard(true))
         byId('guardClear').addEventListener('click', () => void clearAudit())
+        byId('guardDetailClose').addEventListener('click', closeAuditDetail)
         byId('auditDecision').addEventListener('change', () => {
           state.guard.filters.decision = byId('auditDecision').value
           state.guard.page = 1
