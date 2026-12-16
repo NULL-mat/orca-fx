@@ -47,5 +47,14 @@ test('answers a dashboard snapshot from the local Orca database', async () => {
   const chinese = await worker.request('dashboard.summary', { language: 'zh-CN' })
   assert.match(chinese, /^Orca FX：/)
 
+  // The experimental journal ledger is off by default. The worker refuses the
+  // read before touching the database, and the flag is part of GuardStatus.
+  const guard = await worker.request('guard.status')
+  assert.equal(guard.settings.journalLedger, false)
+  const journal = await worker.request('guard.journal', { sessionIds: [] })
+  assert.equal(journal.available, false)
+  assert.equal(journal.reason, 'disabled')
+  assert.equal(journal.sessions.length, 0)
+
   await worker.deactivate()
 })

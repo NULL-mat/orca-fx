@@ -551,6 +551,12 @@ export type GuardSettings = {
   auditMaxEntries: number
   /** Rotate `audit.jsonl` to `audit.1.jsonl` past this many MiB. */
   auditRotateMiB: number
+  /**
+   * Experimental read-only journal ledger. When on, `guard.journal` reads the
+   * internal `journal_items` table (`agent-session-domain.db`) and joins audit
+   * events by `callIdHash`. Default off: the schema is internal and not public.
+   */
+  journalLedger: boolean
 }
 
 /**
@@ -663,6 +669,125 @@ export type PhasesSnapshot = {
   terminals: PhaseTerminal[]
 }
 
+// ---------------------------------------------------------------------------
+// Journal ledger (experimental). The journal is an internal Orca schema; this
+// contract exposes only metadata that is safe to render: tool names, call
+// state, timestamps, hashed ids, redacted basenames/first command tokens, and
+// counts. Message bodies, prompts, tool input/output, diff patches, question
+// text and credentials are never read into the response.
+// ---------------------------------------------------------------------------
+
+/** A safe, per-session journal event. No free text from the payload is kept. */
+export type JournalEvent = {
+  /** Stable within one response; the raw item id is hashed. */
+  id: string
+  /** Real Orca session id (same value as `agents.list[].sessionId`). */
+  sessionId: string
+  sequence: number
+  /** `payload.observedAt` or the optional `observedAt` column. */
+  at: number | null
+  kind:
+    | 'tool-call'
+    | 'question'
+    | 'approval'
+    | 'diff'
+    | 'status'
+    | 'agent-start'
+    | 'agent-handoff'
+  /** Sanitized tool name (first token, basename only, ≤64 chars). */
+  tool: string | null
+  /** `sha256(callId)` first 12 hex chars; matches `AuditEvent.callIdHash`. */
+  callIdHash: string | null
+  /** Raw tool-call state (`running` / `completed` / `failed`). */
+  state: string | null
+  durationMs: number | null
+  /** Redacted file basename for read/write/diff events. */
+  basename: string | null
+  /** First command token only (never arguments or full command line). */
+  command: string | null
+  /** Question/approval shape only: counts and resolution state, never text. */
+  question: {
+    questionCount: number
+    optionCount: number
+    resolved: boolean
+    state: string | null
+  } | null
+  /** Diff shape only: a redacted basename and file count, never the patch. */
+  diff: { basename: string | null; fileCount: number } | null
+  /** Compaction token counts and the presentation label. */
+  compaction: { tokensBefore: number | null; tokensAfter: number | null; presentation: string | null } | null
+  /** Agent-start / handoff metadata: agent name and hashed ids only. */
+  agent: {
+    event: 'agent-start' | 'agent-handoff'
+    agent: string | null
+    dispatchIdHash: string | null
+    workerSessionIdHash: string | null
+    launchIdHash: string | null
+  } | null
+  /** Subagent grouping metadata, hashed so internal keys cannot leak ids. */
+  subagent: {
+    row: boolean
+    groupKeyHash: string | null
+    producerAgentIdHash: string | null
+    parentRefHash: string | null
+  } | null
+  /** Hashed `turn_id`, for grouping without exposing the provider turn id. */
+  turnIdHash: string | null
+}
+
+export type JournalSession = {
+  sessionId: string
+  /** Oldest first, at most `limit` events. */
+  events: JournalEvent[]
+  /** Rows of the queried kinds for this session before the cap. */
+  total: number
+  limit: number
+  truncated: boolean
+}
+
+/** Schema probe result; always returned, even when the read fails. */
+export type JournalSchema = {
+  ok: boolean
+  checkedAt: number
+  /** `PRAGMA user_version` of the Orca database. */
+  schemaVersion: number | null
+  /** Required tables/columns that are absent or unreadable. */
+  missing: string[]
+  /** Non-fatal observations, e.g. `observedAt` lives in `payload_json`. */
+  notes: string[]
+}
+
+export type JournalResponse = {
+  available: boolean
+  /** `disabled` | `database-not-found` | `sqlite-unavailable` | `schema-mismatch` | … */
+  reason?: string
+  dbPath: string
+  generatedAt: number
+  schema: JournalSchema
+  sessions: JournalSession[]
+  coverage: {
+    /** Session ids the panel asked for. */
+    requested: number
+    /** Session ids actually queried (after dedupe and caps). */
+    queried: number
+    /** Session ids dropped by the session cap. */
+    capped: number
+    maxSessions: number
+    maxEventsPerSession: number
+    eventLimit: number
+    /** Response-wide event budget, so 8 sessions cannot approach 1 MiB. */
+    eventBudget: number
+    /** True when the response-wide budget cut a session's page. */
+    budgetCapped: boolean
+    totalEvents: number
+    truncatedSessions: number
+    /** Events whose `payload_json` was not valid JSON and were skipped. */
+    skippedEvents: number
+    cache: { hits: number; misses: number; ttlMs: number }
+    notes: string[]
+  }
+}
+
 export type GuardHookStat = {
   event: string
   handled: number
@@ -734,6 +859,12 @@ declare module 'orca' {
     'phases.snapshot': { output: PhasesSnapshot }
     /** Effective guard settings, audit file status, hook coverage and limits. */
     'guard.status': { output: GuardStatus }
+    /**
+     * Experimental, read-only session ledger from Orca's internal
+     * `journal_items` table (requires the `journalLedger` setting). Queries
+     * only the given sessions, caps events, and returns no payload text.
+     */
+    'guard.journal': { input?: { sessionIds?: string[] }; output: JournalResponse }
   }
   interface PluginPanelEvents {
     'ui.changed': UiState

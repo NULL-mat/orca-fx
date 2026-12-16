@@ -31,6 +31,7 @@ import {
 } from './ui/config'
 import { AuditLog, DEFAULT_GUARD_SETTINGS } from './hooks/audit'
 import { PhaseTracker } from './hooks/phases'
+import { readJournal } from './data/journal'
 import {
   GUARD_COVERAGE,
   registerHooks,
@@ -162,7 +163,7 @@ function asInt(value: unknown, min: number, max: number, fallback: number): numb
  */
 async function loadGuardSettings(orca: OrcaWorkerApi): Promise<GuardSettings> {
   try {
-    const [mode, shell, secrets, terminal, auditEnabled, detail, maxEntries, rotateMiB] =
+    const [mode, shell, secrets, terminal, auditEnabled, detail, maxEntries, rotateMiB, journal] =
       await Promise.all([
         orca.settings.get('guardMode'),
         orca.settings.get('guardShell'),
@@ -171,7 +172,8 @@ async function loadGuardSettings(orca: OrcaWorkerApi): Promise<GuardSettings> {
         orca.settings.get('auditEnabled'),
         orca.settings.get('auditDetail'),
         orca.settings.get('auditMaxEntries'),
-        orca.settings.get('auditRotateMiB')
+        orca.settings.get('auditRotateMiB'),
+        orca.settings.get('journalLedger')
       ])
     return {
       guardMode: mode === 'enforce' || mode === 'off' ? mode : 'audit',
@@ -186,7 +188,8 @@ async function loadGuardSettings(orca: OrcaWorkerApi): Promise<GuardSettings> {
         20_000,
         DEFAULT_GUARD_SETTINGS.auditMaxEntries
       ),
-      auditRotateMiB: asInt(rotateMiB, 1, 16, DEFAULT_GUARD_SETTINGS.auditRotateMiB)
+      auditRotateMiB: asInt(rotateMiB, 1, 16, DEFAULT_GUARD_SETTINGS.auditRotateMiB),
+      journalLedger: asBool(journal, DEFAULT_GUARD_SETTINGS.journalLedger)
     }
   } catch (error) {
     orca.log(`读取守卫设置失败：${error instanceof Error ? error.message : String(error)}`)
@@ -434,6 +437,9 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
   orca.panels.handle('phases.snapshot', () =>
     phaseTracker?.snapshot() ?? { generatedAt: Date.now(), terminals: [] }
+  )
+  orca.panels.handle('guard.journal', (input) =>
+    readJournal(input?.sessionIds ?? [], { enabled: currentGuard.journalLedger })
   )
   orca.panels.handle('guard.status', (): GuardStatus => {
     const audit = auditLog?.status() ?? {

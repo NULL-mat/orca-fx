@@ -112,8 +112,15 @@
       coverageLinkFallback: '会话按终端哈希 / Agent+工作区关联',
       coverageFilePaths: '文件路径仅保留脱敏名',
       coverageSubAgents: '未识别子 Agent',
+      coverageJournal: 'Journal 事件按真实会话 ID 归属',
+      coverageJournalOff: 'Journal 账本已开启但读取不可用',
       coverageReplay: '历史仅限已加载事件',
       coverageUnknown: '覆盖信息暂不可用',
+      source: '来源',
+      sourceJournal: 'Journal',
+      sourceExact: '精确',
+      sourceUnavailable: '不可用',
+      journalCount: 'Journal {n}',
       attention: '需要关注',
       noAttention: '没有需要关注的事件',
       timeline: '执行时间线',
@@ -215,8 +222,15 @@
       coverageLinkFallback: 'Sessions link by terminal hash / agent + workspace',
       coverageFilePaths: 'File paths keep redacted basenames only',
       coverageSubAgents: 'Subagents are not identified',
+      coverageJournal: 'Journal events map to the real session id',
+      coverageJournalOff: 'Journal ledger is on but the read is unavailable',
       coverageReplay: 'History is limited to loaded events',
       coverageUnknown: 'Coverage is not available yet',
+      source: 'Source',
+      sourceJournal: 'Journal',
+      sourceExact: 'exact',
+      sourceUnavailable: 'unavailable',
+      journalCount: 'Journal {n}',
       attention: 'Needs attention',
       noAttention: 'Nothing needs attention',
       timeline: 'Execution timeline',
@@ -493,6 +507,14 @@
       toolCalls: countOf(
         source.toolCount != null ? source.toolCount : source.toolCalls != null ? source.toolCalls : 0
       ),
+      journalEvents: countOf(
+        source.journalEventCount != null ? source.journalEventCount : meta.journalEventCount
+      ),
+      journalTotal: countOf(
+        source.journalTotal != null ? source.journalTotal : meta.journalTotal
+      ),
+      journalTruncated:
+        source.journalTruncated === true || meta.journalTruncated === true,
       mapping: source.mapping != null ? String(source.mapping) : null,
       raw: source
     }
@@ -751,7 +773,6 @@
     if (mapping.kind === 'exact') return message(language, 'mappingExact')
     return message(language, 'mappingAgentWs')
   }
-
   function attentionFor(model, auditEvents, selected, sessions) {
     const source = model && Array.isArray(model.attention) ? model.attention : null
     if (source) {
@@ -1416,6 +1437,7 @@
         '<span class="gc-eyebrow">' + label('eyebrow') + '</span>' +
         '<h3 data-gc="title">' + label('title') + '</h3>' +
         '<span class="gc-mapping" data-gc="mapping"></span>' +
+        '<span class="gc-source" data-gc="source" hidden></span>' +
         '</div>' +
         '<div class="gc-head__actions">' +
         '<button type="button" class="gc-toggle" data-gc-action="animations" data-gc="anim-toggle" aria-pressed="false">' +
@@ -1790,6 +1812,20 @@
         element(doc, 'span', 'gc-robot__workspace', session.workspace || '—'),
         element(doc, 'span', 'gc-robot__duration', elapsed)
       )
+      // Exact event count from the journal, when that ledger is active for
+      // this session. No journal data means no count, not a zero placeholder.
+      if (session.journalEvents > 0) {
+        const journal = element(
+          doc,
+          'span',
+          'gc-robot__journal',
+          msg('journalCount', { n: session.journalEvents })
+        )
+        journal.title =
+          msg('coverageJournal') +
+          (session.journalTruncated ? ' · ' + msg('historyUnavailable') : '')
+        meta.append(journal)
+      }
       body.append(top, title, meta)
       if (session.recent) {
         const recent = element(doc, 'span', 'gc-robot__recent', session.recent)
@@ -1820,6 +1856,37 @@
       const count = ref('session-count')
       if (count) {
         count.textContent = String(visible.length) + ' / ' + String(state.sessions.length)
+      }
+    }
+
+    /**
+     * Compact provenance badge: `journal · exact` when exact journal events
+     * are loaded, `journal · unavailable` when the flag is on but the read
+     * failed, and hidden when the journal was never requested.
+     */
+    function renderSourceBadge(model) {
+      const source = ref('source')
+      if (!source) return
+      const journal = model && model.coverage && model.coverage.journal
+      if (!journal || journal.provided !== true) {
+        source.hidden = true
+        source.textContent = ''
+        source.removeAttribute('data-state')
+        return
+      }
+      source.hidden = false
+      if (journal.available === true) {
+        source.dataset.state = 'on'
+        source.textContent = msg('sourceJournal') + ' · ' + msg('sourceExact')
+        source.title =
+          msg('coverageJournal') +
+          (journal.joinedAudit
+            ? ' · ' + String(journal.joinedAudit) + ' audit → callIdHash'
+            : '')
+      } else {
+        source.dataset.state = 'off'
+        source.textContent = msg('sourceJournal') + ' · ' + msg('sourceUnavailable')
+        source.title = journal.reason ? String(journal.reason) : msg('coverageJournalOff')
       }
     }
 
@@ -1899,6 +1966,12 @@
           }
           if (coverage.subAgents === false) {
             lines.push({ key: 'coverageSubAgents', ok: false })
+          }
+          if (coverage.journal && typeof coverage.journal === 'object') {
+            lines.push({
+              key: coverage.journal.available === true ? 'coverageJournal' : 'coverageJournalOff',
+              ok: coverage.journal.available === true
+            })
           }
           if (coverage.replayHistory === false) {
             lines.push({ key: 'coverageReplay', ok: false })
@@ -2148,6 +2221,7 @@
       const grid = element(doc, 'dl', 'gc-detail__grid')
       const rows = []
       if (node.kind) rows.push([msg('kind'), node.kind])
+      if (node.source) rows.push([msg('source'), node.source])
       rows.push([msg('agent'), node.agent || (session && session.agent) || '—'])
       if (node.at != null) rows.push([msg('eventAt'), formatDate(node.at)])
       if (node.detail) rows.push([msg('eventDetail'), node.detail])
@@ -2193,6 +2267,7 @@
         chip.type = 'button'
         chip.dataset.timelineIndex = String(eventIndex)
         chip.dataset.phase = event.phase
+        if (event.auditSource) chip.dataset.source = event.auditSource
         chip.setAttribute('role', 'listitem')
         chip.classList.toggle('is-current', eventIndex === index)
         chip.classList.toggle('is-future', eventIndex > index)
@@ -2200,7 +2275,12 @@
         const label = element(doc, 'span', 'gc-step__label', event.label)
         const dot = element(doc, 'span', 'gc-step__dot')
         chip.append(dot, time, label)
-        chip.title = formatDate(event.at) + ' · ' + event.label + (event.detail ? ' · ' + event.detail : '')
+        chip.title =
+          formatDate(event.at) +
+          ' · ' +
+          event.label +
+          (event.detail ? ' · ' + event.detail : '') +
+          (event.auditSource ? ' · ' + event.auditSource : '')
         host.append(chip)
       })
       const position = msg('replayPosition', {
@@ -2502,6 +2582,7 @@
           phases: state.payload.phases || null,
           audit: state.payload.audit || null,
           guard: state.payload.guard || null,
+          journal: state.payload.journal || null,
           now: now()
         })
       } catch (error) {
@@ -2534,6 +2615,7 @@
         mappingNode.dataset.kind = mapping.kind
         mappingNode.title = mapping.note || mappingText(lang(), mapping)
       }
+      renderSourceBadge(model)
 
       installHosts()
       buildFilterOptions()

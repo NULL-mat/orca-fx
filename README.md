@@ -58,12 +58,13 @@ Orca FX 是面向 Orca 的组件 UI 特效与界面增强插件。主要能力�
 
 ### 守卫与审计
 
-`守卫` 页签读取后台 hooks worker 的只读接口（`guard.status` / `phases.snapshot` / `audit.list` / `audit.clear`），本面板不注册 hook、不修改规则：
+`守卫` 页签读取后台 hooks worker 的只读接口（`guard.status` / `phases.snapshot` / `audit.list` / `audit.clear` / `guard.journal`），本面板不注册 hook、不修改规则：
 
 - **守卫模式**：`off` / `audit` / `enforce`，来自设置 `guardMode` 与 `guard.status`；面板只展示，不提供切换。
 - **规则**：R1 灾难性 Shell 命令、R2 常见凭据读取、R3 Orca 发起的灾难性终端写入；R2/R3 默认只审计。
 - **审计表**：时间 / 来源 / 工具 / 决策 / 规则 / 脱敏摘要 / 工作区；支持决策与来源过滤、搜索、每页 100 条分页；最近最多读取 1000 条（受 `auditMaxEntries` 限制），超出时在表头提示。
 - **阶段时间线**：每个终端最近 20 个推断阶段（prompt / working / tool / blocked / waiting / done / guard-deny）。
+- **Journal 会话账本（实验，默认关闭）**：设置 `journalLedger` 打开后，worker 只读打开 Orca 内部的 `agent-session-domain.db`（`PRAGMA query_only = ON`），按 `session_id` 查询 `journal_items` 中的工具调用、问题/审批、diff、压缩、agent-start/handoff 与子 Agent 分组，并用 12 位 `callIdHash` 把审计事件精确归属到会话。只返回工具名、状态、时间、哈希 ID、脱敏文件名/命令首词与计数；不返回提示、消息正文、工具输入/输出、diff 补丁、问题文本或凭据。该表是 Orca 内部非公开 schema，升级后可能失效：探测失败或数据库不可用时接口返回 `{ available: false, reason }`，面板保留原有守卫视图。单次最多 8 个会话、每会话 400 条事件，并受 1200 条响应预算限制；缓存按数据库/WAL 时间戳 + 会话 + 上限失效。
 - **清空**：二次确认后调用 `audit.clear`，删除 `audit.jsonl` 与 `audit.1.jsonl`。
 - **边界**：只有 Claude Code 的工具调用可被 deny；其他 Agent 仅记录，SSH/WSL 不 hook，手动输入/手动提交 prompt 不触发，原生审批按钮无法点击，也不改写工具参数或 prompt。
 - 审计写入插件自己的 `%APPDATA%\orca\orca-fx\audit.jsonl`；不写 Orca 数据库、不读取凭据。
