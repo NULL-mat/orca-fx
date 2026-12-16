@@ -12,6 +12,12 @@ import type {
   FrostSnowTheme,
   FrostSnowTrigger
 } from './ui/frost-snow'
+import type {
+  CaretGlowForm,
+  CaretGlowStyle,
+  CaretGlowTheme,
+  CaretGlowTrigger
+} from './ui/caret-glow'
 
 export type RangeKey = 'today' | '24h' | '7d' | '30d' | 'all'
 
@@ -521,6 +527,41 @@ export type UiConfig = {
   frostSnowDepositSpeed: number
   /** 输入内容时 / 聚焦输入框时 / 一直显示 / Agent 工作时. */
   frostSnowTrigger: FrostSnowTrigger
+  /**
+   * Spatial light effect anchored to the real text caret in the chat composer.
+   * Persisted independently so switching the effect off keeps the tuning.
+   */
+  caretGlow: boolean
+  /** 柔光 / 能量拖尾 / 星尘 / 呼吸 / 极光 / 像素 / 液态光. */
+  caretGlowStyle: CaretGlowStyle
+  /** 冷白 / 蓝紫 / 冰蓝 / 极光 / 日落 / 彩虹 / 自定义. */
+  caretGlowTheme: CaretGlowTheme
+  /** #rrggbb, only used by `caretGlowTheme: 'custom'`. */
+  caretGlowColor: string
+  /** 对称扩散 / 单向扩散 / 双向拖尾 / 局部聚焦. */
+  caretGlowForm: CaretGlowForm
+  /** 输入内容时 / 聚焦输入框时. */
+  caretGlowTrigger: CaretGlowTrigger
+  /** 1–5 px; crisp core line width. */
+  caretGlowWidth: number
+  /** 0–100; core line brightness. */
+  caretGlowBrightness: number
+  /** 0–100; inner halo strength. */
+  caretGlowInnerGlow: number
+  /** 0–100; outer halo reach. */
+  caretGlowOuterGlow: number
+  /** 0–100; movement trail length. */
+  caretGlowTrailLength: number
+  /** 0–100; how quickly the movement trail dissipates. */
+  caretGlowTrailDecay: number
+  /** 0–100; stardust particle density. */
+  caretGlowParticleDensity: number
+  /** 0.2–2 Hz; breathing/pulse frequency. */
+  caretGlowBreathRate: number
+  /** 0–100; overall effect opacity. */
+  caretGlowOpacity: number
+  /** 0–100; caret smoothing amount (0 snaps, 100 glides). */
+  caretGlowSmoothing: number
   /** Paints a background image behind the chat canvas and/or the sidebar. */
   appBackground: boolean
   appBackgroundScope: AppBackgroundScope

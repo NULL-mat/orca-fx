@@ -131,6 +131,23 @@
             </div>
           </article>
 
+          <article class="effect-card" data-effect-card="caretGlow">
+            <div class="effect-card__head">
+              <div class="effect-card__text">
+                <h3 class="effect-card__title" data-i18n="caretGlow">光标光效</h3>
+                <p class="effect-card__desc" data-i18n="effectCaretGlowDesc">输入框文字光标的动态光晕与拖尾</p>
+              </div>
+              <label class="group-toggle effect-card__switch">
+                <input type="checkbox" data-effect-toggle="caretGlow" data-i18n-aria="caretGlow" aria-label="光标光效" />
+                <span class="group-toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="effect-card__foot">
+              <span class="effect-card__state" data-effect-state="caretGlow">已关闭</span>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupCaretGlow" data-i18n="effectTune">调整</button>
+            </div>
+          </article>
+
           <h3 class="effect-group-label" data-i18n="effectGroupStatus">状态与运行</h3>
           <article class="effect-card" data-effect-card="statusEffect">
             <div class="effect-card__head">
@@ -1458,6 +1475,136 @@
             </div>
           </section>
 
+          <section class="settings-group" id="groupCaretGlow">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="caretGlow">光标光效</h2>
+                <small class="group-hint" data-i18n="caretGlowHint">跟随输入框真实光标的动态光效</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiCaretGlow" type="checkbox" />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="caretGlow">光标光效</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="caretGlow" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid caret-glow-options">
+              <div class="ui-field ui-field-wide setting-item caret-glow-preview-field" data-setting>
+                <div class="caret-glow-preview">
+                  <div class="caret-glow-preview__stage" id="uiCaretGlowPreviewStage">
+                    <textarea
+                      id="uiCaretGlowPreview"
+                      class="caret-glow-preview__editor"
+                      rows="3"
+                      spellcheck="false"
+                      placeholder="在此输入文字，预览光标光效…"
+                      data-i18n-placeholder="caretGlowPreviewPlaceholder"
+                      aria-label="光标光效实时预览"
+                      data-i18n-aria="caretGlowPreview"
+                    ></textarea>
+                  </div>
+                  <div class="caret-glow-preview__meta">
+                    <span class="caret-glow-preview__label" data-i18n="caretGlowPreview">实时预览</span>
+                    <span class="caret-glow-preview__hint" data-i18n="caretGlowPreviewHint">可直接输入、删除或移动光标；不会影响真实输入框</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="caretGlowStyle">光效风格</label>
+                <div class="pill-group" id="uiCaretGlowStyle" role="radiogroup" aria-label="光效风格" data-i18n-aria="caretGlowStyle"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="caretGlowTheme">颜色主题</label>
+                <div class="pill-group" id="uiCaretGlowTheme" role="radiogroup" aria-label="颜色主题" data-i18n-aria="caretGlowTheme"></div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowColor" data-i18n="caretGlowColor">自定义颜色</label>
+                <input id="uiCaretGlowColor" class="caret-glow-color" type="text" maxlength="7" autocomplete="off" spellcheck="false" placeholder="#c4b5fd" aria-label="自定义颜色" />
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="caretGlowForm">光晕形态</label>
+                <div class="pill-group" id="uiCaretGlowForm" role="radiogroup" aria-label="光晕形态" data-i18n-aria="caretGlowForm"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label data-i18n="caretGlowTrigger">触发方式</label>
+                <div class="pill-group" id="uiCaretGlowTrigger" role="radiogroup" aria-label="触发方式" data-i18n-aria="caretGlowTrigger"></div>
+              </div>
+              <small class="group-hint ui-field-wide" data-i18n="caretGlowAdvanced">高级参数</small>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowWidth" data-i18n="caretGlowWidth">光标宽度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowWidth" type="range" min="1" max="5" step="0.5" aria-label="光标宽度" />
+                  <input id="uiCaretGlowWidthValue" type="number" min="1" max="5" step="0.5" aria-label="光标宽度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowBrightness" data-i18n="caretGlowBrightness">光标亮度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowBrightness" type="range" min="0" max="100" step="1" aria-label="光标亮度" />
+                  <input id="uiCaretGlowBrightnessValue" type="number" min="0" max="100" step="1" aria-label="光标亮度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowInnerGlow" data-i18n="caretGlowInnerGlow">内层光晕强度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowInnerGlow" type="range" min="0" max="100" step="1" aria-label="内层光晕强度" />
+                  <input id="uiCaretGlowInnerGlowValue" type="number" min="0" max="100" step="1" aria-label="内层光晕强度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowOuterGlow" data-i18n="caretGlowOuterGlow">外层光晕范围</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowOuterGlow" type="range" min="0" max="100" step="1" aria-label="外层光晕范围" />
+                  <input id="uiCaretGlowOuterGlowValue" type="number" min="0" max="100" step="1" aria-label="外层光晕范围数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowTrailLength" data-i18n="caretGlowTrailLength">拖尾长度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowTrailLength" type="range" min="0" max="100" step="1" aria-label="拖尾长度" />
+                  <input id="uiCaretGlowTrailLengthValue" type="number" min="0" max="100" step="1" aria-label="拖尾长度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowTrailDecay" data-i18n="caretGlowTrailDecay">拖尾消散速度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowTrailDecay" type="range" min="0" max="100" step="1" aria-label="拖尾消散速度" />
+                  <input id="uiCaretGlowTrailDecayValue" type="number" min="0" max="100" step="1" aria-label="拖尾消散速度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowParticleDensity" data-i18n="caretGlowParticleDensity">粒子密度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowParticleDensity" type="range" min="0" max="100" step="1" aria-label="粒子密度" />
+                  <input id="uiCaretGlowParticleDensityValue" type="number" min="0" max="100" step="1" aria-label="粒子密度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowBreathRate" data-i18n="caretGlowBreathRate">呼吸频率</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowBreathRate" type="range" min="0.2" max="2" step="0.1" aria-label="呼吸频率" />
+                  <input id="uiCaretGlowBreathRateValue" type="number" min="0.2" max="2" step="0.1" aria-label="呼吸频率数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowOpacity" data-i18n="caretGlowOpacity">整体透明度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowOpacity" type="range" min="0" max="100" step="1" aria-label="整体透明度" />
+                  <input id="uiCaretGlowOpacityValue" type="number" min="0" max="100" step="1" aria-label="整体透明度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCaretGlowSmoothing" data-i18n="caretGlowSmoothing">动画平滑程度</label>
+                <div class="range-row">
+                  <input id="uiCaretGlowSmoothing" type="range" min="0" max="100" step="1" aria-label="动画平滑程度" />
+                  <input id="uiCaretGlowSmoothingValue" type="number" min="0" max="100" step="1" aria-label="动画平滑程度数值" />
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section class="settings-group" id="groupBackground">
             <div class="group-head">
               <div class="group-label">
@@ -1698,6 +1845,7 @@
 
     <script src="beam-preview-canvas.js"></script>
     <script src="thinking-orb.js"></script>
+    <script src="caret-glow.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
     <script src="agent-palette.js"></script>
@@ -2186,6 +2334,58 @@
           frostSnowReliefValue: '边缘起伏数值',
           frostSnowDepositSpeed: '凝结速度',
           frostSnowDepositSpeedValue: '凝结速度数值',
+          caretGlow: '光标光效',
+          caretGlowHint: '跟随输入框真实光标的动态光效',
+          effectCaretGlowDesc: '输入框文字光标的动态光晕与拖尾',
+          caretGlowPreview: '实时预览',
+          caretGlowPreviewHint: '可直接输入、删除或移动光标；不会影响真实输入框',
+          caretGlowPreviewPlaceholder: '在此输入文字，预览光标光效…',
+          caretGlowStyle: '光效风格',
+          caretGlowStyleSoftGlow: '柔光',
+          caretGlowStyleEnergyTrail: '能量拖尾',
+          caretGlowStyleStardust: '星尘',
+          caretGlowStylePulse: '呼吸',
+          caretGlowStyleAurora: '极光',
+          caretGlowStylePixel: '像素',
+          caretGlowStyleLiquidLight: '液态光',
+          caretGlowTheme: '颜色主题',
+          caretGlowThemeCoolWhite: '冷白',
+          caretGlowThemeBlueViolet: '蓝紫',
+          caretGlowThemeIceBlue: '冰蓝',
+          caretGlowThemeAurora: '极光',
+          caretGlowThemeSunset: '日落',
+          caretGlowThemeRainbow: '彩虹',
+          caretGlowThemeCustom: '自定义',
+          caretGlowColor: '自定义颜色',
+          caretGlowForm: '光晕形态',
+          caretGlowFormSymmetric: '对称扩散',
+          caretGlowFormDirectional: '单向扩散',
+          caretGlowFormBidirectional: '双向拖尾',
+          caretGlowFormFocused: '局部聚焦',
+          caretGlowTrigger: '触发方式',
+          caretGlowTriggerContent: '输入内容时',
+          caretGlowTriggerFocus: '聚焦输入框时',
+          caretGlowAdvanced: '高级参数',
+          caretGlowWidth: '光标宽度',
+          caretGlowWidthValue: '光标宽度数值',
+          caretGlowBrightness: '光标亮度',
+          caretGlowBrightnessValue: '光标亮度数值',
+          caretGlowInnerGlow: '内层光晕强度',
+          caretGlowInnerGlowValue: '内层光晕强度数值',
+          caretGlowOuterGlow: '外层光晕范围',
+          caretGlowOuterGlowValue: '外层光晕范围数值',
+          caretGlowTrailLength: '拖尾长度',
+          caretGlowTrailLengthValue: '拖尾长度数值',
+          caretGlowTrailDecay: '拖尾消散速度',
+          caretGlowTrailDecayValue: '拖尾消散速度数值',
+          caretGlowParticleDensity: '粒子密度',
+          caretGlowParticleDensityValue: '粒子密度数值',
+          caretGlowBreathRate: '呼吸频率',
+          caretGlowBreathRateValue: '呼吸频率数值',
+          caretGlowOpacity: '整体透明度',
+          caretGlowOpacityValue: '整体透明度数值',
+          caretGlowSmoothing: '动画平滑程度',
+          caretGlowSmoothingValue: '动画平滑程度数值',
           appBackground: '启用背景',
           appBackgroundOptions: 'Orca 背景',
           appBackgroundHint: '为聊天画布与侧栏铺一层背景图',
@@ -2893,6 +3093,58 @@
           frostSnowReliefValue: 'Edge relief value',
           frostSnowDepositSpeed: 'Deposit speed',
           frostSnowDepositSpeedValue: 'Deposit speed value',
+          caretGlow: 'Caret Glow',
+          caretGlowHint: 'Dynamic light that follows the real composer caret',
+          effectCaretGlowDesc: 'Light halo, trail and particles on the composer caret',
+          caretGlowPreview: 'Live preview',
+          caretGlowPreviewHint: 'Type, delete or move the caret here; the real composer is untouched',
+          caretGlowPreviewPlaceholder: 'Type here to preview the caret glow…',
+          caretGlowStyle: 'Glow style',
+          caretGlowStyleSoftGlow: 'Soft Glow',
+          caretGlowStyleEnergyTrail: 'Energy Trail',
+          caretGlowStyleStardust: 'Stardust',
+          caretGlowStylePulse: 'Pulse',
+          caretGlowStyleAurora: 'Aurora',
+          caretGlowStylePixel: 'Pixel',
+          caretGlowStyleLiquidLight: 'Liquid Light',
+          caretGlowTheme: 'Colour theme',
+          caretGlowThemeCoolWhite: 'Cool white',
+          caretGlowThemeBlueViolet: 'Blue violet',
+          caretGlowThemeIceBlue: 'Ice blue',
+          caretGlowThemeAurora: 'Aurora',
+          caretGlowThemeSunset: 'Sunset',
+          caretGlowThemeRainbow: 'Rainbow',
+          caretGlowThemeCustom: 'Custom',
+          caretGlowColor: 'Custom colour',
+          caretGlowForm: 'Halo form',
+          caretGlowFormSymmetric: 'Symmetric',
+          caretGlowFormDirectional: 'Directional',
+          caretGlowFormBidirectional: 'Bidirectional',
+          caretGlowFormFocused: 'Focused',
+          caretGlowTrigger: 'Trigger',
+          caretGlowTriggerContent: 'While typing',
+          caretGlowTriggerFocus: 'On focus',
+          caretGlowAdvanced: 'Advanced',
+          caretGlowWidth: 'Core width',
+          caretGlowWidthValue: 'Core width value',
+          caretGlowBrightness: 'Core brightness',
+          caretGlowBrightnessValue: 'Core brightness value',
+          caretGlowInnerGlow: 'Inner halo strength',
+          caretGlowInnerGlowValue: 'Inner halo strength value',
+          caretGlowOuterGlow: 'Outer halo range',
+          caretGlowOuterGlowValue: 'Outer halo range value',
+          caretGlowTrailLength: 'Trail length',
+          caretGlowTrailLengthValue: 'Trail length value',
+          caretGlowTrailDecay: 'Trail decay speed',
+          caretGlowTrailDecayValue: 'Trail decay speed value',
+          caretGlowParticleDensity: 'Particle density',
+          caretGlowParticleDensityValue: 'Particle density value',
+          caretGlowBreathRate: 'Breath rate',
+          caretGlowBreathRateValue: 'Breath rate value',
+          caretGlowOpacity: 'Overall opacity',
+          caretGlowOpacityValue: 'Overall opacity value',
+          caretGlowSmoothing: 'Motion smoothing',
+          caretGlowSmoothingValue: 'Motion smoothing value',
           appBackground: 'Enable background',
           appBackgroundOptions: 'Orca background',
           appBackgroundHint: 'Paint a background behind the chat canvas and sidebar',
@@ -3411,6 +3663,66 @@
         ['working', 'frostSnowTriggerWorking']
       ]
 
+      const CARET_GLOW_STYLE_OPTIONS = [
+        ['soft-glow', 'caretGlowStyleSoftGlow'],
+        ['energy-trail', 'caretGlowStyleEnergyTrail'],
+        ['stardust', 'caretGlowStyleStardust'],
+        ['pulse', 'caretGlowStylePulse'],
+        ['aurora', 'caretGlowStyleAurora'],
+        ['pixel', 'caretGlowStylePixel'],
+        ['liquid-light', 'caretGlowStyleLiquidLight']
+      ]
+
+      const CARET_GLOW_THEME_OPTIONS = [
+        [
+          'coolWhite',
+          'caretGlowThemeCoolWhite',
+          'radial-gradient(circle at 35% 35%, #ffffff, #e6edff 45%, #8f9bff)'
+        ],
+        [
+          'blueViolet',
+          'caretGlowThemeBlueViolet',
+          'radial-gradient(circle at 35% 35%, #ffffff, #c4b5fd 45%, #6d5cff)'
+        ],
+        [
+          'iceBlue',
+          'caretGlowThemeIceBlue',
+          'radial-gradient(circle at 35% 35%, #f5fdff, #a5e8ff 45%, #3b82f6)'
+        ],
+        [
+          'aurora',
+          'caretGlowThemeAurora',
+          'linear-gradient(135deg, #6ee7b7, #38bdf8 45%, #a78bfa 80%, #f0abfc)'
+        ],
+        [
+          'sunset',
+          'caretGlowThemeSunset',
+          'linear-gradient(135deg, #fdba74, #fb7185 50%, #c084fc)'
+        ],
+        [
+          'rainbow',
+          'caretGlowThemeRainbow',
+          'conic-gradient(#ff9a9a, #ffd68c, #c6f696, #82dedc, #94aeff, #d6a0ff, #ff9a9a)'
+        ],
+        [
+          'custom',
+          'caretGlowThemeCustom',
+          'conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)'
+        ]
+      ]
+
+      const CARET_GLOW_FORM_OPTIONS = [
+        ['symmetric', 'caretGlowFormSymmetric'],
+        ['directional', 'caretGlowFormDirectional'],
+        ['bidirectional', 'caretGlowFormBidirectional'],
+        ['focused', 'caretGlowFormFocused']
+      ]
+
+      const CARET_GLOW_TRIGGER_OPTIONS = [
+        ['content', 'caretGlowTriggerContent'],
+        ['focus', 'caretGlowTriggerFocus']
+      ]
+
       const ORB_STYLE_OPTIONS = [
         ['working', 'orbStyleWorking'],
         ['searching', 'orbStyleSearching'],
@@ -3638,6 +3950,24 @@
           frostSnowDepositSpeed: 45,
           frostSnowTrigger: 'content'
         },
+        caretGlow: {
+          caretGlow: false,
+          caretGlowStyle: 'soft-glow',
+          caretGlowTheme: 'coolWhite',
+          caretGlowColor: '#c4b5fd',
+          caretGlowForm: 'symmetric',
+          caretGlowTrigger: 'content',
+          caretGlowWidth: 2,
+          caretGlowBrightness: 88,
+          caretGlowInnerGlow: 65,
+          caretGlowOuterGlow: 55,
+          caretGlowTrailLength: 45,
+          caretGlowTrailDecay: 55,
+          caretGlowParticleDensity: 45,
+          caretGlowBreathRate: 0.6,
+          caretGlowOpacity: 95,
+          caretGlowSmoothing: 55
+        },
         background: {
           appBackground: false,
           appBackgroundScope: 'both',
@@ -3724,6 +4054,22 @@
         'frostSnowRelief',
         'frostSnowDepositSpeed',
         'frostSnowTrigger',
+        'caretGlow',
+        'caretGlowStyle',
+        'caretGlowTheme',
+        'caretGlowColor',
+        'caretGlowForm',
+        'caretGlowTrigger',
+        'caretGlowWidth',
+        'caretGlowBrightness',
+        'caretGlowInnerGlow',
+        'caretGlowOuterGlow',
+        'caretGlowTrailLength',
+        'caretGlowTrailDecay',
+        'caretGlowParticleDensity',
+        'caretGlowBreathRate',
+        'caretGlowOpacity',
+        'caretGlowSmoothing',
         'appBackground',
         'appBackgroundScope',
         'appBackgroundPreset',
@@ -3806,6 +4152,26 @@
         uiFrostSnowReliefValue: 'frostSnowReliefValue',
         uiFrostSnowDepositSpeed: 'frostSnowDepositSpeed',
         uiFrostSnowDepositSpeedValue: 'frostSnowDepositSpeedValue',
+        uiCaretGlowWidth: 'caretGlowWidth',
+        uiCaretGlowWidthValue: 'caretGlowWidthValue',
+        uiCaretGlowBrightness: 'caretGlowBrightness',
+        uiCaretGlowBrightnessValue: 'caretGlowBrightnessValue',
+        uiCaretGlowInnerGlow: 'caretGlowInnerGlow',
+        uiCaretGlowInnerGlowValue: 'caretGlowInnerGlowValue',
+        uiCaretGlowOuterGlow: 'caretGlowOuterGlow',
+        uiCaretGlowOuterGlowValue: 'caretGlowOuterGlowValue',
+        uiCaretGlowTrailLength: 'caretGlowTrailLength',
+        uiCaretGlowTrailLengthValue: 'caretGlowTrailLengthValue',
+        uiCaretGlowTrailDecay: 'caretGlowTrailDecay',
+        uiCaretGlowTrailDecayValue: 'caretGlowTrailDecayValue',
+        uiCaretGlowParticleDensity: 'caretGlowParticleDensity',
+        uiCaretGlowParticleDensityValue: 'caretGlowParticleDensityValue',
+        uiCaretGlowBreathRate: 'caretGlowBreathRate',
+        uiCaretGlowBreathRateValue: 'caretGlowBreathRateValue',
+        uiCaretGlowOpacity: 'caretGlowOpacity',
+        uiCaretGlowOpacityValue: 'caretGlowOpacityValue',
+        uiCaretGlowSmoothing: 'caretGlowSmoothing',
+        uiCaretGlowSmoothingValue: 'caretGlowSmoothingValue',
         uiAppBackgroundVeil: 'appBackgroundVeil',
         uiAppBackgroundVeilValue: 'appBackgroundVeilValue',
         uiOrbSpeed: 'orbSpeed',
@@ -3870,6 +4236,7 @@
           paused: false,
           mode: 'orb'
         },
+        caretGlowPreview: null,
         guard: {
           rendered: false,
           loading: false,
@@ -5680,6 +6047,11 @@
           patch: (enabled) => ({ frostSnow: enabled })
         },
         {
+          key: 'caretGlow',
+          on: (config) => config.caretGlow === true,
+          patch: (enabled) => ({ caretGlow: enabled })
+        },
+        {
           key: 'compact',
           on: (config) => config.compact === true,
           patch: (enabled) => ({ compact: enabled })
@@ -5759,6 +6131,7 @@
         groupSidebar: ['groupSidebar'],
         groupSkin: ['groupSkin'],
         groupFrostSnow: ['groupFrostSnow'],
+        groupCaretGlow: ['groupCaretGlow'],
         groupCompact: ['groupCompact'],
         groupUserBubble: ['groupUserBubble'],
         groupStatusBarItems: ['groupStatusBarItems'],
@@ -5821,6 +6194,7 @@
         } else {
           state.metalHandle?.pause()
         }
+        if (target === 'groupCaretGlow') updateCaretGlowPreview(state.ui?.config ?? {})
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
         const scrollTarget = first ?? detail
         if (typeof scrollTarget.scrollIntoView === 'function') {
@@ -5881,6 +6255,18 @@
         ]
         for (const [id, key, options] of pillGroups) {
           renderPills(id, options, config[key], (value) => {
+            void saveUi({ [key]: value })
+          })
+        }
+        const caretGlowPillGroups = [
+          ['uiCaretGlowStyle', 'caretGlowStyle', CARET_GLOW_STYLE_OPTIONS],
+          ['uiCaretGlowTheme', 'caretGlowTheme', CARET_GLOW_THEME_OPTIONS],
+          ['uiCaretGlowForm', 'caretGlowForm', CARET_GLOW_FORM_OPTIONS],
+          ['uiCaretGlowTrigger', 'caretGlowTrigger', CARET_GLOW_TRIGGER_OPTIONS]
+        ]
+        for (const [id, key, options] of caretGlowPillGroups) {
+          renderPills(id, options, config[key], (value) => {
+            previewCaretGlowPatch({ [key]: value })
             void saveUi({ [key]: value })
           })
         }
@@ -5986,6 +6372,63 @@
           'uiFrostSnowDepositSpeedValue',
           config.frostSnowDepositSpeed
         )
+        const caretGlowDefaults = RESET_DEFAULTS.caretGlow
+        byId('uiCaretGlow').checked = config.caretGlow === true
+        if (document.activeElement !== byId('uiCaretGlowColor')) {
+          byId('uiCaretGlowColor').value =
+            config.caretGlowColor ?? caretGlowDefaults.caretGlowColor
+        }
+        setRange(
+          'uiCaretGlowWidth',
+          'uiCaretGlowWidthValue',
+          config.caretGlowWidth ?? caretGlowDefaults.caretGlowWidth
+        )
+        setRange(
+          'uiCaretGlowBrightness',
+          'uiCaretGlowBrightnessValue',
+          config.caretGlowBrightness ?? caretGlowDefaults.caretGlowBrightness
+        )
+        setRange(
+          'uiCaretGlowInnerGlow',
+          'uiCaretGlowInnerGlowValue',
+          config.caretGlowInnerGlow ?? caretGlowDefaults.caretGlowInnerGlow
+        )
+        setRange(
+          'uiCaretGlowOuterGlow',
+          'uiCaretGlowOuterGlowValue',
+          config.caretGlowOuterGlow ?? caretGlowDefaults.caretGlowOuterGlow
+        )
+        setRange(
+          'uiCaretGlowTrailLength',
+          'uiCaretGlowTrailLengthValue',
+          config.caretGlowTrailLength ?? caretGlowDefaults.caretGlowTrailLength
+        )
+        setRange(
+          'uiCaretGlowTrailDecay',
+          'uiCaretGlowTrailDecayValue',
+          config.caretGlowTrailDecay ?? caretGlowDefaults.caretGlowTrailDecay
+        )
+        setRange(
+          'uiCaretGlowParticleDensity',
+          'uiCaretGlowParticleDensityValue',
+          config.caretGlowParticleDensity ?? caretGlowDefaults.caretGlowParticleDensity
+        )
+        setRange(
+          'uiCaretGlowBreathRate',
+          'uiCaretGlowBreathRateValue',
+          config.caretGlowBreathRate ?? caretGlowDefaults.caretGlowBreathRate
+        )
+        setRange(
+          'uiCaretGlowOpacity',
+          'uiCaretGlowOpacityValue',
+          config.caretGlowOpacity ?? caretGlowDefaults.caretGlowOpacity
+        )
+        setRange(
+          'uiCaretGlowSmoothing',
+          'uiCaretGlowSmoothingValue',
+          config.caretGlowSmoothing ?? caretGlowDefaults.caretGlowSmoothing
+        )
+        updateCaretGlowPreview(config)
         renderSkinGallery()
         byId('uiAppBackground').checked = config.appBackground === true
         byId('uiAppBackgroundScope').value = config.appBackgroundScope
@@ -6237,6 +6680,72 @@
         window.setTimeout(() => preview.classList.remove('is-success'), 1400)
       }
 
+      /*
+       * Caret Glow live preview. It attaches the same `OrcaCaretGlow` engine to
+       * the isolated preview textarea inside its own host stage; the real
+       * composer editor is never touched.
+       */
+      function caretGlowEngineConfig(config) {
+        const defaults = RESET_DEFAULTS.caretGlow
+        return {
+          enabled: true,
+          style: config.caretGlowStyle ?? defaults.caretGlowStyle,
+          theme: config.caretGlowTheme ?? defaults.caretGlowTheme,
+          color: config.caretGlowColor ?? defaults.caretGlowColor,
+          form: config.caretGlowForm ?? defaults.caretGlowForm,
+          trigger: config.caretGlowTrigger ?? defaults.caretGlowTrigger,
+          width: config.caretGlowWidth ?? defaults.caretGlowWidth,
+          brightness: config.caretGlowBrightness ?? defaults.caretGlowBrightness,
+          innerGlow: config.caretGlowInnerGlow ?? defaults.caretGlowInnerGlow,
+          outerGlow: config.caretGlowOuterGlow ?? defaults.caretGlowOuterGlow,
+          trailLength:
+            config.caretGlowTrailLength ?? defaults.caretGlowTrailLength,
+          trailDecay: config.caretGlowTrailDecay ?? defaults.caretGlowTrailDecay,
+          particleDensity:
+            config.caretGlowParticleDensity ?? defaults.caretGlowParticleDensity,
+          breathRate: config.caretGlowBreathRate ?? defaults.caretGlowBreathRate,
+          opacity: config.caretGlowOpacity ?? defaults.caretGlowOpacity,
+          smoothing: config.caretGlowSmoothing ?? defaults.caretGlowSmoothing
+        }
+      }
+
+      function ensureCaretGlowPreview(config) {
+        const editor = byId('uiCaretGlowPreview')
+        const stage = byId('uiCaretGlowPreviewStage')
+        if (!editor || !stage) return null
+        if (state.caretGlowPreview?.disposed) state.caretGlowPreview = null
+        if (state.caretGlowPreview) return state.caretGlowPreview
+        const api = window.OrcaCaretGlow
+        if (!api || typeof api.attach !== 'function') return null
+        try {
+          state.caretGlowPreview = api.attach(caretGlowEngineConfig(config), {
+            editor,
+            host: stage,
+            preview: true
+          })
+        } catch {
+          state.caretGlowPreview = null
+        }
+        return state.caretGlowPreview
+      }
+
+      function updateCaretGlowPreview(config) {
+        if (!config) return
+        const merged = { ...(state.ui?.config ?? {}), ...config }
+        const controller = ensureCaretGlowPreview(merged)
+        if (!controller) return
+        try {
+          controller.update(caretGlowEngineConfig(merged))
+        } catch {
+          /* The preview is optional; the injector remains the source of truth. */
+        }
+      }
+
+      function previewCaretGlowPatch(patch) {
+        const merged = { ...(state.ui?.config ?? {}), ...patch }
+        updateCaretGlowPreview(merged)
+      }
+
       function swatchLabel(value) {
         const key = OPTION_LABEL_KEYS.get(value)
         return key ? t(key) : value
@@ -6370,6 +6879,13 @@
           const merged = { ...state.ui.config, ...pendingUiPatch }
           updateBeamPreview(merged)
           updateBeamVisibility(merged)
+        }
+        if (
+          state.ui?.config &&
+          Object.keys(patch).some((key) => key.startsWith('caretGlow'))
+        ) {
+          const merged = { ...state.ui.config, ...pendingUiPatch }
+          updateCaretGlowPreview(merged)
         }
         clearTimeout(uiSaveTimer)
         uiSaveTimer = setTimeout(flushUiSave, 180)
@@ -8264,6 +8780,7 @@
           composerBeam: 'uiComposerBeam',
           composerSkin: 'uiComposerSkin',
           frostSnow: 'uiFrostSnow',
+          caretGlow: 'uiCaretGlow',
           appBackground: 'uiAppBackground',
           sendEffect: 'uiSendEffect',
           statusBarToken: 'uiStatusBarToken',
@@ -8482,6 +8999,8 @@
           state.metalHandle?.dispose()
           state.metalHandle = null
           state.metalMounted = false
+          state.caretGlowPreview?.dispose?.()
+          state.caretGlowPreview = null
         })
 
         bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
@@ -8609,6 +9128,100 @@
             void saveUi({ [key]: event.target.value })
           })
         }
+        bindRange('uiCaretGlowWidth', 'uiCaretGlowWidthValue', 'caretGlowWidth', 1, 5, 0.5)
+        bindRange(
+          'uiCaretGlowBrightness',
+          'uiCaretGlowBrightnessValue',
+          'caretGlowBrightness',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiCaretGlowInnerGlow',
+          'uiCaretGlowInnerGlowValue',
+          'caretGlowInnerGlow',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiCaretGlowOuterGlow',
+          'uiCaretGlowOuterGlowValue',
+          'caretGlowOuterGlow',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiCaretGlowTrailLength',
+          'uiCaretGlowTrailLengthValue',
+          'caretGlowTrailLength',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiCaretGlowTrailDecay',
+          'uiCaretGlowTrailDecayValue',
+          'caretGlowTrailDecay',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiCaretGlowParticleDensity',
+          'uiCaretGlowParticleDensityValue',
+          'caretGlowParticleDensity',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiCaretGlowBreathRate',
+          'uiCaretGlowBreathRateValue',
+          'caretGlowBreathRate',
+          0.2,
+          2,
+          0.1
+        )
+        bindRange(
+          'uiCaretGlowOpacity',
+          'uiCaretGlowOpacityValue',
+          'caretGlowOpacity',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiCaretGlowSmoothing',
+          'uiCaretGlowSmoothingValue',
+          'caretGlowSmoothing',
+          0,
+          100,
+          1
+        )
+        byId('uiCaretGlowColor').addEventListener('input', (event) => {
+          const value = event.target.value
+          // Ignore partial hex while typing; persist only a complete colour.
+          if (!/^#[0-9a-f]{6}$/i.test(value)) return
+          previewCaretGlowPatch({ caretGlowColor: value })
+          scheduleUiSave({ caretGlowColor: value })
+        })
+        byId('uiCaretGlowColor').addEventListener('change', (event) => {
+          const value = event.target.value
+          if (/^#[0-9a-f]{6}$/i.test(value)) {
+            previewCaretGlowPatch({ caretGlowColor: value })
+            void saveUi({ caretGlowColor: value })
+            return
+          }
+          event.target.value =
+            pendingUiPatch?.caretGlowColor &&
+            /^#[0-9a-f]{6}$/i.test(pendingUiPatch.caretGlowColor)
+              ? pendingUiPatch.caretGlowColor
+              : (state.ui?.config?.caretGlowColor ??
+                RESET_DEFAULTS.caretGlow.caretGlowColor)
+        })
         bindRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', 'appBackgroundVeil', 0, 90, 1)
         bindRange('uiOrbSpeed', 'uiOrbSpeedValue', 'orbSpeed', 0.25, 2.5, 0.05)
         bindRange('uiOrbGlow', 'uiOrbGlowValue', 'orbGlow', 0, 100, 1)
@@ -8649,6 +9262,7 @@
               statusBarUi: false,
               composerSkin: false,
               frostSnow: false,
+              caretGlow: false,
               appBackground: false,
               sidebarBeam: false,
               metal: { enabled: false },
