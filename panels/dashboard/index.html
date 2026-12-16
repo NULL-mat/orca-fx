@@ -1553,6 +1553,7 @@
     <script src="thinking-orb.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
+    <script src="agent-palette.js"></script>
     <script src="requests-scope.js"></script>
     <script src="guard-ops.js"></script>
     <script src="guard-center.js"></script>
@@ -1566,6 +1567,69 @@
       }
       frame?.on?.('theme', applyTheme)
       const byId = (id) => document.getElementById(id)
+
+      /*
+       * Shared agent identity. `agent-palette.js` owns the colour map; every
+       * surface that names an agent publishes `data-agent` plus the two CSS
+       * custom properties instead of carrying its own colour. Identity only:
+       * state badges keep the working/waiting/blocked/done tokens.
+       */
+      const agentPalette = window.OrcaFxAgentPalette
+
+      function currentAgentTheme() {
+        if (agentPalette?.themeFor) {
+          return agentPalette.themeFor(document.documentElement)
+        }
+        return document.documentElement.classList.contains('light') ? 'light' : 'dark'
+      }
+
+      function paintAgentSurface(node, agent) {
+        if (!node) return null
+        const raw = agent == null ? '' : String(agent)
+        if (!agentPalette?.describe) {
+          node.dataset.agent = 'unknown'
+          node.dataset.agentKey = raw
+          return null
+        }
+        const info = agentPalette.describe(raw, currentAgentTheme())
+        node.dataset.agent = info.id
+        node.dataset.agentKey = raw
+        node.dataset.agentKnown = info.known ? 'true' : 'false'
+        node.style.setProperty('--agent-accent', info.accent)
+        node.style.setProperty('--agent-accent-soft', info.soft)
+        return info
+      }
+
+      function clearAgentSurface(node) {
+        if (!node) return
+        delete node.dataset.agent
+        delete node.dataset.agentKey
+        delete node.dataset.agentKnown
+        node.style.removeProperty('--agent-accent')
+        node.style.removeProperty('--agent-accent-soft')
+      }
+
+      /** Re-resolve colours after Orca switches light/dark. */
+      function repaintAgentSurfaces() {
+        for (const node of document.querySelectorAll('[data-agent-key]')) {
+          paintAgentSurface(node, node.dataset.agentKey || '')
+        }
+      }
+
+      frame?.on?.('theme', () => repaintAgentSurfaces())
+      try {
+        if (window.MutationObserver) {
+          new MutationObserver(() => repaintAgentSurfaces()).observe(
+            document.documentElement,
+            { attributes: true, attributeFilter: ['class'] }
+          )
+        }
+        window
+          .matchMedia?.('(prefers-color-scheme: dark)')
+          ?.addEventListener?.('change', repaintAgentSurfaces)
+      } catch {
+        /* The panel still paints each surface at render time. */
+      }
 
       /*
        * Panel-side copy of the manifest metadata. Keep these values aligned
@@ -3398,6 +3462,9 @@
         // every request. Persisted in state while the panel stays open.
         requestScope: null,
         currentChat: null,
+        // Raw `agents.list` rows for the focused workspace, newest first. Only
+        // used to resolve a session id to an agent label for identity colours.
+        activeAgents: [],
         settingsQuery: '',
         // The approval/status switch is UI-only: `off` in the config means the
         // switch is off, so keep the last real style to restore on re-enable.
@@ -4305,14 +4372,14 @@
        * `agents.list` needs `agent:read`; a host without it (or an older Orca)
        * falls back to the snapshot heuristic, and a failure is not an error.
        */
-      async function readActiveSessionIds() {
+      async function readActiveAgents() {
         const host = frame?.host
         if (!host || typeof host.call !== 'function') return []
         try {
           if (typeof host.has === 'function' && !host.has('agents.list')) return []
           const result = await host.call('agents.list')
-          return requestsScope?.activeSessionIds
-            ? requestsScope.activeSessionIds(result?.agents)
+          return requestsScope?.activeAgents
+            ? requestsScope.activeAgents(result?.agents)
             : []
         } catch {
           return []
@@ -4322,6 +4389,15 @@
       function resolveCurrentChat(snapshot, activeSessionIds) {
         if (!requestsScope?.resolveCurrentChat) return null
         return requestsScope.resolveCurrentChat(snapshot, { activeSessionIds })
+      }
+
+      /** The agent label Orca reported for a session, or null. Never inferred. */
+      function agentForSession(sessionId) {
+        if (!sessionId) return null
+        const match = (state.activeAgents ?? []).find(
+          (agent) => agent && agent.sessionId === sessionId
+        )
+        return match && match.agent ? String(match.agent) : null
       }
 
       /** Chat label + hint for the Requests scope bar; never a raw UUID. */
@@ -4336,6 +4412,10 @@
 
         const context = byId('scopeContext')
         context.dataset.state = chat ? 'current' : 'unavailable'
+        const currentAgent = chat ? agentForSession(chat.sessionId) : null
+        if (currentAgent) paintAgentSurface(context, currentAgent)
+        else clearAgentSurface(context)
+        context.title = currentAgent ? `${t('source')}: ${currentAgent}` : ''
         if (!chat) {
           context.textContent = t('currentChatUnavailable')
           context.title = ''
@@ -4390,6 +4470,8 @@
           const row = document.createElement('tr')
           row.className = 'request-row'
           row.tabIndex = 0
+          const sessionAgent = agentForSession(item.sessionId)
+          if (sessionAgent) paintAgentSurface(row, sessionAgent)
           // Journal `report` turns carry context but no token usage; their zero
           // token fields are placeholders, so render an em dash instead of 0.
           const reportOnly = item.hasUsage === false
@@ -4523,15 +4605,19 @@
           refresh.textContent = `${t('refresh')}…`
         }
         try {
-          const [snapshot, activeSessionIds] = await Promise.all([
+          const [snapshot, activeAgents] = await Promise.all([
             frame.plugin.request('dashboard.snapshot', {
               ...state.filters,
               limit: REQUEST_LIMIT
             }),
-            readActiveSessionIds()
+            readActiveAgents()
           ])
           state.snapshot = snapshot
-          state.currentChat = resolveCurrentChat(snapshot, activeSessionIds)
+          state.activeAgents = Array.isArray(activeAgents) ? activeAgents : []
+          state.currentChat = resolveCurrentChat(
+            snapshot,
+            state.activeAgents.map((agent) => agent.sessionId)
+          )
           // Default to the current chat when one is known; otherwise show all.
           // A remembered `all` choice stays until the panel is closed.
           if (!state.currentChat) state.requestScope = 'all'
@@ -7096,7 +7182,11 @@
           )
           const timeCell = element('td', '', formatRelative(event.at))
           timeCell.title = formatTime(event.at)
-          const sourceCell = element('td', '', agentLabel(event.agent))
+          const sourceCell = element('td', 'agent-cell', agentLabel(event.agent))
+          if (event.agent) {
+            paintAgentSurface(sourceCell, event.agent)
+            paintAgentSurface(row, event.agent)
+          }
           const toolCell = element('td', '', toolLabel(event))
           const ruleCell = element('td', '', event.rule || '—')
           const summaryCell = element('td', 'audit-summary', event.summary ?? '')

@@ -36,6 +36,7 @@ import {
   registerHooks,
   type HookRegistration
 } from './hooks/register'
+import { AgentLivePublisher } from './ui/agent-live'
 
 const INJECTOR_PATH = fileURLToPath(new URL('../tools/ui-inject.mjs', import.meta.url))
 const LAUNCH_COMMAND = `"${process.execPath}" --remote-debugging-port=0`
@@ -68,6 +69,7 @@ let auditLog: AuditLog | undefined
 let phaseTracker: PhaseTracker | undefined
 let hookRegistration: HookRegistration | undefined
 let currentGuard: GuardSettings = { ...DEFAULT_GUARD_SETTINGS }
+let livePublisher: AgentLivePublisher | undefined
 
 /**
  * The worker API has no host-locale read (unlike the panel frame's
@@ -392,11 +394,17 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
   auditLog.start()
   phaseTracker = new PhaseTracker()
+  livePublisher?.dispose()
+  livePublisher = new AgentLivePublisher({
+    orca,
+    log: (message) => orca.log(message)
+  })
   hookRegistration = registerHooks(orca, {
     audit: auditLog,
     phases: phaseTracker,
     settings: () => currentGuard,
-    log: (message) => orca.log(message)
+    log: (message) => orca.log(message),
+    onStatus: () => livePublisher?.schedule()
   })
 
   orca.panels.handle('dashboard.snapshot', (input) => readSnapshot(input ?? {}))
@@ -480,6 +488,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   startUiWorker(orca)
   startUiStatusWatch(orca)
   startRefreshTimer(orca, settings.refreshSeconds)
+  // One immediate identity read, then only on status events (coalesced).
+  void livePublisher?.publishNow()
 
   orca.log(`Orca FX 工作线程已就绪；每 ${settings.refreshSeconds} 秒刷新一次`)
 }
@@ -489,6 +499,8 @@ export function deactivate(): void {
   uiDisposed = true
   hookRegistration?.dispose()
   hookRegistration = undefined
+  livePublisher?.dispose()
+  livePublisher = undefined
   auditLog?.stop()
   auditLog = undefined
   phaseTracker = undefined

@@ -10,6 +10,10 @@ const source = readFileSync(
   new URL('../../panels/dashboard/guard-center.js', import.meta.url),
   'utf8'
 )
+const paletteSource = readFileSync(
+  new URL('../../panels/dashboard/agent-palette.js', import.meta.url),
+  'utf8'
+)
 const html = readFileSync(
   new URL('../../panels/dashboard/index.html', import.meta.url),
   'utf8'
@@ -345,6 +349,7 @@ function setup(options = {}) {
     addEventListener() {},
     removeEventListener() {}
   })
+  window.eval(paletteSource)
   window.eval(source)
   const root = window.document.getElementById('guardCenter')
   const calls = { select: [], audit: [], sessions: [], focus: [] }
@@ -396,6 +401,41 @@ test('renders eight global metrics from the model, not from invented values', ()
     ['3', '1', '1', '1', '4', '3', '1', '0']
   )
   assert.equal(root.querySelector('#guardSummary'), root.querySelector('[data-gc="metrics"]'))
+})
+
+test('robot cards publish the shared agent accent and keep state separate', () => {
+  const { root, window, center } = setup()
+  center.render(payload())
+  const palette = window.OrcaFxAgentPalette
+  assert.ok(palette, 'the panel palette is loaded')
+
+  const claude = root.querySelector('[data-session-id="s1"]')
+  const codex = root.querySelector('[data-session-id="s2"]')
+  assert.equal(claude.dataset.agent, 'claude')
+  assert.equal(claude.dataset.agentKey, 'claude')
+  assert.equal(claude.dataset.agentKnown, 'true')
+  assert.equal(claude.style.getPropertyValue('--agent-accent'), palette.colorFor('claude', 'dark'))
+  assert.equal(
+    claude.style.getPropertyValue('--agent-accent-soft'),
+    palette.softFor('claude', 'dark')
+  )
+  // The older guard variable stays in step; no second colour map is consulted.
+  assert.equal(
+    claude.style.getPropertyValue('--gc-agent-accent'),
+    palette.colorFor('claude', 'dark')
+  )
+
+  assert.equal(codex.dataset.agent, 'codex')
+  assert.equal(codex.style.getPropertyValue('--agent-accent'), palette.colorFor('codex', 'dark'))
+  assert.notEqual(
+    claude.style.getPropertyValue('--agent-accent'),
+    codex.style.getPropertyValue('--agent-accent')
+  )
+
+  // State is its own attribute/colour, never the agent accent.
+  assert.equal(claude.dataset.state, 'working')
+  assert.equal(codex.dataset.state, 'waiting')
+  assert.match(css, /\.gc-robot__agent\s*\{[^}]*var\(--agent-accent/)
 })
 
 test('renders one industrial robot card per real session with search and state filters', () => {

@@ -225,6 +225,15 @@ export function uiStatusPath(env: NodeJS.ProcessEnv = process.env): string {
   return join(powertoolsDataDir(env), 'ui-status.json')
 }
 
+/**
+ * Live identity state written by the worker for the injector. It is separate
+ * from `ui-config.json` because it changes on agent status events, not only on
+ * a person's settings change.
+ */
+export function uiLivePath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(powertoolsDataDir(env), 'ui-live.json')
+}
+
 function ensureDir(path: string): void {
   if (!existsSync(path)) mkdirSync(path, { recursive: true })
 }

@@ -59,8 +59,12 @@ import {
 // for its side effect gives this Node script the same normalisation the page
 // uses, without depending on TypeScript type stripping.
 import '../panels/dashboard/liquid-metal.js'
+// The agent palette is the same classic script the panel loads. Importing it
+// here keeps the known-agent map in one place instead of copying it.
+import '../panels/dashboard/agent-palette.js'
 
 const metalRuntimeApi = globalThis.OrcaLiquidMetal
+const agentPaletteApi = globalThis.OrcaFxAgentPalette
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const HERE = dirname(SCRIPT_PATH)
@@ -154,6 +158,8 @@ const LEGACY_DATA_DIR = join(USER_DATA_DIR, 'agy-powertools')
 const DATA_DIR = join(USER_DATA_DIR, DATA_DIR_NAME)
 const CONFIG_PATH = join(DATA_DIR, 'ui-config.json')
 const STATUS_PATH = join(DATA_DIR, 'ui-status.json')
+/** Written by the worker when the active agent changes; not polled, watched. */
+const LIVE_PATH = join(DATA_DIR, 'ui-live.json')
 const PORT_PATH = join(USER_DATA_DIR, 'DevToolsActivePort')
 const LOCK_PATH = join(DATA_DIR, 'ui-inject.lock')
 const RELAUNCH_PATH = join(DATA_DIR, 'ui-relaunch.json')
@@ -291,6 +297,87 @@ function readConfig() {
     config.beamTheme = PALETTE_TO_THEME[raw.beamPalette] ?? config.beamTheme
   }
   return config
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+const AGENT_ID = /^[a-z0-9][a-z0-9-]{0,47}$/i
+
+function agentSlug(value) {
+  const text = String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+  return text.slice(0, 48)
+}
+
+/**
+ * The worker's `ui-live.json` names the active agent and both theme variants.
+ * Anything malformed or missing becomes "no tint"; the injector never invents
+ * an agent. Older files without the computed accents fall back to the shared
+ * palette (same classic script the panel loads).
+ */
+function readLive() {
+  const source = readJson(LIVE_PATH, {})
+  const raw = typeof source === 'object' && source ? source : {}
+  const label =
+    typeof raw.activeAgent === 'string' && raw.activeAgent.trim()
+      ? raw.activeAgent.trim()
+      : null
+  if (!label) {
+    return {
+      agent: null,
+      label: null,
+      accent: null,
+      accentLight: null,
+      soft: null,
+      softLight: null,
+      reason: typeof raw.reason === 'string' ? raw.reason : null,
+      updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null
+    }
+  }
+
+  const declared =
+    typeof raw.activeAgentId === 'string' && AGENT_ID.test(raw.activeAgentId)
+      ? raw.activeAgentId.toLowerCase()
+      : agentSlug(label) || 'unknown'
+  const agent = declared || 'unknown'
+  const fromPalette = (theme) => {
+    try {
+      return agentPaletteApi?.colorFor?.(label, theme) ?? null
+    } catch {
+      return null
+    }
+  }
+  const softFromPalette = (theme) => {
+    try {
+      return agentPaletteApi?.softFor?.(label, theme) ?? null
+    } catch {
+      return null
+    }
+  }
+  const accent = HEX_COLOR.test(raw.activeAccent) ? raw.activeAccent : fromPalette('dark')
+  const accentLight = HEX_COLOR.test(raw.activeAccentLight)
+    ? raw.activeAccentLight
+    : fromPalette('light') || accent
+  return {
+    agent,
+    label,
+    accent,
+    accentLight,
+    soft:
+      typeof raw.activeAccentSoft === 'string' && raw.activeAccentSoft
+        ? raw.activeAccentSoft
+        : softFromPalette('dark'),
+    softLight:
+      typeof raw.activeAccentLightSoft === 'string' && raw.activeAccentLightSoft
+        ? raw.activeAccentLightSoft
+        : softFromPalette('light') || softFromPalette('dark'),
+    reason: typeof raw.reason === 'string' ? raw.reason : null,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null
+  }
 }
 
 function statusPayload({
@@ -879,6 +966,9 @@ const CSS_VARS = [
   '--pt-bg-image',
   '--pt-bg-veil'
 ]
+
+/** Published by the active-agent tint, not by ui-config.json. */
+const AGENT_VARS = ['--pt-agent-accent', '--pt-agent-accent-soft']
 
 function isLightColor(hex) {
   const value = String(hex || '').replace('#', '')
@@ -2021,6 +2111,104 @@ export const BEAM_CANVAS_SOURCE = `(() => {
 })()`
 
 /**
+ * Publishes the active-agent tint from localStorage. It reads the payload the
+ * direct apply (or the bootstrap) stored, sets `data-powertools-agent` and the
+ * two CSS variables on `<html>`, and re-resolves on a light/dark switch. With
+ * no payload it removes everything, so the appearance falls back untouched.
+ * Exported so a jsdom test can exercise the same source the renderer runs.
+ */
+export const AGENT_TINT_SOURCE = `(() => {
+  const KEY = 'powertools-agent';
+  const VARS = ['--pt-agent-accent', '--pt-agent-accent-soft'];
+  const root = document.documentElement;
+  let media = null;
+
+  const read = () => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      const live = JSON.parse(raw);
+      return live && typeof live === 'object' ? live : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const clear = () => {
+    delete root.dataset.powertoolsAgent;
+    delete root.dataset.powertoolsAgentTone;
+    for (const key of VARS) root.style.removeProperty(key);
+  };
+
+  const lightTheme = () => {
+    if (root.classList.contains('light')) return true;
+    if (root.classList.contains('dark')) return false;
+    try {
+      return Boolean(
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const apply = () => {
+    const live = read();
+    if (!live || !live.agent) {
+      clear();
+      return;
+    }
+    const light = lightTheme();
+    root.dataset.powertoolsAgent = String(live.agent);
+    root.dataset.powertoolsAgentTone = light ? 'light' : 'dark';
+    root.style.setProperty(
+      '--pt-agent-accent',
+      light ? live.accentLight || live.accent : live.accent
+    );
+    root.style.setProperty(
+      '--pt-agent-accent-soft',
+      light ? live.softLight || live.soft : live.soft
+    );
+  };
+
+  if (window.__powertoolsAgentTint) {
+    window.__powertoolsAgentTint.apply();
+    return;
+  }
+
+  let observer = null;
+  try {
+    observer = new MutationObserver(apply);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+  } catch {
+    /* No class observer; a reload still replays the latest payload. */
+  }
+  try {
+    media = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    if (media && media.addEventListener) media.addEventListener('change', apply);
+  } catch {
+    media = null;
+  }
+  window.__powertoolsAgentTint = {
+    apply,
+    dispose() {
+      try {
+        observer?.disconnect();
+      } catch {}
+      observer = null;
+      try {
+        if (media && media.removeEventListener) media.removeEventListener('change', apply);
+      } catch {}
+      media = null;
+      clear();
+      // A later enable must be able to rebuild the observer and media listener.
+      if (window.__powertoolsAgentTint === this) delete window.__powertoolsAgentTint;
+    }
+  };
+  apply();
+})()`
+
+/**
  * Runs on every new document. The current page is updated directly; this
  * bootstrap replays the latest config after a reload. Removal clears the
  * localStorage keys, so the bootstrap becomes a no-op.
@@ -2045,6 +2233,7 @@ const BOOTSTRAP_SOURCE = `(() => {
     /* localStorage can be unavailable; the direct apply still works. */
   }
 })()
+;${AGENT_TINT_SOURCE}
 ;${COMPOSER_OBSERVER_SOURCE}
 ;${SEND_EFFECT_SOURCE}
 ;${BEAM_CANVAS_SOURCE}
@@ -2106,7 +2295,7 @@ export function buildDiagnosticsSource() {
   })()`
 }
 
-export function buildSource(config) {
+export function buildSource(config, live = readLive()) {
   if (!enabled(config)) {
     return `(() => {
       try {
@@ -2114,20 +2303,22 @@ export function buildSource(config) {
         localStorage.removeItem('powertools-ui-attrs');
         localStorage.removeItem('powertools-ui-vars');
         localStorage.removeItem('powertools-metal');
+        localStorage.removeItem('powertools-agent');
       } catch {}
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
       window.__powertoolsSendEffect?.dispose?.();
       window.OrcaLiquidMetal?.removeOrca?.();
       window.__powertoolsBeamCanvas?.dispose?.();
+      window.__powertoolsAgentTint?.dispose?.();
       document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone']) {
         delete root.dataset[key];
       }
-      for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
+      for (const key of ${JSON.stringify([...CSS_VARS, ...AGENT_VARS])}) root.style.removeProperty(key);
       return true;
     })()`
   }
@@ -2165,6 +2356,17 @@ export function buildSource(config) {
   const metalConfig = metalRuntimeApi.normalizeConfig(config.metal)
   const metalMaterial = metalRuntimeApi.getMaterial(metalConfig.material)
   const metalRuntime = METAL_RUNTIME_SOURCE
+  const agentPayload = live?.agent
+    ? {
+        agent: live.agent,
+        label: live.label ?? live.agent,
+        accent: live.accent ?? null,
+        accentLight: live.accentLight ?? live.accent ?? null,
+        soft: live.soft ?? null,
+        softLight: live.softLight ?? live.soft ?? null,
+        updatedAt: live.updatedAt ?? null
+      }
+    : null
   const vars = {
     '--pt-compact-font-size': `${config.compactFontSize}px`,
     '--pt-compact-line-height': String(config.compactLineHeight),
@@ -2215,6 +2417,13 @@ export function buildSource(config) {
       localStorage.setItem('powertools-ui-css', ${JSON.stringify(css)});
       localStorage.setItem('powertools-ui-attrs', ${JSON.stringify(JSON.stringify(attrs))});
       localStorage.setItem('powertools-ui-vars', ${JSON.stringify(JSON.stringify(vars))});
+      ${
+        agentPayload
+          ? `localStorage.setItem('powertools-agent', ${JSON.stringify(
+              JSON.stringify(agentPayload)
+            )});`
+          : `localStorage.removeItem('powertools-agent');`
+      }
     } catch {}
     const root = document.documentElement;
     for (const [key, value] of Object.entries(${JSON.stringify(attrs)})) root.dataset[key] = value;
@@ -2228,6 +2437,7 @@ export function buildSource(config) {
     style.textContent = ${JSON.stringify(css)};
     return true;
   })()
+  ;${AGENT_TINT_SOURCE}
   ;${COMPOSER_OBSERVER_SOURCE}
   ;${SEND_EFFECT_SOURCE}
   ;${BEAM_CANVAS_SOURCE}
@@ -2257,8 +2467,11 @@ function evaluateValue(response) {
   return remote.value
 }
 
-async function applyToClient(client, config) {
-  await client.send('Runtime.evaluate', { expression: buildSource(config), returnByValue: true })
+async function applyToClient(client, config, live = readLive()) {
+  await client.send('Runtime.evaluate', {
+    expression: buildSource(config, live),
+    returnByValue: true
+  })
   if (enabled(config) && !client.bootstrapAdded) {
     await client
       .send('Page.addScriptToEvaluateOnNewDocument', { source: BOOTSTRAP_SOURCE })
@@ -2645,6 +2858,56 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     )
   })
 
+  /*
+   * The worker writes ui-live.json when the active agent changes. Coalesce
+   * watchFile bursts so a status change causes one re-apply, not several.
+   */
+  let liveTimer = null
+  const applyLive = async () => {
+    if (stopping) return
+    const live = readLive()
+    const config = readConfig()
+    log(
+      live.agent
+        ? `活动 Agent 变化，应用身份色：${live.label ?? live.agent}`
+        : '没有活动 Agent，移除身份色'
+    )
+    if (clients.length === 0) {
+      await reconnect()
+      return
+    }
+    for (const client of clients) {
+      if (client.closed) {
+        await reconnect()
+        break
+      }
+      try {
+        const diagnostics = await applyToClient(client, config, live)
+        if (diagnostics) lastSelectors = diagnostics
+      } catch (error) {
+        log(`身份色注入失败：${error instanceof Error ? error.message : String(error)}`)
+        await reconnect()
+        break
+      }
+    }
+    writeStatus(
+      statusPayload({
+        connected: clients.length > 0,
+        appliedAt: Date.now(),
+        targets: clients.length,
+        error: null,
+        selectors: lastSelectors
+      })
+    )
+  }
+  const liveWatcher = watchFile(LIVE_PATH, { interval: 800 }, () => {
+    if (liveTimer !== null) return
+    liveTimer = setTimeout(() => {
+      liveTimer = null
+      void applyLive()
+    }, 150)
+  })
+
   const timer = setInterval(async () => {
     if (stopping) return
     if (clients.length === 0 || clients.some((client) => client.closed)) {
@@ -2690,7 +2953,12 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     if (stopping) return
     stopping = true
     clearInterval(timer)
+    if (liveTimer !== null) {
+      clearTimeout(liveTimer)
+      liveTimer = null
+    }
     watcher.close?.()
+    liveWatcher.close?.()
     for (const client of clients) client.close()
     releaseLock()
     log('注入器已停止')

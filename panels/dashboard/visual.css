@@ -4181,7 +4181,7 @@ html.light .gc-root {
   background:
     linear-gradient(
       155deg,
-      color-mix(in srgb, var(--gc-agent-accent) 11%, var(--ptv-card)),
+      color-mix(in srgb, var(--agent-accent, var(--gc-agent-accent, #8098b3)) 11%, var(--ptv-card)),
       var(--ptv-card) 64%
     );
   color: inherit;
@@ -4221,7 +4221,7 @@ html.light .gc-root {
 
 .gc-robot:hover {
   transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--gc-agent-accent) 45%, var(--ptv-border));
+  border-color: color-mix(in srgb, var(--agent-accent, var(--gc-agent-accent, #8098b3)) 45%, var(--ptv-border));
 }
 
 .gc-robot:focus-visible {
@@ -4230,10 +4230,10 @@ html.light .gc-root {
 }
 
 .gc-robot.is-selected {
-  border-color: color-mix(in srgb, var(--gc-agent-accent) 72%, var(--ptv-border));
+  border-color: color-mix(in srgb, var(--agent-accent, var(--gc-agent-accent, #8098b3)) 72%, var(--ptv-border));
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--gc-agent-accent) 45%, transparent),
-    0 0 20px color-mix(in srgb, var(--gc-agent-accent) 26%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--agent-accent, var(--gc-agent-accent, #8098b3)) 45%, transparent),
+    0 0 20px color-mix(in srgb, var(--agent-accent, var(--gc-agent-accent, #8098b3)) 26%, transparent);
 }
 
 .gc-robot__figure {
@@ -6854,4 +6854,47 @@ td.empty {
   .effect-detail:not([hidden]) {
     animation: none;
   }
+}
+
+/* ---- agent identity surfaces -------------------------------------------- */
+
+/*
+ * Shared identity, not state: `agent-palette.js` publishes --agent-accent and
+ * --agent-accent-soft on surfaces that belong to an agent or a session. State
+ * badges keep their own working / waiting / blocked / done colours.
+ */
+.gc-robot__agent {
+  color: var(--agent-accent, var(--gc-agent-accent, #8098b3));
+}
+
+.scope-context[data-agent]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: var(--agent-accent, #8098b3);
+  box-shadow: 0 0 6px var(--agent-accent-soft, transparent);
+  vertical-align: middle;
+}
+
+.request-row[data-agent] > td:first-child {
+  box-shadow: inset 2px 0 0 var(--agent-accent-soft, transparent);
+}
+
+.agent-cell[data-agent] {
+  color: var(--agent-accent, var(--ptv-fg));
+}
+
+.agent-cell[data-agent]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: var(--agent-accent, #8098b3);
+  box-shadow: 0 0 6px var(--agent-accent-soft, transparent);
+  vertical-align: middle;
 }
