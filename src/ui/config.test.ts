@@ -673,3 +673,40 @@ test('readUiStatus keeps the reconnecting state distinct from failures', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('frost & snow patches merge without resetting the other controls', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-frost-snow-'))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
+  try {
+    const first = writeUiConfig(
+      {
+        frostSnow: true,
+        frostSnowMotion: 'twinkle',
+        frostSnowForm: 'crystal',
+        frostSnowColor: '#A8D8EC',
+        frostSnowCount: 48
+      },
+      env
+    )
+    assert.equal(first.frostSnow, true)
+    assert.equal(first.frostSnowMotion, 'twinkle')
+    assert.equal(first.frostSnowForm, 'crystal')
+    assert.equal(first.frostSnowColor, '#a8d8ec')
+    assert.equal(first.frostSnowCount, 48)
+    // Untouched controls keep their shipped defaults.
+    assert.equal(first.frostSnowPlacement, 'top')
+    assert.equal(first.frostSnowRelief, 55)
+
+    const second = writeUiConfig(
+      { frostSnowPlacement: 'corners', frostSnowCount: 999, frostSnowTheme: 'neon' },
+      env
+    )
+    assert.equal(second.frostSnowPlacement, 'corners')
+    assert.equal(second.frostSnowCount, 60)
+    assert.equal(second.frostSnowTheme, 'ice')
+    assert.equal(second.frostSnowMotion, 'twinkle')
+    assert.equal(second.frostSnowColor, '#a8d8ec')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

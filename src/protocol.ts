@@ -5,6 +5,13 @@ import type {
   MetalParamKey
 } from './ui/liquid-metal'
 import type { CrystalMode, CrystalPlacement } from './ui/frosted-crystal'
+import type {
+  FrostSnowForm,
+  FrostSnowMotion,
+  FrostSnowPlacement,
+  FrostSnowTheme,
+  FrostSnowTrigger
+} from './ui/frost-snow'
 
 export type RangeKey = 'today' | '24h' | '7d' | '30d' | 'all'
 
@@ -483,6 +490,37 @@ export type UiConfig = {
   crystalPlacement: CrystalPlacement
   /** Static, slow growth, or static plus subtle shimmer. */
   crystalMode: CrystalMode
+  /**
+   * Procedural `Frost & Snow` composer effect. Persisted independently from
+   * the composer skin, so switching the effect off keeps the person's tuning.
+   */
+  frostSnow: boolean
+  /** 飘落 / 上浮 / 悬浮 / 闪烁. */
+  frostSnowMotion: FrostSnowMotion
+  /** 薄霜 / 积雪 / 冰晶. */
+  frostSnowForm: FrostSnowForm
+  /** 顶部 / 底部 / 四周 / 边角. */
+  frostSnowPlacement: FrostSnowPlacement
+  /** 冰蓝 / 银白 / 淡紫 / 自定义. */
+  frostSnowTheme: FrostSnowTheme
+  /** #rrggbb, only used by `frostSnowTheme: 'custom'`. */
+  frostSnowColor: string
+  /** 0–60; micro-snow particles above the composer. */
+  frostSnowCount: number
+  /** 0–100; particle radius. */
+  frostSnowSize: number
+  /** 0–100; particle travel speed. */
+  frostSnowSpeed: number
+  /** 0–100; particle opacity. */
+  frostSnowParticleOpacity: number
+  /** 0–100; how far the frost reaches inward from the edge. */
+  frostSnowThickness: number
+  /** 0–100; edge relief and irregular bumpiness. */
+  frostSnowRelief: number
+  /** 0–100; how quickly the frost deposits from the edge inward. */
+  frostSnowDepositSpeed: number
+  /** 输入内容时 / 聚焦输入框时 / 一直显示 / Agent 工作时. */
+  frostSnowTrigger: FrostSnowTrigger
   /** Paints a background image behind the chat canvas and/or the sidebar. */
   appBackground: boolean
   appBackgroundScope: AppBackgroundScope

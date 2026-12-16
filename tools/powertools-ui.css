@@ -802,6 +802,21 @@ html[data-powertools-crystal="on"] .native-chat-composer-card {
   pointer-events: none;
 }
 
+/* ---- frost & snow ------------------------------------------------------ */
+
+/*
+ * A fixed canvas on <body>, not a child of the composer: the deposit follows
+ * the rounded card, while the micro-snow field extends above it without being
+ * clipped by the card's paint containment. It is decorative only, so it never
+ * changes layout or captures a pointer.
+ */
+.pt-frost-snow-canvas {
+  position: fixed;
+  z-index: 2147483000;
+  display: block;
+  pointer-events: none;
+}
+
 /* ---- app background ----------------------------------------------------- */
 
 /*
