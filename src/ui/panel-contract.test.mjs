@@ -117,12 +117,9 @@ test('CSV export and the 30-day heatmap are removed', () => {
 })
 
 test('one distribution set, one status hint, no detail-tab bars', () => {
-  for (const id of ['providerBars', 'modelBars', 'workspaceBars']) {
-    assert.equal(
-      html.split(`id="${id}"`).length - 1,
-      1,
-      `exactly one #${id}`
-    )
+  assert.equal(html.split('id="providerBars"').length - 1, 1, 'exactly one #providerBars')
+  for (const id of ['modelBars', 'workspaceBars']) {
+    assert.ok(!html.includes(`id="${id}"`), `#${id} moved into Overview as a table`)
   }
   assert.ok(!html.includes('BarsDetail'))
   for (const id of [
@@ -678,6 +675,92 @@ test('checked switches use a contrasting knob in monochrome themes', () => {
   )
 })
 
+test('models and workspaces render as Overview tables, not tabs', () => {
+  assert.match(html, /const DATA_TABS = \['overview', 'requests'\]/)
+  for (const tab of ['models', 'workspaces']) {
+    assert.ok(!html.includes(`data-tab="${tab}"`), `${tab} tab is gone`)
+    assert.ok(!html.includes(`id="tab-${tab}"`), `${tab} tab button is gone`)
+    assert.ok(!html.includes(`id="view-${tab}"`), `${tab} view is gone`)
+  }
+  assert.equal(html.split('id="modelTable"').length - 1, 1, 'one #modelTable')
+  assert.equal(html.split('id="workspaceTable"').length - 1, 1, 'one #workspaceTable')
+
+  const overviewStart = html.indexOf('id="view-overview"')
+  const overviewEnd = html.indexOf('id="view-requests"')
+  assert.ok(overviewStart > 0 && overviewEnd > overviewStart, 'overview view exists')
+  const overview = html.slice(overviewStart, overviewEnd)
+  assert.match(overview, /id="providerBars"/, 'provider bars stay in Overview')
+  assert.match(overview, /id="modelTable"/, 'model table lives in Overview')
+  assert.match(overview, /id="workspaceTable"/, 'workspace table lives in Overview')
+  assert.match(overview, /data-i18n="modelsTitle"/, 'model table caption/title stays')
+  assert.match(overview, /data-i18n="workspacesTitle"/, 'workspace table caption/title stays')
+  assert.match(overview, /class="stats-table model-stats-table"/, 'model table keeps table semantics')
+  assert.match(
+    overview,
+    /class="stats-table workspace-stats-table"/,
+    'workspace table keeps table semantics'
+  )
+
+  // The Overview branch renders the tables; no models/workspaces render branch remains.
+  assert.match(html, /renderModelTable\(snapshot\)/)
+  assert.match(html, /renderWorkspaceTable\(snapshot\)/)
+  assert.ok(!html.includes("name === 'models'"), 'no models render branch')
+  assert.ok(!html.includes("name === 'workspaces'"), 'no workspaces render branch')
+  assert.ok(!html.includes('tabModels'), 'no tabModels i18n key')
+  assert.ok(!html.includes('tabWorkspaces'), 'no tabWorkspaces i18n key')
+})
+
+test('requests scope control exposes current chat and all requests', () => {
+  assert.match(html, /<script src="requests-scope\.js"><\/script>/)
+  assert.match(html, /const requestsScope = window\.OrcaFxRequestsScope/)
+  assert.match(html, /function readActiveSessionIds\(\)/)
+  assert.match(html, /host\.call\('agents\.list'\)/)
+
+  const requestsStart = html.indexOf('id="view-requests"')
+  const requestsEnd = html.indexOf('id="view-guard"')
+  assert.ok(requestsStart > 0 && requestsEnd > requestsStart, 'requests view exists')
+  const requests = html.slice(requestsStart, requestsEnd)
+  assert.match(requests, /id="requestsScope"[^>]*role="group"/)
+  assert.match(requests, /id="scopeCurrent"[^>]*data-i18n="scopeCurrentChat"/)
+  assert.match(requests, /id="scopeAll"[^>]*data-i18n="scopeAllRequests"/)
+  assert.match(requests, /id="scopeContext"[^>]*role="status"[^>]*aria-live="polite"/)
+  assert.match(requests, /id="scopeHint"/)
+
+  // Filtering is applied on top of the server-side filters and pagination.
+  assert.match(
+    html,
+    /requestsScope\.scopeRequests\(snapshot\.requests, state\.requestScope, state\.currentChat\)/
+  )
+  assert.match(html, /if \(!state\.currentChat\) state\.requestScope = 'all'/)
+  assert.match(html, /state\.requestScope = 'current'/)
+  assert.match(html, /function setRequestScope\(scope\)/)
+  assert.match(html, /byId\('scopeCurrent'\)\.addEventListener\('click'/)
+  assert.match(html, /byId\('scopeAll'\)\.addEventListener\('click'/)
+
+  // The empty current-chat state offers a way back to every request.
+  assert.match(html, /emptyScopeRow\(body, 14, t\('currentChatEmpty'\)\)/)
+  assert.match(html, /action\.addEventListener\('click', \(\) => setRequestScope\('all'\)\)/)
+  assert.match(html, /t\('viewAllRequests'\)/)
+})
+
+test('request rows label the chat honestly and keep the raw session id in the drawer', () => {
+  // The scope context is built from readable fields, never the raw UUID.
+  assert.match(html, /const parts = \[t\('currentChatContext'\)\]/)
+  assert.match(html, /if \(chat\.workspaceName\) parts\.push\(chat\.workspaceName\)/)
+  assert.match(html, /if \(chat\.model\) parts\.push\(chat\.model\)/)
+  assert.match(html, /if \(chat\.lastActivityAt\) parts\.push\(formatShortTime\(chat\.lastActivityAt\)\)/)
+
+  const requestsStart = html.indexOf('id="view-requests"')
+  const requestsEnd = html.indexOf('id="view-guard"')
+  const requests = html.slice(requestsStart, requestsEnd)
+  assert.ok(!requests.includes('sessionId'), 'the Requests table never prints the session id')
+
+  const detailStart = html.indexOf('function buildDetail(item)')
+  const detailEnd = html.indexOf('function ', detailStart + 'function buildDetail(item)'.length)
+  assert.ok(detailStart > 0 && detailEnd > detailStart, 'buildDetail source is present')
+  assert.match(html.slice(detailStart, detailEnd), /add\('sessionId', item\.sessionId\)/)
+})
+
 test('guard is its own tab and never a DATA_TAB', () => {
   assert.match(html, /id="tab-guard"[^>]*data-tab="guard"/)
   assert.match(html, /id="view-guard"/)
@@ -697,8 +780,6 @@ test('UI effects lead the tabs and the panel opens on the hub', () => {
     'effects',
     'overview',
     'requests',
-    'models',
-    'workspaces',
     'guard',
     'about'
   ])
@@ -823,7 +904,7 @@ test('settings split UI effects from general controls with stable anchors', () =
 })
 
 test('the filterbar only appears on telemetry tabs', () => {
-  assert.match(html, /const DATA_TABS = \['overview', 'requests', 'models', 'workspaces'\]/)
+  assert.match(html, /const DATA_TABS = \['overview', 'requests'\]/)
   assert.match(html, /<div class="filterbar" id="filterbar" hidden>/)
   assert.match(html, /const isData = DATA_TABS\.includes\(next\)/)
   assert.match(html, /byId\('filterbar'\)\.hidden = !isData/)
