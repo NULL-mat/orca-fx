@@ -54,11 +54,19 @@ import {
   buildOrbSource,
   orbEnabled
 } from './thinking-orb-runtime.mjs'
+// The runtime is self-contained (materials, defaults, shader). Importing it
+// for its side effect gives this Node script the same normalisation the page
+// uses, without depending on TypeScript type stripping.
+import '../panels/dashboard/liquid-metal.js'
+
+const metalRuntimeApi = globalThis.OrcaLiquidMetal
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const HERE = dirname(SCRIPT_PATH)
 const CSS_PATH = join(HERE, 'powertools-ui.css')
 const SKINS_PATH = join(HERE, '..', 'skins.json')
+const METAL_RUNTIME_PATH = join(HERE, '..', 'panels', 'dashboard', 'liquid-metal.js')
+const METAL_RUNTIME_SOURCE = readFileSync(METAL_RUNTIME_PATH, 'utf8')
 const IS_WORKER = workerData?.mode === 'worker'
 const DEFAULT_CONFIG = {
   version: 1,
@@ -123,6 +131,7 @@ const DEFAULT_CONFIG = {
   orbSpeed: 1,
   orbGlow: 62,
   orbReplaceSpinner: true,
+  metal: { ...metalRuntimeApi.DEFAULTS },
   updatedAt: 0
 }
 
@@ -566,6 +575,7 @@ function enabled(config) {
       config.appBackground ||
       config.sidebarBeam ||
       orbEnabled(config) ||
+      config.metal?.enabled === true ||
       String(config.customCss || '').trim()
   )
 }
@@ -2009,7 +2019,16 @@ const BOOTSTRAP_SOURCE = `(() => {
 })()
 ;${COMPOSER_OBSERVER_SOURCE}
 ;${SEND_EFFECT_SOURCE}
-;${BEAM_CANVAS_SOURCE}`
+;${BEAM_CANVAS_SOURCE}
+;${METAL_RUNTIME_SOURCE}
+;(() => {
+  try {
+    const raw = localStorage.getItem('powertools-metal');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.config) window.OrcaLiquidMetal?.attachOrca(parsed);
+  } catch {}
+})()`
 
 /**
  * Feature detection for the renderer selectors the injector relies on. The
@@ -2030,6 +2049,10 @@ export function buildDiagnosticsSource() {
     const style = Boolean(document.getElementById('powertools-ui-style'));
     const observer = window.__powertoolsComposerObserver;
     const orb = window.__powertoolsOrb;
+    const metal =
+      window.OrcaLiquidMetal && typeof window.OrcaLiquidMetal.diagnostics === 'function'
+        ? window.OrcaLiquidMetal.diagnostics()
+        : null;
     const missing = [];
     if (!editor && !editorFallback) missing.push('composer-editor');
     if (!transcript && !transcriptFallback) missing.push('transcript');
@@ -2049,6 +2072,7 @@ export function buildDiagnosticsSource() {
       observer: observer && typeof observer.diagnostics === 'function' ? observer.diagnostics() : null,
       orb: orb && typeof orb.diagnostics === 'function' ? orb.diagnostics() : null,
       orbHost: has('.pt-orb-host'),
+      metal,
       missing
     };
   })()`
@@ -2061,16 +2085,18 @@ export function buildSource(config) {
         localStorage.removeItem('powertools-ui-css');
         localStorage.removeItem('powertools-ui-attrs');
         localStorage.removeItem('powertools-ui-vars');
+        localStorage.removeItem('powertools-metal');
       } catch {}
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
       window.__powertoolsSendEffect?.dispose?.();
+      window.OrcaLiquidMetal?.removeOrca?.();
       window.__powertoolsBeamCanvas?.dispose?.();
       document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -2108,6 +2134,9 @@ export function buildSource(config) {
   const statusEffect = ['sweep', 'pulse', 'glow', 'off'].includes(config.statusEffect)
     ? config.statusEffect
     : 'sweep'
+  const metalConfig = metalRuntimeApi.normalizeConfig(config.metal)
+  const metalMaterial = metalRuntimeApi.getMaterial(metalConfig.material)
+  const metalRuntime = METAL_RUNTIME_SOURCE
   const vars = {
     '--pt-compact-font-size': `${config.compactFontSize}px`,
     '--pt-compact-line-height': String(config.compactLineHeight),
@@ -2149,7 +2178,8 @@ export function buildSource(config) {
     powertoolsBeamIdleFade: on(config.beamIdleFade),
     powertoolsOrb: on(orbEnabled(config)),
     powertoolsOrbStyle: config.orbStyle ?? 'working',
-    powertoolsOrbSpinner: on(orbEnabled(config) && config.orbReplaceSpinner !== false)
+    powertoolsOrbSpinner: on(orbEnabled(config) && config.orbReplaceSpinner !== false),
+    powertoolsMetal: on(metalConfig.enabled)
   }
   const orbSource = orbEnabled(config) ? buildOrbSource(config) : buildOrbDisposeSource()
   return `(() => {
@@ -2173,7 +2203,23 @@ export function buildSource(config) {
   ;${COMPOSER_OBSERVER_SOURCE}
   ;${SEND_EFFECT_SOURCE}
   ;${BEAM_CANVAS_SOURCE}
-  ;${orbSource}`
+  ;${orbSource}
+  ;${metalRuntime}
+  ;(() => {
+    try {
+      if (${metalConfig.enabled ? 'true' : 'false'}) {
+        const metal = {
+          config: ${JSON.stringify(metalConfig)},
+          material: ${JSON.stringify(metalMaterial)}
+        };
+        localStorage.setItem('powertools-metal', JSON.stringify(metal));
+        window.OrcaLiquidMetal?.attachOrca(metal);
+      } else {
+        localStorage.removeItem('powertools-metal');
+        window.OrcaLiquidMetal?.removeOrca?.();
+      }
+    } catch {}
+  })()`
 }
 
 function evaluateValue(response) {
@@ -2241,6 +2287,7 @@ async function removeAll(port) {
           approvalEffect: 'off',
           statusEffect: 'off',
           sidebarBeam: false,
+          metal: { ...metalRuntimeApi.DEFAULTS, enabled: false },
           customCss: ''
         }),
         returnByValue: true

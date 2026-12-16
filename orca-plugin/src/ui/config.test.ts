@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readUiConfig } from './config'
+import { readUiConfig, writeUiConfig } from './config'
 
 const TINY =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII='
@@ -445,5 +445,69 @@ test('reads thinking orb defaults and validates its enums and bounds', () => {
     assert.equal(config.orbColor, 'coolWhite')
   } finally {
     rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('liquid metal defaults are sanitised on read', () => {
+  const defaults = withConfig({})
+  try {
+    const config = defaults.read()
+    assert.equal(config.metal.material, 'liquid-silver')
+    assert.equal(config.metal.component, 'circle')
+    assert.equal(config.metal.surface, 'border')
+    assert.equal(config.metal.motion, 'ring-sweep')
+    assert.equal(config.metal.reflectionStrength, 0.78)
+  } finally {
+    rmSync(defaults.root, { recursive: true, force: true })
+  }
+
+  const bad = withConfig({
+    metal: {
+      component: 'hexagon',
+      material: 'unobtainium',
+      surface: 'chrome',
+      motion: 'spin',
+      trigger: 'never',
+      reflectionStrength: 9,
+      roughness: -3
+    }
+  })
+  try {
+    const config = bad.read()
+    assert.equal(config.metal.component, 'circle')
+    assert.equal(config.metal.material, 'liquid-silver')
+    assert.equal(config.metal.surface, 'border')
+    assert.equal(config.metal.motion, 'ring-sweep')
+    assert.equal(config.metal.trigger, 'always')
+    assert.equal(config.metal.reflectionStrength, 1)
+    assert.equal(config.metal.roughness, 0)
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('metal patches merge key by key and null restores defaults', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-metal-'))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
+  try {
+    const first = writeUiConfig(
+      { metal: { component: 'text', material: 'liquid-gold', glowRange: 30 } },
+      env
+    )
+    assert.equal(first.metal.component, 'text')
+    assert.equal(first.metal.material, 'liquid-gold')
+    assert.equal(first.metal.glowRange, 30)
+
+    const second = writeUiConfig({ metal: { roughness: 0.75 } }, env)
+    assert.equal(second.metal.roughness, 0.75)
+    assert.equal(second.metal.component, 'text')
+    assert.equal(second.metal.material, 'liquid-gold')
+
+    const reset = writeUiConfig({ metal: null }, env)
+    assert.equal(reset.metal.component, 'circle')
+    assert.equal(reset.metal.material, 'liquid-silver')
+    assert.equal(reset.metal.roughness, 0.28)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })

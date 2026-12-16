@@ -1,4 +1,10 @@
 // The panel <-> worker contract, declared once. Both sides read these types.
+import type {
+  MetalConfig,
+  MetalMaterial,
+  MetalParamKey
+} from './ui/liquid-metal'
+
 export type RangeKey = 'today' | '24h' | '7d' | '30d' | 'all'
 
 export type SnapshotFilters = {
@@ -483,10 +489,15 @@ export type UiConfig = {
   orbGlow: number
   /** Hide a chat-local native working spinner while the orb is visible. */
   orbReplaceSpinner: boolean
+  /** Liquid metal rendering options for the preview and the composer send button. */
+  metal: MetalConfig
   updatedAt: number
 }
 
-export type UiPatch = Partial<Omit<UiConfig, 'version' | 'updatedAt'>>
+export type UiPatch = Partial<Omit<UiConfig, 'version' | 'updatedAt' | 'metal'>> & {
+  /** A partial nested metal patch is merged by the worker; `null` restores defaults. */
+  metal?: Partial<MetalConfig> | null
+}
 
 export type UiStatus = {
   connected: boolean
@@ -503,6 +514,10 @@ export type UiState = {
   status: UiStatus
   /** Built-in skins from `skins.json`, with data-URL previews. */
   skins: SkinEntry[]
+  /** Liquid metal material presets, so the panel preview needs no copy. */
+  metalMaterials: MetalMaterial[]
+  /** Parameter sliders that apply to the current metal configuration. */
+  metalParams: MetalParamKey[]
   /** Absolute path to the standalone injector, for the panel's fallback command. */
   injectorPath: string
   /** Command that launches Orca with the debug port the worker thread needs. */

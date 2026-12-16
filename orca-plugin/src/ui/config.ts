@@ -28,6 +28,7 @@ import type {
   UiStatus,
   UiStatusDiagnostics
 } from '../protocol'
+import { METAL_DEFAULTS, sanitizeMetalConfig } from './liquid-metal'
 import { resolveOrcaDataDir } from '../data/orca-db'
 import { readSkinLibrary } from './skins'
 
@@ -173,6 +174,7 @@ const DEFAULTS: UiConfig = {
   orbSpeed: 1,
   orbGlow: 62,
   orbReplaceSpinner: true,
+  metal: METAL_DEFAULTS,
   updatedAt: 0
 }
 
@@ -228,7 +230,10 @@ function backgroundPreset(value: unknown): string {
   return ids.has(preset) ? preset : DEFAULTS.appBackgroundPreset
 }
 
-function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
+function sanitizePatch(
+  patch: UiPatch | null | undefined,
+  metalFallback: UiConfig['metal'] = METAL_DEFAULTS
+): UiPatch {
   const clean: UiPatch = {}
   if (!patch || typeof patch !== 'object') return clean
 
@@ -481,6 +486,13 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   if (typeof patch.orbReplaceSpinner === 'boolean') {
     clean.orbReplaceSpinner = patch.orbReplaceSpinner
   }
+  // `null` restores the defaults; an object merges key by key with the
+  // current configuration so the panel can patch one slider at a time.
+  if (patch.metal === null) {
+    clean.metal = { ...METAL_DEFAULTS }
+  } else if (patch.metal && typeof patch.metal === 'object') {
+    clean.metal = sanitizeMetalConfig(patch.metal, metalFallback)
+  }
 
   return clean
 }
@@ -565,9 +577,13 @@ function sanitizeDiagnostics(value: unknown): UiStatusDiagnostics | undefined {
 export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
   try {
     const raw = JSON.parse(readFileSync(uiConfigPath(env), 'utf8')) as Partial<UiConfig>
+    const clean = sanitizePatch(raw)
     const config: UiConfig = {
       ...DEFAULTS,
-      ...sanitizePatch(raw),
+      ...clean,
+      // Never hand out the shared defaults object: a caller mutating the
+      // returned config must not change every later read.
+      metal: { ...METAL_DEFAULTS, ...(clean.metal ?? {}) },
       version: 1,
       updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0
     }
@@ -579,7 +595,7 @@ export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
     }
     return config
   } catch {
-    return { ...DEFAULTS }
+    return { ...DEFAULTS, metal: { ...METAL_DEFAULTS } }
   }
 }
 
@@ -588,9 +604,15 @@ export function writeUiConfig(
   env: NodeJS.ProcessEnv = process.env
 ): UiConfig {
   ensureDir(powertoolsDataDir(env))
+  const current = readUiConfig(env)
+  const clean = sanitizePatch(patch, current.metal)
   const next: UiConfig = {
-    ...readUiConfig(env),
-    ...sanitizePatch(patch),
+    ...current,
+    ...clean,
+    metal:
+      clean.metal === undefined
+        ? current.metal
+        : sanitizeMetalConfig(clean.metal, current.metal),
     version: 1,
     updatedAt: Date.now()
   }
