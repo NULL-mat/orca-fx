@@ -274,6 +274,12 @@ main {
   padding-top: var(--ptv-space-3);
 }
 
+/* switchTab() only flips [hidden]; a newly shown view replays this once.
+   180ms of transform/opacity, then the element settles. */
+.view:not([hidden]) {
+  animation: ptv-view-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 .view:focus-visible {
   outline: none;
 }
@@ -725,6 +731,12 @@ input[type="color"]:focus-visible {
 .bar-rect {
   fill: url(#dailyBarGradient);
   opacity: 0.86;
+  /* renderChart() rebuilds every bar on each snapshot and writes its index to
+     --i, so the bars grow from the baseline with a 12ms stagger. */
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ptv-bar-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 12ms);
   pointer-events: none;
   transition:
     opacity var(--ptv-transition),
@@ -1550,6 +1562,7 @@ td.empty {
 
 .speed-area {
   fill: color-mix(in srgb, var(--ptv-accent) 14%, transparent);
+  animation: ptv-fade-in 500ms ease 120ms backwards;
 }
 
 .speed-line {
@@ -1558,6 +1571,11 @@ td.empty {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
+  /* renderSpeedChart() sets pathLength="1", so one unit of dash covers the
+     whole path and it draws left-to-right once. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ptv-speed-draw 650ms ease forwards;
 }
 
 .speed-dot {
@@ -1991,12 +2009,53 @@ td .badge {
   }
 }
 
+@keyframes ptv-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ptv-bar-rise {
+  from {
+    opacity: 0.2;
+    transform: scaleY(0);
+  }
+
+  to {
+    opacity: 0.86;
+    transform: none;
+  }
+}
+
+@keyframes ptv-speed-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ptv-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

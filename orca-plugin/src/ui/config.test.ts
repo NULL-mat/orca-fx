@@ -86,3 +86,78 @@ test('keeps a known beam trigger and falls back for an unknown one', () => {
     rmSync(bad.root, { recursive: true, force: true })
   }
 })
+
+test('keeps a known send effect style and clamps its duration', () => {
+  const good = withConfig({
+    sendEffect: true,
+    sendEffectStyle: 'sweep',
+    sendEffectDuration: 900
+  })
+  try {
+    const config = good.read()
+    assert.equal(config.sendEffect, true)
+    assert.equal(config.sendEffectStyle, 'sweep')
+    assert.equal(config.sendEffectDuration, 900)
+  } finally {
+    rmSync(good.root, { recursive: true, force: true })
+  }
+
+  const bad = withConfig({ sendEffectStyle: 'sparkle', sendEffectDuration: 20 })
+  try {
+    const config = bad.read()
+    assert.equal(config.sendEffectStyle, 'pulse')
+    assert.equal(config.sendEffectDuration, 280)
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('defaults the approval effect to pulse and accepts the known styles', () => {
+  const defaults = withConfig({})
+  try {
+    assert.equal(defaults.read().approvalEffect, 'pulse')
+  } finally {
+    rmSync(defaults.root, { recursive: true, force: true })
+  }
+
+  for (const style of ['pulse', 'sweep', 'glow', 'off']) {
+    const fixture = withConfig({ approvalEffect: style })
+    try {
+      assert.equal(fixture.read().approvalEffect, style)
+    } finally {
+      rmSync(fixture.root, { recursive: true, force: true })
+    }
+  }
+
+  const bad = withConfig({ approvalEffect: 'sparkle' })
+  try {
+    assert.equal(bad.read().approvalEffect, 'pulse')
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('defaults the status bar effect to sweep and accepts the known styles', () => {
+  const defaults = withConfig({})
+  try {
+    assert.equal(defaults.read().statusEffect, 'sweep')
+  } finally {
+    rmSync(defaults.root, { recursive: true, force: true })
+  }
+
+  for (const style of ['sweep', 'pulse', 'glow', 'off']) {
+    const fixture = withConfig({ statusEffect: style })
+    try {
+      assert.equal(fixture.read().statusEffect, style)
+    } finally {
+      rmSync(fixture.root, { recursive: true, force: true })
+    }
+  }
+
+  const bad = withConfig({ statusEffect: 'sparkle' })
+  try {
+    assert.equal(bad.read().statusEffect, 'sweep')
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})

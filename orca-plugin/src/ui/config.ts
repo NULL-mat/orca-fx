@@ -1,14 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
+  ApprovalEffectStyle,
   BeamPalette,
   BubblePreset,
   ComposerBeamTrigger,
   ComposerSkinPreset,
   ComposerObserverDiagnostics,
   SelectorDiagnostics,
+  SendEffectStyle,
   SidebarBeamPalette,
   SidebarBeamStyle,
+  StatusEffectStyle,
   UiConfig,
   UiPatch,
   UiStatus,
@@ -18,6 +21,9 @@ import { resolveOrcaDataDir } from '../data/orca-db'
 
 const BEAM_PALETTES: BeamPalette[] = ['gemini', 'aurora', 'colorful', 'neon', 'accent', 'quota']
 const BEAM_TRIGGERS: ComposerBeamTrigger[] = ['content', 'focus', 'always', 'working']
+const SEND_EFFECT_STYLES: SendEffectStyle[] = ['pulse', 'sweep', 'burst']
+const APPROVAL_EFFECT_STYLES: ApprovalEffectStyle[] = ['pulse', 'sweep', 'glow', 'off']
+const STATUS_EFFECT_STYLES: StatusEffectStyle[] = ['sweep', 'pulse', 'glow', 'off']
 const SIDEBAR_PALETTES: SidebarBeamPalette[] = [
   'sync',
   'gemini',
@@ -45,6 +51,11 @@ const DEFAULTS: UiConfig = {
   compact: true,
   userBubble: true,
   composerBeam: true,
+  sendEffect: true,
+  sendEffectStyle: 'pulse',
+  sendEffectDuration: 460,
+  approvalEffect: 'pulse',
+  statusEffect: 'sweep',
   sidebarBeam: true,
   customCss: '',
   beamPalette: 'aurora',
@@ -104,7 +115,7 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   const clean: UiPatch = {}
   if (!patch || typeof patch !== 'object') return clean
 
-  for (const key of ['compact', 'userBubble', 'composerBeam', 'sidebarBeam', 'bubbleBorder', 'beamIdleFade'] as const) {
+  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'sidebarBeam', 'bubbleBorder', 'beamIdleFade'] as const) {
     if (typeof patch[key] === 'boolean') clean[key] = patch[key]
   }
   if (typeof patch.customCss === 'string') {
@@ -121,6 +132,35 @@ function sanitizePatch(patch: UiPatch | null | undefined): UiPatch {
   }
   if (patch.beamTrigger !== undefined) {
     clean.beamTrigger = oneOf(patch.beamTrigger, BEAM_TRIGGERS, DEFAULTS.beamTrigger)
+  }
+  if (patch.sendEffectStyle !== undefined) {
+    clean.sendEffectStyle = oneOf(
+      patch.sendEffectStyle,
+      SEND_EFFECT_STYLES,
+      DEFAULTS.sendEffectStyle
+    )
+  }
+  if (patch.sendEffectDuration !== undefined) {
+    clean.sendEffectDuration = clamp(
+      patch.sendEffectDuration,
+      280,
+      900,
+      DEFAULTS.sendEffectDuration
+    )
+  }
+  if (patch.approvalEffect !== undefined) {
+    clean.approvalEffect = oneOf(
+      patch.approvalEffect,
+      APPROVAL_EFFECT_STYLES,
+      DEFAULTS.approvalEffect
+    )
+  }
+  if (patch.statusEffect !== undefined) {
+    clean.statusEffect = oneOf(
+      patch.statusEffect,
+      STATUS_EFFECT_STYLES,
+      DEFAULTS.statusEffect
+    )
   }
   if (patch.sidebarStyle !== undefined) {
     clean.sidebarStyle = oneOf(patch.sidebarStyle, SIDEBAR_STYLES, DEFAULTS.sidebarStyle)

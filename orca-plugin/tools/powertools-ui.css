@@ -449,6 +449,600 @@ html[data-powertools-skin="on"] .native-chat-composer-card {
   }
 }
 
+/* ---- one-shot send effect ------------------------------------------------ */
+
+/* The runtime creates these elements on submit and removes them afterwards.
+   Rings and dots animate transform/opacity only; the sweep rotor is a static
+   gradient rotated once, never a per-frame custom property. */
+html[data-powertools-send-effect="on"] .native-chat-composer-card {
+  position: relative;
+}
+
+.pt-send-fx {
+  position: fixed;
+  z-index: 2147483000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.pt-send-fx__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--pt-send-size, 32px);
+  height: var(--pt-send-size, 32px);
+  border: 2px solid var(--pt-send-color, var(--pt-beam-b, #c084fc));
+  border-radius: 9999px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  will-change: transform, opacity;
+  animation: pt-send-ring var(--pt-send-duration, 460ms)
+    cubic-bezier(0.2, 0.75, 0.2, 1) forwards;
+  animation-delay: var(--pt-send-delay, 0ms);
+}
+
+.pt-send-fx__core {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    var(--pt-send-color, var(--pt-beam-b, #c084fc)) 58%,
+    transparent 74%
+  );
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.55);
+  will-change: transform, opacity;
+  animation: pt-send-core var(--pt-send-duration, 460ms)
+    cubic-bezier(0.2, 0.75, 0.2, 1) forwards;
+}
+
+.pt-send-fx__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pt-send-color, var(--pt-beam-a, #7c9cff));
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  animation: pt-send-dot var(--pt-send-duration, 460ms)
+    cubic-bezier(0.15, 0.7, 0.2, 1) forwards;
+  animation-delay: var(--pt-send-delay, 0ms);
+}
+
+.pt-send-host {
+  position: absolute;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pt-send-rotor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: 150%;
+  transform: translate(-50%, -50%) rotate(-40deg);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    var(--pt-send-a, var(--pt-beam-a, #7c9cff)) 45deg,
+    var(--pt-send-b, var(--pt-beam-b, #c084fc)) 90deg,
+    var(--pt-send-c, var(--pt-beam-c, #22d3ee)) 130deg,
+    transparent 185deg 360deg
+  );
+  opacity: 0.95;
+  will-change: transform, opacity;
+  animation: pt-send-sweep var(--pt-send-duration, 520ms)
+    cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes pt-send-ring {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.6);
+  }
+}
+
+@keyframes pt-send-core {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
+@keyframes pt-send-dot {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--pt-send-dx, 0px)),
+        calc(-50% + var(--pt-send-dy, 0px))
+      )
+      scale(0.2);
+  }
+}
+
+@keyframes pt-send-sweep {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) rotate(-40deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(150deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-send-fx,
+  .pt-send-host {
+    display: none !important;
+  }
+}
+
+/* ---- chat FX: native chat state (pure CSS) ------------------------------ */
+
+/* Contract (Orca 1.4.310 renderer):
+   - tool-run summary buttons: [data-native-chat-tool-run-state="live"|"settled"]
+   - approval / question cards: [data-native-chat-approval-card] /
+     [data-native-chat-question-card] (inside [data-native-chat-dock-clip])
+   - quote jump: Orca sets [data-native-chat-reply-landed] on the target
+     message for 1500ms and removes it itself.
+   These effects add no JS and no observers; the existing
+   html[data-powertools-ui="on"] gateway is the only switch. */
+
+/* Tool call breathing bar. The button is a flex row, so the bar is absolutely
+   positioned and does not take part in layout or the hit area. */
+html[data-powertools-ui="on"] [data-native-chat-tool-run-state="live"] {
+  position: relative;
+}
+
+html[data-powertools-ui="on"]
+  [data-native-chat-tool-run-state="live"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 0;
+  z-index: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--pt-beam-a, var(--pt-link, #7c9cff)),
+    var(--pt-beam-b, var(--chat-unread, #c084fc))
+  );
+  opacity: 0.35;
+  transform: scaleY(0.65);
+  transform-origin: center;
+  animation: pt-tool-live 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Approval / question attention effect. The approval card is clipped by
+   [data-native-chat-dock-clip], so every variant stays inset and never paints
+   an outer glow. The chosen variant arrives as
+   data-powertools-approval-effect="pulse|sweep|glow|off"; `off` deliberately
+   has no rule, so it leaves no pseudo-element behind. Buttons stay clickable
+   in every variant. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
+  :is([data-native-chat-approval-card], [data-native-chat-question-card]),
+html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+  :is([data-native-chat-approval-card], [data-native-chat-question-card]),
+html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
+  :is([data-native-chat-approval-card], [data-native-chat-question-card]) {
+  position: relative;
+}
+
+/* pulse: two amber pulses, then a dim resting ring. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
+  :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 80%,
+      transparent
+    );
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 45%, transparent),
+    inset 0 0 22px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 28%, transparent);
+  opacity: 0;
+  animation: pt-needs-you 1.1s ease-out 2 forwards;
+  pointer-events: none;
+}
+
+/* sweep: faint inset outline plus a 2px light band crossing the top edge
+   twice. Only the 2px strip's background-position moves. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+  :is([data-native-chat-approval-card], [data-native-chat-question-card])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 42%,
+      transparent
+    );
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--chat-warning, #f59e0b) 16%, transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+  :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  z-index: 5;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 85%,
+      transparent
+    ),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-size: 45% 100%;
+  /* Parked off-screen, so a finished or disabled animation shows no band. */
+  background-position: -120% 0;
+  animation: pt-approval-sweep 1.2s ease-in-out 2 forwards;
+  pointer-events: none;
+}
+
+/* glow: static inset ring with a slow opacity breath, no movement. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
+  :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 62%,
+      transparent
+    );
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 32%, transparent),
+    inset 0 0 18px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 20%, transparent);
+  opacity: 0.18;
+  animation: pt-approval-glow 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Quote landing spotlight. Orca already owns [data-native-chat-reply-landed]
+   ::after, so the spotlight paints on the message element with an inset
+   shadow (no layout, no pseudo-element, not clipped by the virtual list). */
+html[data-powertools-ui="on"]
+  [data-native-chat-message-id][data-native-chat-reply-landed] {
+  animation: pt-reply-landed 1.4s ease-out;
+}
+
+@keyframes pt-tool-live {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scaleY(0.65);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pt-needs-you {
+  0% {
+    opacity: 0;
+  }
+
+  22% {
+    opacity: 0.95;
+  }
+
+  55% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0.18;
+  }
+}
+
+@keyframes pt-approval-sweep {
+  0% {
+    background-position: -120% 0;
+  }
+
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+@keyframes pt-approval-glow {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+
+  50% {
+    opacity: 0.38;
+  }
+}
+
+@keyframes pt-reply-landed {
+  0% {
+    box-shadow:
+      inset 0 0 0 2px
+        color-mix(in srgb, var(--pt-beam-a, #7c9cff) 90%, transparent),
+      inset 0 0 0 100px
+        color-mix(in srgb, var(--pt-beam-a, #7c9cff) 18%, transparent);
+  }
+
+  55% {
+    box-shadow:
+      inset 0 0 0 2px
+        color-mix(in srgb, var(--pt-beam-b, #c084fc) 70%, transparent),
+      inset 0 0 28px
+        color-mix(in srgb, var(--pt-beam-b, #c084fc) 22%, transparent);
+  }
+
+  100% {
+    box-shadow:
+      inset 0 0 0 0 transparent,
+      inset 0 0 0 100px transparent;
+  }
+}
+
+/* ---- status bar workflow line ------------------------------------------- */
+
+/* The status bar is [data-orca-status-bar]; its class carries overflow-clip,
+   so the line is an inset pseudo-element. The chosen drawing arrives as
+   data-powertools-status-effect="sweep|pulse|glow"; `off` deliberately has no
+   rule, so it leaves no pseudo-element and no status colour behind. Colours
+   follow the real activity enum: cool while an agent works, amber while it
+   waits for you, red after a failure. */
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  [data-orca-status-bar],
+html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+  [data-orca-status-bar],
+html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+  [data-orca-status-bar] {
+  position: relative;
+}
+
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  [data-orca-status-bar]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--pt-status-a, var(--pt-sidebar-a, var(--pt-link, #7c9cff))),
+    var(--pt-status-b, var(--pt-sidebar-b, var(--chat-unread, #c084fc))),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* sweep: the 2px band crosses the bar left to right. */
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  [data-orca-status-bar]::before {
+  transform: translateX(-100%);
+}
+
+/* pulse: the band stays parked and only its opacity breathes. */
+html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+  [data-orca-status-bar]::before {
+  transform: none;
+}
+
+/* glow: a still 2px band plus a soft wash inside the bar. The shadow is set
+   once on the pseudo-element and never animated, so only opacity breathes. */
+html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+  [data-orca-status-bar]::before {
+  height: 100%;
+  border-radius: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
+  box-shadow: inset 0 8px 18px -8px
+    color-mix(
+      in srgb,
+      var(--pt-status-b, var(--pt-sidebar-b, var(--chat-unread, #c084fc))) 45%,
+      transparent
+    );
+  transform: none;
+}
+
+/* Status colours and resting opacity, shared by all three drawings. */
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"]
+  )
+  [data-orca-status-bar]::before {
+  opacity: 0.9;
+}
+
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  body:has(
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"]
+  )
+  [data-orca-status-bar]::before {
+  --pt-status-a: var(--chat-warning, var(--status-warning, #f59e0b));
+  --pt-status-b: var(--status-warning, var(--chat-warning, #fbbf24));
+  opacity: 0.95;
+}
+
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  body:has(
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  --pt-status-a: var(--orca-destructive, var(--destructive, #ef4444));
+  --pt-status-b: var(--status-danger, var(--destructive, #f87171));
+  opacity: 0.95;
+}
+
+/* sweep keeps the workflow pace: cool is steady, waiting is slower, a failure
+   is the quickest. */
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-line 2.4s linear infinite;
+}
+
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  body:has(
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-line 3.2s ease-in-out infinite;
+}
+
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  body:has(
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-line 2.8s ease-in-out infinite;
+}
+
+/* pulse and glow do not move; only their opacity animates. */
+html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"],
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"],
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-pulse 2.6s ease-in-out infinite;
+}
+
+html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"],
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"],
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-glow 6s ease-in-out infinite;
+}
+
+@keyframes pt-status-line {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pt-status-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes pt-status-glow {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+
+  50% {
+    opacity: 0.92;
+  }
+}
+
 /* ---- sidebar running-session beam --------------------------------------- */
 
 html[data-powertools-sidebar="on"] [data-sidebar-content-shell],
@@ -461,22 +1055,33 @@ html[data-powertools-sidebar="on"]
 
 /* The running session card in Orca's left sidebar is the active workspace card
    ([data-worktree-card-active]); the chat tab is the other session surface.
-   Waiting / attention use the same ring with amber tokens (see below). */
+   Status colours are assigned below from the real activity enum. */
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
-  [data-testid="sortable-tab"]:is(
-    [data-agent-activity-status="working"],
-    [data-agent-activity-status="waiting"],
-    [data-agent-activity-status="attention"]
-  )::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
-  body:has([data-agent-activity-status="working"])
-  [data-worktree-card-surface][data-worktree-card-active]::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
-  body:has([data-agent-activity-status="waiting"])
-  [data-worktree-card-surface][data-worktree-card-active]::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
-  body:has([data-agent-activity-status="attention"])
-  [data-worktree-card-surface][data-worktree-card-active]::after {
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="unread"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-agent-activity-status="working"],
+        [data-agent-activity-status="monitoring"],
+        [data-agent-activity-status="permission"],
+        [data-agent-activity-status="blocked"],
+        [data-agent-activity-status="waiting"],
+        [data-agent-activity-status="unread"],
+        [data-agent-activity-status="failed"],
+        [data-agent-activity-status="interrupted"],
+        [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  )::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -511,20 +1116,31 @@ html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
 
 /* Pulse inner: an inset ring and glow. */
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
-  [data-testid="sortable-tab"]:is(
-    [data-agent-activity-status="working"],
-    [data-agent-activity-status="waiting"],
-    [data-agent-activity-status="attention"]
-  )::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
-  body:has([data-agent-activity-status="working"])
-  [data-worktree-card-surface][data-worktree-card-active]::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
-  body:has([data-agent-activity-status="waiting"])
-  [data-worktree-card-surface][data-worktree-card-active]::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
-  body:has([data-agent-activity-status="attention"])
-  [data-worktree-card-surface][data-worktree-card-active]::after {
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="unread"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-agent-activity-status="working"],
+        [data-agent-activity-status="monitoring"],
+        [data-agent-activity-status="permission"],
+        [data-agent-activity-status="blocked"],
+        [data-agent-activity-status="waiting"],
+        [data-agent-activity-status="unread"],
+        [data-agent-activity-status="failed"],
+        [data-agent-activity-status="interrupted"],
+        [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  )::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -545,20 +1161,31 @@ html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
 
 /* Pulse outside: an outer halo plus an inset ring for clipped cards. */
 html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
-  [data-testid="sortable-tab"]:is(
-    [data-agent-activity-status="working"],
-    [data-agent-activity-status="waiting"],
-    [data-agent-activity-status="attention"]
-  )::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
-  body:has([data-agent-activity-status="working"])
-  [data-worktree-card-surface][data-worktree-card-active]::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
-  body:has([data-agent-activity-status="waiting"])
-  [data-worktree-card-surface][data-worktree-card-active]::after,
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
-  body:has([data-agent-activity-status="attention"])
-  [data-worktree-card-surface][data-worktree-card-active]::after {
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="unread"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-agent-activity-status="working"],
+        [data-agent-activity-status="monitoring"],
+        [data-agent-activity-status="permission"],
+        [data-agent-activity-status="blocked"],
+        [data-agent-activity-status="waiting"],
+        [data-agent-activity-status="unread"],
+        [data-agent-activity-status="failed"],
+        [data-agent-activity-status="interrupted"],
+        [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  )::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -578,24 +1205,64 @@ html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"
   pointer-events: none;
 }
 
-/* Waiting / attention uses amber, like the original plugin. The tokens are set
-   on both the tab and the active card so every beam style inherits them. */
-html[data-powertools-sidebar="on"] [data-agent-activity-status="waiting"],
-html[data-powertools-sidebar="on"] [data-agent-activity-status="attention"] {
+/* Orca 1.4.310 exposes these [data-agent-activity-status] values:
+   working / monitoring (cool), permission / blocked / waiting (amber),
+   failed / interrupted / unconfirmed (red), unread (accent). There is no
+   "attention" value, so the old amber branch never matched. Tokens are set on
+   both the tab and the active card so every beam style inherits them; only
+   colours change, never an animation shape. */
+html[data-powertools-sidebar="on"]
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"]
+    ),
+    body:has(
+        [data-agent-activity-status="permission"],
+        [data-agent-activity-status="blocked"],
+        [data-agent-activity-status="waiting"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  ) {
   --pt-sidebar-a: var(--chat-warning, var(--status-warning, #f59e0b));
   --pt-sidebar-b: var(--status-warning, var(--chat-warning, #fbbf24));
   --pt-sidebar-c: var(--chat-warning, var(--status-warning, #f59e0b));
 }
 
 html[data-powertools-sidebar="on"]
-  body:has([data-agent-activity-status="waiting"])
-  [data-worktree-card-surface][data-worktree-card-active],
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-agent-activity-status="failed"],
+        [data-agent-activity-status="interrupted"],
+        [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  ) {
+  --pt-sidebar-a: var(--orca-destructive, var(--destructive, #ef4444));
+  --pt-sidebar-b: var(--status-danger, var(--destructive, #f87171));
+  --pt-sidebar-c: var(--orca-destructive, var(--destructive, #b91c1c));
+}
+
+/* Unread is a completion notice, not "needs you": keep the accent hue but
+   halve the glow so it reads as a light edge rather than an alert. */
 html[data-powertools-sidebar="on"]
-  body:has([data-agent-activity-status="attention"])
-  [data-worktree-card-surface][data-worktree-card-active] {
-  --pt-sidebar-a: var(--chat-warning, var(--status-warning, #f59e0b));
-  --pt-sidebar-b: var(--status-warning, var(--chat-warning, #fbbf24));
-  --pt-sidebar-c: var(--chat-warning, var(--status-warning, #f59e0b));
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="unread"]
+    ),
+    body:has([data-agent-activity-status="unread"])
+      [data-worktree-card-surface][data-worktree-card-active]
+  ) {
+  --pt-sidebar-a: var(--chat-unread, var(--primary, #7c9cff));
+  --pt-sidebar-b: var(--chat-link, var(--primary, #c084fc));
+  --pt-sidebar-c: var(--chat-unread, var(--primary, #22d3ee));
+  --pt-sidebar-glow-alpha: 24%;
 }
 
 @keyframes pt-sweep {
@@ -685,5 +1352,69 @@ html[data-powertools-composer="on"][data-powertools-ui="on"]
 
   html[data-powertools-composer="on"] .native-chat-composer-card {
     transition: none !important;
+  }
+
+  /* Chat FX keep their meaning without motion: a static side bar, a dim
+     resting ring, a fixed spotlight and a still status line. */
+  html[data-powertools-ui="on"]
+    [data-native-chat-tool-run-state="live"]::before {
+    animation: none !important;
+    opacity: 0.8;
+    transform: none;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
+    :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+    animation: none !important;
+    opacity: 0.25;
+  }
+
+  /* Sweep keeps the faint outline; its band is parked off-screen. */
+  html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+    :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+    animation: none !important;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
+    :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+    animation: none !important;
+    opacity: 0.28;
+  }
+
+  html[data-powertools-ui="on"]
+    [data-native-chat-message-id][data-native-chat-reply-landed] {
+    animation: none !important;
+    box-shadow: inset 0 0 0 2px
+      color-mix(in srgb, var(--pt-beam-a, #7c9cff) 75%, transparent);
+  }
+
+  /* The status line keeps its colour without motion: a still band for sweep
+     and glow, a dim parked band for pulse. `off` still draws nothing. */
+  html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+    [data-orca-status-bar]::before {
+    animation: none !important;
+    transform: none;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+    body:has(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    )
+    [data-orca-status-bar]::before {
+    animation: none !important;
+    opacity: 0.7;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+    [data-orca-status-bar]::before {
+    animation: none !important;
+    transform: none;
   }
 }

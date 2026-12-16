@@ -13,6 +13,10 @@ const css = readFileSync(
   new URL('../../panels/dashboard/visual.css', import.meta.url),
   'utf8'
 )
+const uiCss = readFileSync(
+  new URL('../../tools/powertools-ui.css', import.meta.url),
+  'utf8'
+)
 
 function messages() {
   const start = html.indexOf('const MESSAGES = {')
@@ -28,6 +32,29 @@ function resetDefaults() {
   assert.ok(start > 0 && end > start, 'RESET_DEFAULTS object is present')
   const source = html.slice(start + 'const RESET_DEFAULTS = '.length, end).trim()
   return new Function(`return (${source})`)()
+}
+
+/** Concatenate every @media (prefers-reduced-motion: reduce) block body. */
+function reducedMotionBlocks(source) {
+  const marker = '@media (prefers-reduced-motion: reduce)'
+  const blocks = []
+  let index = source.indexOf(marker)
+  while (index !== -1) {
+    const open = source.indexOf('{', index)
+    if (open === -1) break
+    let depth = 0
+    let end = open
+    for (; end < source.length; end += 1) {
+      if (source[end] === '{') depth += 1
+      else if (source[end] === '}') {
+        depth -= 1
+        if (depth === 0) break
+      }
+    }
+    blocks.push(source.slice(open + 1, end))
+    index = source.indexOf(marker, end + 1)
+  }
+  return blocks.join('\n')
 }
 
 test('panel keeps a single stylesheet and no inline component CSS', () => {
@@ -179,9 +206,101 @@ test('reset-group defaults restore the config defaults', () => {
     compact: true,
     userBubble: true,
     composerBeam: true,
+    sendEffect: true,
     sidebarBeam: true
   })
+  assert.equal(defaults.sendEffect.sendEffectStyle, 'pulse')
+  assert.equal(defaults.sendEffect.sendEffectDuration, 460)
+  assert.deepEqual(defaults.approval, { approvalEffect: 'pulse' })
+  assert.deepEqual(defaults.status, { statusEffect: 'sweep' })
   assert.equal(defaults.skin.composerSkin, false)
+})
+
+test('approval effect is selectable and defaults to pulse', () => {
+  assert.match(html, /<select id="uiApprovalEffect"><\/select>/)
+  assert.match(html, /saveUi\(\{ approvalEffect: event\.target\.value \}\)/)
+  assert.match(html, /'approvalEffect',/)
+  for (const key of [
+    'approvalEffectPulse',
+    'approvalEffectSweep',
+    'approvalEffectGlow',
+    'approvalEffectOff'
+  ]) {
+    assert.ok(html.includes(key), `panel lists ${key}`)
+  }
+})
+
+test('approval effect styles are gated by variant and reduced-motion safe', () => {
+  for (const variant of ['pulse', 'sweep', 'glow']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-approval-effect="${variant}"`),
+      `stylesheet styles the ${variant} variant`
+    )
+  }
+  for (const name of ['pt-approval-sweep', 'pt-approval-glow']) {
+    assert.match(uiCss, new RegExp(`@keyframes ${name}\\b`))
+  }
+  // `off` adds no pseudo-element, so nothing is left behind.
+  assert.ok(
+    !/data-powertools-approval-effect="off"[\s\S]{0,200}::(?:before|after)/.test(uiCss),
+    'off variant has no pseudo-element rule'
+  )
+  const reduced = reducedMotionBlocks(uiCss)
+  for (const variant of ['pulse', 'sweep', 'glow']) {
+    assert.ok(
+      reduced.includes(`data-powertools-approval-effect="${variant}"`),
+      `reduced motion covers the ${variant} variant`
+    )
+  }
+  assert.ok(
+    !uiCss.includes('data-agent-activity-status="attention"'),
+    'attention is still not a real activity status'
+  )
+})
+
+test('status bar effect is selectable and defaults to sweep', () => {
+  assert.match(html, /<select id="uiStatusEffect"><\/select>/)
+  assert.match(html, /saveUi\(\{ statusEffect: event\.target\.value \}\)/)
+  assert.match(html, /'statusEffect',/)
+  for (const key of [
+    'statusEffectSweep',
+    'statusEffectPulse',
+    'statusEffectGlow',
+    'statusEffectOff'
+  ]) {
+    assert.ok(html.includes(key), `panel lists ${key}`)
+  }
+})
+
+test('status bar effects are gated by variant and reduced-motion safe', () => {
+  for (const variant of ['sweep', 'pulse', 'glow']) {
+    assert.ok(
+      uiCss.includes(`data-powertools-status-effect="${variant}"`),
+      `stylesheet styles the ${variant} variant`
+    )
+  }
+  for (const name of ['pt-status-line', 'pt-status-pulse', 'pt-status-glow']) {
+    assert.match(uiCss, new RegExp(`@keyframes ${name}\\b`))
+  }
+  // `off` adds no pseudo-element, so no status colour or line is left behind.
+  assert.ok(
+    !/data-powertools-status-effect="off"[\s\S]{0,200}::(?:before|after)/.test(uiCss),
+    'off variant has no status bar pseudo-element rule'
+  )
+  const reduced = reducedMotionBlocks(uiCss)
+  for (const variant of ['sweep', 'pulse', 'glow']) {
+    assert.ok(
+      reduced.includes(`data-powertools-status-effect="${variant}"`),
+      `reduced motion covers the ${variant} variant`
+    )
+  }
+  // The glow is an inset shadow on the clipped bar, never an outer glow.
+  const glowRule = uiCss.match(
+    /\[data-powertools-status-effect="glow"\]\s*\[data-orca-status-bar\]::before\s*\{([^}]*)\}/
+  )?.[1]
+  assert.ok(glowRule, 'glow variant rule exists')
+  assert.match(glowRule, /box-shadow:\s*inset\b/)
+  assert.doesNotMatch(glowRule, /animation:/, 'glow stays static on the pseudo-element')
 })
 
 test('guard is its own tab and never a DATA_TAB', () => {
@@ -295,5 +414,69 @@ test('telemetry and guard classes are defined in visual.css', () => {
   }
   assert.match(css, /#speedChart\s*\{/)
   assert.match(css, /#view-requests th:nth-child\(12\)/)
+})
+
+test('native chat FX are pure CSS and reduced-motion safe', () => {
+  for (const selector of [
+    '[data-native-chat-tool-run-state="live"]',
+    '[data-native-chat-approval-card]',
+    '[data-native-chat-question-card]',
+    '[data-native-chat-message-id][data-native-chat-reply-landed]',
+    '[data-orca-status-bar]'
+  ]) {
+    assert.ok(uiCss.includes(selector), `stylesheet defines ${selector}`)
+  }
+  for (const name of ['pt-tool-live', 'pt-needs-you', 'pt-reply-landed', 'pt-status-line']) {
+    assert.match(uiCss, new RegExp(`@keyframes ${name}\\b`))
+  }
+  const reduced = reducedMotionBlocks(uiCss)
+  for (const selector of [
+    '[data-native-chat-tool-run-state="live"]',
+    '[data-native-chat-approval-card]',
+    '[data-native-chat-question-card]',
+    '[data-native-chat-reply-landed]',
+    '[data-orca-status-bar]'
+  ]) {
+    assert.ok(reduced.includes(selector), `reduced motion covers ${selector}`)
+  }
+  // The chat FX reuse the existing html[data-powertools-ui="on"] gateway.
+  assert.ok(!html.includes('chatFx'), 'no chat FX config key was added')
+})
+
+test('sidebar beam matches the real activity status enum', () => {
+  for (const status of [
+    'working',
+    'monitoring',
+    'permission',
+    'blocked',
+    'waiting',
+    'failed',
+    'interrupted',
+    'unconfirmed',
+    'unread'
+  ]) {
+    assert.ok(
+      uiCss.includes(`data-agent-activity-status="${status}"`),
+      `sidebar styles ${status}`
+    )
+  }
+  assert.ok(
+    !uiCss.includes('data-agent-activity-status="attention"'),
+    'attention is not a real activity status in 1.4.310'
+  )
+})
+
+test('panel views and charts animate once with reduced-motion coverage', () => {
+  assert.match(css, /\.view:not\(\[hidden\]\)\s*\{[^}]*animation:\s*ptv-view-in/)
+  assert.match(css, /\.bar-rect\s*\{[^}]*animation:\s*ptv-bar-rise/)
+  assert.match(css, /\.bar-rect\s*\{[^}]*animation-delay:\s*calc\(var\(--i/)
+  assert.match(css, /\.speed-line\s*\{[^}]*animation:\s*ptv-speed-draw/)
+  assert.match(css, /\.speed-area\s*\{[^}]*animation:\s*ptv-fade-in/)
+  for (const name of ['ptv-view-in', 'ptv-bar-rise', 'ptv-speed-draw', 'ptv-fade-in']) {
+    assert.match(css, new RegExp(`@keyframes ${name}\\b`))
+  }
+  assert.match(html, /setProperty\('--i', String\(index\)\)/)
+  assert.match(html, /setAttribute\('pathLength', '1'\)/)
+  assert.ok(reducedMotionBlocks(css).length > 0, 'visual.css keeps a reduced-motion block')
 })
 

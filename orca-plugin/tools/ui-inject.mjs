@@ -60,6 +60,11 @@ const DEFAULT_CONFIG = {
   compact: true,
   userBubble: true,
   composerBeam: true,
+  sendEffect: true,
+  sendEffectStyle: 'pulse',
+  sendEffectDuration: 460,
+  approvalEffect: 'pulse',
+  statusEffect: 'sweep',
   sidebarBeam: true,
   customCss: '',
   beamPalette: 'aurora',
@@ -515,6 +520,9 @@ function enabled(config) {
     config.compact ||
       config.userBubble ||
       config.composerBeam ||
+      config.sendEffect ||
+      config.approvalEffect !== 'off' ||
+      config.statusEffect !== 'off' ||
       config.composerSkin ||
       config.sidebarBeam ||
       String(config.customCss || '').trim()
@@ -623,6 +631,7 @@ const CSS_VARS = [
   '--pt-beam-c',
   '--pt-beam-speed',
   '--pt-beam-width',
+  '--pt-send-duration',
   '--pt-sidebar-a',
   '--pt-sidebar-b',
   '--pt-sidebar-c',
@@ -842,6 +851,263 @@ export const COMPOSER_OBSERVER_SOURCE = `(() => {
 })()`
 
 /**
+ * One-shot send effect. It attaches two capture listeners, detects a real
+ * composer submission, and creates a short-lived overlay. Every animated
+ * property is transform/opacity; the effect element is removed immediately
+ * afterwards. The sweep variant uses a static gradient rotor, not a per-frame
+ * custom property.
+ */
+export const SEND_EFFECT_SOURCE = `(() => {
+  const VERSION = 1;
+  const GAP_MS = 320;
+  const CLEANUP_MS = 300;
+  const existing = window.__powertoolsSendEffect;
+  if (existing && existing.version === VERSION) {
+    existing.sync();
+    return;
+  }
+  existing?.dispose?.();
+
+  const root = document.documentElement;
+  if (root.dataset.powertoolsSendEffect !== 'on') {
+    existing?.dispose?.();
+    return;
+  }
+
+  const active = new WeakMap();
+  const live = new Set();
+  let disposed = false;
+
+  const clean = (value) =>
+    String(value || '').replace(/[\\u200b\\u200c\\u200d\\ufeff]/g, '').trim();
+
+  const duration = () => {
+    const parsed = parseFloat(getComputedStyle(root).getPropertyValue('--pt-send-duration'));
+    return Number.isFinite(parsed) ? Math.min(900, Math.max(280, parsed)) : 460;
+  };
+
+  const palette = () => {
+    const style = getComputedStyle(root);
+    return [
+      style.getPropertyValue('--pt-beam-a').trim() || '#7c9cff',
+      style.getPropertyValue('--pt-beam-b').trim() || '#c084fc',
+      style.getPropertyValue('--pt-beam-c').trim() || '#22d3ee'
+    ];
+  };
+
+  const reducedMotion = () => {
+    try {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
+  };
+
+  const suggestionsOpen = () => {
+    const list = document.querySelector(
+      '[role="listbox"][data-focus-behavior="composer-suggestions"]'
+    );
+    return Boolean(list && list.getClientRects().length);
+  };
+
+  const sendButtonFor = (card) => {
+    if (!card) return null;
+    const buttons = card.querySelectorAll(
+      'button[data-variant="composer-primary"][data-size="icon-round"]'
+    );
+    for (const button of buttons) {
+      if (!button.querySelector('[data-composer-primary-label]')) return button;
+    }
+    return null;
+  };
+
+  const canPlay = (editor) => {
+    if (!editor || !editor.isConnected) return false;
+    if (!clean(editor.textContent)) return false;
+    if (editor.closest('[data-queued-message-editor]')) return false;
+    if (suggestionsOpen()) return false;
+    const card = editor.closest('.native-chat-composer-card');
+    if (!card) return false;
+    if (card.querySelector('[data-composer-primary-label]')) return false;
+    const button = sendButtonFor(card);
+    if (button && button.disabled) return false;
+    return true;
+  };
+
+  const anchor = (card) => {
+    const button = sendButtonFor(card);
+    const target = button && button.getClientRects().length ? button : card;
+    const rect = target.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      size: Math.max(24, Math.min(40, rect.width || 32))
+    };
+  };
+
+  const createPulse = (card, ms, colors) => {
+    const point = anchor(card);
+    const el = document.createElement('div');
+    el.className = 'pt-send-fx';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.left = point.x + 'px';
+    el.style.top = point.y + 'px';
+    el.style.setProperty('--pt-send-duration', ms + 'ms');
+    el.style.setProperty('--pt-send-size', point.size + 'px');
+    for (let index = 0; index < 2; index += 1) {
+      const ring = document.createElement('span');
+      ring.className = 'pt-send-fx__ring';
+      ring.style.setProperty('--pt-send-color', colors[index % colors.length]);
+      ring.style.setProperty('--pt-send-delay', index * 70 + 'ms');
+      el.appendChild(ring);
+    }
+    const core = document.createElement('span');
+    core.className = 'pt-send-fx__core';
+    core.style.setProperty('--pt-send-color', colors[1] || colors[0]);
+    el.appendChild(core);
+    document.body.appendChild(el);
+    return el;
+  };
+
+  const createBurst = (card, ms, colors) => {
+    const point = anchor(card);
+    const el = document.createElement('div');
+    el.className = 'pt-send-fx';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.left = point.x + 'px';
+    el.style.top = point.y + 'px';
+    el.style.setProperty('--pt-send-duration', ms + 'ms');
+    const count = 10;
+    for (let index = 0; index < count; index += 1) {
+      const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
+      const distance = 28 + (index % 3) * 8;
+      const dot = document.createElement('span');
+      dot.className = 'pt-send-fx__dot';
+      dot.style.setProperty('--pt-send-dx', Math.round(Math.cos(angle) * distance) + 'px');
+      dot.style.setProperty('--pt-send-dy', Math.round(Math.sin(angle) * distance) + 'px');
+      dot.style.setProperty('--pt-send-color', colors[index % colors.length]);
+      dot.style.setProperty('--pt-send-delay', (index % 4) * 12 + 'ms');
+      el.appendChild(dot);
+    }
+    document.body.appendChild(el);
+    return el;
+  };
+
+  const createSweep = (card, ms, colors) => {
+    const parent = card.parentElement;
+    if (!parent) return null;
+    const rect = card.getBoundingClientRect();
+    const parentRect = parent.getBoundingClientRect();
+    const width = 4;
+    const host = document.createElement('div');
+    host.className = 'pt-send-host';
+    host.setAttribute('aria-hidden', 'true');
+    host.style.left = (rect.left - parentRect.left - parent.clientLeft - width) + 'px';
+    host.style.top = (rect.top - parentRect.top - parent.clientTop - width) + 'px';
+    host.style.width = (rect.width + width * 2) + 'px';
+    host.style.height = (rect.height + width * 2) + 'px';
+    host.style.borderRadius = getComputedStyle(card).borderRadius;
+    const rotor = document.createElement('div');
+    rotor.className = 'pt-send-rotor';
+    rotor.style.setProperty('--pt-send-duration', ms + 'ms');
+    rotor.style.setProperty('--pt-send-a', colors[0]);
+    rotor.style.setProperty('--pt-send-b', colors[1]);
+    rotor.style.setProperty('--pt-send-c', colors[2]);
+    host.appendChild(rotor);
+    parent.insertBefore(host, card);
+    return host;
+  };
+
+  const remove = (card, el) => {
+    el.remove();
+    live.delete(el);
+    const current = active.get(card);
+    if (current && current.el === el) active.delete(card);
+  };
+
+  const play = (editor, card) => {
+    if (disposed || reducedMotion() || !card) return;
+    const now = Date.now();
+    const previous = active.get(card);
+    if (previous && now - previous.at < GAP_MS) return;
+    if (previous?.el) {
+      previous.el.remove();
+      live.delete(previous.el);
+    }
+    const ms = duration();
+    const colors = palette();
+    const requested = root.dataset.powertoolsSendEffectStyle;
+    const style = requested === 'sweep' || requested === 'burst' ? requested : 'pulse';
+    let el = null;
+    try {
+      el =
+        style === 'sweep'
+          ? createSweep(card, ms, colors)
+          : style === 'burst'
+            ? createBurst(card, ms, colors)
+            : createPulse(card, ms, colors);
+    } catch {
+      el = null;
+    }
+    if (!el) return;
+    active.set(card, { at: now, el });
+    live.add(el);
+    setTimeout(() => remove(card, el), ms + CLEANUP_MS);
+  };
+
+  const onKeyDown = (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.repeat) return;
+    if (event.isComposing || event.keyCode === 229) return;
+    const target = event.target;
+    const editor =
+      target && target.closest
+        ? target.closest('[data-native-chat-prompt-editor="true"]')
+        : null;
+    if (!editor || !canPlay(editor)) return;
+    play(editor, editor.closest('.native-chat-composer-card'));
+  };
+
+  const onClick = (event) => {
+    if (event.detail > 1) return;
+    const target = event.target;
+    const button =
+      target && target.closest
+        ? target.closest('button[data-variant="composer-primary"][data-size="icon-round"]')
+        : null;
+    if (!button || button.disabled) return;
+    if (button.closest('[data-native-chat-critical-action="stop"]')) return;
+    if (button.querySelector('[data-composer-primary-label]')) return;
+    const card = button.closest('.native-chat-composer-card');
+    const editor = card ? card.querySelector('[data-native-chat-prompt-editor="true"]') : null;
+    if (!editor || !canPlay(editor)) return;
+    play(editor, card);
+  };
+
+  const api = {
+    version: VERSION,
+    sync() {
+      if (root.dataset.powertoolsSendEffect !== 'on') dispose();
+    },
+    diagnostics() {
+      return { bound: !disposed, active: live.size };
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('click', onClick, true);
+      for (const el of live) el.remove();
+      live.clear();
+      if (window.__powertoolsSendEffect === api) delete window.__powertoolsSendEffect;
+    }
+  };
+  window.__powertoolsSendEffect = api;
+
+  document.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('click', onClick, true);
+})()`
+
+/**
  * Runs on every new document. The current page is updated directly; this
  * bootstrap replays the latest config after a reload. Removal clears the
  * localStorage keys, so the bootstrap becomes a no-op.
@@ -866,7 +1132,8 @@ const BOOTSTRAP_SOURCE = `(() => {
     /* localStorage can be unavailable; the direct apply still works. */
   }
 })()
-;${COMPOSER_OBSERVER_SOURCE}`
+;${COMPOSER_OBSERVER_SOURCE}
+;${SEND_EFFECT_SOURCE}`
 
 /**
  * Feature detection for the renderer selectors the injector relies on. The
@@ -918,8 +1185,10 @@ export function buildSource(config) {
       } catch {}
       document.getElementById('powertools-ui-style')?.remove();
       window.__powertoolsComposerObserver?.dispose?.();
+      window.__powertoolsSendEffect?.dispose?.();
+      document.querySelectorAll('.pt-send-fx, .pt-send-host').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify(CSS_VARS)}) root.style.removeProperty(key);
@@ -942,6 +1211,19 @@ export function buildSource(config) {
   const bubbleText = isLightColor(bubbleColor) ? '#111827' : '#ffffff'
   const skinImage = resolveSkinImage(config)
   const skinVeil = Math.min(90, Math.max(0, Number(config.composerSkinVeil) || 0))
+  const sendEffectDuration = Math.min(
+    900,
+    Math.max(280, Number(config.sendEffectDuration) || 460)
+  )
+  const sendEffectStyle = ['pulse', 'sweep', 'burst'].includes(config.sendEffectStyle)
+    ? config.sendEffectStyle
+    : 'pulse'
+  const approvalEffect = ['pulse', 'sweep', 'glow', 'off'].includes(config.approvalEffect)
+    ? config.approvalEffect
+    : 'pulse'
+  const statusEffect = ['sweep', 'pulse', 'glow', 'off'].includes(config.statusEffect)
+    ? config.statusEffect
+    : 'sweep'
   const vars = {
     '--pt-compact-font-size': `${config.compactFontSize}px`,
     '--pt-compact-line-height': String(config.compactLineHeight),
@@ -958,6 +1240,7 @@ export function buildSource(config) {
     '--pt-beam-c': beam[2],
     '--pt-beam-speed': String(config.beamSpeed),
     '--pt-beam-width': `${config.beamWidth}px`,
+    '--pt-send-duration': `${sendEffectDuration}ms`,
     '--pt-sidebar-a': sidebar[0],
     '--pt-sidebar-b': sidebar[1],
     '--pt-sidebar-c': sidebar[2],
@@ -969,6 +1252,10 @@ export function buildSource(config) {
     powertoolsCompact: on(config.compact),
     powertoolsBubble: on(config.userBubble),
     powertoolsComposer: on(config.composerBeam),
+    powertoolsSendEffect: on(config.sendEffect),
+    powertoolsSendEffectStyle: sendEffectStyle,
+    powertoolsApprovalEffect: approvalEffect,
+    powertoolsStatusEffect: statusEffect,
     powertoolsSkin: on(Boolean(skinImage)),
     powertoolsSidebar: on(config.sidebarBeam),
     powertoolsSidebarStyle: config.sidebarStyle,
@@ -995,7 +1282,8 @@ export function buildSource(config) {
     style.textContent = ${JSON.stringify(css)};
     return true;
   })()
-  ;${COMPOSER_OBSERVER_SOURCE}`
+  ;${COMPOSER_OBSERVER_SOURCE}
+  ;${SEND_EFFECT_SOURCE}`
 }
 
 function evaluateValue(response) {
@@ -1059,6 +1347,9 @@ async function removeAll(port) {
           compact: false,
           userBubble: false,
           composerBeam: false,
+          sendEffect: false,
+          approvalEffect: 'off',
+          statusEffect: 'off',
           sidebarBeam: false,
           customCss: ''
         }),

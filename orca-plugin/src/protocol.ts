@@ -220,6 +220,11 @@ export type StatusTotals = {
 
 export type BeamPalette = 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent' | 'quota'
 export type ComposerBeamTrigger = 'content' | 'focus' | 'always' | 'working'
+export type SendEffectStyle = 'pulse' | 'sweep' | 'burst'
+/** How the approval and question cards ask for attention. */
+export type ApprovalEffectStyle = 'pulse' | 'sweep' | 'glow' | 'off'
+/** How the status bar draws the agent activity line. */
+export type StatusEffectStyle = 'sweep' | 'pulse' | 'glow' | 'off'
 export type SidebarBeamStyle = 'sweep' | 'pulse-inner' | 'pulse-outside'
 export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent'
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
@@ -318,6 +323,14 @@ export type UiConfig = {
   compact: boolean
   userBubble: boolean
   composerBeam: boolean
+  /** Play a short one-shot effect when a message is sent. */
+  sendEffect: boolean
+  sendEffectStyle: SendEffectStyle
+  sendEffectDuration: number
+  /** Attention effect for the approval and question cards. */
+  approvalEffect: ApprovalEffectStyle
+  /** Drawing used by the status bar workflow line; `off` draws nothing. */
+  statusEffect: StatusEffectStyle
   sidebarBeam: boolean
   customCss: string
   beamPalette: BeamPalette

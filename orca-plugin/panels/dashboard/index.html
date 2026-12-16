@@ -319,6 +319,13 @@
               </label>
               <label class="ui-toggle setting-item" data-setting>
                 <span>
+                  <span data-i18n="sendEffect">发送特效</span>
+                  <small data-i18n="sendEffectHint">发送消息时播放一次短动画</small>
+                </span>
+                <input id="uiSendEffect" type="checkbox" />
+              </label>
+              <label class="ui-toggle setting-item" data-setting>
+                <span>
                   <span data-i18n="sidebarBeam">侧栏运行流光</span>
                   <small data-i18n="sidebarBeamHint">正在运行的会话显示扫光边框</small>
                 </span>
@@ -361,6 +368,54 @@
                   <input id="uiBeamIdleFade" type="checkbox" />
                   <span data-i18n="beamIdleFade">空闲淡出</span>
                 </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="sendEffectOptions">发送特效选项</h2>
+              <button type="button" class="ui-reset" data-reset="sendEffect" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiSendEffectStyle" data-i18n="sendEffectStyle">样式</label>
+                <select id="uiSendEffectStyle"></select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiSendEffectDuration" data-i18n="sendEffectDuration">时长</label>
+                <div class="range-row">
+                  <input id="uiSendEffectDuration" type="range" min="280" max="900" step="20" aria-label="时长" />
+                  <input id="uiSendEffectDurationValue" type="number" min="280" max="900" step="20" aria-label="时长数值" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="approvalOptions">审批提示</h2>
+              <button type="button" class="ui-reset" data-reset="approval" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiApprovalEffect" data-i18n="approvalEffect">提示样式</label>
+                <select id="uiApprovalEffect"></select>
+                <small data-i18n="approvalEffectHint">审批等待时如何提示</small>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <div class="group-head">
+              <h2 class="group-title" data-i18n="statusOptions">底部状态栏</h2>
+              <button type="button" class="ui-reset" data-reset="status" data-i18n="resetGroup">重置本组</button>
+            </div>
+            <div class="ui-grid">
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label for="uiStatusEffect" data-i18n="statusEffect">提示样式</label>
+                <select id="uiStatusEffect"></select>
+                <small data-i18n="statusEffectHint">Agent 工作时状态栏如何提示</small>
               </div>
             </div>
           </section>
@@ -762,6 +817,29 @@
           userBubbleHint: '为用户消息添加底色、圆角与阴影',
           composerBeam: '输入框流光',
           composerBeamHint: '按触发方式显示流光',
+          sendEffect: '发送特效',
+          sendEffectHint: '发送消息时播放一次短动画',
+          sendEffectOptions: '发送特效选项',
+          sendEffectStyle: '样式',
+          sendEffectStylePulse: '涟漪脉冲',
+          sendEffectStyleSweep: '边框扫光',
+          sendEffectStyleBurst: '粒子爆发',
+          sendEffectDuration: '时长',
+          sendEffectDurationValue: '时长数值',
+          approvalOptions: '审批提示',
+          approvalEffect: '提示样式',
+          approvalEffectHint: '审批等待时如何提示',
+          approvalEffectPulse: '脉冲环',
+          approvalEffectSweep: '扫光',
+          approvalEffectGlow: '呼吸光',
+          approvalEffectOff: '关闭',
+          statusOptions: '底部状态栏',
+          statusEffect: '提示样式',
+          statusEffectHint: 'Agent 工作时状态栏如何提示',
+          statusEffectSweep: '扫光',
+          statusEffectPulse: '呼吸',
+          statusEffectGlow: '柔光',
+          statusEffectOff: '关闭',
           beamTrigger: '触发方式',
           beamTriggerContent: '输入内容时',
           beamTriggerFocus: '聚焦输入框时',
@@ -1039,6 +1117,29 @@
           userBubbleHint: 'Add a surface, radius and shadow to your messages',
           composerBeam: 'Composer beam',
           composerBeamHint: 'Show the beam according to the trigger',
+          sendEffect: 'Send effect',
+          sendEffectHint: 'Play a short animation when a message is sent',
+          sendEffectOptions: 'Send effect options',
+          sendEffectStyle: 'Style',
+          sendEffectStylePulse: 'Ripple pulse',
+          sendEffectStyleSweep: 'Border sweep',
+          sendEffectStyleBurst: 'Particle burst',
+          sendEffectDuration: 'Duration',
+          sendEffectDurationValue: 'Duration value',
+          approvalOptions: 'Approval alert',
+          approvalEffect: 'Alert style',
+          approvalEffectHint: 'How the approval card asks for attention',
+          approvalEffectPulse: 'Pulse ring',
+          approvalEffectSweep: 'Sweep',
+          approvalEffectGlow: 'Glow',
+          approvalEffectOff: 'Off',
+          statusOptions: 'Status bar',
+          statusEffect: 'Effect',
+          statusEffectHint: 'How the status bar signals agent activity',
+          statusEffectSweep: 'Sweep',
+          statusEffectPulse: 'Pulse',
+          statusEffectGlow: 'Glow',
+          statusEffectOff: 'Off',
           beamTrigger: 'Trigger',
           beamTriggerContent: 'While there is content',
           beamTriggerFocus: 'While the composer is focused',
@@ -1272,6 +1373,26 @@
         ['working', 'beamTriggerWorking']
       ]
 
+      const SEND_EFFECT_STYLE_OPTIONS = [
+        ['pulse', 'sendEffectStylePulse'],
+        ['sweep', 'sendEffectStyleSweep'],
+        ['burst', 'sendEffectStyleBurst']
+      ]
+
+      const APPROVAL_EFFECT_OPTIONS = [
+        ['pulse', 'approvalEffectPulse'],
+        ['sweep', 'approvalEffectSweep'],
+        ['glow', 'approvalEffectGlow'],
+        ['off', 'approvalEffectOff']
+      ]
+
+      const STATUS_EFFECT_OPTIONS = [
+        ['sweep', 'statusEffectSweep'],
+        ['pulse', 'statusEffectPulse'],
+        ['glow', 'statusEffectGlow'],
+        ['off', 'statusEffectOff']
+      ]
+
       const SIDEBAR_STYLE_OPTIONS = [
         ['sweep', 'styleSweep'],
         ['pulse-inner', 'stylePulseInner'],
@@ -1299,6 +1420,9 @@
 
       const OPTION_LABEL_KEYS = new Map([
         ...BEAM_PALETTE_OPTIONS,
+        ...SEND_EFFECT_STYLE_OPTIONS,
+        ...APPROVAL_EFFECT_OPTIONS,
+        ...STATUS_EFFECT_OPTIONS,
         ...SIDEBAR_STYLE_OPTIONS,
         ...SIDEBAR_PALETTE_OPTIONS,
         ...BUBBLE_PRESET_OPTIONS
@@ -1338,6 +1462,7 @@
           compact: true,
           userBubble: true,
           composerBeam: true,
+          sendEffect: true,
           sidebarBeam: true
         },
         beam: {
@@ -1346,6 +1471,16 @@
           beamWidth: 2,
           beamIdleFade: true,
           beamTrigger: 'focus'
+        },
+        sendEffect: {
+          sendEffectStyle: 'pulse',
+          sendEffectDuration: 460
+        },
+        approval: {
+          approvalEffect: 'pulse'
+        },
+        status: {
+          statusEffect: 'sweep'
         },
         sidebar: {
           sidebarStyle: 'sweep',
@@ -1377,6 +1512,11 @@
         'compact',
         'userBubble',
         'composerBeam',
+        'sendEffect',
+        'sendEffectStyle',
+        'sendEffectDuration',
+        'approvalEffect',
+        'statusEffect',
         'sidebarBeam',
         'customCss',
         'beamPalette',
@@ -1407,6 +1547,8 @@
         uiBeamWidthValue: 'beamWidthValue',
         uiBeamSpeed: 'beamSpeed',
         uiBeamSpeedValue: 'beamSpeedValue',
+        uiSendEffectDuration: 'sendEffectDuration',
+        uiSendEffectDurationValue: 'sendEffectDurationValue',
         uiCompactFontSize: 'fontSize',
         uiCompactFontSizeValue: 'fontSizeValue',
         uiCompactLineHeight: 'lineHeight',
@@ -1810,6 +1952,8 @@
           rect.setAttribute('height', barHeight.toFixed(1))
           rect.setAttribute('rx', Math.min(3, barWidth / 2).toFixed(1))
           rect.setAttribute('class', 'bar-rect')
+          // Stagger the one-shot grow-from-baseline animation (visual.css).
+          rect.style.setProperty('--i', String(index))
           svg.append(rect)
 
           const hit = svgNode('rect')
@@ -2053,6 +2197,8 @@
         const line = svgNode('path')
         line.setAttribute('d', linePath)
         line.setAttribute('class', 'speed-line')
+        // Normalise the path length so one dash unit covers the whole line.
+        line.setAttribute('pathLength', '1')
         svg.append(area, line)
 
         const last = points[points.length - 1]
@@ -2532,6 +2678,7 @@
           compact: 'uiCompact',
           userBubble: 'uiUserBubble',
           composerBeam: 'uiComposerBeam',
+          sendEffect: 'uiSendEffect',
           sidebarBeam: 'uiSidebarBeam'
         }
         for (const [key, id] of Object.entries(ids)) {
@@ -2543,6 +2690,14 @@
         setRange('uiBeamWidth', 'uiBeamWidthValue', config.beamWidth)
         setRange('uiBeamSpeed', 'uiBeamSpeedValue', config.beamSpeed)
         byId('uiBeamIdleFade').checked = config.beamIdleFade === true
+        byId('uiSendEffectStyle').value = config.sendEffectStyle
+        setRange(
+          'uiSendEffectDuration',
+          'uiSendEffectDurationValue',
+          config.sendEffectDuration
+        )
+        byId('uiApprovalEffect').value = config.approvalEffect
+        byId('uiStatusEffect').value = config.statusEffect
         byId('uiSidebarStyle').value = config.sidebarStyle
         byId('uiSidebarPalette').value = config.sidebarPalette
         setRange('uiCompactFontSize', 'uiCompactFontSizeValue', config.compactFontSize)
@@ -2664,6 +2819,18 @@
         fillUiSelect(
           'uiBeamTrigger',
           BEAM_TRIGGER_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiSendEffectStyle',
+          SEND_EFFECT_STYLE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiApprovalEffect',
+          APPROVAL_EFFECT_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiStatusEffect',
+          STATUS_EFFECT_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
           'uiSidebarStyle',
@@ -3605,6 +3772,7 @@
           userBubble: 'uiUserBubble',
           composerBeam: 'uiComposerBeam',
           composerSkin: 'uiComposerSkin',
+          sendEffect: 'uiSendEffect',
           sidebarBeam: 'uiSidebarBeam'
         }
         for (const [key, id] of Object.entries(toggles)) {
@@ -3618,6 +3786,15 @@
         })
         byId('uiBeamTrigger').addEventListener('change', (event) => {
           void saveUi({ beamTrigger: event.target.value })
+        })
+        byId('uiSendEffectStyle').addEventListener('change', (event) => {
+          void saveUi({ sendEffectStyle: event.target.value })
+        })
+        byId('uiApprovalEffect').addEventListener('change', (event) => {
+          void saveUi({ approvalEffect: event.target.value })
+        })
+        byId('uiStatusEffect').addEventListener('change', (event) => {
+          void saveUi({ statusEffect: event.target.value })
         })
         byId('uiSidebarStyle').addEventListener('change', (event) => {
           void saveUi({ sidebarStyle: event.target.value })
@@ -3661,6 +3838,14 @@
 
         bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
         bindRange('uiBeamSpeed', 'uiBeamSpeedValue', 'beamSpeed', 0.25, 2, 0.25)
+        bindRange(
+          'uiSendEffectDuration',
+          'uiSendEffectDurationValue',
+          'sendEffectDuration',
+          280,
+          900,
+          20
+        )
         bindRange('uiCompactFontSize', 'uiCompactFontSizeValue', 'compactFontSize', 12, 18, 1)
         bindRange('uiCompactLineHeight', 'uiCompactLineHeightValue', 'compactLineHeight', 1.2, 1.8, 0.05)
         bindRange('uiCompactFontWeight', 'uiCompactFontWeightValue', 'compactFontWeight', 300, 700, 100)
@@ -3699,6 +3884,9 @@
               compact: false,
               userBubble: false,
               composerBeam: false,
+              sendEffect: false,
+              approvalEffect: 'off',
+              statusEffect: 'off',
               composerSkin: false,
               sidebarBeam: false,
               customCss: ''
