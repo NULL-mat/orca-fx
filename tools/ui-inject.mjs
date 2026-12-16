@@ -3018,7 +3018,7 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
 }
 
 function usage() {
-  console.log(`Orca FX 界面注入器
+  console.log(`FX for Orca 界面注入器
 
 用法：
   node ui-inject.mjs --watch        连接、注入并监听配置变化

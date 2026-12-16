@@ -40,12 +40,12 @@ test('answers a dashboard snapshot from the local Orca database', async () => {
   assert.equal(ui.visible, true)
 
   const summary = await worker.request('dashboard.summary')
-  assert.match(summary, /^Orca FX: /)
+  assert.match(summary, /^FX for Orca: /)
 
   const english = await worker.request('dashboard.summary', { language: 'en' })
-  assert.match(english, /^Orca FX: /)
+  assert.match(english, /^FX for Orca: /)
   const chinese = await worker.request('dashboard.summary', { language: 'zh-CN' })
-  assert.match(chinese, /^Orca FX：/)
+  assert.match(chinese, /^FX for Orca：/)
 
   // The experimental journal ledger is off by default. The worker refuses the
   // read before touching the database, and the flag is part of GuardStatus.

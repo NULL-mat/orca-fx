@@ -63,9 +63,9 @@ const READ_TOOLS = new Set([
 ])
 
 const R1_REASON =
-  'Orca FX 守卫 R1：已拦截灾难性删除/格式化命令。请改用更窄的目标路径，或先在终端确认。'
+  'FX for Orca 守卫 R1：已拦截灾难性删除/格式化命令。请改用更窄的目标路径，或先在终端确认。'
 const R3_REASON =
-  'Orca FX 守卫 R3：已拦截发往终端的灾难性命令。请在终端里手动执行，或拆分为更窄的命令。'
+  'FX for Orca 守卫 R3：已拦截发往终端的灾难性命令。请在终端里手动执行，或拆分为更窄的命令。'
 
 function recordOf(input: unknown): Record<string, unknown> | null {
   return input && typeof input === 'object' && !Array.isArray(input)

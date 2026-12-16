@@ -1,19 +1,45 @@
-# Orca FX
+# FX for Orca
 
-Orca FX 是面向 Orca 的组件 UI 特效与界面增强插件。主要能力包括输入框动态光效、发送/审批/状态栏特效、全局背景、侧栏光效、思维球与液态金属等；同时保留**只读**的本地用量与上下文遥测（只读 Orca 数据库，只写插件自己的配置目录）。
+<div align="center">
+  <p><strong>面向 Orca 的组件 UI 特效、动态光效与本地用量遥测插件（产品别名 Orca FX）</strong></p>
+  <p>
+    <a href="RELEASE.md"><img src="https://img.shields.io/badge/version-0.2.0-2563eb" height="20" alt="Version 0.2.0" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/NULL-mat/orca-fx?label=License&color=16a34a" height="20" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/Orca-%3E%3D1.4.310-0f172a" height="20" alt="Orca >= 1.4.310" />
+    <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
+  </p>
+</div>
 
-- 右侧栏 `Orca FX` 面板：请求数、会话/轮次/工作区、Token 汇总、估算费用、缓存命中率、平均/峰值 tok/s、TTFT（平均 / P50 / P90 / 最近）、速度曲线、上下文占用与压缩次数。
+<p align="center">
+  <img src="assets/cover.png" alt="FX for Orca 特效面板封面" width="720" />
+</p>
+
+> **项目说明**：插件显示名为 **FX for Orca**，仓库名仍为 `orca-fx`，产品别名 **Orca FX** 保留在描述性文字中。由 **NULL-mat** 开发与维护；第三方组件、版权与 MIT 许可见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
+
+FX for Orca（Orca FX）是面向 Orca 的组件 UI 特效与界面增强插件。主要能力包括输入框动态光效、发送/审批/状态栏特效、全局背景、侧栏光效、思维球与液态金属等；同时保留**只读**的本地用量与上下文遥测（只读 Orca 数据库，只写插件自己的配置目录）。
+
+## 功能
+
+- 右侧栏 `FX for Orca` 面板：请求数、会话/轮次/工作区、Token 汇总、估算费用、缓存命中率、平均/峰值 tok/s、TTFT（平均 / P50 / P90 / 最近）、速度曲线、上下文占用与压缩次数。
 - 筛选：时间范围（全部 / 今天 / 24 小时 / 7 天 / 30 天）、Provider、模型、工作区、全文搜索。
 - 每日 Token 柱状图（含 30 天合计），按 Provider / 模型 / 工作区分布，最近请求明细表（逐行 TTFT / 流式耗时 / TPS 口径 / 上下文 / 压缩标记）。
 - 状态栏 `Token <总 Token>` 与 `界面` 两项，按设置间隔刷新；两项不绑定命令，点击不会执行插件命令。可在设置 → 状态栏项目中分别隐藏。
 - 中英双语界面（`auto` 跟随 Orca locale，或固定语言）。
 
+## 发布状态
+
+- 当前版本：`0.2.0`
+- 发布说明：[RELEASE.md](RELEASE.md)
+- 适用：Orca `>= 1.4.310` / Node.js `>= 22.13`
+- 市场标识：manifest id `fx`，社区目录 ID `null-mat.fx`，显示名 `FX for Orca`
+- 数据：只读本地 Orca / Antigravity 数据，不上传
+
 ## 界面增强
 
 ### 官方支持（无需重启）
 
-- **主题包**：设置 → 外观 → 主题，可选用 **Orca FX 石墨（深色）** 与 **Orca FX 纸张（浅色）**；终端配色同名可选。
-- **单一 Orca FX 面板**：右侧栏只有一个 `Orca FX` 面板，五个页签：
+- **主题包**：设置 → 外观 → 主题，可选用 **FX for Orca 石墨（深色）** 与 **FX for Orca 纸张（浅色）**；终端配色同名可选。
+- **单一 FX for Orca 面板**：右侧栏只有一个 `FX for Orca` 面板，五个页签：
   - `概览`：请求/会话/Token/费用/缓存卡片、每日 Token 柱状图、速度与首字（平均/峰值 TPS、TTFT 平均/P50/P90/最近、流式请求数）、上下文占用条与压缩次数、速度曲线、Provider 分布，以及模型/工作区统计表；日志在 `turnLimit` 处截断时显示提示。
   - `请求`：默认只看当前聊天，可切回全部请求；搜索与筛选、TTFT / 流式耗时 / TPS 口径（整体 TPS 在提示中）、上下文占用与压缩标记、请求详情抽屉、复制 JSON、分页（最多 200 条）；只有上下文、没有 token 用量的 `report` 轮次以 `—` 显示 token 字段。
   - `守卫`：Agent 运行中心（每个真实会话一张机器人卡、全局指标、真实事件拓扑、执行时间线与回放）、安全中心、审计事件表（决策/来源过滤、搜索、分页、清空）；后端未就绪或数据无法关联时显示明确的空态/错误态，不伪造拓扑。
@@ -112,7 +138,7 @@ node .\tools\ui-inject.mjs --remove
 回滚：
 
 ```powershell
-node "D:\project\orca插件\orca-plugin\tools\ui-inject.mjs" --remove
+node .\tools\ui-inject.mjs --remove
 Copy-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Orca.lnk.powertools-backup" "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Orca.lnk" -Force
 Copy-Item ([Environment]::GetFolderPath('Desktop') + '\Orca.lnk.powertools-backup') ([Environment]::GetFolderPath('Desktop') + '\Orca.lnk') -Force
 Remove-Item ([Environment]::GetFolderPath('Desktop') + '\Orca (Powertools).lnk') -ErrorAction SilentlyContinue
@@ -136,11 +162,12 @@ Antigravity 数据优先使用 `agy-sessions` 的 conversation DB；如果某个
 
 ```sh
 orca plugin validate .
-orca plugin dev load .
-orca plugin open orca-fx
+orca plugin inspect . --json
 orca plugin test .
-orca plugin dev reload .\orca-plugin
-orca plugin dev unload .\orca-plugin
+orca plugin dev load .
+orca plugin open local.fx
+orca plugin dev reload .
+orca plugin dev unload .
 ```
 
 `orca plugin dev load .` 会打印审批指纹；按提示执行 `--approve <fingerprint>`。修改 `src/` 或 `panels/` 后保存即可重载。
@@ -148,7 +175,14 @@ orca plugin dev unload .\orca-plugin
 ## 目录
 
 ```text
-orca-plugin.json                # manifest v2, trusted-worker
+orca-plugin.json                # manifest v2, trusted-worker, marketplace metadata
+LICENSE                         # MIT 许可
+NOTICE.md                       # 版权与第三方组件声明
+RELEASE.md                      # 发布说明
+assets/icon.png                 # 128×128 插件图标（清单引用）
+assets/cover.png                # 1600×1000 16:10 封面（清单引用）
+docs/images/                    # 面板截图（文档使用）
+docs/MARKETPLACE.md             # 社区市场上架说明与规则证据
 skins.json                      # 可编辑的内置皮肤库（id / 名称 / 推荐遮罩 / data URL）
 src/worker.ts                   # activate: RPC、状态栏、UI 配置
 src/protocol.ts                 # 面板 <-> worker 类型
@@ -160,9 +194,9 @@ src/ui/config.ts                # UI 开关配置与注入器状态文件
 src/ui/skins.ts                 # 皮肤库读取与 IPC 上限校验
 src/hooks/                      # 工具/终端审计、守卫规则、阶段时间线与 hook 注册
 src/vendor/                     # 从 agy-powertools 复制的 Antigravity DB 解析器（MIT）
-panels/dashboard/index.html     # Orca FX 单面板（七页签 + 皮肤库 + 守卫）
+panels/dashboard/index.html     # FX for Orca 单面板（特效/概览/请求/守卫/关于）
 panels/dashboard/visual.css      # 面板唯一样式源（内联样式已合并到这里）
-themes/                         # Orca FX 石墨 / 纸张 应用主题
+themes/                         # FX for Orca 石墨 / 纸张 应用主题
 terminal/                       # 同名终端配色
 tools/powertools-ui.css         # 主界面注入的 CSS
 tools/ui-inject.mjs             # 本地 CDP 注入器
@@ -176,7 +210,9 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 
 ## 说明
 
-- 插件 id 为 `orca-fx`，publisher 由安装来源推导（本地文件夹为 `local`）；面板显示为 `local.orca-fx`。
-- 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准（当前 `0.1.0` / `>=1.4.310`）。
+- manifest id 为 `fx`，显示名为 `FX for Orca`，publisher 由安装来源推导：社区目录安装键为 `null-mat.fx`，本地开发文件夹面板显示为 `local.fx`；仓库名仍为 `orca-fx`。
+- **身份变更说明**：从 `orca-fx` 改为 `fx` 会改变 Orca 中已安装/索引的插件身份（旧本地键 `local.orca-fx` → `local.fx`，社区目录键为 `null-mat.fx`），因此 Orca 自身的插件设置、审批与启用状态可能需要重新确认或会重置。插件自定义数据目录仍保留为 `%APPDATA%\orca\orca-fx`，并继续从旧 `agy-powertools` 目录迁移 `ui-config.json` / `ui-status.json` / 审计日志，现有配置与审计不会丢失。
+- 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准（当前 `0.2.0` / `>=1.4.310`）。
+- 市场元数据（`license` / `repository` / `author` / `icon` / `cover`）与仓库资产见 `orca-plugin.json`、`assets/`；上架规则证据与风险说明见 [docs/MARKETPLACE.md](docs/MARKETPLACE.md)。
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
 - `src/vendor/database.mjs` 与 `protobuf.mjs` 复制自 agy-powertools（MIT），见 `src/vendor/NOTICE.md`。

@@ -93,12 +93,12 @@ function summaryText(totals: StatusTotals, language: unknown): string {
   if (!totals.available) {
     // Keep the local database location (and any reason that may embed it)
     // out of the status bar; the panel exposes typed diagnostics instead.
-    return 'Orca FX: unavailable'
+    return 'FX for Orca: unavailable'
   }
 
   if (isChinese(language)) {
     return [
-      `Orca FX：${totals.sessions} 会话`,
+      `FX for Orca：${totals.sessions} 会话`,
       `${totals.turns} 轮`,
       `${formatCompact(totals.totalTokens)} Token`,
       `缓存 ${percent(totals.cacheHitRate)}`
@@ -106,7 +106,7 @@ function summaryText(totals: StatusTotals, language: unknown): string {
   }
 
   return [
-    `Orca FX: ${totals.sessions} sessions`,
+    `FX for Orca: ${totals.sessions} sessions`,
     `${totals.turns} turns`,
     `${formatCompact(totals.totalTokens)} tokens`,
     `cache ${percent(totals.cacheHitRate)}`
@@ -229,8 +229,8 @@ async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {
         ? `${totals.requests} 次请求 · ${formatCompact(totals.totalTokens)} Token${cost}`
         : `${totals.requests} requests · ${formatCompact(totals.totalTokens)} tokens${cost}`
       : zh
-        ? 'Orca FX：未找到 Orca 会话数据库'
-        : 'Orca FX: Orca session database not found'
+        ? 'FX for Orca：未找到 Orca 会话数据库'
+        : 'FX for Orca: Orca session database not found'
     await orca.host.call('statusBar.update', {
       id: 'quota',
       text,
@@ -276,11 +276,11 @@ async function refreshUiStatusBar(orca: OrcaWorkerApi): Promise<void> {
     const text = config.compact ? (zh ? '紧凑' : 'Compact') : zh ? '界面' : 'UI'
     const tooltip = status.connected
       ? zh
-        ? `Orca FX 界面：已连接 ${status.targets} 个目标`
-        : `Orca FX UI: connected · ${status.targets} target(s)`
+        ? `FX for Orca 界面：已连接 ${status.targets} 个目标`
+        : `FX for Orca UI: connected · ${status.targets} target(s)`
       : zh
-        ? 'Orca FX 界面：注入器未连接'
-        : 'Orca FX UI: injector not connected'
+        ? 'FX for Orca 界面：注入器未连接'
+        : 'FX for Orca UI: injector not connected'
     await orca.host.call('statusBar.update', {
       id: 'ui',
       text,
@@ -440,7 +440,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
   orca.panels.handle('audit.clear', () => {
     if (!auditLog) return { cleared: true as const, path: '', removedFiles: 0 }
-    orca.log('Orca FX 审计日志已清空')
+    orca.log('FX for Orca 审计日志已清空')
     return auditLog.clear()
   })
   orca.panels.handle('phases.snapshot', () =>
@@ -497,7 +497,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   // One immediate identity read, then only on status events (coalesced).
   void livePublisher?.publishNow()
 
-  orca.log(`Orca FX 工作线程已就绪；每 ${settings.refreshSeconds} 秒刷新一次`)
+  orca.log(`FX for Orca 工作线程已就绪；每 ${settings.refreshSeconds} 秒刷新一次`)
 }
 
 export function deactivate(): void {
