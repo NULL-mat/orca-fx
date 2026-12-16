@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readUiConfig, writeUiConfig } from './config'
+import { readUiConfig, readUiStatus, uiStatusBarState, writeUiConfig, writeUiStatus } from './config'
 
 const TINY =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII='
@@ -617,6 +617,58 @@ test('frosted crystal patches persist one field at a time', () => {
     assert.equal(second.crystalPlacement, 'all')
     assert.equal(second.crystalColor, '#a8d8ec')
     assert.equal(second.crystalDensity, 72)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('readUiStatus keeps the reconnecting state distinct from failures', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-status-'))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
+  try {
+    writeUiStatus(
+      {
+        connected: false,
+        reconnecting: true,
+        appliedAt: null,
+        targets: 0,
+        error: '调试端口 64379 无法连接',
+        version: null
+      },
+      env
+    )
+    const reconnecting = readUiStatus(env)
+    assert.equal(reconnecting.connected, false)
+    assert.equal(reconnecting.reconnecting, true)
+    assert.equal(uiStatusBarState(reconnecting, true).tone, 'accent')
+    assert.match(uiStatusBarState(reconnecting, true).tooltip, /正在重新连接/)
+    assert.match(uiStatusBarState(reconnecting, false).tooltip, /reconnecting/i)
+
+    writeUiStatus(
+      {
+        connected: true,
+        reconnecting: false,
+        appliedAt: 123,
+        targets: 2,
+        error: null,
+        version: null
+      },
+      env
+    )
+    const connected = readUiStatus(env)
+    assert.equal(connected.connected, true)
+    assert.equal(connected.reconnecting, false)
+    assert.equal(uiStatusBarState(connected, true).tone, 'success')
+
+    // A legacy status file without the new field defaults to not reconnecting.
+    writeFileSync(
+      join(root, 'orca-fx', 'ui-status.json'),
+      JSON.stringify({ connected: false, appliedAt: null, targets: 0, error: null })
+    )
+    const legacy = readUiStatus(env)
+    assert.equal(legacy.reconnecting, false)
+    assert.equal(uiStatusBarState(legacy, true).tone, 'neutral')
+    assert.match(uiStatusBarState(legacy, true).tooltip, /注入器未连接/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

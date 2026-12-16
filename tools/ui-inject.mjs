@@ -206,11 +206,20 @@ function migrateLegacyDataDir() {
 migrateLegacyDataDir()
 
 const LOCK_STALE_MS = 45_000
+const LOCK_MALFORMED_STALE_MS = 5_000
 const LOCK_HEARTBEAT_MS = 10_000
 /** The worker may only replace a cold-started Orca, never a session in use. */
 export const AUTO_RELAUNCH_MAX_AGE_MS = 120_000
+/**
+ * A process launched by Orca's updater (`--updated`) is still fresh work at
+ * startup; allow a little extra time for the plugin host to come up, but keep
+ * the window bounded so a long-running session is never killed.
+ */
+export const AUTO_RELAUNCH_UPDATED_MAX_AGE_MS = 180_000
 /** One attempted relaunch per window, even across plugin reloads. */
 export const AUTO_RELAUNCH_COOLDOWN_MS = 10 * 60_000
+/** Do not run the PowerShell process probe on every reconnect tick. */
+export const AUTO_RELAUNCH_PROBE_INTERVAL_MS = 5_000
 export const OBSERVER_DEBOUNCE_MS = 90
 export const OBSERVER_IDLE_MS = 1200
 export const OBSERVER_DISCOVERY_MS = 1500
@@ -219,8 +228,10 @@ let lockToken = null
 let lockHeartbeat = null
 let lockError = null
 let shutdownRequested = false
-let autoRelaunchChecked = false
 let autoRelaunchRequested = false
+let lastRelaunchProbe = null
+let lastRelaunchLogKey = ''
+let lastRelaunchLogAt = 0
 
 const log = (...args) => console.log('[powertools-ui]', ...args)
 
@@ -237,8 +248,10 @@ function readJson(path, fallback) {
  * OS probes so the policy can be tested without starting or stopping Orca.
  *
  * `ageMs` is how long the main Orca process has been running. Only a cold
- * start qualifies, and a recent marker blocks a retry loop even if Orca is
- * reloaded with a different process id.
+ * start (or a freshly updated process within the bounded update window)
+ * qualifies, and a recent marker blocks a retry loop even if Orca is reloaded
+ * with a different process id. When the process command line still carries
+ * `--remote-debugging-port`, the port is merely starting up: never relaunch.
  */
 export function autoRelaunchDecision({
   isWorker,
@@ -247,17 +260,90 @@ export function autoRelaunchDecision({
   marker,
   now = Date.now(),
   maxAgeMs = AUTO_RELAUNCH_MAX_AGE_MS,
-  cooldownMs = AUTO_RELAUNCH_COOLDOWN_MS
+  updatedMaxAgeMs = AUTO_RELAUNCH_UPDATED_MAX_AGE_MS,
+  cooldownMs = AUTO_RELAUNCH_COOLDOWN_MS,
+  hasDebugPortFlag = null,
+  updated = false
 }) {
   if (!isWorker) return { ok: false, reason: 'not-worker' }
+  if (hasDebugPortFlag === true) return { ok: false, reason: 'has-debug-flag' }
   if (!Number.isInteger(pid) || pid <= 0) return { ok: false, reason: 'no-process' }
   if (!Number.isFinite(ageMs) || ageMs < 0) return { ok: false, reason: 'unknown-age' }
-  if (ageMs > maxAgeMs) return { ok: false, reason: 'not-cold-start' }
+  const limit = updated === true ? Math.max(maxAgeMs, updatedMaxAgeMs) : maxAgeMs
+  if (ageMs > limit) return { ok: false, reason: 'not-cold-start' }
   const attemptedAt = Number(marker?.attemptedAt)
   if (Number.isFinite(attemptedAt) && attemptedAt > 0 && now - attemptedAt < cooldownMs) {
     return { ok: false, reason: 'cooldown' }
   }
-  return { ok: true, reason: 'cold-start' }
+  return { ok: true, reason: updated === true ? 'updated-cold-start' : 'cold-start' }
+}
+
+/**
+ * Parse the single line written by the Windows process probe:
+ * `<pid> <ageMs> <hasDebugPortFlag:1|0|?> <updated:1|0|?>`.
+ */
+export function parseOrcaProcessInfoOutput(output) {
+  const [pidText, ageText, flagText, updatedText] = String(output ?? '')
+    .trim()
+    .split(/\s+/)
+  const pid = Number(pidText)
+  const ageMs = Number(ageText)
+  if (!Number.isInteger(pid) || pid <= 0 || !Number.isFinite(ageMs) || ageMs < 0) {
+    return null
+  }
+  const flag = (value) => (value === '1' ? true : value === '0' ? false : null)
+  return {
+    pid,
+    ageMs,
+    hasDebugPortFlag: flag(flagText),
+    updated: updatedText === '1'
+  }
+}
+
+/**
+ * Translate a missing/unreachable debug port into the status the panel
+ * should show. Transient states are marked `reconnecting: true`; only a
+ * confirmed denial on a long-running Orca becomes a permanent failure.
+ */
+export function missingPortStatus({
+  relaunch = null,
+  port = null,
+  stalePort = false,
+  reconnectingMessage = null
+} = {}) {
+  if (relaunch?.launched) {
+    return {
+      reconnecting: true,
+      message: relaunch.message ?? '正在重启 Orca 并等待调试端口…'
+    }
+  }
+  if (relaunch?.reason === 'has-debug-flag') {
+    return {
+      reconnecting: true,
+      message: stalePort
+        ? `检测到 Orca 正在运行，但调试端口 ${port} 暂不可用，正在重新连接…`
+        : 'Orca 正在启动调试端口，正在重新连接…'
+    }
+  }
+  if (relaunch?.reason === 'not-cold-start' || relaunch?.reason === 'cooldown') {
+    const ageSeconds = Math.round((relaunch?.info?.ageMs ?? 0) / 1000)
+    const why =
+      relaunch.reason === 'cooldown'
+        ? '自动重启冷却中'
+        : `已运行 ${ageSeconds} 秒，超过自动重启窗口`
+    return {
+      reconnecting: false,
+      message: `Orca 正在运行但没有调试端口（${why}）。请退出 Orca 后使用带 --remote-debugging-port=0 的快捷方式启动。`
+    }
+  }
+  return {
+    reconnecting: true,
+    message:
+      reconnectingMessage ??
+      (stalePort
+        ? `调试端口 ${port} 已失效，正在等待 Orca 重新写入端口…`
+        : '未检测到调试端口，正在等待 Orca 暴露调试端口…')
+  }
 }
 
 function readRelaunchMarker() {
@@ -276,27 +362,21 @@ function writeRelaunchMarker(entry) {
   }
 }
 
-/** Main Orca process id and age, read from Windows' process table. */
+/** Main Orca process id, age and launch flags, read from Windows' process table. */
 function mainOrcaProcessInfo() {
   if (process.platform !== 'win32') return null
   try {
     const script = [
       `$p = Get-Process -Name Orca -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1`,
-      `if ($p) { $id = $p.Id; $start = $p.StartTime } else { $q = Get-CimInstance Win32_Process -Filter "Name='Orca.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir=' -and $_.CommandLine -notmatch '--max-semi-space-size' -and $_.CommandLine -notmatch '\\.js' } | Select-Object -First 1; if ($q) { $id = $q.ProcessId; $start = $q.CreationDate } }`,
-      `if ($id) { $age = [int64]((Get-Date) - $start).TotalMilliseconds; Write-Output ("{0} {1}" -f $id, $age) }`
+      `if ($p) { $id = $p.Id; $start = $p.StartTime; $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue).CommandLine } else { $q = Get-CimInstance Win32_Process -Filter "Name='Orca.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -notmatch '--user-data-dir=' -and $_.CommandLine -notmatch '--max-semi-space-size' -and $_.CommandLine -notmatch '\\.js' } | Sort-Object CreationDate -Descending | Select-Object -First 1; if ($q) { $id = $q.ProcessId; $start = $q.CreationDate; $cmd = $q.CommandLine } }`,
+      `if ($id) { $age = [int64]((Get-Date) - $start).TotalMilliseconds; $flag = '?'; $upd = '?'; if ($cmd) { if ($cmd -match '--remote-debugging-port(?:=|\\s|$)') { $flag = '1' } else { $flag = '0' }; if ($cmd -match '(?:^|\\s)--updated(?:\\s|$)') { $upd = '1' } else { $upd = '0' } }; Write-Output ("{0} {1} {2} {3}" -f $id, $age, $flag, $upd) }`
     ].join('; ')
     const output = execFileSync(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', script],
       { encoding: 'utf8', windowsHide: true, timeout: 8000 }
     ).trim()
-    const [pidText, ageText] = output.split(/\s+/)
-    const pid = Number(pidText)
-    const ageMs = Number(ageText)
-    if (!Number.isInteger(pid) || pid <= 0 || !Number.isFinite(ageMs) || ageMs < 0) {
-      return null
-    }
-    return { pid, ageMs }
+    return parseOrcaProcessInfoOutput(output)
   } catch {
     return null
   }
@@ -401,10 +481,12 @@ function statusPayload({
   appliedAt = null,
   targets = 0,
   error = null,
-  selectors = null
+  selectors = null,
+  reconnecting = false
 }) {
   return {
     connected,
+    reconnecting,
     appliedAt,
     targets,
     error,
@@ -484,6 +566,13 @@ function lockAgeMs() {
 function startLockHeartbeat() {
   if (lockHeartbeat) clearInterval(lockHeartbeat)
   lockHeartbeat = setInterval(() => {
+    // Another instance may have taken over a stale lock; stop refreshing a
+    // lock file we no longer own.
+    if (lockToken && !ownsLock()) {
+      clearInterval(lockHeartbeat)
+      lockHeartbeat = null
+      return
+    }
     try {
       const now = new Date()
       utimesSync(LOCK_PATH, now, now)
@@ -538,7 +627,17 @@ function tryAcquireLock(role, attempt = 0) {
     return true
   }
 
-  const stale = (holder && !processAlive(holder.pid)) || lockAgeMs() > LOCK_STALE_MS
+  const validHolder =
+    holder &&
+    typeof holder === 'object' &&
+    typeof holder.token === 'string' &&
+    Number.isInteger(holder.pid) &&
+    holder.pid > 0
+  // A half-written/corrupt lock gets a short grace period instead of blocking
+  // the new worker for the full heartbeat timeout after an update kill.
+  const stale = validHolder
+    ? !processAlive(holder.pid) || lockAgeMs() > LOCK_STALE_MS
+    : lockAgeMs() > LOCK_MALFORMED_STALE_MS
   if (stale) {
     try {
       unlinkSync(LOCK_PATH)
@@ -594,11 +693,12 @@ async function ensureLock(role, wait) {
 async function handleWorkerDispose() {
   if (shutdownRequested) return
   shutdownRequested = true
+  const heldLock = ownsLock()
   try {
     // A reload can start a newer worker before this one finishes disposing.
     // Only the lock holder may remove the styles, or the old worker would
     // strip the new worker's injection and leave the panel showing offline.
-    if (!ownsLock()) {
+    if (!heldLock) {
       log('注入器锁已由新实例接管，跳过移除')
       return
     }
@@ -607,31 +707,83 @@ async function handleWorkerDispose() {
   } catch (error) {
     log('停用时移除注入失败：', error instanceof Error ? error.message : String(error))
   } finally {
+    if (heldLock) {
+      // Even when the old Orca debug port has already vanished, leave an
+      // explicit stopped status instead of a stale connected:true file.
+      writeStatus(
+        statusPayload({
+          connected: false,
+          reconnecting: false,
+          appliedAt: Date.now(),
+          targets: 0,
+          error: null,
+          selectors: null
+        })
+      )
+    }
     releaseLock()
     process.exit(0)
   }
 }
 
+class PortUnreachableError extends Error {}
+
+class InjectorError extends Error {
+  constructor(message, { reconnecting = true } = {}) {
+    super(message)
+    this.reconnecting = reconnecting
+  }
+}
+
 async function listPages(port) {
-  const response = await fetch(`http://127.0.0.1:${port}/json/list`, {
-    signal: AbortSignal.timeout(2500)
-  })
-  if (!response.ok) throw new Error(`DevTools HTTP ${response.status}`)
-  const targets = await response.json()
-  return targets.filter(
-    (target) =>
-      target.type === 'page' &&
-      (String(target.url).includes('/renderer/index.html') || String(target.title) === 'Orca')
-  )
+  let response
+  try {
+    response = await fetch(`http://127.0.0.1:${port}/json/list`, {
+      signal: AbortSignal.timeout(2500)
+    })
+  } catch {
+    throw new PortUnreachableError(`调试端口 ${port} 无法连接`)
+  }
+  if (!response.ok) throw new PortUnreachableError(`DevTools HTTP ${response.status}`)
+  let targets
+  try {
+    targets = await response.json()
+  } catch {
+    throw new PortUnreachableError(`调试端口 ${port} 返回了无法解析的目标列表`)
+  }
+  if (!Array.isArray(targets)) {
+    throw new PortUnreachableError(`调试端口 ${port} 返回了无效的目标列表`)
+  }
+  const seen = new Set()
+  const pages = []
+  for (const target of targets) {
+    if (
+      !target ||
+      target.type !== 'page' ||
+      !(
+        String(target.url).includes('/renderer/index.html') ||
+        String(target.title) === 'Orca'
+      )
+    ) {
+      continue
+    }
+    const key = target.webSocketDebuggerUrl || target.id || target.url
+    if (seen.has(key)) continue
+    seen.add(key)
+    pages.push(target)
+  }
+  return pages
 }
 
 class CdpClient {
-  constructor(url) {
+  constructor(url, { onClose = null } = {}) {
     this.url = url
     this.seq = 0
     this.pending = new Map()
     this.closed = false
+    this.closedByUs = false
     this.bootstrapAdded = false
+    this.onCloseCallback = onClose
     this.ws = new WebSocket(url)
     this.ws.onmessage = (event) => this.onMessage(event)
     this.ws.onclose = () => this.onClose()
@@ -657,6 +809,13 @@ class CdpClient {
     this.closed = true
     for (const { reject } of this.pending.values()) reject(new Error('CDP connection closed'))
     this.pending.clear()
+    if (!this.closedByUs && typeof this.onCloseCallback === 'function') {
+      try {
+        this.onCloseCallback(this)
+      } catch {
+        // A notification failure must not leave an unhandled rejection.
+      }
+    }
   }
 
   async open() {
@@ -685,6 +844,7 @@ class CdpClient {
   }
 
   close() {
+    this.closedByUs = true
     try {
       this.ws.close()
     } catch {
@@ -2541,61 +2701,75 @@ async function applyToClient(client, config, live = readLive()) {
   }
 }
 
-async function connectAll(port, config) {
+async function connectAll(port, config, { onClientClosed = null } = {}) {
   const pages = await listPages(port)
   const clients = []
   let selectors = null
-  for (const page of pages) {
-    const client = new CdpClient(page.webSocketDebuggerUrl)
-    try {
-      await client.open()
-      const diagnostics = await applyToClient(client, config)
-      if (!selectors && diagnostics) selectors = diagnostics
-      clients.push(client)
-    } catch (error) {
-      client.close()
-      log(`目标 ${page.url}：${error instanceof Error ? error.message : String(error)}`)
+  try {
+    for (const page of pages) {
+      const client = new CdpClient(page.webSocketDebuggerUrl, {
+        onClose: onClientClosed
+      })
+      try {
+        await client.open()
+        const diagnostics = await applyToClient(client, config)
+        if (!selectors && diagnostics) selectors = diagnostics
+        clients.push(client)
+      } catch (error) {
+        client.close()
+        log(`目标 ${page.url}：${error instanceof Error ? error.message : String(error)}`)
+      }
     }
+  } catch (error) {
+    for (const client of clients) client.close()
+    throw error
   }
   return { clients, selectors }
 }
 
 async function removeAll(port) {
-  const pages = await listPages(port)
-  for (const page of pages) {
-    const client = new CdpClient(page.webSocketDebuggerUrl)
-    try {
-      await client.open()
-      await client.send('Runtime.evaluate', {
-        expression: buildSource({
-          ...DEFAULT_CONFIG,
-          compact: false,
-          userBubble: false,
-          composerBeam: false,
-          sendEffect: false,
-          approvalEffect: 'off',
-          statusEffect: 'off',
-          sidebarBeam: false,
-          metal: { ...metalRuntimeApi.DEFAULTS, enabled: false },
-          customCss: ''
-        }),
-        returnByValue: true
-      })
-    } catch (error) {
-      log(`移除 ${page.url}：${error instanceof Error ? error.message : String(error)}`)
-    } finally {
-      client.close()
+  try {
+    const pages = await listPages(port)
+    for (const page of pages) {
+      const client = new CdpClient(page.webSocketDebuggerUrl)
+      try {
+        await client.open()
+        await client.send('Runtime.evaluate', {
+          expression: buildSource({
+            ...DEFAULT_CONFIG,
+            compact: false,
+            userBubble: false,
+            composerBeam: false,
+            sendEffect: false,
+            approvalEffect: 'off',
+            statusEffect: 'off',
+            sidebarBeam: false,
+            composerSkin: false,
+            appBackground: false,
+            orbEnabled: false,
+            metal: { ...metalRuntimeApi.DEFAULTS, enabled: false },
+            customCss: ''
+          }),
+          returnByValue: true
+        })
+      } catch (error) {
+        log(`移除 ${page.url}：${error instanceof Error ? error.message : String(error)}`)
+      } finally {
+        client.close()
+      }
     }
+  } finally {
+    writeStatus(
+      statusPayload({
+        connected: false,
+        reconnecting: false,
+        appliedAt: Date.now(),
+        targets: 0,
+        error: null,
+        selectors: null
+      })
+    )
   }
-  writeStatus(
-    statusPayload({
-      connected: false,
-      appliedAt: Date.now(),
-      targets: 0,
-      error: null,
-      selectors: null
-    })
-  )
 }
 
 function orcaExecutable() {
@@ -2712,41 +2886,65 @@ function spawnRelaunchHelper() {
 }
 
 /**
- * The worker's one permitted relaunch path. It runs at most once per worker
- * thread and is gated by the cold-start age and the on-disk cooldown marker.
- * Returns a status message when it starts a relaunch, otherwise null.
+ * The worker's one permitted relaunch path. Gated by the cold/updated-start
+ * age, the process command line and the on-disk cooldown marker. A transient
+ * probe failure (process table not ready, unknown age) is retried instead of
+ * permanently latching "already checked", so an update relaunch cannot slip
+ * through the first probe.
  */
 function maybeAutoRelaunch() {
-  if (autoRelaunchChecked) return null
-  autoRelaunchChecked = true
+  if (autoRelaunchRequested && lastRelaunchProbe) return lastRelaunchProbe
+  const now = Date.now()
+  if (
+    lastRelaunchProbe &&
+    now - lastRelaunchProbe.at < AUTO_RELAUNCH_PROBE_INTERVAL_MS
+  ) {
+    return lastRelaunchProbe
+  }
 
   const info = mainOrcaProcessInfo()
   const decision = autoRelaunchDecision({
     isWorker: IS_WORKER,
     pid: info?.pid,
     ageMs: info?.ageMs,
-    marker: readRelaunchMarker()
+    marker: readRelaunchMarker(),
+    now,
+    hasDebugPortFlag: info?.hasDebugPortFlag ?? null,
+    updated: info?.updated === true
   })
   if (!decision.ok) {
-    if (info) {
+    const key = `${decision.reason}:${info?.pid ?? 'none'}`
+    if (info && (key !== lastRelaunchLogKey || now - lastRelaunchLogAt > 30_000)) {
+      lastRelaunchLogKey = key
+      lastRelaunchLogAt = now
       log(
-        `未自动重启 Orca：${decision.reason}（已运行 ${Math.round(info.ageMs / 1000)} 秒）`
+        `未自动重启 Orca：${decision.reason}（已运行 ${Math.round(info.ageMs / 1000)} 秒${
+          info.updated ? '，--updated' : ''
+        }）`
       )
     }
-    return null
+    lastRelaunchProbe = { launched: false, reason: decision.reason, info, at: now }
+    return lastRelaunchProbe
   }
-  if (autoRelaunchRequested) return null
+  if (autoRelaunchRequested) return lastRelaunchProbe
 
   autoRelaunchRequested = true
   writeRelaunchMarker({
     pid: info.pid,
     ageMs: info.ageMs,
     reason: decision.reason,
-    attemptedAt: Date.now()
+    updated: info.updated === true,
+    attemptedAt: now
   })
+  const message =
+    decision.reason === 'updated-cold-start'
+      ? 'Orca 更新后没有调试端口，正在后台带 --remote-debugging-port=0 重启…'
+      : 'Orca 冷启动时没有调试端口，正在后台带 --remote-debugging-port=0 重启…'
   try {
     log(
-      `Orca 冷启动 ${Math.round(info.ageMs / 1000)} 秒且没有调试端口，正在后台带调试端口重启…`
+      `Orca ${
+        info.updated ? '更新后' : '冷启动'
+      } ${Math.round(info.ageMs / 1000)} 秒且没有调试端口，正在后台带调试端口重启…`
     )
     spawnRelaunchHelper()
   } catch (error) {
@@ -2755,15 +2953,24 @@ function maybeAutoRelaunch() {
       '启动自动重启助手失败：',
       error instanceof Error ? error.message : String(error)
     )
-    return null
+    lastRelaunchProbe = { launched: false, reason: 'spawn-failed', info, at: now }
+    return lastRelaunchProbe
   }
-  return 'Orca 冷启动时没有调试端口，正在后台带 --remote-debugging-port=0 重启…'
+  lastRelaunchProbe = {
+    launched: true,
+    reason: decision.reason,
+    info,
+    message,
+    at: now
+  }
+  return lastRelaunchProbe
 }
 
 async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false }) {
   let clients = []
   let currentPort = null
   let lastSelectors = null
+  let lastLiveKey = null
   let stopping = false
   let lastAutoRestart = 0
   let lastRelaunch = 0
@@ -2773,117 +2980,218 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   // which is limited to a cold start and a single attempt.
   const canRestart = !IS_WORKER && (restart || autoRestart)
   const canRelaunch = !IS_WORKER && autoRelaunch
+  let reconnectPromise = null
+  let immediateReconnectTimer = null
+  let immediateReconnectScheduled = false
+
+  const closeClients = () => {
+    if (clients.length === 0) return
+    const current = clients
+    clients = []
+    for (const client of current) client.close()
+  }
+
+  const writeConnectedStatus = () => {
+    writeStatus(
+      statusPayload({
+        connected: true,
+        reconnecting: false,
+        appliedAt: Date.now(),
+        targets: clients.length,
+        error: null,
+        selectors: lastSelectors
+      })
+    )
+  }
+
+  const openPort = async (port) => {
+    let result
+    try {
+      result = await connectAll(port, readConfig(), {
+        onClientClosed: scheduleReconnect
+      })
+    } catch (error) {
+      if (error instanceof PortUnreachableError) throw error
+      throw new InjectorError(
+        error instanceof Error ? error.message : String(error),
+        { reconnecting: true }
+      )
+    }
+    if (!result.clients || result.clients.length === 0) {
+      throw new InjectorError(
+        `调试端口 ${port} 已就绪，但页面目标尚未加载，正在重新连接…`,
+        { reconnecting: true }
+      )
+    }
+    clients = result.clients
+    lastSelectors = result.selectors
+    lastLiveKey = JSON.stringify(readLive())
+    currentPort = port
+    writeConnectedStatus()
+    log(`已连接 ${clients.length} 个渲染目标（端口 ${port}）`)
+  }
+
+  const ensurePortSafe = async (options) => {
+    try {
+      return await ensurePort(options)
+    } catch (error) {
+      throw new InjectorError(
+        error instanceof Error ? error.message : String(error),
+        { reconnecting: true }
+      )
+    }
+  }
 
   const connectCurrent = async () => {
+    closeClients()
     let port = readPort()
-    if (!port) {
-      if (canRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
-        lastRelaunch = Date.now()
-        spawnRelaunchHelper()
-        throw new Error('Orca 未带调试端口，正在后台重启 Orca…')
-      }
-      if (canRestart) {
-        port = await ensurePort({ restart: true })
-      } else if (launch) {
-        port = await ensurePort({ restart: false })
-      } else if (IS_WORKER) {
-        const message = autoRelaunch ? maybeAutoRelaunch() : null
-        throw new Error(
-          message ??
-            '未检测到调试端口；请用带 --remote-debugging-port=0 的快捷方式启动 Orca。'
-        )
-      } else {
-        throw new Error('未检测到调试端口；请用 --restart 或 --launch 启动 Orca。')
+    if (port) {
+      try {
+        await openPort(port)
+        return
+      } catch (error) {
+        if (!(error instanceof PortUnreachableError)) {
+          if (canRestart && Date.now() - lastAutoRestart >= 15000) {
+            lastAutoRestart = Date.now()
+            log(
+              `端口 ${port} 连接失败，准备重启 Orca：${
+                error instanceof Error ? error.message : String(error)
+              }`
+            )
+            port = await ensurePortSafe({ restart: true })
+            await openPort(port)
+            return
+          }
+          if (canRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
+            lastRelaunch = Date.now()
+            spawnRelaunchHelper()
+            throw new InjectorError('Orca 未带调试端口，正在后台重启 Orca…', {
+              reconnecting: true
+            })
+          }
+          throw error
+        }
+        // A stale DevToolsActivePort from the previous Orca process must not
+        // hide a freshly updated process that has no debug flag. Fall through
+        // to the missing-port decision path below.
       }
     }
 
-    try {
-      const result = await connectAll(port, readConfig())
-      clients = result.clients
-      lastSelectors = result.selectors
-      if (clients.length === 0) {
-        throw new Error('没有可注入的渲染目标')
-      }
-      currentPort = port
-      writeStatus(
-        statusPayload({
-          connected: true,
-          appliedAt: Date.now(),
-          targets: clients.length,
-          error: null,
-          selectors: lastSelectors
-        })
-      )
-      log(`已连接 ${clients.length} 个渲染目标（端口 ${port}）`)
-    } catch (error) {
-      if (canRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
-        lastRelaunch = Date.now()
-        spawnRelaunchHelper()
-        throw new Error('Orca 未带调试端口，正在后台重启 Orca…')
-      }
-      if (!canRestart) throw error
-      if (Date.now() - lastAutoRestart < 15000) throw error
-      lastAutoRestart = Date.now()
-      log(`端口 ${port} 连接失败，准备重启 Orca：${error instanceof Error ? error.message : String(error)}`)
-      port = await ensurePort({ restart: true })
-      const result = await connectAll(port, readConfig())
-      clients = result.clients
-      lastSelectors = result.selectors
-      if (clients.length === 0) throw new Error('没有可注入的渲染目标')
-      currentPort = port
-      writeStatus(
-        statusPayload({
-          connected: true,
-          appliedAt: Date.now(),
-          targets: clients.length,
-          error: null,
-          selectors: lastSelectors
-        })
-      )
-      log(`已连接 ${clients.length} 个渲染目标（端口 ${port}）`)
+    if (canRelaunch && Date.now() - lastRelaunch > 60_000 && findMainOrcaPid()) {
+      lastRelaunch = Date.now()
+      spawnRelaunchHelper()
+      throw new InjectorError('Orca 未带调试端口，正在后台重启 Orca…', {
+        reconnecting: true
+      })
     }
+    if (canRestart) {
+      if (port && Date.now() - lastAutoRestart < 15000) {
+        throw new PortUnreachableError(`调试端口 ${port} 无法连接`)
+      }
+      if (port) lastAutoRestart = Date.now()
+      port = await ensurePortSafe({ restart: true })
+      await openPort(port)
+      return
+    }
+    if (launch) {
+      port = await ensurePortSafe({ restart: false })
+      await openPort(port)
+      return
+    }
+    const stalePort = Boolean(port)
+    if (IS_WORKER) {
+      const relaunch = autoRelaunch ? maybeAutoRelaunch() : null
+      const outcome = missingPortStatus({ relaunch, port, stalePort })
+      throw new InjectorError(outcome.message, {
+        reconnecting: outcome.reconnecting
+      })
+    }
+    throw new InjectorError(
+      stalePort
+        ? `调试端口 ${port} 已失效，正在等待 Orca 重新写入端口…`
+        : '未检测到调试端口；正在等待 Orca 启动（也可用 --restart 或 --launch 带调试端口启动）。',
+      { reconnecting: true }
+    )
   }
 
-  const reconnect = async () => {
-    if (stopping) return
-    try {
-      await connectCurrent()
-      lastFailureMessage = ''
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      const now = Date.now()
-      // Do not rewrite status or spam logs every 3 seconds while Orca runs
-      // without a debug port; report the same failure at most every 30s.
-      if (message !== lastFailureMessage || now - lastFailureAt > 30_000) {
-        lastFailureAt = now
-        lastFailureMessage = message
-        lastSelectors = null
-        writeStatus(
-          statusPayload({
-            connected: false,
-            appliedAt: null,
-            targets: 0,
-            error: message,
-            selectors: null
-          })
-        )
-        log(`连接失败：${message}`)
+  const reconnect = () => {
+    if (stopping) return Promise.resolve()
+    if (reconnectPromise) return reconnectPromise
+    reconnectPromise = (async () => {
+      try {
+        await connectCurrent()
+        lastFailureMessage = ''
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        const reconnecting =
+          error instanceof InjectorError ? error.reconnecting !== false : false
+        const now = Date.now()
+        // Do not rewrite status or spam logs every 3 seconds while Orca runs
+        // without a usable debug port; report the same failure at most every
+        // 30s.
+        if (message !== lastFailureMessage || now - lastFailureAt > 30_000) {
+          lastFailureAt = now
+          lastFailureMessage = message
+          lastSelectors = null
+          writeStatus(
+            statusPayload({
+              connected: false,
+              reconnecting,
+              appliedAt: null,
+              targets: 0,
+              error: message,
+              selectors: null
+            })
+          )
+          log(`${reconnecting ? '重新连接中' : '连接失败'}：${message}`)
+        }
       }
-    }
+    })().finally(() => {
+      reconnectPromise = null
+    })
+    return reconnectPromise
   }
 
+  const scheduleReconnect = () => {
+    if (stopping || immediateReconnectScheduled) return
+    immediateReconnectScheduled = true
+    immediateReconnectTimer = setTimeout(() => {
+      immediateReconnectTimer = null
+      immediateReconnectScheduled = false
+      if (stopping) return
+      void reconnect()
+    }, 250)
+    immediateReconnectTimer.unref?.()
+  }
+
+  // Replace any stale status left by the previous Orca process before the
+  // first connection resolves, so the panel shows "reconnecting" instead of a
+  // possibly wrong connected/disconnected snapshot.
+  writeStatus(
+    statusPayload({
+      connected: false,
+      reconnecting: true,
+      appliedAt: null,
+      targets: 0,
+      error: null,
+      selectors: null
+    })
+  )
   await reconnect()
 
   const watcher = watchFile(CONFIG_PATH, { interval: 800 }, async () => {
+    if (stopping) return
     const next = readConfig()
     log('配置已变化，重新注入')
     if (clients.length === 0) {
       await reconnect()
       return
     }
-    for (const client of clients) {
-      if (client.closed) {
-        await reconnect()
+    const activeClients = clients
+    let needReconnect = false
+    for (const client of activeClients) {
+      if (client.closed || clients !== activeClients) {
+        needReconnect = true
         break
       }
       try {
@@ -2891,19 +3199,18 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
         if (diagnostics) lastSelectors = diagnostics
       } catch (error) {
         log(`注入失败：${error instanceof Error ? error.message : String(error)}`)
-        await reconnect()
+        needReconnect = true
         break
       }
     }
-    writeStatus(
-      statusPayload({
-        connected: clients.length > 0,
-        appliedAt: Date.now(),
-        targets: clients.length,
-        error: null,
-        selectors: lastSelectors
-      })
-    )
+    if (needReconnect) {
+      // A concurrent reconnect already replaced the clients; reconnect only
+      // when the old set is still the active one.
+      if (clients === activeClients || clients.length === 0) await reconnect()
+      return
+    }
+    if (clients !== activeClients || clients.length === 0) return
+    writeConnectedStatus()
   })
 
   /*
@@ -2914,7 +3221,9 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   const applyLive = async () => {
     if (stopping) return
     const live = readLive()
+    const liveKey = JSON.stringify(live)
     const config = readConfig()
+    if (clients.length > 0 && liveKey === lastLiveKey) return
     log(
       live.agent
         ? `活动 Agent 变化，应用身份色：${live.label ?? live.agent}`
@@ -2924,9 +3233,11 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       await reconnect()
       return
     }
-    for (const client of clients) {
-      if (client.closed) {
-        await reconnect()
+    const activeClients = clients
+    let needReconnect = false
+    for (const client of activeClients) {
+      if (client.closed || clients !== activeClients) {
+        needReconnect = true
         break
       }
       try {
@@ -2934,19 +3245,17 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
         if (diagnostics) lastSelectors = diagnostics
       } catch (error) {
         log(`身份色注入失败：${error instanceof Error ? error.message : String(error)}`)
-        await reconnect()
+        needReconnect = true
         break
       }
     }
-    writeStatus(
-      statusPayload({
-        connected: clients.length > 0,
-        appliedAt: Date.now(),
-        targets: clients.length,
-        error: null,
-        selectors: lastSelectors
-      })
-    )
+    if (needReconnect) {
+      if (clients === activeClients || clients.length === 0) await reconnect()
+      return
+    }
+    if (clients !== activeClients || clients.length === 0) return
+    lastLiveKey = liveKey
+    writeConnectedStatus()
   }
   const liveWatcher = watchFile(LIVE_PATH, { interval: 800 }, () => {
     if (liveTimer !== null) return
@@ -2967,9 +3276,21 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     const port = readPort()
     if (port && port !== currentPort) {
       log(`检测到新的调试端口 ${port}，重新连接…`)
-      for (const client of clients) client.close()
-      clients = []
+      lastFailureMessage = ''
+      writeStatus(
+        statusPayload({
+          connected: false,
+          reconnecting: true,
+          appliedAt: null,
+          targets: 0,
+          error: '检测到 Orca 已重启，正在重新连接…',
+          selectors: null
+        })
+      )
+      closeClients()
+      currentPort = null
       await reconnect()
+      return
     }
 
     // A renderer reload removes the injected <style> but keeps localStorage.
@@ -2977,7 +3298,9 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     // never fights the user's rollback.
     const config = readConfig()
     if (enabled(config)) {
-      for (const client of clients) {
+      const activeClients = clients
+      for (const client of activeClients.slice()) {
+        if (stopping || clients !== activeClients || client.closed) break
         try {
           const response = await client.send('Runtime.evaluate', {
             expression:
@@ -3001,6 +3324,10 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     if (stopping) return
     stopping = true
     clearInterval(timer)
+    if (immediateReconnectTimer !== null) {
+      clearTimeout(immediateReconnectTimer)
+      immediateReconnectTimer = null
+    }
     if (liveTimer !== null) {
       clearTimeout(liveTimer)
       liveTimer = null
@@ -3008,6 +3335,17 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     watcher.close?.()
     liveWatcher.close?.()
     for (const client of clients) client.close()
+    clients = []
+    writeStatus(
+      statusPayload({
+        connected: false,
+        reconnecting: false,
+        appliedAt: Date.now(),
+        targets: 0,
+        error: null,
+        selectors: null
+      })
+    )
     releaseLock()
     log('注入器已停止')
     process.exit(0)
@@ -3074,12 +3412,16 @@ async function main() {
         writeStatus(
           statusPayload({
             connected: false,
+            reconnecting: false,
             appliedAt: null,
             targets: 0,
             error: lockError,
             selectors: null
           })
         )
+        // Signal the plugin host to restart the thread with backoff instead
+        // of leaving the injector permanently dead after a clean-looking exit.
+        process.exitCode = 1
       }
       releaseLock()
       return

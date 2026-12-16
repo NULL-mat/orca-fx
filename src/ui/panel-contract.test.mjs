@@ -1067,6 +1067,7 @@ test('effects hub labels exist in both languages', () => {
     'effectsEnabledSummary',
     'effectsStatusIdle',
     'effectsStatusConnected',
+    'effectsStatusReconnecting',
     'effectsStatusDisconnected',
     'effectsStatusError',
     'effectOn',

@@ -146,6 +146,7 @@ function mount(initial = uiState()) {
           async request(name, payload) {
             calls.push({ name, payload })
             if (name === 'ui.get') return current
+            if (name === 'ui.status.get') return current.status
             if (name === 'ui.set') {
               const patch = { ...payload }
               if ('metal' in patch) {
