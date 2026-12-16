@@ -1,0 +1,16 @@
+{
+  "name": "orca-fx",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "orca plugin test ."
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
