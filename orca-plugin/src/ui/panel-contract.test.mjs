@@ -814,8 +814,11 @@ test('sidebar beam matches the real activity status enum', () => {
 
 test('panel views and charts animate once with reduced-motion coverage', () => {
   assert.match(css, /\.view:not\(\[hidden\]\)\s*\{[^}]*animation:\s*ptv-view-in/)
-  assert.match(css, /\.bar-rect\s*\{[^}]*animation:\s*ptv-bar-rise/)
-  assert.match(css, /\.bar-rect\s*\{[^}]*animation-delay:\s*calc\(var\(--i/)
+  assert.match(css, /#chart\.is-entering \.bar-rect\s*\{[^}]*animation:\s*ptv-bar-rise/)
+  assert.match(
+    css,
+    /#chart\.is-entering \.bar-rect\s*\{[^}]*animation-delay:\s*calc\(var\(--i/
+  )
   assert.match(css, /\.speed-line\s*\{[^}]*animation:\s*ptv-speed-draw/)
   assert.match(css, /\.speed-area\s*\{[^}]*animation:\s*ptv-fade-in/)
   for (const name of ['ptv-view-in', 'ptv-bar-rise', 'ptv-speed-draw', 'ptv-fade-in']) {
@@ -824,6 +827,58 @@ test('panel views and charts animate once with reduced-motion coverage', () => {
   assert.match(html, /setProperty\('--i', String\(index\)\)/)
   assert.match(html, /setAttribute\('pathLength', '1'\)/)
   assert.ok(reducedMotionBlocks(css).length > 0, 'visual.css keeps a reduced-motion block')
+})
+
+test('daily chart refresh updates bars in place instead of replaying the grow', () => {
+  // The base bar rule must stay animation-free: the grow is opt-in through
+  // #chart.is-entering, so an in-place update can never restart it.
+  const baseBarRule = css.match(/(?:^|\n)\.bar-rect\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.ok(baseBarRule, '.bar-rect base rule exists')
+  assert.ok(
+    !baseBarRule.includes('animation'),
+    'bar animation is not attached to every .bar-rect element'
+  )
+
+  const chartStart = html.indexOf('function renderChart(byDay)')
+  const chartEnd = html.indexOf('function appendDetailRow', chartStart)
+  assert.ok(chartStart > 0 && chartEnd > chartStart, 'renderChart source is present')
+  const renderChartSource = html.slice(chartStart, chartEnd)
+  const dataPath = renderChartSource.slice(
+    renderChartSource.indexOf('const days = buildDaySeries')
+  )
+  assert.ok(
+    !dataPath.includes('replaceChildren'),
+    'snapshot/live updates keep the existing bar nodes'
+  )
+  assert.match(dataPath, /cache\.rects\[index\]/, 'bars are re-measured in place')
+  assert.match(
+    dataPath,
+    /const contextKey = JSON\.stringify\(state\.filters\)/,
+    'the entrance is keyed on the filter/range context'
+  )
+  assert.match(
+    dataPath,
+    /const animate = contextKey !== chartContextKey/,
+    'only a changed filter/range context animates'
+  )
+  assert.match(dataPath, /if \(animate\) replayChartEntrance\(svg\)/)
+
+  // The periodic refresh path calls load() without touching the filter
+  // context, so its ticks keep the same key and never replay the entrance.
+  const timerStart = html.indexOf('function restartTimer()')
+  const timerEnd = html.indexOf('function renderDiagnostics', timerStart)
+  assert.ok(timerStart > 0 && timerEnd > timerStart, 'restartTimer source is present')
+  const timerSource = html.slice(timerStart, timerEnd)
+  assert.ok(timerSource.includes('void load()'), 'timer refreshes through load()')
+  assert.ok(!timerSource.includes('readFilters'), 'timer does not change filters')
+
+  const loadStart = html.indexOf('async function load(manual')
+  const loadEnd = html.indexOf('function resolveLanguage', loadStart)
+  assert.ok(loadStart > 0 && loadEnd > loadStart, 'load source is present')
+  assert.ok(
+    !html.slice(loadStart, loadEnd).includes('readFilters'),
+    'a snapshot load does not rewrite the filter context'
+  )
 })
 
 test('composer beam is a composable pill system with a live preview', () => {
