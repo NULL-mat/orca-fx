@@ -1,6 +1,6 @@
 # Orca FX
 
-Orca FX 是面向 Orca 的组件 UI 特效与界面增强插件，由 Agy Powertools 移植而来。主要能力包括输入框动态光效、发送/审批/状态栏特效、全局背景、侧栏光效、思维球与液态金属等；同时保留**只读**的本地用量与上下文遥测（只读 Orca 数据库，只写插件自己的配置目录）。
+Orca FX 是面向 Orca 的组件 UI 特效与界面增强插件。主要能力包括输入框动态光效、发送/审批/状态栏特效、全局背景、侧栏光效、思维球与液态金属等；同时保留**只读**的本地用量与上下文遥测（只读 Orca 数据库，只写插件自己的配置目录）。
 
 - 右侧栏 `Orca FX` 面板：请求数、会话/轮次/工作区、Token 汇总、估算费用、缓存命中率、平均/峰值 tok/s、TTFT（平均 / P50 / P90 / 最近）、速度曲线、上下文占用与压缩次数。
 - 筛选：时间范围（全部 / 今天 / 24 小时 / 7 天 / 30 天）、Provider、模型、工作区、全文搜索。
@@ -172,4 +172,3 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 - 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准（当前 `0.1.0` / `>=1.4.310`）。
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
 - `src/vendor/database.mjs` 与 `protobuf.mjs` 复制自 agy-powertools（MIT），见 `src/vendor/NOTICE.md`。
-- 完整移植分析见仓库根目录的 `docs/ORCA_PORT_PLAN.md`。
