@@ -7,4 +7,5 @@ parses Antigravity's local conversation SQLite databases.
 They are read-only: every database is opened with `PRAGMA query_only=ON`;
 WAL staging files, when needed, live in the OS temp directory.
 
-See the repository root `LICENSE` for the MIT terms.
+The MIT terms are in the public Orca FX repository:
+https://github.com/NULL-mat/orca-fx/blob/main/LICENSE
