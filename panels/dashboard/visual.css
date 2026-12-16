@@ -3218,18 +3218,14 @@ td .badge {
 
 /* ---- liquid metal preview ---------------------------------------------- */
 
+/* Preview first, adjustment controls below: one column at every width, so the
+   card also works inside the narrow sidebar/detail panel. */
 .metal-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: row;
   gap: 10px;
   min-width: 0;
-}
-
-@media (min-width: 640px) {
-  .metal-layout {
-    grid-template-columns: minmax(0, 1.25fr) minmax(240px, 1fr);
-    align-items: start;
-  }
 }
 
 .metal-preview-panel,
@@ -3335,19 +3331,31 @@ td .badge {
   pointer-events: none;
 }
 
+/* A label whose component is not the current preview subject is removed from
+   flow instead of lingering at the previous position. */
+.metal-label[hidden] {
+  display: none;
+}
+
+/* The focused circle subject is drawn at several times the old size; the
+   arrow overlay scales with it instead of staying an 18px dot. */
+.metal-label[data-metal-label="circle"] svg {
+  width: 38%;
+  height: 38%;
+  min-width: 18px;
+  min-height: 18px;
+}
+
 .metal-label[data-metal-label="circle"] {
   color: #e9eff8;
   text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
 }
 
 .metal-label[data-metal-label="badge"] {
-  font-size: 9px;
   letter-spacing: 0.08em;
 }
 
 .metal-label[data-metal-label="neighbor"] {
-  justify-content: flex-start;
-  padding-left: 12px;
   color: #9aa5b8;
   font-size: 10px;
   font-weight: 600;
@@ -3459,7 +3467,9 @@ td .badge {
 
 .metal-params {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Fits however wide the card is: the dashboard panel and its narrow
+     sidebar/detail variant both keep every slider reachable. */
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px;
   margin-top: 4px;
 }
