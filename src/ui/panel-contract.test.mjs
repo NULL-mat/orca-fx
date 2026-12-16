@@ -790,10 +790,23 @@ test('models and workspaces render as Overview tables, not tabs', () => {
   assert.ok(!html.includes('tabWorkspaces'), 'no tabWorkspaces i18n key')
 })
 
+test('agent identity palette loads before the guard center and paints rows', () => {
+  assert.match(html, /<script src="agent-palette\.js"><\/script>/)
+  const paletteAt = html.indexOf('agent-palette.js')
+  const guardAt = html.indexOf('guard-center.js')
+  assert.ok(paletteAt > 0 && guardAt > paletteAt, 'palette loads before the guard center')
+  assert.match(html, /function paintAgentSurface\(node, agent\)/)
+  assert.match(html, /paintAgentSurface\(sourceCell, event\.agent\)/)
+  assert.match(html, /const sessionAgent = agentForSession\(item\.sessionId\)/)
+  assert.match(html, /paintAgentSurface\(context, currentAgent\)/)
+  assert.match(css, /--agent-accent/)
+})
+
 test('requests scope control exposes current chat and all requests', () => {
   assert.match(html, /<script src="requests-scope\.js"><\/script>/)
   assert.match(html, /const requestsScope = window\.OrcaFxRequestsScope/)
-  assert.match(html, /function readActiveSessionIds\(\)/)
+  assert.match(html, /function readActiveAgents\(\)/)
+  assert.match(html, /requestsScope\.activeAgents\(result\?\.agents\)/)
   assert.match(html, /host\.call\('agents\.list'\)/)
 
   const requestsStart = html.indexOf('id="view-requests"')

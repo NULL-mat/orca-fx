@@ -97,20 +97,28 @@
   }
 
   /**
-   * Ordered session ids for the focused workspace's active agents, newest
-   * status change first. Accepts the `agents.list` result as-is.
+   * Ordered active agent sessions for the focused workspace, newest status
+   * change first. Accepts the `agents.list` result as-is and keeps the whole
+   * entry so callers can read the agent label as well as the session id.
    */
-  function activeSessionIds(agents) {
+  function activeAgents(agents) {
     const seen = new Set()
     return (Array.isArray(agents) ? agents : [])
       .filter(isActiveAgent)
       .sort((a, b) => (asTime(b.stateStartedAt) ?? 0) - (asTime(a.stateStartedAt) ?? 0))
-      .map((agent) => agent.sessionId)
-      .filter((sessionId) => {
-        if (seen.has(sessionId)) return false
-        seen.add(sessionId)
+      .filter((agent) => {
+        if (seen.has(agent.sessionId)) return false
+        seen.add(agent.sessionId)
         return true
       })
+  }
+
+  /**
+   * Ordered session ids for the focused workspace's active agents, newest
+   * status change first. Accepts the `agents.list` result as-is.
+   */
+  function activeSessionIds(agents) {
+    return activeAgents(agents).map((agent) => agent.sessionId)
   }
 
   /**
@@ -170,6 +178,7 @@
   }
 
   global.OrcaFxRequestsScope = Object.freeze({
+    activeAgents,
     activeSessionIds,
     summarizeSessions,
     resolveCurrentChat,

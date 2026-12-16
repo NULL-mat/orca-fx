@@ -5,6 +5,7 @@ import type {
   Disposable,
   HookHandler,
   OrcaWorkerApi,
+  PluginEvents,
   PluginHookName,
   PluginHooks
 } from 'orca/worker'
@@ -33,6 +34,8 @@ export type HookRuntime = {
   /** Read on every event so settings changes apply without re-registering. */
   settings: () => GuardSettings
   log: (message: string) => void
+  /** Optional live-identity hook; may schedule work but must not block. */
+  onStatus?: (event: PluginEvents['agent.status.changed']) => void
   now?: () => number
 }
 
@@ -336,6 +339,8 @@ export function registerHooks(orca: OrcaWorkerApi, runtime: HookRuntime): HookRe
     statusStat.lastAt = now()
     try {
       runtime.phases.noteStatus(event)
+      // Coalesced downstream: the publisher only schedules one short timer.
+      runtime.onStatus?.(event)
     } catch (error) {
       noteError('agent.status.changed', error)
     }

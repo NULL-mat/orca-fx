@@ -2069,3 +2069,66 @@ html[data-powertools-orb-spinner="on"]
   [data-agent-spinner] {
   visibility: hidden !important;
 }
+
+/* ---- active agent identity tint ----------------------------------------- */
+
+/*
+ * The worker resolves the newest active agent from `agents.list` and writes
+ * `ui-live.json`; the injector publishes `data-powertools-agent`,
+ * `--pt-agent-accent` and `--pt-agent-accent-soft` on <html>. This is identity,
+ * not state, so it never replaces a status colour and never recolours text.
+ *
+ * Every effect keeps the palette the person selected. The agent accent is a
+ * restrained secondary layer: a halo around the composer ring, a hairline on
+ * the status bar, an inset edge on the active session card, and an ambient
+ * shadow around the orb. With no active agent the attributes are removed and
+ * the appearance is exactly what it was before.
+ */
+html[data-powertools-agent][data-powertools-composer="on"]
+  .native-chat-composer-card {
+  box-shadow:
+    0 0 0 1px var(--pt-agent-accent-soft, transparent),
+    0 0 22px -12px
+      color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 42%, transparent) !important;
+}
+
+html[data-powertools-agent]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  [data-orca-status-bar] {
+  position: relative;
+}
+
+html[data-powertools-agent]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  [data-orca-status-bar]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 38%, transparent),
+    transparent
+  );
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+html[data-powertools-agent][data-powertools-sidebar="on"]
+  [data-worktree-card-surface][data-worktree-card-active] {
+  box-shadow: inset 0 0 0 1px var(--pt-agent-accent-soft, transparent);
+}
+
+html[data-powertools-agent] .pt-orb-canvas {
+  filter: drop-shadow(
+    0 0 6px color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 32%, transparent)
+  );
+}

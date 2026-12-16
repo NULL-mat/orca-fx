@@ -17,19 +17,6 @@
 
   const VERSION = 1
 
-  /* Low-saturation agent accents. The index is derived from the agent name,
-   * so it is stable across renders and is never random. */
-  const AGENT_ACCENTS = [
-    '#8098b3',
-    '#8b8fba',
-    '#78a3a0',
-    '#ab9678',
-    '#849b7c',
-    '#a5828e',
-    '#7f92ab',
-    '#9c946f'
-  ]
-
   const METRIC_DEFS = [
     { id: 'sessions', aliases: ['sessions', 'total', 'agents', 'count'] },
     { id: 'working', aliases: ['working', 'active', 'running'] },
@@ -283,20 +270,6 @@
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value))
-  }
-
-  function hashString(value) {
-    const text = String(value == null ? '' : value)
-    let hash = 2166136261
-    for (let index = 0; index < text.length; index += 1) {
-      hash ^= text.charCodeAt(index)
-      hash = Math.imul(hash, 16777619)
-    }
-    return hash >>> 0
-  }
-
-  function accentFor(agent) {
-    return AGENT_ACCENTS[hashString(agent) % AGENT_ACCENTS.length]
   }
 
   function shortId(value) {
@@ -1323,6 +1296,40 @@
       win && typeof win.matchMedia === 'function'
         ? win.matchMedia('(prefers-reduced-motion: reduce)')
         : null
+    const palette = (win && win.OrcaFxAgentPalette) || global.OrcaFxAgentPalette || null
+
+    /** The panel theme, as the palette sees it. */
+    function agentTheme() {
+      if (palette && typeof palette.themeFor === 'function') {
+        return palette.themeFor(doc && doc.documentElement)
+      }
+      return doc && doc.documentElement && doc.documentElement.classList.contains('light')
+        ? 'light'
+        : 'dark'
+    }
+
+    /**
+     * Publish the shared identity on a surface. `data-agent-key` keeps the raw
+     * name so a theme change can repaint without re-hashing `unknown`.
+     */
+    function paintAgent(node, agent) {
+      if (!node) return null
+      const raw = agent == null ? '' : String(agent)
+      const info =
+        palette && typeof palette.describe === 'function'
+          ? palette.describe(raw, agentTheme())
+          : null
+      node.dataset.agent = info ? info.id : 'unknown'
+      node.dataset.agentKey = raw
+      node.dataset.agentKnown = info && info.known ? 'true' : 'false'
+      if (info) {
+        node.style.setProperty('--agent-accent', info.accent)
+        node.style.setProperty('--agent-accent-soft', info.soft)
+        // Older guard styles read this alias; keep it in step with the shared map.
+        node.style.setProperty('--gc-agent-accent', info.accent)
+      }
+      return info
+    }
 
     const state = {
       built: false,
@@ -1761,7 +1768,7 @@
       button.dataset.sessionId = session.id
       button.dataset.state = session.state
       button.setAttribute('role', 'listitem')
-      button.style.setProperty('--gc-agent-accent', accentFor(session.agent || session.id))
+      paintAgent(button, session.agent || session.id)
       button.classList.toggle('is-selected', session.id === state.selectedId)
       button.setAttribute(
         'aria-label',
