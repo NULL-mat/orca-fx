@@ -1392,7 +1392,7 @@ td.empty {
 }
 
 .group-toggle input:checked + .group-toggle-track::after {
-  background: #fff;
+  background: var(--ptv-accent-fg, #fff);
   transform: translateX(13px);
 }
 

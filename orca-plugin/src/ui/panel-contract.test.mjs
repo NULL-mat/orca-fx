@@ -670,6 +670,14 @@ test('Orca background CSS paints the whole shell or a single surface behind a ve
   }
 })
 
+test('checked switches use a contrasting knob in monochrome themes', () => {
+  assert.match(
+    css,
+    /\.group-toggle input:checked \+ \.group-toggle-track::after\s*\{[^}]*background:\s*var\(--ptv-accent-fg/,
+    'the checked knob follows the accent foreground token'
+  )
+})
+
 test('guard is its own tab and never a DATA_TAB', () => {
   assert.match(html, /id="tab-guard"[^>]*data-tab="guard"/)
   assert.match(html, /id="view-guard"/)
