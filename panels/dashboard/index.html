@@ -26,8 +26,6 @@
         <span class="tab-divider" role="presentation" aria-hidden="true"></span>
         <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-overview" data-tab="overview" tabindex="-1" data-i18n="tabOverview">概览</button>
         <button id="tab-requests" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-requests" data-tab="requests" tabindex="-1" data-i18n="tabRequests">请求</button>
-        <button id="tab-models" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-models" data-tab="models" tabindex="-1" data-i18n="tabModels">模型</button>
-        <button id="tab-workspaces" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-workspaces" data-tab="workspaces" tabindex="-1" data-i18n="tabWorkspaces">工作区</button>
         <button id="tab-guard" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-guard" data-tab="guard" tabindex="-1" data-i18n="tabGuard">守卫</button>
         <button id="tab-about" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-tab="about" tabindex="-1" data-i18n="tabAbout">关于</button>
       </nav>
@@ -350,23 +348,71 @@
           </div>
         </section>
 
-        <div class="grid">
-          <section class="block">
-            <h2 data-i18n="byProvider">按 Provider</h2>
-            <div id="providerBars" class="bars"></div>
-          </section>
-          <section class="block">
-            <h2 data-i18n="byModel">按模型</h2>
-            <div id="modelBars" class="bars"></div>
-          </section>
-          <section class="block">
-            <h2 data-i18n="byWorkspace">按工作区</h2>
-            <div id="workspaceBars" class="bars"></div>
-          </section>
-        </div>
+        <section class="block">
+          <h2 data-i18n="byProvider">按 Provider</h2>
+          <div id="providerBars" class="bars"></div>
+        </section>
+
+        <section class="block">
+          <div class="section-head">
+            <h2 data-i18n="modelsTitle">模型统计</h2>
+          </div>
+          <p class="hint" data-i18n="modelCacheNote">缓存命中基于完整筛选集，不只是当前页。</p>
+          <div class="table-wrap">
+            <table class="stats-table model-stats-table">
+              <caption class="sr-only" data-i18n="modelsTitle">模型统计</caption>
+              <thead>
+                <tr>
+                  <th data-i18n="model">模型</th>
+                  <th class="num" data-i18n="requests">请求</th>
+                  <th class="num" data-i18n="totalTokens">总 Token</th>
+                  <th class="num" data-i18n="cost">费用</th>
+                  <th class="num" data-i18n="cacheHit">缓存命中</th>
+                  <th class="num" data-i18n="avgTps">平均 tok/s</th>
+                  <th class="num" data-i18n="peakTps">峰值 tok/s</th>
+                  <th class="num" data-i18n="ttftP50">P50 首字</th>
+                  <th class="num" data-i18n="contextShort">上下文</th>
+                  <th class="num" data-i18n="compactions">压缩次数</th>
+                </tr>
+              </thead>
+              <tbody id="modelTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="section-head">
+            <h2 data-i18n="workspacesTitle">工作区统计</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="stats-table workspace-stats-table">
+              <caption class="sr-only" data-i18n="workspacesTitle">工作区统计</caption>
+              <thead>
+                <tr>
+                  <th data-i18n="workspace">工作区</th>
+                  <th class="num" data-i18n="requests">请求</th>
+                  <th class="num" data-i18n="totalTokens">总 Token</th>
+                  <th class="num" data-i18n="cost">费用</th>
+                  <th data-i18n="share">占比</th>
+                </tr>
+              </thead>
+              <tbody id="workspaceTable"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <div id="view-requests" class="view" role="tabpanel" aria-labelledby="tab-requests" tabindex="0" hidden>
+        <div id="requestsScope" class="scope-bar" role="group" data-i18n-aria="requestsScopeLabel" aria-label="请求范围">
+          <span class="scope-label" data-i18n="scopeLabel">范围</span>
+          <div class="scope-options">
+            <button id="scopeCurrent" type="button" class="scope-button" data-scope="current" aria-pressed="false" data-i18n="scopeCurrentChat" disabled>当前聊天</button>
+            <button id="scopeAll" type="button" class="scope-button" data-scope="all" aria-pressed="false" data-i18n="scopeAllRequests">全部请求</button>
+          </div>
+          <p id="scopeContext" class="scope-context" role="status" aria-live="polite"></p>
+          <p id="scopeHint" class="hint scope-hint"></p>
+        </div>
+
         <section class="block">
           <div class="section-head">
             <div>
@@ -402,54 +448,6 @@
             <button id="prevPage" type="button" data-i18n="prevPage">上一页</button>
             <span id="pageInfo" class="page-info"></span>
             <button id="nextPage" type="button" data-i18n="nextPage">下一页</button>
-          </div>
-        </section>
-      </div>
-
-      <div id="view-models" class="view" role="tabpanel" aria-labelledby="tab-models" tabindex="0" hidden>
-        <section class="block">
-          <h2 data-i18n="modelsTitle">模型统计</h2>
-          <p class="hint" data-i18n="modelCacheNote">缓存命中基于完整筛选集，不只是当前页。</p>
-          <div class="table-wrap">
-            <table>
-              <caption class="sr-only" data-i18n="modelsTitle">模型统计</caption>
-              <thead>
-                <tr>
-                  <th data-i18n="model">模型</th>
-                  <th class="num" data-i18n="requests">请求</th>
-                  <th class="num" data-i18n="totalTokens">总 Token</th>
-                  <th class="num" data-i18n="cost">费用</th>
-                  <th class="num" data-i18n="cacheHit">缓存命中</th>
-                  <th class="num" data-i18n="avgTps">平均 tok/s</th>
-                  <th class="num" data-i18n="peakTps">峰值 tok/s</th>
-                  <th class="num" data-i18n="ttftP50">P50 首字</th>
-                  <th class="num" data-i18n="contextShort">上下文</th>
-                  <th class="num" data-i18n="compactions">压缩次数</th>
-                </tr>
-              </thead>
-              <tbody id="modelTable"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-
-      <div id="view-workspaces" class="view" role="tabpanel" aria-labelledby="tab-workspaces" tabindex="0" hidden>
-        <section class="block">
-          <h2 data-i18n="workspacesTitle">工作区统计</h2>
-          <div class="table-wrap">
-            <table>
-              <caption class="sr-only" data-i18n="workspacesTitle">工作区统计</caption>
-              <thead>
-                <tr>
-                  <th data-i18n="workspace">工作区</th>
-                  <th class="num" data-i18n="requests">请求</th>
-                  <th class="num" data-i18n="totalTokens">总 Token</th>
-                  <th class="num" data-i18n="cost">费用</th>
-                  <th data-i18n="share">占比</th>
-                </tr>
-              </thead>
-              <tbody id="workspaceTable"></tbody>
-            </table>
           </div>
         </section>
       </div>
@@ -1504,6 +1502,7 @@
     <script src="thinking-orb.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
+    <script src="requests-scope.js"></script>
     <script>
       const frame = window.orca
       const applyTheme = (theme) => {
@@ -1530,7 +1529,7 @@
       const REQUEST_LIMIT = 200
       const PAGE_SIZE = 50
       const MAX_IMAGE_DATA_URL_CHARS = 160000
-      const DATA_TABS = ['overview', 'requests', 'models', 'workspaces']
+      const DATA_TABS = ['overview', 'requests']
       const GUARD_TABS = ['guard']
       const EFFECTS_TABS = ['effects']
       const TABS = EFFECTS_TABS.concat(DATA_TABS, GUARD_TABS, ['about'])
@@ -1603,8 +1602,6 @@
           tabEffects: '特效',
           tabOverview: '概览',
           tabRequests: '请求',
-          tabModels: '模型',
-          tabWorkspaces: '工作区',
           tabAbout: '关于',
           effectsHeroBadge: 'UI 特效',
           effectsHeroHint: '开关立即生效；“调整”会在当前页面展开细节。',
@@ -1680,6 +1677,17 @@
           tps: 'tok/s',
           requestsTitle: '请求明细',
           requestsHint: '点击行查看详情；最多加载 200 条请求。',
+          requestsScopeLabel: '请求范围',
+          scopeLabel: '范围',
+          scopeCurrentChat: '当前聊天',
+          scopeAllRequests: '全部请求',
+          currentChatContext: '最近活动会话',
+          currentChatActiveHint: 'Orca 当前聚焦工作区中的活动会话。',
+          currentChatInferredHint: '未检测到 Orca 活动会话，按最近请求推断。',
+          currentChatUnavailable: '未能确定当前聊天，已显示全部请求。',
+          currentChatEmpty: '当前聊天没有匹配的请求。',
+          currentChatFiltered: '当前结果中没有该会话的请求',
+          viewAllRequests: '查看全部请求',
           details: '详情',
           copyJson: '复制 JSON',
           close: '关闭',
@@ -2228,8 +2236,6 @@
           tabEffects: 'Effects',
           tabOverview: 'Overview',
           tabRequests: 'Requests',
-          tabModels: 'Models',
-          tabWorkspaces: 'Workspaces',
           tabAbout: 'About',
           effectsHeroBadge: 'UI effects',
           effectsHeroHint: 'Toggles apply instantly; Tune expands the details in this page.',
@@ -2305,6 +2311,18 @@
           tps: 'tok/s',
           requestsTitle: 'Request details',
           requestsHint: 'Click a row for details; up to 200 requests are loaded.',
+          requestsScopeLabel: 'Request scope',
+          scopeLabel: 'Scope',
+          scopeCurrentChat: 'Current chat',
+          scopeAllRequests: 'All requests',
+          currentChatContext: 'Recent active session',
+          currentChatActiveHint: "Active session in Orca's focused workspace.",
+          currentChatInferredHint:
+            'No active Orca session detected; inferred from the most recent requests.',
+          currentChatUnavailable: 'Could not determine the current chat; showing all requests.',
+          currentChatEmpty: 'No matching requests in the current chat.',
+          currentChatFiltered: 'no requests for this session in the current result',
+          viewAllRequests: 'View all requests',
           details: 'Details',
           copyJson: 'Copy JSON',
           close: 'Close',
@@ -3305,6 +3323,10 @@
         pendingReload: false,
         page: 1,
         detail: null,
+        // Requests-view scope: `current` follows the resolved chat, `all` shows
+        // every request. Persisted in state while the panel stays open.
+        requestScope: null,
+        currentChat: null,
         settingsQuery: '',
         // The approval/status switch is UI-only: `off` in the config means the
         // switch is off, so keep the last real style to restore on re-enable.
@@ -3312,7 +3334,7 @@
         lastStatusEffect: 'sweep',
         beamPreviewPaused: false,
         viewVersion: 0,
-        renderedVersion: { overview: -1, requests: -1, models: -1, workspaces: -1 },
+        renderedVersion: { overview: -1, requests: -1 },
         orbPreview: {
           instance: null,
           paused: false,
@@ -3446,6 +3468,19 @@
         const row = document.createElement('tr')
         const cell = element('td', 'empty', message ?? t('noData'))
         cell.colSpan = colSpan
+        row.append(cell)
+        return row
+      }
+
+      /** Empty Requests state with the scope escape hatch. */
+      function emptyScopeRow(body, colSpan, message) {
+        const row = document.createElement('tr')
+        const cell = element('td', 'empty')
+        cell.colSpan = colSpan
+        const action = element('button', 'link-button', t('viewAllRequests'))
+        action.type = 'button'
+        action.addEventListener('click', () => setRequestScope('all'))
+        cell.append(element('span', '', message), action)
         row.append(cell)
         return row
       }
@@ -4140,16 +4175,87 @@
         }
       }
 
+      const requestsScope = window.OrcaFxRequestsScope
+
+      /**
+       * Ask Orca which agent sessions are active in the focused workspace.
+       * `agents.list` needs `agent:read`; a host without it (or an older Orca)
+       * falls back to the snapshot heuristic, and a failure is not an error.
+       */
+      async function readActiveSessionIds() {
+        const host = frame?.host
+        if (!host || typeof host.call !== 'function') return []
+        try {
+          if (typeof host.has === 'function' && !host.has('agents.list')) return []
+          const result = await host.call('agents.list')
+          return requestsScope?.activeSessionIds
+            ? requestsScope.activeSessionIds(result?.agents)
+            : []
+        } catch {
+          return []
+        }
+      }
+
+      function resolveCurrentChat(snapshot, activeSessionIds) {
+        if (!requestsScope?.resolveCurrentChat) return null
+        return requestsScope.resolveCurrentChat(snapshot, { activeSessionIds })
+      }
+
+      /** Chat label + hint for the Requests scope bar; never a raw UUID. */
+      function renderScopeControl() {
+        const chat = state.currentChat
+        const current = state.requestScope === 'current' && Boolean(chat)
+        const currentButton = byId('scopeCurrent')
+        const allButton = byId('scopeAll')
+        currentButton.setAttribute('aria-pressed', current ? 'true' : 'false')
+        allButton.setAttribute('aria-pressed', current ? 'false' : 'true')
+        currentButton.disabled = !chat
+
+        const context = byId('scopeContext')
+        context.dataset.state = chat ? 'current' : 'unavailable'
+        if (!chat) {
+          context.textContent = t('currentChatUnavailable')
+          context.title = ''
+          byId('scopeHint').textContent = t('currentChatUnavailable')
+          return
+        }
+
+        const parts = [t('currentChatContext')]
+        if (chat.workspaceName) parts.push(chat.workspaceName)
+        if (chat.model) parts.push(chat.model)
+        if (chat.lastActivityAt) parts.push(formatShortTime(chat.lastActivityAt))
+        if (!chat.requestCount) parts.push(t('currentChatFiltered'))
+        const text = parts.join(' · ')
+        context.textContent = text
+        context.title = text
+        byId('scopeHint').textContent =
+          chat.source === 'agent' ? t('currentChatActiveHint') : t('currentChatInferredHint')
+      }
+
+      function setRequestScope(scope) {
+        if (scope === 'current' && !state.currentChat) return
+        state.requestScope = scope === 'current' ? 'current' : 'all'
+        state.page = 1
+        if (state.snapshot) renderRequests(state.snapshot)
+      }
+
       function renderRequests(snapshot) {
+        renderScopeControl()
         const body = byId('recent')
         body.replaceChildren()
-        const rows = snapshot.requests
+        const rows = requestsScope?.scopeRequests
+          ? requestsScope.scopeRequests(snapshot.requests, state.requestScope, state.currentChat)
+          : snapshot.requests
         const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
         state.page = Math.min(pages, Math.max(1, state.page))
         const start = (state.page - 1) * PAGE_SIZE
 
         if (!rows.length) {
-          body.append(emptyRow(body, 14))
+          body.append(
+            state.requestScope === 'current' && state.currentChat
+              ? emptyScopeRow(body, 14, t('currentChatEmpty'))
+              : emptyRow(body, 14)
+          )
           byId('prevPage').disabled = true
           byId('nextPage').disabled = true
           byId('pageInfo').textContent = t('emptyRequests')
@@ -4258,14 +4364,10 @@
           renderContext(snapshot)
           renderSpeedChart(snapshot.speedSeries)
           renderBars('providerBars', snapshot.byProvider, 'provider', 'tokens')
-          renderBars('modelBars', snapshot.byModel, 'model', 'tokens')
-          renderBars('workspaceBars', snapshot.byWorkspace, 'workspaceName', 'tokens')
+          renderModelTable(snapshot)
+          renderWorkspaceTable(snapshot)
         } else if (name === 'requests') {
           renderRequests(snapshot)
-        } else if (name === 'models') {
-          renderModelTable(snapshot)
-        } else if (name === 'workspaces') {
-          renderWorkspaceTable(snapshot)
         }
         state.renderedVersion[name] = state.viewVersion
       }
@@ -4297,11 +4399,19 @@
           refresh.textContent = `${t('refresh')}…`
         }
         try {
-          const snapshot = await frame.plugin.request('dashboard.snapshot', {
-            ...state.filters,
-            limit: REQUEST_LIMIT
-          })
+          const [snapshot, activeSessionIds] = await Promise.all([
+            frame.plugin.request('dashboard.snapshot', {
+              ...state.filters,
+              limit: REQUEST_LIMIT
+            }),
+            readActiveSessionIds()
+          ])
           state.snapshot = snapshot
+          state.currentChat = resolveCurrentChat(snapshot, activeSessionIds)
+          // Default to the current chat when one is known; otherwise show all.
+          // A remembered `all` choice stays until the panel is closed.
+          if (!state.currentChat) state.requestScope = 'all'
+          else if (state.requestScope === null) state.requestScope = 'current'
           fillFilterSelects(snapshot)
           render(snapshot)
         } catch (error) {
@@ -7025,6 +7135,9 @@
         for (const id of ['range', 'provider', 'model', 'workspace']) {
           byId(id).addEventListener('change', onFiltersChanged)
         }
+
+        byId('scopeCurrent').addEventListener('click', () => setRequestScope('current'))
+        byId('scopeAll').addEventListener('click', () => setRequestScope('all'))
 
         byId('search').addEventListener('input', () => {
           clearTimeout(searchTimer)

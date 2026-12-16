@@ -447,6 +447,77 @@ button[aria-disabled="true"] {
   font-size: var(--ptv-text-xs);
 }
 
+/* ---- request scope ------------------------------------------------------ */
+
+.scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ptv-space-2) var(--ptv-space-3);
+  margin-top: var(--ptv-space-4);
+  padding: var(--ptv-space-2) var(--ptv-space-3);
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius);
+  background: var(--ptv-card);
+  box-shadow: var(--ptv-shadow-1);
+}
+
+.scope-label {
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.scope-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-sm);
+  background: color-mix(in srgb, var(--ptv-muted) 50%, transparent);
+}
+
+.scope-button {
+  min-height: 24px;
+  padding: 2px 10px;
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--ptv-text-xs);
+}
+
+.scope-button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ptv-accent) 45%, var(--ptv-border));
+  background: var(--ptv-card);
+  box-shadow: var(--ptv-shadow-1);
+}
+
+.scope-context {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ptv-fg);
+  font-size: var(--ptv-text-xs);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope-context[data-state="unavailable"] {
+  color: var(--ptv-muted-fg);
+}
+
+.scope-hint {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
+.empty .link-button {
+  margin-left: var(--ptv-space-2);
+}
+
 /* ---- tabs --------------------------------------------------------------- */
 
 .tabs {
@@ -1287,10 +1358,8 @@ tr.request-row:focus-visible {
 /* Keep long model names from widening the table past the sidebar. */
 #view-requests th:nth-child(3),
 #view-requests td:nth-child(3),
-#view-models th:nth-child(1),
-#view-models td:nth-child(1),
-#view-workspaces th:nth-child(1),
-#view-workspaces td:nth-child(1) {
+#modelTable td:first-child,
+#workspaceTable td:first-child {
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3052,22 +3121,22 @@ td .badge {
   #view-requests td:nth-child(10),
   #view-requests th:nth-child(13),
   #view-requests td:nth-child(13),
-  #view-models th:nth-child(2),
-  #view-models td:nth-child(2),
-  #view-models th:nth-child(4),
-  #view-models td:nth-child(4),
-  #view-models th:nth-child(6),
-  #view-models td:nth-child(6),
-  #view-models th:nth-child(7),
-  #view-models td:nth-child(7),
-  #view-models th:nth-child(8),
-  #view-models td:nth-child(8),
-  #view-models th:nth-child(10),
-  #view-models td:nth-child(10),
-  #view-workspaces th:nth-child(2),
-  #view-workspaces td:nth-child(2),
-  #view-workspaces th:nth-child(4),
-  #view-workspaces td:nth-child(4) {
+  .model-stats-table th:nth-child(2),
+  .model-stats-table td:nth-child(2),
+  .model-stats-table th:nth-child(4),
+  .model-stats-table td:nth-child(4),
+  .model-stats-table th:nth-child(6),
+  .model-stats-table td:nth-child(6),
+  .model-stats-table th:nth-child(7),
+  .model-stats-table td:nth-child(7),
+  .model-stats-table th:nth-child(8),
+  .model-stats-table td:nth-child(8),
+  .model-stats-table th:nth-child(10),
+  .model-stats-table td:nth-child(10),
+  .workspace-stats-table th:nth-child(2),
+  .workspace-stats-table td:nth-child(2),
+  .workspace-stats-table th:nth-child(4),
+  .workspace-stats-table td:nth-child(4) {
     display: none;
   }
 
@@ -3110,10 +3179,10 @@ td .badge {
   #view-requests td:nth-child(8),
   #view-requests th:nth-child(12),
   #view-requests td:nth-child(12),
-  #view-models th:nth-child(3),
-  #view-models td:nth-child(3),
-  #view-models th:nth-child(9),
-  #view-models td:nth-child(9) {
+  .model-stats-table th:nth-child(3),
+  .model-stats-table td:nth-child(3),
+  .model-stats-table th:nth-child(9),
+  .model-stats-table td:nth-child(9) {
     display: none;
   }
 
@@ -3124,10 +3193,10 @@ td .badge {
 
   #view-requests th:nth-child(3),
   #view-requests td:nth-child(3),
-  #view-models th:nth-child(1),
-  #view-models td:nth-child(1),
-  #view-workspaces th:nth-child(1),
-  #view-workspaces td:nth-child(1) {
+  .model-stats-table th:nth-child(1),
+  .model-stats-table td:nth-child(1),
+  .workspace-stats-table th:nth-child(1),
+  .workspace-stats-table td:nth-child(1) {
     max-width: 96px;
   }
 
