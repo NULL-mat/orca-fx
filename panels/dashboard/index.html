@@ -621,8 +621,6 @@
                 <span class="metal-label" data-metal-label="circle" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
                 </span>
-                <span class="metal-label" data-metal-label="button" data-i18n="metalLabelSend">发送</span>
-                <span class="metal-label" data-metal-label="badge" data-i18n="metalLabelNew">新</span>
                 <span class="metal-label" data-metal-label="neighbor" data-i18n="metalLabelNeighbor">邻近组件</span>
               </div>
               <p class="metal-stage__hint" data-i18n="metalStageHint">在预览上移动鼠标体验光标反射与液态弯曲</p>
@@ -636,17 +634,6 @@
                 <input id="metalEnabled" type="checkbox" />
                 <span data-i18n="metalEnabled">启用液态金属</span>
               </label>
-            </div>
-
-            <div class="metal-group">
-              <h3 class="metal-group__title" data-i18n="metalComponent">组件类型</h3>
-              <div class="metal-chips" role="group" aria-label="组件类型" data-i18n-aria="metalComponent">
-                <button type="button" class="metal-chip" data-metal-component="circle" aria-pressed="false"><span data-i18n="metalComponentCircle">圆形按钮</span></button>
-                <button type="button" class="metal-chip" data-metal-component="text" aria-pressed="false"><span data-i18n="metalComponentText">文字</span></button>
-                <button type="button" class="metal-chip" data-metal-component="button" aria-pressed="false"><span data-i18n="metalComponentButton">按钮</span></button>
-                <button type="button" class="metal-chip" data-metal-component="badge" aria-pressed="false"><span data-i18n="metalComponentBadge">徽章</span></button>
-                <button type="button" class="metal-chip" data-metal-component="icon" aria-pressed="false"><span data-i18n="metalComponentIcon">图标</span></button>
-              </div>
             </div>
 
             <div class="metal-group">
@@ -2379,12 +2366,6 @@
           metalModeFallback: 'SVG 降级',
           metalModeOff: '未启用',
           metalNodes: '组件',
-          metalComponent: '组件类型',
-          metalComponentCircle: '圆形按钮',
-          metalComponentText: '文字',
-          metalComponentButton: '按钮',
-          metalComponentBadge: '徽章',
-          metalComponentIcon: '图标',
           metalMaterial: '材质',
           metalMaterialLiquidSilver: '液态银',
           metalMaterialMirrorChrome: '镜面铬',
@@ -2427,8 +2408,6 @@
           metalParamDeform: '形变强度',
           metalParamNeighbor: '邻近反射距离',
           metalParamCursor: '光标感应范围',
-          metalLabelSend: '发送',
-          metalLabelNew: '新',
           metalLabelNeighbor: '邻近组件',
           metalEnabled: '启用液态金属'
         },
@@ -3053,12 +3032,6 @@
           metalModeFallback: 'SVG fallback',
           metalModeOff: 'Off',
           metalNodes: 'components',
-          metalComponent: 'Component',
-          metalComponentCircle: 'Circle button',
-          metalComponentText: 'Text',
-          metalComponentButton: 'Button',
-          metalComponentBadge: 'Badge',
-          metalComponentIcon: 'Icon',
           metalMaterial: 'Material',
           metalMaterialLiquidSilver: 'Liquid silver',
           metalMaterialMirrorChrome: 'Mirror chrome',
@@ -3101,8 +3074,6 @@
           metalParamDeform: 'Deform strength',
           metalParamNeighbor: 'Neighbour distance',
           metalParamCursor: 'Cursor range',
-          metalLabelSend: 'Send',
-          metalLabelNew: 'NEW',
           metalLabelNeighbor: 'Neighbour',
           metalEnabled: 'Enable liquid metal'
         }
@@ -5305,7 +5276,6 @@
             button.setAttribute('aria-pressed', String(button.dataset[attribute] === value))
           }
         }
-        select('[data-metal-component]', 'metalComponent', config.component)
         select('[data-metal-material]', 'metalMaterial', config.material)
         select('[data-metal-surface]', 'metalSurface', config.surface)
         select('[data-metal-motion]', 'metalMotion', config.motion)
@@ -5721,7 +5691,7 @@
         renderOrbPreview(config)
         // `config` is the whole UI config; renderMetal expects the nested
         // metal configuration. Passing the outer object left every chip
-        // unmatched and made the preview ignore component/material/motion.
+        // unmatched and made the preview ignore its material/motion.
         renderMetal(config.metal, stateData.metalParams)
 
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
@@ -8096,11 +8066,6 @@
         byId('metalEnabled').addEventListener('change', (event) => {
           void patchMetal({ enabled: event.target.checked })
         })
-        for (const button of document.querySelectorAll('[data-metal-component]')) {
-          button.addEventListener('click', () => {
-            void patchMetal({ component: button.dataset.metalComponent })
-          })
-        }
         for (const button of document.querySelectorAll('[data-metal-material]')) {
           button.addEventListener('click', () => {
             void patchMetal({ material: button.dataset.metalMaterial })
