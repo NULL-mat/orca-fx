@@ -1178,24 +1178,47 @@ html[data-powertools-ui="on"]
   pointer-events: none;
 }
 
-/* Approval / question attention effect. The approval card is clipped by
-   [data-native-chat-dock-clip], so every variant stays inset and never paints
-   an outer glow. The chosen variant arrives as
+/* Approval / question attention effect. Approval cards carry
+   [data-native-chat-approval-card] on the rounded card itself. Question cards
+   are different: [data-native-chat-question-card] is a full-width wrapper and
+   the visible rounded surface is the nested [data-native-chat-dock-clip].
+   Target that surface's direct wrapper so the ring matches the card and does
+   not scroll with its content. The chosen variant arrives as
    data-powertools-approval-effect="pulse|sweep|glow|off"; `off` deliberately
    has no rule, so it leaves no pseudo-element behind. Buttons stay clickable
    in every variant. */
 html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
-  :is([data-native-chat-approval-card], [data-native-chat-question-card]),
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  ),
 html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
-  :is([data-native-chat-approval-card], [data-native-chat-question-card]),
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  ),
 html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
-  :is([data-native-chat-approval-card], [data-native-chat-question-card]) {
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  ) {
   position: relative;
+}
+
+/* The wrapper has no radius of its own; match the nested rounded-xl card so
+   the pseudo-element's `border-radius: inherit` follows the visible surface. */
+html[data-powertools-ui="on"]
+  [data-native-chat-question-card]
+  div:has(> [data-native-chat-dock-clip]) {
+  border-radius: 0.75rem;
 }
 
 /* pulse: two amber pulses, then a dim resting ring. */
 html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
-  :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1220,7 +1243,10 @@ html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
 /* sweep: faint inset outline plus a 2px light band crossing the top edge
    twice. Only the 2px strip's background-position moves. */
 html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
-  :is([data-native-chat-approval-card], [data-native-chat-question-card])::before {
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1239,7 +1265,10 @@ html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
 }
 
 html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
-  :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -1266,7 +1295,10 @@ html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
 
 /* glow: static inset ring with a slow opacity breath, no movement. */
 html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
-  :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1901,19 +1933,28 @@ html[data-powertools-composer="on"][data-powertools-ui="on"]
   }
 
   html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
-    :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+    :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
     animation: none !important;
     opacity: 0.25;
   }
 
   /* Sweep keeps the faint outline; its band is parked off-screen. */
   html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
-    :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+    :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
     animation: none !important;
   }
 
   html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
-    :is([data-native-chat-approval-card], [data-native-chat-question-card])::after {
+    :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
     animation: none !important;
     opacity: 0.28;
   }

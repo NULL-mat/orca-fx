@@ -533,6 +533,27 @@ test('approval effect styles are gated by variant and reduced-motion safe', () =
   )
 })
 
+test('approval effect paints the visible question card, not its wrapper', () => {
+  assert.ok(
+    !uiCss.includes(
+      ':is([data-native-chat-approval-card], [data-native-chat-question-card])'
+    ),
+    'the full-width question wrapper is not the effect target'
+  )
+  assert.match(
+    uiCss,
+    /\[data-native-chat-question-card\]\s+div:has\(>\s*\[data-native-chat-dock-clip\]\)/,
+    'the rounded question card wrapper is the effect target'
+  )
+  for (const variant of ['pulse', 'sweep', 'glow']) {
+    const marker = `data-powertools-approval-effect="${variant}"`
+    const start = uiCss.indexOf(marker)
+    assert.ok(start >= 0, `${variant} rule exists`)
+    const block = uiCss.slice(start, start + 1200)
+    assert.match(block, /data-native-chat-dock-clip/, `${variant} targets the card`)
+  }
+})
+
 test('status bar effects are gated by variant and reduced-motion safe', () => {
   for (const variant of ['sweep', 'pulse', 'glow']) {
     assert.ok(
