@@ -529,34 +529,32 @@ test('liquid metal defaults are sanitised on read', () => {
   const defaults = withConfig({})
   try {
     const config = defaults.read()
-    assert.equal(config.metal.material, 'liquid-silver')
-    assert.equal(config.metal.component, 'circle')
-    assert.equal(config.metal.surface, 'border')
-    assert.equal(config.metal.motion, 'ring-sweep')
-    assert.equal(config.metal.reflectionStrength, 0.78)
+    assert.equal(config.metal.material, 'silver')
+    assert.equal(config.metal.surface, 'rim')
+    assert.equal(config.metal.motion, 'flow')
+    assert.equal(config.metal.reflection, 0.78)
+    assert.equal(config.metal.roughness, null)
   } finally {
     rmSync(defaults.root, { recursive: true, force: true })
   }
 
   const bad = withConfig({
     metal: {
-      component: 'hexagon',
       material: 'unobtainium',
       surface: 'chrome',
       motion: 'spin',
       trigger: 'never',
-      reflectionStrength: 9,
+      reflection: 9,
       roughness: -3
     }
   })
   try {
     const config = bad.read()
-    assert.equal(config.metal.component, 'circle')
-    assert.equal(config.metal.material, 'liquid-silver')
-    assert.equal(config.metal.surface, 'border')
-    assert.equal(config.metal.motion, 'ring-sweep')
+    assert.equal(config.metal.material, 'silver')
+    assert.equal(config.metal.surface, 'rim')
+    assert.equal(config.metal.motion, 'flow')
     assert.equal(config.metal.trigger, 'always')
-    assert.equal(config.metal.reflectionStrength, 1)
+    assert.equal(config.metal.reflection, 1)
     assert.equal(config.metal.roughness, 0)
   } finally {
     rmSync(bad.root, { recursive: true, force: true })
@@ -567,33 +565,27 @@ test('metal patches merge key by key and null restores defaults', () => {
   const root = mkdtempSync(join(tmpdir(), 'orca-metal-'))
   const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
   try {
-    const first = writeUiConfig(
-      { metal: { component: 'text', material: 'liquid-gold', glowRange: 30 } },
-      env
-    )
-    assert.equal(first.metal.component, 'text')
-    assert.equal(first.metal.material, 'liquid-gold')
-    assert.equal(first.metal.glowRange, 30)
-    // The material's recommended finish is applied when the material changes.
-    assert.equal(first.metal.roughness, 0.24)
-    assert.equal(first.metal.dispersion, 0.22)
+    const first = writeUiConfig({ metal: { material: 'gold', haloRange: 30 } }, env)
+    assert.equal(first.metal.material, 'gold')
+    assert.equal(first.metal.haloRange, 30)
+    // A material change follows that material's finish (null = follow preset).
+    assert.equal(first.metal.roughness, null)
+    assert.equal(first.metal.dispersion, 0.06)
 
     const second = writeUiConfig({ metal: { roughness: 0.75 } }, env)
     assert.equal(second.metal.roughness, 0.75)
-    assert.equal(second.metal.component, 'text')
-    assert.equal(second.metal.material, 'liquid-gold')
+    assert.equal(second.metal.material, 'gold')
 
     const reset = writeUiConfig({ metal: null }, env)
-    assert.equal(reset.metal.component, 'circle')
-    assert.equal(reset.metal.material, 'liquid-silver')
-    assert.equal(reset.metal.roughness, 0.28)
+    assert.equal(reset.metal.material, 'silver')
+    assert.equal(reset.metal.roughness, null)
 
     // "Restore defaults" keeps the master switch: a person who turned the
     // effect off must not have it turned back on by a reset.
     writeUiConfig({ metal: { enabled: false } }, env)
     const disabledReset = writeUiConfig({ metal: null }, env)
     assert.equal(disabledReset.metal.enabled, false)
-    assert.equal(disabledReset.metal.material, 'liquid-silver')
+    assert.equal(disabledReset.metal.material, 'silver')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

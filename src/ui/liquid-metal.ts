@@ -1,50 +1,50 @@
 /**
- * Liquid Metal: shared, DOM-free model for the metal rendering system.
+ * Liquid Metal: shared, DOM-free model for the circular composer send button.
  *
- * This file is the single source of truth for what a metal configuration may
- * contain, which materials exist, and which parameters apply to a given
- * component/surface/motion combination. The worker uses it to validate
- * `ui-config.json`; the panel and the CDP injector use the same tables so the
- * preview and the real composer button never drift apart.
+ * The effect targets exactly one thing: the round send/stop button on the
+ * right of Orca's composer. Eight procedural materials, three presentations,
+ * four independent light switches, a liquid bend and four distinct motions are
+ * free to combine; switching one dimension never resets another.
  *
- * The WebGL shader itself lives in `panels/dashboard/liquid-metal.js` (a
- * classic script so the panel can load it from a file:// URL). Keep the
- * material ids and the enum members in this file and in that runtime aligned;
- * `src/ui/liquid-metal.test.ts` and `src/ui/metal.test.mjs` enforce it.
+ * This file is the single source of truth for the configuration surface. The
+ * renderer (`panels/dashboard/metal-fx.js`) and the Orca adapter
+ * (`panels/dashboard/liquid-metal.js`) carry their own classic-script copies of
+ * the material table because they run inside the host page; the runtime tests
+ * assert that both copies stay identical to this typed model.
  */
 
-export type MetalComponent = 'circle' | 'text' | 'button' | 'badge' | 'icon'
+export type MetalComponent = 'circle'
 
+/** Eight materials. The ids are the canonical values saved in ui-config.json. */
 export type MetalMaterialId =
-  | 'liquid-silver'
-  | 'mirror-chrome'
-  | 'color-chrome'
+  | 'silver'
+  | 'chrome'
+  | 'chromatic'
   | 'titanium'
-  | 'liquid-gold'
-  | 'dark-metal'
-  | 'brushed-metal'
-  | 'aurora-metal'
+  | 'gold'
+  | 'dark'
+  | 'brushed'
+  | 'aurora'
 
-/** How much of the component the metal fills. */
-export type MetalSurface = 'border' | 'full' | 'highlight'
+/** How much of the button the metal fills. */
+export type MetalSurface = 'rim' | 'full' | 'local'
 
-/** None of these are a linear gradient: the shader always builds a specular reflection. */
-export type MetalMotion = 'static' | 'flow' | 'ring-sweep' | 'wave'
+/** None of these are a linear gradient: the shader builds a specular surface. */
+export type MetalMotion = 'static' | 'flow' | 'sweep' | 'wave'
 
 /** When the effect is allowed to draw. */
-export type MetalTrigger = 'content' | 'focus' | 'always' | 'working'
+export type MetalTrigger = 'typing' | 'focus' | 'always' | 'working'
 
 /** Parameter ids, used by the panel to show only the relevant sliders. */
 export type MetalParamKey =
-  | 'reflectionStrength'
-  | 'highlightBrightness'
+  | 'reflection'
+  | 'highlight'
   | 'roughness'
-  | 'edgeThickness'
-  | 'glowRange'
+  | 'edgeWidth'
+  | 'haloRange'
   | 'dispersion'
-  | 'flowSpeed'
-  | 'deformStrength'
-  | 'neighborDistance'
+  | 'speed'
+  | 'bendStrength'
   | 'cursorRange'
 
 export type MetalMaterial = {
@@ -65,181 +65,195 @@ export type MetalMaterial = {
   roughness: number
   /** Recommended dispersion amount, 0 – 1. */
   dispersion: number
+  /** Linear RGB tint used by the shader. */
+  tint: [number, number, number]
+  /** How strongly the surface warps and flows, 0 – 1. */
+  bend: number
+  /** Fine horizontal brushing strength (0 for polished materials). */
+  grain: number
   /** CSS gradient used by the material chip in the panel. */
   swatch: string
 }
 
 export type MetalConfig = {
   enabled: boolean
-  /**
-   * Accepted for backward compatibility with saved configs and the injected
-   * composer button. The panel no longer offers a component-type control and
-   * the panel preview always draws the default circle button.
-   */
-  component: MetalComponent
   material: MetalMaterialId
   surface: MetalSurface
-  /** Outer halo around the surface. */
-  glow: boolean
-  /** Environment reflection. */
-  reflection: boolean
-  /** Pointer changes the reflection direction and highlight. */
+  /** Outer halo around the metal edge. */
+  halo: boolean
+  /** Procedural environment reflection on the metal surface. */
+  environment: boolean
+  /** Pointer moves a local specular glint. */
   cursorReflection: boolean
-  /** Nearby components appear as a soft reflection. */
+  /** Nearby components receive a soft local reflection. */
   neighborReflection: boolean
   /** Liquid bending near the pointer. */
-  deform: boolean
+  bend: boolean
   motion: MetalMotion
   trigger: MetalTrigger
-  reflectionStrength: number
-  highlightBrightness: number
-  roughness: number
-  edgeThickness: number
-  glowRange: number
+  reflection: number
+  highlight: number
+  /** `null` follows the material preset; a number is an explicit override. */
+  roughness: number | null
+  edgeWidth: number
+  haloRange: number
   dispersion: number
-  flowSpeed: number
-  deformStrength: number
-  neighborDistance: number
+  speed: number
+  bendStrength: number
   cursorRange: number
 }
 
-export const METAL_COMPONENTS: readonly MetalComponent[] = [
-  'circle',
-  'text',
-  'button',
-  'badge',
-  'icon'
-]
-
-export const METAL_SURFACES: readonly MetalSurface[] = ['border', 'full', 'highlight']
-export const METAL_MOTIONS: readonly MetalMotion[] = ['static', 'flow', 'ring-sweep', 'wave']
-export const METAL_TRIGGERS: readonly MetalTrigger[] = ['content', 'focus', 'always', 'working']
+export const METAL_SURFACES: readonly MetalSurface[] = ['rim', 'full', 'local']
+export const METAL_MOTIONS: readonly MetalMotion[] = ['static', 'flow', 'sweep', 'wave']
+export const METAL_TRIGGERS: readonly MetalTrigger[] = ['typing', 'focus', 'always', 'working']
 
 /**
- * Eight materials. Silver-white is the default; colour chrome is the second
- * preset and the one to use when the request says “彩色铬”. Dispersion stays
- * low enough that the surface reads as metal, not a rainbow.
+ * Eight materials. Silver-white is the default. Every entry carries a distinct
+ * tint, roughness and flow amount so the renderer can produce clearly
+ * different surfaces rather than one gradient in eight hues.
  */
 export const METAL_MATERIALS: readonly MetalMaterial[] = [
   {
-    id: 'liquid-silver',
+    id: 'silver',
     labelKey: 'metalMaterialLiquidSilver',
-    base: '#d9e2ec',
-    deep: '#46525f',
-    tintA: '#9fd3ff',
-    tintB: '#cfc0ff',
+    base: '#dbe4ef',
+    deep: '#39434f',
+    tintA: '#9fc9ff',
+    tintB: '#cfd9ff',
     highlight: '#ffffff',
-    roughness: 0.26,
-    dispersion: 0.2,
-    swatch: 'radial-gradient(circle at 30% 24%, #ffffff 0%, #d9e2ec 38%, #8b98a8 70%, #46525f 100%)'
+    roughness: 0.14,
+    dispersion: 0.05,
+    tint: [0.8, 0.86, 0.98],
+    bend: 0.85,
+    grain: 0,
+    swatch: 'radial-gradient(circle at 30% 22%, #ffffff 0%, #dbe4ef 34%, #7f8ea1 68%, #39434f 100%)'
   },
   {
-    id: 'mirror-chrome',
+    id: 'chrome',
     labelKey: 'metalMaterialMirrorChrome',
-    base: '#eef2f7',
-    deep: '#2b3442',
-    tintA: '#bfe6ff',
-    tintB: '#e8d8ff',
+    base: '#f2f6fb',
+    deep: '#1b2129',
+    tintA: '#cfeaff',
+    tintB: '#e8edff',
     highlight: '#ffffff',
-    roughness: 0.1,
-    dispersion: 0.16,
-    swatch: 'radial-gradient(circle at 28% 20%, #ffffff 0%, #eef2f7 30%, #7f8b9c 62%, #2b3442 100%)'
+    roughness: 0.045,
+    dispersion: 0.03,
+    tint: [0.9, 0.93, 1],
+    bend: 0.12,
+    grain: 0,
+    swatch: 'linear-gradient(150deg, #ffffff 0%, #f2f6fb 24%, #8a97a8 52%, #1b2129 76%, #f2f6fb 100%)'
   },
   {
-    id: 'color-chrome',
+    id: 'chromatic',
     labelKey: 'metalMaterialColorChrome',
-    base: '#dfe7f5',
-    deep: '#3b2a5a',
-    tintA: '#7db9ff',
-    tintB: '#ff9ad5',
+    base: '#e2e9f6',
+    deep: '#2a2440',
+    tintA: '#8ec8ff',
+    tintB: '#ffa6e2',
     highlight: '#ffffff',
-    roughness: 0.18,
-    dispersion: 0.68,
-    swatch: 'linear-gradient(135deg, #7db9ff 0%, #dfe7f5 38%, #ff9ad5 66%, #3b2a5a 100%)'
+    roughness: 0.12,
+    dispersion: 0.78,
+    tint: [0.78, 0.84, 1],
+    bend: 0.42,
+    grain: 0,
+    swatch: 'radial-gradient(circle at 30% 22%, #ffffff 0%, #e2e9f6 30%, #a9c8ff 56%, #f0a6e0 76%, #2a2440 100%)'
   },
   {
     id: 'titanium',
     labelKey: 'metalMaterialTitanium',
-    base: '#b8b2a8',
-    deep: '#4b4640',
-    tintA: '#d9c7a8',
-    tintB: '#a8c4d4',
-    highlight: '#fbf7ef',
-    roughness: 0.5,
-    dispersion: 0.12,
-    swatch: 'linear-gradient(145deg, #d9c7a8 0%, #b8b2a8 40%, #6f6a63 72%, #4b4640 100%)'
-  },
-  {
-    id: 'liquid-gold',
-    labelKey: 'metalMaterialLiquidGold',
-    base: '#f2cf7a',
-    deep: '#6b4a12',
-    tintA: '#ffe9a8',
-    tintB: '#ffb347',
-    highlight: '#fff8df',
-    roughness: 0.24,
-    dispersion: 0.22,
-    swatch: 'radial-gradient(circle at 32% 22%, #fff8df 0%, #f2cf7a 36%, #c9942f 68%, #6b4a12 100%)'
-  },
-  {
-    id: 'dark-metal',
-    labelKey: 'metalMaterialDarkMetal',
-    base: '#6f7784',
-    deep: '#14181f',
-    tintA: '#8fb6d9',
-    tintB: '#b39ddb',
-    highlight: '#e8edf5',
+    base: '#c4c3bd',
+    deep: '#34383d',
+    tintA: '#aebfc8',
+    tintB: '#d8d2c4',
+    highlight: '#f6f4ee',
     roughness: 0.42,
-    dispersion: 0.18,
-    swatch: 'radial-gradient(circle at 30% 24%, #b8c0cc 0%, #6f7784 40%, #2a303a 72%, #14181f 100%)'
+    dispersion: 0.05,
+    tint: [0.7, 0.72, 0.74],
+    bend: 0.1,
+    grain: 0.18,
+    swatch: 'linear-gradient(145deg, #e7e6e1 0%, #c4c3bd 38%, #82868c 70%, #34383d 100%)'
   },
   {
-    id: 'brushed-metal',
+    id: 'gold',
+    labelKey: 'metalMaterialLiquidGold',
+    base: '#e8bd66',
+    deep: '#4a2f08',
+    tintA: '#ffe6a8',
+    tintB: '#d98c2b',
+    highlight: '#fff7e0',
+    roughness: 0.16,
+    dispersion: 0.06,
+    tint: [1, 0.74, 0.34],
+    bend: 0.55,
+    grain: 0,
+    swatch: 'radial-gradient(circle at 32% 20%, #fff7e0 0%, #e8bd66 34%, #b57b1e 68%, #4a2f08 100%)'
+  },
+  {
+    id: 'dark',
+    labelKey: 'metalMaterialDarkMetal',
+    base: '#4a5462',
+    deep: '#090c12',
+    tintA: '#7fb3e6',
+    tintB: '#9a8fd8',
+    highlight: '#dfe9f7',
+    roughness: 0.22,
+    dispersion: 0.06,
+    tint: [0.3, 0.37, 0.5],
+    bend: 0.22,
+    grain: 0.04,
+    swatch: 'radial-gradient(circle at 28% 22%, #8fa9c9 0%, #4a5462 38%, #1b2230 68%, #090c12 100%)'
+  },
+  {
+    id: 'brushed',
     labelKey: 'metalMaterialBrushed',
-    base: '#c3c8cf',
-    deep: '#59616b',
-    tintA: '#dfe6ee',
-    tintB: '#aab4c0',
+    base: '#c9cdd2',
+    deep: '#4b525b',
+    tintA: '#e2e7ec',
+    tintB: '#aab3bd',
     highlight: '#ffffff',
-    roughness: 0.72,
-    dispersion: 0.08,
-    swatch: 'repeating-linear-gradient(115deg, #dfe6ee 0 2px, #c3c8cf 2px 5px, #9aa3ae 5px 6px, #c3c8cf 6px 9px)'
+    roughness: 0.55,
+    dispersion: 0.02,
+    tint: [0.78, 0.81, 0.85],
+    bend: 0.08,
+    grain: 1,
+    swatch: 'repeating-linear-gradient(112deg, #eef1f4 0 1px, #c9cdd2 1px 3px, #8f97a1 3px 4px, #c9cdd2 4px 6px)'
   },
   {
-    id: 'aurora-metal',
+    id: 'aurora',
     labelKey: 'metalMaterialAurora',
-    base: '#cfe3ee',
-    deep: '#24424f',
-    tintA: '#7cf0d0',
-    tintB: '#b18cff',
-    highlight: '#f2fffb',
-    roughness: 0.3,
-    dispersion: 0.55,
-    swatch: 'linear-gradient(125deg, #7cf0d0 0%, #cfe3ee 36%, #b18cff 68%, #24424f 100%)'
+    base: '#cfe6f2',
+    deep: '#142f3d',
+    tintA: '#6ff0d0',
+    tintB: '#a88bff',
+    highlight: '#f0fffb',
+    roughness: 0.16,
+    dispersion: 0.85,
+    tint: [0.56, 0.72, 0.98],
+    bend: 0.62,
+    grain: 0,
+    swatch: 'linear-gradient(125deg, #6ff0d0 0%, #cfe6f2 34%, #a88bff 66%, #142f3d 100%)'
   }
 ]
 
 export const METAL_DEFAULTS: MetalConfig = {
   enabled: true,
-  component: 'circle',
-  material: 'liquid-silver',
-  surface: 'border',
-  glow: true,
-  reflection: true,
+  material: 'silver',
+  surface: 'rim',
+  halo: true,
+  environment: true,
   cursorReflection: true,
-  neighborReflection: true,
-  deform: true,
-  motion: 'ring-sweep',
+  neighborReflection: false,
+  bend: true,
+  motion: 'flow',
   trigger: 'always',
-  reflectionStrength: 0.78,
-  highlightBrightness: 0.9,
-  roughness: 0.28,
-  edgeThickness: 1.6,
-  glowRange: 16,
-  dispersion: 0.28,
-  flowSpeed: 1,
-  deformStrength: 0.45,
-  neighborDistance: 56,
+  reflection: 0.78,
+  highlight: 0.9,
+  roughness: null,
+  edgeWidth: 1.6,
+  haloRange: 16,
+  dispersion: 0.22,
+  speed: 1,
+  bendStrength: 0.45,
   cursorRange: 120
 }
 
@@ -247,25 +261,51 @@ export const METAL_DEFAULTS: MetalConfig = {
 export const METAL_PARAM_RANGES: Readonly<
   Record<MetalParamKey, { min: number; max: number; step: number; fallback: number }>
 > = {
-  reflectionStrength: { min: 0, max: 1, step: 0.05, fallback: METAL_DEFAULTS.reflectionStrength },
-  highlightBrightness: {
-    min: 0,
-    max: 1,
-    step: 0.05,
-    fallback: METAL_DEFAULTS.highlightBrightness
-  },
-  roughness: { min: 0, max: 1, step: 0.01, fallback: METAL_DEFAULTS.roughness },
-  edgeThickness: { min: 0, max: 8, step: 0.1, fallback: METAL_DEFAULTS.edgeThickness },
-  glowRange: { min: 0, max: 48, step: 1, fallback: METAL_DEFAULTS.glowRange },
+  reflection: { min: 0, max: 1, step: 0.05, fallback: METAL_DEFAULTS.reflection },
+  highlight: { min: 0, max: 1, step: 0.05, fallback: METAL_DEFAULTS.highlight },
+  roughness: { min: 0, max: 1, step: 0.01, fallback: 0.3 },
+  edgeWidth: { min: 0, max: 8, step: 0.1, fallback: METAL_DEFAULTS.edgeWidth },
+  haloRange: { min: 0, max: 48, step: 1, fallback: METAL_DEFAULTS.haloRange },
   dispersion: { min: 0, max: 1, step: 0.01, fallback: METAL_DEFAULTS.dispersion },
-  flowSpeed: { min: 0.1, max: 2.5, step: 0.1, fallback: METAL_DEFAULTS.flowSpeed },
-  deformStrength: { min: 0, max: 1, step: 0.05, fallback: METAL_DEFAULTS.deformStrength },
-  neighborDistance: { min: 0, max: 160, step: 1, fallback: METAL_DEFAULTS.neighborDistance },
+  speed: { min: 0.1, max: 2.5, step: 0.1, fallback: METAL_DEFAULTS.speed },
+  bendStrength: { min: 0, max: 1, step: 0.05, fallback: METAL_DEFAULTS.bendStrength },
   cursorRange: { min: 0, max: 240, step: 1, fallback: METAL_DEFAULTS.cursorRange }
 }
 
 const MATERIAL_IDS = METAL_MATERIALS.map((material) => material.id)
 const MATERIAL_BY_ID = new Map(METAL_MATERIALS.map((material) => [material.id, material]))
+
+/**
+ * Saved configurations from earlier versions used longer ids and different
+ * names. They are migrated on read, never written back.
+ */
+const LEGACY_MATERIALS: Record<string, MetalMaterialId> = {
+  'liquid-silver': 'silver',
+  'mirror-chrome': 'chrome',
+  'color-chrome': 'chromatic',
+  titanium: 'titanium',
+  'liquid-gold': 'gold',
+  'dark-metal': 'dark',
+  'brushed-metal': 'brushed',
+  'aurora-metal': 'aurora'
+}
+const LEGACY_SURFACES: Record<string, MetalSurface> = {
+  border: 'rim',
+  full: 'full',
+  highlight: 'local'
+}
+const LEGACY_MOTIONS: Record<string, MetalMotion> = {
+  'ring-sweep': 'sweep',
+  flow: 'flow',
+  static: 'static',
+  wave: 'wave'
+}
+const LEGACY_TRIGGERS: Record<string, MetalTrigger> = {
+  content: 'typing',
+  focus: 'focus',
+  always: 'always',
+  working: 'working'
+}
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {
   const number = Number(value)
@@ -278,16 +318,38 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
     : fallback
 }
 
+function migrateOneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  legacy: Record<string, T>,
+  fallback: T
+): T {
+  if (typeof value === 'string' && legacy[value]) return legacy[value]
+  return oneOf(value, allowed, fallback)
+}
+
 export function getMetalMaterial(id: unknown): MetalMaterial {
+  const key = typeof id === 'string' ? LEGACY_MATERIALS[id] ?? id : id
   return (
-    (typeof id === 'string' ? MATERIAL_BY_ID.get(id as MetalMaterialId) : undefined) ??
+    (typeof key === 'string' ? MATERIAL_BY_ID.get(key as MetalMaterialId) : undefined) ??
     METAL_MATERIALS[0]
   )
 }
 
+/** The roughness actually used by the shader for this configuration. */
+export function resolveMetalRoughness(
+  config: Pick<MetalConfig, 'material' | 'roughness'>,
+  material: MetalMaterial = getMetalMaterial(config.material)
+): number {
+  return config.roughness === null || config.roughness === undefined
+    ? material.roughness
+    : clamp(config.roughness, 0, 1, material.roughness)
+}
+
 /**
  * Validate an untrusted metal configuration. Missing keys fall back to
- * `fallback`, so a partial nested patch can be merged by the caller.
+ * `fallback`, so a partial nested patch can be merged by the caller. Legacy
+ * saved keys and values are migrated here.
  */
 export function sanitizeMetalConfig(
   value: unknown,
@@ -298,37 +360,78 @@ export function sanitizeMetalConfig(
       ? (value as Record<string, unknown>)
       : {}
   const out: MetalConfig = { ...fallback }
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(raw, key) && raw[key] !== undefined
 
   if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled
-  if (typeof raw.glow === 'boolean') out.glow = raw.glow
-  if (typeof raw.reflection === 'boolean') out.reflection = raw.reflection
+
+  // Light switches: the new names win, the old names are migrated. The old
+  // `reflection`/`deform` booleans must not be mistaken for the new numeric
+  // `reflection` parameter or the new `bend` switch.
+  const legacyReflection = typeof raw.reflection === 'boolean' ? raw.reflection : undefined
+  if (typeof raw.halo === 'boolean') out.halo = raw.halo
+  else if (typeof raw.glow === 'boolean') out.halo = raw.glow
+  if (typeof raw.environment === 'boolean') out.environment = raw.environment
+  else if (legacyReflection !== undefined) out.environment = legacyReflection
   if (typeof raw.cursorReflection === 'boolean') out.cursorReflection = raw.cursorReflection
   if (typeof raw.neighborReflection === 'boolean') out.neighborReflection = raw.neighborReflection
-  if (typeof raw.deform === 'boolean') out.deform = raw.deform
+  if (typeof raw.bend === 'boolean') out.bend = raw.bend
+  else if (typeof raw.deform === 'boolean') out.bend = raw.deform
 
-  out.component = oneOf(raw.component, METAL_COMPONENTS, fallback.component)
-  out.material = oneOf(raw.material, MATERIAL_IDS as readonly MetalMaterialId[], fallback.material)
-  out.surface = oneOf(raw.surface, METAL_SURFACES, fallback.surface)
-  out.motion = oneOf(raw.motion, METAL_MOTIONS, fallback.motion)
-  out.trigger = oneOf(raw.trigger, METAL_TRIGGERS, fallback.trigger)
+  out.material = migrateOneOf(raw.material, MATERIAL_IDS as readonly MetalMaterialId[], LEGACY_MATERIALS, fallback.material)
+  out.surface = migrateOneOf(raw.surface, METAL_SURFACES, LEGACY_SURFACES, fallback.surface)
+  out.motion = migrateOneOf(raw.motion, METAL_MOTIONS, LEGACY_MOTIONS, fallback.motion)
+  out.trigger = migrateOneOf(raw.trigger, METAL_TRIGGERS, LEGACY_TRIGGERS, fallback.trigger)
 
-  // Switching material applies that material's recommended finish unless the
-  // same patch explicitly sets it. Without this the sliders kept the previous
-  // material's values (e.g. a mirror's roughness on brushed metal) and the
-  // preset table's roughness/dispersion were dead data.
   const materialChanged = out.material !== fallback.material
   const preset = getMetalMaterial(out.material)
+
+  // Legacy parameter names. Only numbers count: an old boolean `reflection`
+  // switch must not become `reflection: 1`.
+  const legacyParam = (key: MetalParamKey): unknown => {
+    if (has(key) && typeof raw[key] === 'number') return raw[key]
+    switch (key) {
+      case 'reflection':
+        return typeof raw.reflectionStrength === 'number' ? raw.reflectionStrength : undefined
+      case 'highlight':
+        return typeof raw.highlightBrightness === 'number' ? raw.highlightBrightness : undefined
+      case 'edgeWidth':
+        return typeof raw.edgeThickness === 'number' ? raw.edgeThickness : undefined
+      case 'haloRange':
+        return typeof raw.glowRange === 'number' ? raw.glowRange : undefined
+      case 'speed':
+        return typeof raw.flowSpeed === 'number' ? raw.flowSpeed : undefined
+      case 'bendStrength':
+        return typeof raw.deformStrength === 'number' ? raw.deformStrength : undefined
+      default:
+        return undefined
+    }
+  }
+
   for (const key of Object.keys(METAL_PARAM_RANGES) as MetalParamKey[]) {
     const range = METAL_PARAM_RANGES[key]
+    if (key === 'roughness') {
+      // `null` follows the material. A material switch follows the new preset
+      // unless the same patch explicitly overrides roughness.
+      if (has('roughness')) {
+        out.roughness =
+          raw.roughness === null || raw.roughness === undefined
+            ? null
+            : clamp(raw.roughness, range.min, range.max, preset.roughness)
+      } else if (materialChanged) {
+        out.roughness = null
+      } else {
+        out.roughness = fallback.roughness
+      }
+      continue
+    }
+    const explicit = legacyParam(key)
     const recommended =
-      materialChanged && raw[key] === undefined
-        ? key === 'roughness'
-          ? preset.roughness
-          : key === 'dispersion'
-            ? preset.dispersion
-            : fallback[key]
+      materialChanged && explicit === undefined
+        ? key === 'dispersion'
+          ? preset.dispersion
+          : fallback[key]
         : fallback[key]
-    out[key] = clamp(raw[key], range.min, range.max, recommended)
+    out[key] = clamp(explicit, range.min, range.max, recommended)
   }
 
   return out
@@ -342,25 +445,19 @@ export function visibleMetalParams(
   config: MetalConfig,
   material: MetalMaterial = getMetalMaterial(config.material)
 ): MetalParamKey[] {
-  const ringCapable =
-    config.component === 'circle' || config.component === 'button' || config.component === 'badge'
   const visibility: Record<MetalParamKey, boolean> = {
-    reflectionStrength: config.reflection,
-    highlightBrightness: true,
+    // Reflection strength still shapes the core even when the environment
+    // switch is off, so it stays available.
+    reflection: true,
+    highlight: true,
     roughness: true,
-    // Border uses the value for the shape ring or the glyph outline;
-    // highlight uses it for the specular band, but only on shapes (the glyph
-    // highlight is spec-driven and has no ring). Full metal never uses it.
-    edgeThickness:
-      config.surface === 'border' || (config.surface === 'highlight' && ringCapable),
-    glowRange: config.glow,
-    // Dispersion tints the fresnel term independently of the reflection and
-    // glow switches, so hide it only for materials that have no dispersion.
-    dispersion: material.dispersion > 0.05,
-    flowSpeed: config.motion !== 'static',
-    deformStrength: config.deform,
-    neighborDistance: config.neighborReflection,
-    cursorRange: config.cursorReflection || config.deform
+    // Full metal has no separate ring width; its bevel follows the surface.
+    edgeWidth: config.surface !== 'full',
+    haloRange: config.halo,
+    dispersion: material.dispersion > 0.04 || config.dispersion > 0.04,
+    speed: config.motion !== 'static',
+    bendStrength: config.bend,
+    cursorRange: config.cursorReflection || config.bend
   }
   return (Object.keys(visibility) as MetalParamKey[]).filter((key) => visibility[key])
 }
@@ -369,11 +466,13 @@ export function visibleMetalParams(
 export type ResolvedMetal = {
   config: MetalConfig
   material: MetalMaterial
+  roughness: number
 }
 
 export function resolveMetalConfig(value: unknown): ResolvedMetal {
   const config = sanitizeMetalConfig(value, METAL_DEFAULTS)
-  return { config, material: getMetalMaterial(config.material) }
+  const material = getMetalMaterial(config.material)
+  return { config, material, roughness: resolveMetalRoughness(config, material) }
 }
 
 /**
@@ -382,7 +481,7 @@ export function resolveMetalConfig(value: unknown): ResolvedMetal {
  */
 export function describeMetal(config: MetalConfig): string {
   const material = getMetalMaterial(config.material)
-  return `${config.component}/${material.id}/${config.surface}/${config.motion}`
+  return `${material.id}/${config.surface}/${config.motion}`
 }
 
-export const METAL_RUNTIME_VERSION = 1
+export const METAL_RUNTIME_VERSION = 2

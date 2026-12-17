@@ -1,0 +1,12 @@
+const PORT=9333
+const list=await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()
+const page=list.find(t=>t.type==='page'&&/Metal FX lab/.test(t.title))||list.find(t=>t.type==='page')
+const ws=new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true})})
+let id=0;const pending=new Map();ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data);if(!m.id)return;const j=pending.get(m.id);if(!j)return;pending.delete(m.id);m.error?j.reject(new Error(m.error.message)):j.resolve(m.result)})
+const send=(method,params={})=>new Promise((resolve,reject)=>{id++;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}))})
+await send('Page.reload',{ignoreCache:true})
+await new Promise(r=>setTimeout(r,2500))
+const r=await send('Runtime.evaluate',{expression:'({ready:window.labReady,backend:window.labBackend,build:window.OrcaMetalFX&&window.OrcaMetalFX.build,buttons:document.querySelectorAll(".metal-btn").length,motions:document.querySelectorAll("#motions .metal-btn").length})',returnByValue:true})
+console.log(r.result.value)
+ws.close()

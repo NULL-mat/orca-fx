@@ -1,0 +1,28 @@
+const PORT=9333
+const list=await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()
+const page=list.find(t=>t.type==='page'&&/Metal FX lab/.test(t.title))||list.find(t=>t.type==='page')
+const ws=new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true})})
+let id=0;const pending=new Map();ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data);if(!m.id)return;const j=pending.get(m.id);if(!j)return;pending.delete(m.id);m.error?j.reject(new Error(m.error.message)):j.resolve(m.result)})
+const send=(method,params={})=>new Promise((resolve,reject)=>{id++;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}))})
+const ev=async(e)=>{const r=await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
+const wait=ms=>new Promise(r=>setTimeout(r,ms))
+const fs=await import('node:fs')
+const shot=async(path,clip,scale=3)=>{const r=await send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:true,...(clip?{clip:{...clip,scale}}:{})});fs.writeFileSync(path,Buffer.from(r.data,'base64'));console.log('shot',path)}
+const rect=async sel=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()`)
+await send('Page.navigate',{url:'file:///C:/Users/YQSL/AppData/Local/Temp/orca-metal-lab-page/lab.html?cpu=1'})
+await wait(4000)
+console.log('ready', await ev('({ready:window.labReady,backend:window.labBackend,build:window.OrcaMetalFX&&window.OrcaMetalFX.build,main:window.labMain&&window.labMain.diagnostics()})'))
+await send('Emulation.setDeviceMetricsOverride',{width:1500,height:1800,deviceScaleFactor:1,mobile:false});await wait(800)
+await shot('orca-metal-v2/screenshots/lab-cpu-materials.png', await rect('#materials'), 3)
+await shot('orca-metal-v2/screenshots/lab-cpu-motions.png', await rect('#motions'), 3)
+// scroll main into view and close-up
+await ev(`(()=>{const b=document.getElementById('mainBtn');window.scrollTo(0,b.getBoundingClientRect().top+window.scrollY-280);return scrollY})()`);await wait(500)
+await ev('window.labSet({material:"silver",surface:"full",motion:"flow"})');await wait(800)
+const r=await ev(`(()=>{const q=document.getElementById('mainBtn').getBoundingClientRect();return {x:q.x,y:q.y,w:q.width,h:q.height,sy:scrollY}})()`)
+await ev('window.labMain.render()')
+await shot('orca-metal-v2/screenshots/lab-cpu-close-silver.png',{x:r.x-18,y:r.y+r.sy-18,width:r.w+36,height:r.h+36},8)
+await ev('window.labSet({material:"gold",surface:"full",motion:"flow"})');await wait(800);await ev('window.labMain.render()')
+await shot('orca-metal-v2/screenshots/lab-cpu-close-gold.png',{x:r.x-18,y:r.y+r.sy-18,width:r.w+36,height:r.h+36},8)
+console.log('diag', await ev('window.labMain.diagnostics()'))
+ws.close()

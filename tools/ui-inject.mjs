@@ -110,6 +110,8 @@ const CSS_PATH = join(HERE, 'powertools-ui.css')
 const SKINS_PATH = join(HERE, '..', 'skins.json')
 const METAL_RUNTIME_PATH = join(HERE, '..', 'panels', 'dashboard', 'liquid-metal.js')
 const METAL_RUNTIME_SOURCE = readFileSync(METAL_RUNTIME_PATH, 'utf8')
+const METAL_FX_RUNTIME_PATH = join(HERE, '..', 'panels', 'dashboard', 'metal-fx.js')
+const METAL_FX_RUNTIME_SOURCE = readFileSync(METAL_FX_RUNTIME_PATH, 'utf8')
 const SKIN_STUDIO_RUNTIME_SOURCE = readSkinStudioEngine()
 const FROST_SNOW_RUNTIME_SOURCE = readFrostSnowEngine()
 const AMBIENT_RUNTIME_SOURCE = readAmbientEngine()
@@ -1896,6 +1898,7 @@ const BOOTSTRAP_SOURCE = `(() => {
 ;${COMPOSER_OBSERVER_SOURCE}
 ;${SEND_EFFECT_SOURCE}
 ;${BEAM_CANVAS_SOURCE}
+;${METAL_FX_RUNTIME_SOURCE}
 ;${METAL_RUNTIME_SOURCE}
 ;${SKIN_STUDIO_RUNTIME_SOURCE}
 ;${FROST_SNOW_RUNTIME_SOURCE}
@@ -2084,6 +2087,7 @@ export function buildSource(config, live = readLive()) {
   const metalConfig = metalRuntimeApi.normalizeConfig(config.metal)
   const metalMaterial = metalRuntimeApi.getMaterial(metalConfig.material)
   const metalRuntime = METAL_RUNTIME_SOURCE
+  const metalFxRuntime = METAL_FX_RUNTIME_SOURCE
   const agentPayload = live?.agent
     ? {
         agent: live.agent,
@@ -2190,6 +2194,7 @@ export function buildSource(config, live = readLive()) {
   ;${SEND_EFFECT_SOURCE}
   ;${BEAM_CANVAS_SOURCE}
   ;${orbSource}
+  ;${metalFxRuntime}
   ;${metalRuntime}
   ;(() => {
     try {
