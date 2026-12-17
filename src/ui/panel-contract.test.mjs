@@ -345,7 +345,30 @@ test('reset-group defaults restore the config defaults', () => {
     sendEffectDuration: 460
   })
   assert.deepEqual(defaults.approval, { approvalEffect: 'pulse' })
-  assert.deepEqual(defaults.status, { statusEffect: 'sweep' })
+  assert.deepEqual(defaults.status, {
+    statusEffect: 'particle',
+    statusFxMode: 'perState',
+    statusFxMapping: {
+      working: { style: 'particle' },
+      thinking: { style: 'pulse' },
+      tool: { style: 'digital' },
+      waiting: { style: 'pixel' },
+      approval: { style: 'pulse' },
+      completed: { style: 'soft' },
+      failed: { style: 'static' },
+      idle: { style: 'static' }
+    },
+    statusFxPosition: 'both',
+    statusFxThickness: 4,
+    statusFxBrightness: 65,
+    statusFxSpeed: 45,
+    statusFxDensity: 100,
+    statusFxTrail: 100,
+    statusFxGlow: 60,
+    statusFxColor: '',
+    statusFxFps: 45,
+    statusFxAnimated: true
+  })
   assert.deepEqual(defaults.statusBarItems, {
     statusBarToken: true,
     statusBarUi: true
@@ -433,7 +456,8 @@ test('reset-group defaults restore the config defaults', () => {
   })
   assert.deepEqual(defaults.sidebar, {
     sidebarBeam: true,
-    sidebarStyle: 'sweep',
+    sidebarStyle: 'particle',
+    sidebarPosition: 'both',
     sidebarPalette: 'sync'
   })
 })
@@ -668,15 +692,13 @@ test('each effect group pairs its switch with its own options', () => {
 test('approval effect is a switch plus a style select with no off option', () => {
   assert.match(html, /id="uiApprovalEffectEnabled"/)
   assert.match(html, /<select id="uiApprovalEffect"><\/select>/)
-  assert.match(html, /enabledId: 'uiApprovalEffectEnabled'/)
-  assert.match(html, /key: 'approvalEffect'/)
-  assert.match(html, /lastKey: 'lastApprovalEffect'/)
-  assert.match(html, /state\.lastApprovalEffect = config\.approvalEffect/)
-  assert.match(html, /byId\('uiApprovalEffectEnabled'\)\.checked = approvalEnabled/)
+  assert.match(html, /byId\('uiApprovalEffectEnabled'\)\.addEventListener\('change'/)
   assert.match(
     html,
-    /\[group\.key\]: event\.target\.checked \? state\[group\.lastKey\] : 'off'/
+    /approvalEffect: event\.target\.checked \? state\.lastApprovalEffect : 'off'/
   )
+  assert.match(html, /state\.lastApprovalEffect = event\.target\.value/)
+  assert.match(html, /byId\('uiApprovalEffectEnabled'\)\.checked = approvalEnabled/)
   assert.match(html, /lastApprovalEffect: 'pulse'/)
   assert.ok(
     !html.includes("['off', 'approvalEffectOff']"),
@@ -687,25 +709,57 @@ test('approval effect is a switch plus a style select with no off option', () =>
   }
 })
 
-test('status bar effect is a switch plus a style select with no off option', () => {
+test('status bar effect is a switch plus grouped capsules, not an off select', () => {
   assert.match(html, /id="uiStatusEffectEnabled"/)
-  assert.match(html, /<select id="uiStatusEffect"><\/select>/)
-  assert.match(html, /enabledId: 'uiStatusEffectEnabled'/)
-  assert.match(html, /key: 'statusEffect'/)
-  assert.match(html, /lastKey: 'lastStatusEffect'/)
-  assert.match(html, /state\.lastStatusEffect = config\.statusEffect/)
-  assert.match(html, /byId\('uiStatusEffectEnabled'\)\.checked = statusEnabled/)
+  assert.match(html, /id="uiStatusFxMode"/)
+  assert.match(html, /id="uiStatusFxState"/)
+  assert.match(html, /id="uiStatusFxStyles"/)
+  assert.match(html, /id="uiStatusFxThumbs"/)
+  assert.match(html, /id="uiStatusFxPosition"/)
+  assert.match(html, /byId\('uiStatusEffectEnabled'\)\.addEventListener\('change'/)
   assert.match(
     html,
-    /\[group\.key\]: event\.target\.checked \? state\[group\.lastKey\] : 'off'/
+    /statusEffect: event\.target\.checked\s*\n\s*\? state\.lastStatusEffect \|\| 'particle'/
   )
-  assert.match(html, /lastStatusEffect: 'sweep'/)
+  assert.match(html, /state\.lastStatusEffect = statusFxStyleValue\(config\.statusEffect\)/)
+  assert.match(html, /byId\('uiStatusEffectEnabled'\)\.checked = statusEnabled/)
+  assert.match(html, /lastStatusEffect: 'particle'/)
+  assert.ok(!html.includes('id="uiStatusEffect"'), 'the old select is gone')
   assert.ok(
     !html.includes("['off', 'statusEffectOff']"),
-    'off is controlled by the switch, not the select'
+    'off is controlled by the switch, not the style pills'
   )
-  for (const key of ['statusEffectSweep', 'statusEffectPulse', 'statusEffectGlow']) {
+  for (const key of [
+    'statusFxFiber',
+    'statusFxPulse',
+    'statusFxSoft',
+    'statusFxDigital',
+    'statusFxSpectrum',
+    'statusFxPixel',
+    'statusFxGather',
+    'statusFxParticle',
+    'statusFxAurora',
+    'statusFxNeural',
+    'statusFxLattice',
+    'statusFxComet',
+    'statusFxStatic',
+    'statusFxActivity',
+    'statusFxHistory'
+  ]) {
     assert.ok(html.includes(key), `panel lists ${key}`)
+  }
+  for (const mode of ['statusFxModePerState', 'statusFxModeUniform']) {
+    assert.ok(html.includes(mode), `panel lists ${mode}`)
+  }
+  for (const position of [
+    'statusFxPositionTop',
+    'statusFxPositionBottom',
+    'statusFxPositionBoth',
+    'statusFxPositionLocal',
+    'statusFxPositionDots',
+    'statusFxPositionWave'
+  ]) {
+    assert.ok(html.includes(position), `panel lists ${position}`)
   }
 })
 

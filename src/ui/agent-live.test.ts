@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { Script } from 'node:vm'
 import {
   AgentLivePublisher,
+  EventActivityMeter,
   newestActiveAgent,
   stateForAgent,
   writeUiLive
@@ -247,6 +248,93 @@ test('writeUiLive writes parseable JSON atomically', () => {
     assert.equal(file.reason, 'active-agent')
     assert.equal(file.updatedAt, 42)
     assert.ok(!readdirSync(join(root, 'orca-fx')).some((name) => name.endsWith('.tmp')))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('publisher records real status events, sessions and a 500-entry history', async () => {
+  const { root, env } = withRoot()
+  try {
+    const payload = {
+      agents: [
+        { sessionId: 'a', agent: 'claude', state: 'working', stateStartedAt: 100 },
+        { sessionId: 'b', agent: 'codex', state: 'waiting', stateStartedAt: 90 }
+      ]
+    }
+    const publisher = publisherFor(payload, env, () => 5000)
+    await publisher.publishNow({ state: 'working', at: 1000 })
+    await publisher.publishNow({ state: 'permission', at: 1100 })
+    const file = readLive(env)
+    assert.equal(file.status, 'approval')
+    assert.equal(file.statusRaw, 'permission')
+    assert.equal(file.statusAt, 1100)
+    assert.deepEqual(
+      (file.sessions as Array<Record<string, unknown>>).map((row) => [row.sessionId, row.state]),
+      [
+        ['a', 'working'],
+        ['b', 'waiting']
+      ]
+    )
+    assert.deepEqual(file.history, [
+      { state: 'working', at: 1000 },
+      { state: 'approval', at: 1100 }
+    ])
+    // The meter has no events yet, so the request waveform is a real zero
+    // baseline rather than a fabricated curve.
+    assert.ok(Array.isArray(file.activity))
+    assert.equal((file.activity as number[]).every((value) => value === 0), true)
+    publisher.dispose()
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('measured hook frequency becomes one 0–1 sample per second', () => {
+  const meter = new EventActivityMeter({
+    now: () => 0,
+    bucketMs: 1000,
+    span: 5,
+    perBucketMax: 2
+  })
+  meter.note(0)
+  meter.note(0)
+  meter.note(0)
+  meter.note(2000)
+  assert.deepEqual(meter.samples(4000), [1, 0, 0.5, 0, 0])
+  meter.clear()
+  assert.deepEqual(meter.samples(4000), [0, 0, 0, 0, 0])
+})
+
+test('noteActivity flushes measured samples without re-reading agents.list', async () => {
+  const { root, env } = withRoot()
+  try {
+    let calls = 0
+    const publisher = new AgentLivePublisher({
+      orca: {
+        host: {
+          call: async () => {
+            calls += 1
+            return { agents: [] }
+          }
+        },
+        log: () => {}
+      } as never,
+      env: env as NodeJS.ProcessEnv,
+      now: () => 1234,
+      delayMs: 0,
+      log: () => {}
+    })
+    await publisher.publishNow()
+    const before = calls
+    publisher.noteActivity(1234)
+    publisher.noteActivity(1234)
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    assert.equal(calls, before, 'activity does not poll agents.list')
+    const file = readLive(env)
+    assert.ok(Array.isArray(file.activity))
+    assert.ok((file.activity as number[]).some((value) => value > 0))
+    publisher.dispose()
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

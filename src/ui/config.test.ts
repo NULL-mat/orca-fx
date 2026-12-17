@@ -11,14 +11,17 @@ const TINY =
 function withConfig(config: Record<string, unknown>): {
   root: string
   read: () => ReturnType<typeof readUiConfig>
+  write: (patch: Parameters<typeof writeUiConfig>[0]) => ReturnType<typeof writeUiConfig>
 } {
   const root = mkdtempSync(join(tmpdir(), 'orca-skin-'))
   const dir = join(root, 'orca-fx')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'ui-config.json'), JSON.stringify({ version: 1, ...config }))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
   return {
     root,
-    read: () => readUiConfig({ ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv)
+    read: () => readUiConfig(env),
+    write: (patch) => writeUiConfig(patch, env)
   }
 }
 
@@ -354,15 +357,25 @@ test('defaults the approval effect to pulse and accepts the known styles', () =>
   }
 })
 
-test('defaults the status bar effect to sweep and accepts the known styles', () => {
+test('status signal defaults to the per-state particle mapping and migrates legacy styles', () => {
   const defaults = withConfig({})
   try {
-    assert.equal(defaults.read().statusEffect, 'sweep')
+    const config = defaults.read()
+    assert.equal(config.statusEffect, 'particle')
+    assert.equal(config.statusFxMode, 'perState')
+    assert.equal(config.statusFxPosition, 'both')
+    assert.equal(config.statusFxThickness, 4)
+    assert.equal(config.statusFxBrightness, 65)
+    assert.equal(config.statusFxSpeed, 45)
+    assert.deepEqual(config.statusFxMapping.working, { style: 'particle' })
+    assert.deepEqual(config.statusFxMapping.thinking, { style: 'pulse' })
+    assert.equal(config.sidebarStyle, 'particle')
+    assert.equal(config.sidebarPosition, 'both')
   } finally {
     rmSync(defaults.root, { recursive: true, force: true })
   }
 
-  for (const style of ['sweep', 'pulse', 'glow', 'off']) {
+  for (const style of ['fiber', 'pulse', 'soft', 'particle', 'history', 'static']) {
     const fixture = withConfig({ statusEffect: style })
     try {
       assert.equal(fixture.read().statusEffect, style)
@@ -371,11 +384,44 @@ test('defaults the status bar effect to sweep and accepts the known styles', () 
     }
   }
 
+  // Old sweep / glow drawings map onto their closest independent motifs; the
+  // migration keeps a uniform mode so an existing look does not jump states.
+  for (const [legacy, mapped] of [
+    ['sweep', 'fiber'],
+    ['glow', 'soft']
+  ]) {
+    const fixture = withConfig({ statusEffect: legacy })
+    try {
+      const config = fixture.read()
+      assert.equal(config.statusEffect, mapped)
+      assert.equal(config.statusFxMode, 'uniform')
+    } finally {
+      rmSync(fixture.root, { recursive: true, force: true })
+    }
+  }
+
   const bad = withConfig({ statusEffect: 'sparkle' })
   try {
-    assert.equal(bad.read().statusEffect, 'sweep')
+    assert.equal(bad.read().statusEffect, 'particle')
   } finally {
     rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('uniform and per-state status config never overwrite each other', () => {
+  const fixture = withConfig({})
+  try {
+    fixture.write({ statusEffect: 'comet', statusFxMode: 'uniform' })
+    fixture.write({
+      statusFxMapping: { working: { style: 'aurora', color: '#112233' } }
+    })
+    const config = fixture.read()
+    assert.equal(config.statusEffect, 'comet')
+    assert.equal(config.statusFxMode, 'uniform')
+    assert.deepEqual(config.statusFxMapping.working, { style: 'aurora', color: '#112233' })
+    assert.deepEqual(config.statusFxMapping.failed, { style: 'static' })
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true })
   }
 })
 

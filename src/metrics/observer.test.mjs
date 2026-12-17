@@ -110,8 +110,12 @@ test('status bar effect variant is published with the other UI attributes', () =
   assert.doesNotThrow(() => new Function(source))
   assert.match(source, /"powertoolsStatusEffect":"pulse"/)
 
+  // An unknown value falls back to the new 4 px particle default; the legacy
+  // sweep id migrates to the closest independent motif.
   const fallback = buildSource({ compact: true, statusEffect: 'sparkle' })
-  assert.match(fallback, /"powertoolsStatusEffect":"sweep"/)
+  assert.match(fallback, /"powertoolsStatusEffect":"particle"/)
+  const legacy = buildSource({ compact: true, statusEffect: 'sweep' })
+  assert.match(legacy, /"powertoolsStatusEffect":"fiber"/)
 
   const off = buildSource({ compact: true, statusEffect: 'off' })
   assert.match(off, /"powertoolsStatusEffect":"off"/)

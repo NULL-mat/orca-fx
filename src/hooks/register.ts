@@ -36,6 +36,8 @@ export type HookRuntime = {
   log: (message: string) => void
   /** Optional live-identity hook; may schedule work but must not block. */
   onStatus?: (event: PluginEvents['agent.status.changed']) => void
+  /** Optional measured-activity hook; called for real hook events only. */
+  onActivity?: (kind: string, at: number) => void
   now?: () => number
 }
 
@@ -145,7 +147,16 @@ export function registerHooks(orca: OrcaWorkerApi, runtime: HookRuntime): HookRe
     return 'allow'
   }
 
+  const noteActivity = (kind: string): void => {
+    try {
+      runtime.onActivity?.(kind, runtime.now?.() ?? Date.now())
+    } catch (error) {
+      noteError('activity', error)
+    }
+  }
+
   register('agent.tool.before', (event) => {
+    noteActivity('tool')
     const settings = runtime.settings()
     const verdict = evaluateTool(event, settings)
     const terminal = event.terminalId ? hashId(event.terminalId) : null
@@ -190,6 +201,7 @@ export function registerHooks(orca: OrcaWorkerApi, runtime: HookRuntime): HookRe
   })
 
   register('agent.tool.after', (event) => {
+    noteActivity('tool')
     const settings = runtime.settings()
     const durationMs = runtime.phases.noteToolAfter({
       terminalId: event.terminalId,
@@ -254,6 +266,7 @@ export function registerHooks(orca: OrcaWorkerApi, runtime: HookRuntime): HookRe
   })
 
   register('agent.prompt.before', (event) => {
+    noteActivity('prompt')
     const settings = runtime.settings()
 
     runtime.phases.notePrompt({
@@ -340,7 +353,9 @@ export function registerHooks(orca: OrcaWorkerApi, runtime: HookRuntime): HookRe
     try {
       runtime.phases.noteStatus(event)
       // Coalesced downstream: the publisher only schedules one short timer.
+      const at = Number.isFinite(event.receivedAt) ? event.receivedAt : (runtime.now?.() ?? Date.now())
       runtime.onStatus?.(event)
+      runtime.onActivity?.('status', at)
     } catch (error) {
       noteError('agent.status.changed', error)
     }
