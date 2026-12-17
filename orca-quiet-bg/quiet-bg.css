@@ -1,0 +1,20 @@
+/* Only the owned, non-interactive decoration is styled. */
+.orca-quiet-bg-layer {
+  position:absolute; inset:0; z-index:-1; pointer-events:none;
+  border-radius:inherit; overflow:hidden; contain:paint;
+  background-color:var(--oq-base,#1d1e20);
+  background-image:var(--oq-image,none);
+  background-size:cover; background-position:var(--oq-position,center); background-repeat:no-repeat;
+}
+.orca-quiet-bg-layer::after {
+  content:""; position:absolute; inset:0; background:var(--oq-mask-color,#111214);
+  opacity:var(--oq-mask,.35);
+}
+.orca-quiet-bg-layer[data-motion="true"]::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 90% 95%,rgba(255,255,255,.035),transparent 55%);
+  animation:oq-breathe 26s ease-in-out infinite alternate;
+}
+.orca-quiet-bg-layer[data-visible="false"]::before {animation-play-state:paused}
+@keyframes oq-breathe { from {opacity:.1} to {opacity:.8} }
+@media(prefers-reduced-motion:reduce){.orca-quiet-bg-layer::before{animation:none!important}}
