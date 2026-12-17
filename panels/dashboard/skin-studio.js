@@ -26,7 +26,7 @@
   var VERSION = 1
   // The injector compares this revision with the live controller and recreates
   // it when the engine changed, so a UI apply never keeps a stale renderer.
-  var REVISION = 2
+  var REVISION = 3
 
   var SKINS = ['frosted-crystal', 'aurora-glass', 'liquid-metal-skin', 'pixel-neon']
   var PLACEMENTS = [
@@ -328,11 +328,11 @@
     var blend = cfg.auroraColorBlend / 100
     var base = cfg.color
     var second = cfg.secondary
-    var raw = ['#67e8f9', '#60a5fa', '#a78bfa', '#f0abfc', '#f5c7e8']
+    var raw = ['#67e8f9', '#34d399', '#38bdf8', '#60a5fa', '#a78bfa', '#f0abfc', '#f5c7e8']
     var out = []
     for (var index = 0; index < raw.length; index += 1) {
       var tint = raw[index]
-      var mixed = mixHex(tint, index % 2 ? second : base, 0.18 + blend * 0.2)
+      var mixed = mixHex(tint, index % 2 ? second : base, 0.08 + blend * 0.14)
       out.push(mixed)
     }
     return out
@@ -816,9 +816,9 @@
         radius: radius,
         phase: rand() * Math.PI * 2,
         speed: (0.25 + rand() * 0.7) * (0.35 + cfg.auroraFlowSpeed / 100),
-        width: 7 + rand() * 20,
+        width: 11 + rand() * 26,
         tone: index % palette.length,
-        alpha: 0.045 + rand() * 0.06,
+        alpha: 0.115 + rand() * 0.11,
         wobble: 0.1 + rand() * 0.3
       })
     }
@@ -1010,7 +1010,7 @@
             y: Math.round(y),
             s: cell - 1,
             color: shade,
-            alpha: (0.18 + rand() * 0.4) * bucket * (0.6 + density * 0.6),
+            alpha: (0.28 + rand() * 0.5) * bucket * (0.65 + density * 0.7),
             phase: rand() * Math.PI * 2,
             rate: 0.5 + rand() * 1.6,
             // 0 steady, 1 stepping blink, 2 travelling wave, 3 rare glint
@@ -1037,6 +1037,14 @@
         colors: [palette.violet, palette.cyan, palette.white]
       }
     }
+    // Small pixel plus/star glints are part of the material language (not the
+    // optional cat/planet/star art), so the surface always reads as pixel art.
+    model.glints = [
+      { x: Math.round(w * 0.62), y: Math.round(h * 0.28), s: Math.max(2, Math.round(cell * 0.45)), color: palette.white, phase: 0.4, speed: 1.3 },
+      { x: Math.round(w * 0.78), y: Math.round(h * 0.56), s: Math.max(2, Math.round(cell * 0.38)), color: palette.violet, phase: 2.2, speed: 1.1 },
+      { x: Math.round(w * 0.24), y: Math.round(h * 0.68), s: Math.max(2, Math.round(cell * 0.36)), color: palette.cyan, phase: 4.1, speed: 1.6 },
+      { x: Math.round(w * 0.88), y: Math.round(h * 0.2), s: Math.max(2, Math.round(cell * 0.34)), color: palette.magenta, phase: 5.2, speed: 0.9 }
+    ]
     return model
   }
 
@@ -1079,10 +1087,49 @@
     var h = model.height
     var palette = crystalPalette(cfg.color, theme)
     var veil = cfg.backgroundOpacity / 100
-    ctx.fillStyle = theme === 'dark'
-      ? 'rgba(13,20,27,' + (0.32 + veil * 0.42).toFixed(3) + ')'
-      : 'rgba(251,253,254,' + (0.45 + veil * 0.45).toFixed(3) + ')'
+    var material = cfg.materialStrength / 100
+
+    // Reference look: a cool blue-grey frosted glass slab rather than a dark
+    // composer. The centre stays translucent, edges catch cold-white light.
+    var top
+    var bottom
+    if (theme === 'dark') {
+      top = 'rgba(112,138,164,' + (0.66 + veil * 0.2).toFixed(3) + ')'
+      bottom = 'rgba(58,80,104,' + (0.74 + veil * 0.18).toFixed(3) + ')'
+    } else {
+      top = 'rgba(244,250,255,' + (0.72 + veil * 0.2).toFixed(3) + ')'
+      bottom = 'rgba(206,226,240,' + (0.78 + veil * 0.18).toFixed(3) + ')'
+    }
+    if (typeof ctx.createLinearGradient === 'function') {
+      var slab = ctx.createLinearGradient(0, 0, w * 0.35, h)
+      slab.addColorStop(0, top)
+      slab.addColorStop(0.52, theme === 'dark'
+        ? 'rgba(84,108,132,' + (0.6 + veil * 0.2).toFixed(3) + ')'
+        : 'rgba(232,243,251,' + (0.66 + veil * 0.2).toFixed(3) + ')')
+      slab.addColorStop(1, bottom)
+      ctx.fillStyle = slab
+    } else {
+      ctx.fillStyle = top
+    }
     ctx.fillRect(0, 0, w, h)
+
+    // Large cold-white light bloom in the corners, stronger at the top-right.
+    for (var index = 0; index < 4; index += 1) {
+      var cx0 = index % 2 === 0 ? w * 0.08 : w * 0.92
+      var cy0 = index < 2 ? h * 0.1 : h * 0.9
+      var radius0 = Math.max(w, h) * 0.42
+      if (typeof ctx.createRadialGradient !== 'function') continue
+      var bloom = ctx.createRadialGradient(cx0, cy0, 0, cx0, cy0, radius0)
+      bloom.addColorStop(0, theme === 'dark'
+        ? 'rgba(222,242,255,' + (0.16 + material * 0.12).toFixed(3) + ')'
+        : 'rgba(255,255,255,' + (0.3 + material * 0.1).toFixed(3) + ')')
+      bloom.addColorStop(0.55, theme === 'dark'
+        ? 'rgba(170,214,238,' + (0.06 + material * 0.05).toFixed(3) + ')'
+        : 'rgba(200,229,246,0.12)')
+      bloom.addColorStop(1, 'rgba(180,220,245,0)')
+      ctx.fillStyle = bloom
+      ctx.fillRect(0, 0, w, h)
+    }
 
     for (var index = 0; index < model.corners.length; index += 1) {
       var corner = model.corners[index]
@@ -1090,52 +1137,80 @@
       if (typeof ctx.createRadialGradient !== 'function') continue
       var gradient = ctx.createRadialGradient(corner.x, corner.y, 0, corner.x, corner.y, radius)
       if (theme === 'dark') {
-        gradient.addColorStop(0, 'rgba(126,166,190,0.11)')
-        gradient.addColorStop(1, 'rgba(126,166,190,0)')
+        gradient.addColorStop(0, 'rgba(214,238,252,' + (0.22 + material * 0.1).toFixed(3) + ')')
+        gradient.addColorStop(1, 'rgba(160,202,226,0)')
       } else {
-        gradient.addColorStop(0, 'rgba(214,235,246,0.26)')
+        gradient.addColorStop(0, 'rgba(214,235,246,0.36)')
         gradient.addColorStop(1, 'rgba(214,235,246,0)')
       }
       ctx.fillStyle = gradient
       ctx.fillRect(corner.x - corner.rx, corner.y - corner.ry, corner.rx * 2, corner.ry * 2)
     }
 
-    // Refractive clear-ice edge: a bright cold-white rim with an ice-blue halo
-    // and a soft reflection along the bottom edge.
+    // Refractive clear-ice edge: cold-white core rim, blue halo and bottom glow.
     var strength = cfg.refraction / 100
     if (strength > 0.01) {
-      var rim = cfg.borderWidth > 0 ? cfg.borderWidth : 1.2
+      var rim = Math.max(1.4, cfg.borderWidth)
+      var rr = radiusFor(model)
+      // Outer halo.
+      ctx.save()
+      ctx.lineJoin = 'round'
+      ctx.strokeStyle = theme === 'dark'
+        ? 'rgba(170,220,248,' + (0.05 + strength * 0.1).toFixed(3) + ')'
+        : 'rgba(180,224,246,' + (0.08 + strength * 0.14).toFixed(3) + ')'
+      ctx.lineWidth = rim + 7
+      roundRectPath(ctx, w, h, rr)
+      ctx.stroke()
+      ctx.strokeStyle = theme === 'dark'
+        ? 'rgba(204,238,255,' + (0.13 + strength * 0.18).toFixed(3) + ')'
+        : 'rgba(220,242,255,' + (0.2 + strength * 0.2).toFixed(3) + ')'
+      ctx.lineWidth = rim + 2.5
+      roundRectPath(ctx, w, h, rr)
+      ctx.stroke()
+      // Crisp cold-white rim.
+      ctx.strokeStyle = theme === 'dark'
+        ? 'rgba(238,250,255,' + (0.42 + strength * 0.46).toFixed(3) + ')'
+        : 'rgba(255,255,255,' + (0.62 + strength * 0.34).toFixed(3) + ')'
       ctx.lineWidth = rim
-      ctx.strokeStyle = theme === 'dark'
-        ? 'rgba(214,244,255,' + (0.16 + strength * 0.4).toFixed(3) + ')'
-        : 'rgba(255,255,255,' + (0.24 + strength * 0.46).toFixed(3) + ')'
-      roundRectPath(ctx, w, h, radiusFor(model))
+      roundRectPath(ctx, w, h, rr)
       ctx.stroke()
-      ctx.lineWidth = rim + 2
-      ctx.strokeStyle = theme === 'dark'
-        ? 'rgba(140,200,230,' + (0.03 + strength * 0.08).toFixed(3) + ')'
-        : 'rgba(180,224,244,' + (0.05 + strength * 0.12).toFixed(3) + ')'
-      roundRectPath(ctx, w, h, radiusFor(model))
-      ctx.stroke()
+      ctx.restore()
 
-      var bottom = typeof ctx.createLinearGradient === 'function'
+      // Bottom reflection band.
+      var bottomGlow = typeof ctx.createLinearGradient === 'function'
         ? ctx.createLinearGradient(0, 0, w, 0)
         : null
-      if (bottom) {
-        bottom.addColorStop(0, 'rgba(190,232,250,0)')
-        bottom.addColorStop(0.24, 'rgba(190,232,250,' + (0.1 + strength * 0.26).toFixed(3) + ')')
-        bottom.addColorStop(0.76, 'rgba(190,232,250,' + (0.08 + strength * 0.2).toFixed(3) + ')')
-        bottom.addColorStop(1, 'rgba(190,232,250,0)')
-        ctx.fillStyle = bottom
-        ctx.fillRect(0, h - Math.max(4, h * 0.055), w, Math.max(3, h * 0.04))
+      if (bottomGlow) {
+        bottomGlow.addColorStop(0, 'rgba(180,226,250,0)')
+        bottomGlow.addColorStop(0.18, 'rgba(190,232,252,' + (0.16 + strength * 0.34).toFixed(3) + ')')
+        bottomGlow.addColorStop(0.5, 'rgba(220,244,255,' + (0.22 + strength * 0.34).toFixed(3) + ')')
+        bottomGlow.addColorStop(0.82, 'rgba(190,232,252,' + (0.14 + strength * 0.28).toFixed(3) + ')')
+        bottomGlow.addColorStop(1, 'rgba(180,226,250,0)')
+        ctx.fillStyle = bottomGlow
+        var bandH = Math.max(4, h * 0.075)
+        ctx.fillRect(0, h - bandH, w, bandH)
+      }
+
+      // A bright top-left/right edge glint, like light catching cut ice.
+      var topLine = typeof ctx.createLinearGradient === 'function'
+        ? ctx.createLinearGradient(0, 0, w, 0)
+        : null
+      if (topLine) {
+        topLine.addColorStop(0, 'rgba(255,255,255,0)')
+        topLine.addColorStop(0.12, 'rgba(255,255,255,' + (0.35 + strength * 0.25).toFixed(3) + ')')
+        topLine.addColorStop(0.42, 'rgba(230,248,255,0.1)')
+        topLine.addColorStop(0.78, 'rgba(255,255,255,' + (0.4 + strength * 0.25).toFixed(3) + ')')
+        topLine.addColorStop(1, 'rgba(255,255,255,0)')
+        ctx.fillStyle = topLine
+        ctx.fillRect(0, 1, w, Math.max(1.2, rim * 0.75))
       }
 
       // A few cold-white glints on the edge keep it from reading as a line.
       ctx.fillStyle = palette.edge
-      for (var glint = 0; glint < 4; glint += 1) {
-        var gx = w * (0.16 + glint * 0.22) + (model.seed % 13)
-        ctx.globalAlpha = (0.1 + strength * 0.35) * (0.5 + ((model.seed >> glint) & 1) * 0.5)
-        ctx.fillRect(glint % 2 ? gx : w - gx, glint < 2 ? 1 : h - 2, 10 + (glint * 7) % 22, 1)
+      for (var glint = 0; glint < 6; glint += 1) {
+        var gx = w * (0.1 + glint * 0.15) + (model.seed % 13)
+        ctx.globalAlpha = (0.18 + strength * 0.4) * (0.45 + ((model.seed >> glint) & 1) * 0.55)
+        ctx.fillRect(glint % 2 ? gx : w - gx, glint < 2 ? 1.5 : h - 2.5, 12 + (glint * 9) % 28, 1.4)
       }
       ctx.globalAlpha = 1
     }
@@ -1148,10 +1223,10 @@
     for (var index = 0; index < model.shards.length; index += 1) {
       var shard = model.shards[index]
       tracePolygon(ctx, shard.points)
-      ctx.fillStyle = rgba(shard.tone === 1 ? palette.dot : palette.edge, shard.a * strength * 1.4)
+      ctx.fillStyle = rgba(shard.tone === 1 ? palette.dot : palette.edge, Math.min(0.9, shard.a * strength * 2.2))
       ctx.fill()
-      ctx.strokeStyle = rgba(palette.edge, shard.edge * strength)
-      ctx.lineWidth = 0.7
+      ctx.strokeStyle = rgba('#ffffff', Math.min(0.95, shard.edge * strength * 1.9))
+      ctx.lineWidth = 0.9
       ctx.stroke()
       // Facet line from the first vertex toward the centre of the polygon.
       var first = shard.points[0]
@@ -1163,7 +1238,7 @@
       }
       cx /= shard.points.length
       cy /= shard.points.length
-      ctx.strokeStyle = rgba(palette.dot, shard.a * strength * 1.8)
+      ctx.strokeStyle = rgba(palette.dot, Math.min(0.95, shard.a * strength * 2.8))
       ctx.beginPath()
       ctx.moveTo(first.x, first.y)
       ctx.lineTo(cx, cy)
@@ -1171,8 +1246,8 @@
     }
     for (var flowerIndex = 0; flowerIndex < model.flowers.length; flowerIndex += 1) {
       var flower = model.flowers[flowerIndex]
-      ctx.strokeStyle = rgba(palette.grain, flower.a * strength)
-      ctx.lineWidth = 0.55
+      ctx.strokeStyle = rgba(palette.grain, Math.min(0.9, flower.a * strength * 1.8))
+      ctx.lineWidth = 0.65
       for (var arm = 0; arm < flower.arms.length; arm += 1) {
         var branch = flower.arms[arm]
         ctx.beginPath()
@@ -1193,7 +1268,7 @@
     var cfg = model.config
     var strength =
       (cfg.opacity / 100) *
-      (0.55 + (cfg.materialStrength / 100) * 0.65) *
+      (0.7 + (cfg.materialStrength / 100) * 0.8) *
       (layerAlpha == null ? 1 : layerAlpha)
     var index
 
@@ -1374,9 +1449,9 @@
 
     var base = ctx.createLinearGradient(0, 0, w, h)
     if (theme === 'dark') {
-      base.addColorStop(0, 'rgba(10,12,30,' + (0.55 + cfg.backgroundOpacity / 100 * 0.35).toFixed(3) + ')')
-      base.addColorStop(0.55, 'rgba(24,20,54,' + (0.5 + cfg.backgroundOpacity / 100 * 0.3).toFixed(3) + ')')
-      base.addColorStop(1, 'rgba(8,10,22,' + (0.6 + cfg.backgroundOpacity / 100 * 0.3).toFixed(3) + ')')
+      base.addColorStop(0, 'rgba(12,18,52,' + (0.62 + cfg.backgroundOpacity / 100 * 0.32).toFixed(3) + ')')
+      base.addColorStop(0.55, 'rgba(30,22,72,' + (0.58 + cfg.backgroundOpacity / 100 * 0.28).toFixed(3) + ')')
+      base.addColorStop(1, 'rgba(9,11,30,' + (0.66 + cfg.backgroundOpacity / 100 * 0.28).toFixed(3) + ')')
     } else {
       base.addColorStop(0, 'rgba(244,247,255,0.86)')
       base.addColorStop(0.55, 'rgba(238,240,252,0.8)')
@@ -1386,17 +1461,35 @@
     ctx.fillRect(0, 0, w, h)
 
     var amplitude = cfg.auroraWaveAmplitude / 100
-    var material = 0.6 + (cfg.materialStrength / 100) * 0.8
+    var material = 0.55 + (cfg.materialStrength / 100) * 0.85
+    // Soft colored pools anchored in the corners give the glass its luminous
+    // depth before the ribbons are drawn on top.
+    if (typeof ctx.createRadialGradient === 'function') {
+      for (var pool = 0; pool < 4; pool += 1) {
+        var pcx = pool % 2 === 0 ? w * 0.06 : w * 0.94
+        var pcy = pool < 2 ? h * 0.08 : h * 0.92
+        var pcol = palette[(pool + 1) % palette.length]
+        var poolGradient = ctx.createRadialGradient(pcx, pcy, 0, pcx, pcy, Math.max(w, h) * 0.55)
+        poolGradient.addColorStop(0, rgba(pcol, 0.28 + cfg.glow / 480))
+        poolGradient.addColorStop(0.5, rgba(pcol, 0.1))
+        poolGradient.addColorStop(1, rgba(pcol, 0))
+        ctx.fillStyle = poolGradient
+        ctx.fillRect(0, 0, w, h)
+      }
+    }
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
     for (var index = 0; index < model.bands.length; index += 1) {
       var band = model.bands[index]
       var points = bandPoints(band, cfg, time)
-      strokeBand(ctx, palette, band, points, band.width * 2.6, band.alpha * 0.55 * glow * breathe * material, cfg.auroraColorBlend)
-      strokeBand(ctx, palette, band, points, band.width, band.alpha * 1.4 * glow * breathe * material, cfg.auroraColorBlend)
-      strokeBand(ctx, palette, band, points, Math.max(1, band.width * 0.28), band.alpha * 2.4 * glow * breathe * material, cfg.auroraColorBlend)
+      strokeBand(ctx, palette, band, points, band.width * 2.8, band.alpha * 1.05 * glow * breathe * material, cfg.auroraColorBlend)
+      strokeBand(ctx, palette, band, points, band.width, band.alpha * 2.6 * glow * breathe * material, cfg.auroraColorBlend)
+      strokeBand(ctx, palette, band, points, Math.max(1.2, band.width * 0.3), band.alpha * 4.4 * glow * breathe * material, cfg.auroraColorBlend)
       if (amplitude > 0.4) {
         band.points = points
       }
     }
+    ctx.restore()
 
     // Spatial falloff: the centre stays restrained, the corners keep colour.
     var cx = w / 2
@@ -1405,36 +1498,42 @@
     if (typeof ctx.createRadialGradient === 'function') {
       var fade = ctx.createRadialGradient(cx, cy, minDim * 0.05, cx, cy, Math.max(w, h) * 0.72)
       var centerColor = theme === 'dark' ? 'rgba(8,10,20,' : 'rgba(246,248,255,'
-      fade.addColorStop(0, centerColor + (theme === 'dark' ? 0.42 : 0.55) + ')')
-      fade.addColorStop(0.62, centerColor + (theme === 'dark' ? 0.18 : 0.24) + ')')
+      fade.addColorStop(0, centerColor + (theme === 'dark' ? 0.34 : 0.5) + ')')
+      fade.addColorStop(0.62, centerColor + (theme === 'dark' ? 0.14 : 0.22) + ')')
       fade.addColorStop(1, centerColor + '0)')
       ctx.fillStyle = fade
       ctx.fillRect(0, 0, w, h)
     }
 
-    // Iridescent border with a slow travelling highlight.
-    var rim = Math.max(1, cfg.borderWidth)
+    // Iridescent border with a slow travelling highlight and glow halo.
+    var rim = Math.max(1.8, cfg.borderWidth * 1.25)
     var conic = null
     if (typeof ctx.createConicGradient === 'function') {
       conic = ctx.createConicGradient(time * 0.08, cx, cy)
       for (var conicStop = 0; conicStop <= 6; conicStop += 1) {
-        conic.addColorStop(conicStop / 6, rgba(palette[conicStop % palette.length], 0.7))
+        conic.addColorStop(conicStop / 6, rgba(palette[conicStop % palette.length], 0.94))
       }
     } else {
       conic = ctx.createLinearGradient(0, 0, w, h)
-      conic.addColorStop(0, rgba(palette[0], 0.7))
-      conic.addColorStop(0.4, rgba(palette[2], 0.7))
-      conic.addColorStop(0.75, rgba(palette[3], 0.7))
-      conic.addColorStop(1, rgba(palette[1], 0.7))
+      conic.addColorStop(0, rgba(palette[0], 0.94))
+      conic.addColorStop(0.4, rgba(palette[2], 0.94))
+      conic.addColorStop(0.75, rgba(palette[3], 0.94))
+      conic.addColorStop(1, rgba(palette[1], 0.94))
     }
+    ctx.save()
+    ctx.lineJoin = 'round'
     ctx.strokeStyle = conic
-    ctx.lineWidth = rim
+    ctx.lineWidth = rim + 6
+    ctx.globalAlpha = 0.12 + (cfg.glow / 100) * 0.2
     roundRectPath(ctx, w, h, radiusFor(model))
     ctx.stroke()
-    ctx.globalAlpha = 0.32 * (0.5 + cfg.glow / 100)
-    ctx.lineWidth = rim + 2
+    ctx.lineWidth = rim + 2.5
+    ctx.globalAlpha = 0.32 + (cfg.glow / 100) * 0.24
     ctx.stroke()
     ctx.globalAlpha = 1
+    ctx.lineWidth = rim
+    ctx.stroke()
+    ctx.restore()
 
     // Slow highlight dashes on the top and bottom edges.
     var travel = (time * (0.035 + cfg.auroraFlowSpeed / 2600)) % 1
@@ -1508,15 +1607,16 @@
       blob.y + blob.radius
     )
     if (theme === 'dark') {
-      gradient.addColorStop(0, rgba(palette.silver, 0.86))
-      gradient.addColorStop(0.32, rgba(palette.silverAlt, 0.66))
-      gradient.addColorStop(0.62, rgba(palette.dark, 0.82))
-      gradient.addColorStop(1, rgba(palette.deep, 0.9))
+      gradient.addColorStop(0, 'rgba(255,255,255,0.98)')
+      gradient.addColorStop(0.28, rgba(palette.silver, 0.9))
+      gradient.addColorStop(0.54, rgba(palette.silverAlt, 0.72))
+      gradient.addColorStop(0.7, rgba(palette.dark, 0.9))
+      gradient.addColorStop(1, 'rgba(4,6,9,0.96)')
     } else {
-      gradient.addColorStop(0, 'rgba(255,255,255,0.94)')
-      gradient.addColorStop(0.4, rgba(palette.silver, 0.82))
-      gradient.addColorStop(0.72, rgba(palette.graphite, 0.6))
-      gradient.addColorStop(1, rgba(palette.dark, 0.55))
+      gradient.addColorStop(0, 'rgba(255,255,255,0.98)')
+      gradient.addColorStop(0.4, rgba(palette.silver, 0.9))
+      gradient.addColorStop(0.72, rgba(palette.graphite, 0.72))
+      gradient.addColorStop(1, rgba(palette.dark, 0.66))
     }
     ctx.fillStyle = gradient
     ctx.fill()
@@ -1551,22 +1651,22 @@
 
     // Rim: polished silver edge plus a faint red/cyan dispersion.
     tracePolygon(ctx, points)
-    ctx.strokeStyle = rgba(palette.rim, 0.26 + reflection * 0.46)
-    ctx.lineWidth = 1.1 + reflection * 0.9
+    ctx.strokeStyle = 'rgba(255,255,255,' + Math.min(0.95, 0.5 + reflection * 0.45).toFixed(3) + ')'
+    ctx.lineWidth = 1.6 + reflection * 1.2
     ctx.stroke()
     if (dispersion > 0.02) {
       ctx.save()
-      ctx.translate(0.9, 0)
+      ctx.translate(1.3, 0)
       tracePolygon(ctx, points)
-      ctx.strokeStyle = 'rgba(255,90,120,' + (dispersion * 0.22).toFixed(3) + ')'
-      ctx.lineWidth = 0.8
+      ctx.strokeStyle = 'rgba(255,90,120,' + (dispersion * 0.34).toFixed(3) + ')'
+      ctx.lineWidth = 1
       ctx.stroke()
       ctx.restore()
       ctx.save()
-      ctx.translate(-0.9, 0)
+      ctx.translate(-1.3, 0)
       tracePolygon(ctx, points)
-      ctx.strokeStyle = 'rgba(90,220,255,' + (dispersion * 0.22).toFixed(3) + ')'
-      ctx.lineWidth = 0.8
+      ctx.strokeStyle = 'rgba(90,220,255,' + (dispersion * 0.34).toFixed(3) + ')'
+      ctx.lineWidth = 1
       ctx.stroke()
       ctx.restore()
     }
@@ -1631,9 +1731,9 @@
 
     var base = ctx.createLinearGradient(0, 0, w, h)
     if (theme === 'dark') {
-      base.addColorStop(0, 'rgba(18,22,27,' + (0.6 + cfg.backgroundOpacity / 100 * 0.3).toFixed(3) + ')')
-      base.addColorStop(0.45, 'rgba(8,10,13,' + (0.66 + cfg.backgroundOpacity / 100 * 0.28).toFixed(3) + ')')
-      base.addColorStop(1, 'rgba(15,18,22,' + (0.62 + cfg.backgroundOpacity / 100 * 0.3).toFixed(3) + ')')
+      base.addColorStop(0, 'rgba(24,27,32,' + (0.72 + cfg.backgroundOpacity / 100 * 0.24).toFixed(3) + ')')
+      base.addColorStop(0.45, 'rgba(8,10,13,' + (0.78 + cfg.backgroundOpacity / 100 * 0.2).toFixed(3) + ')')
+      base.addColorStop(1, 'rgba(17,20,24,' + (0.74 + cfg.backgroundOpacity / 100 * 0.24).toFixed(3) + ')')
     } else {
       base.addColorStop(0, 'rgba(238,242,246,0.9)')
       base.addColorStop(0.45, 'rgba(226,231,237,0.86)')
@@ -1641,6 +1741,19 @@
     }
     ctx.fillStyle = base
     ctx.fillRect(0, 0, w, h)
+
+    // Broad diagonal chrome reflection across the graphite slab.
+    if (typeof ctx.createLinearGradient === 'function') {
+      var sheen = ctx.createLinearGradient(0, 0, w, h)
+      sheen.addColorStop(0, 'rgba(255,255,255,0.11)')
+      sheen.addColorStop(0.24, 'rgba(255,255,255,0.02)')
+      sheen.addColorStop(0.46, 'rgba(255,255,255,0.08)')
+      sheen.addColorStop(0.58, 'rgba(0,0,0,0.16)')
+      sheen.addColorStop(0.8, 'rgba(255,255,255,0.05)')
+      sheen.addColorStop(1, 'rgba(0,0,0,0.18)')
+      ctx.fillStyle = sheen
+      ctx.fillRect(0, 0, w, h)
+    }
 
     // Brushed metal grain: horizontal hairlines, deliberately low contrast.
     var brushed = theme === 'dark' ? 'rgba(255,255,255,' : 'rgba(40,50,60,'
@@ -1661,29 +1774,57 @@
 
     // Polished silver bevel: dark outer line, bright gradient face, inner
     // highlight and chromatic dispersion offsets.
-    var rim = Math.max(1, cfg.borderWidth)
+    var rim = Math.max(1.8, cfg.borderWidth * 1.35)
     var bevel = ctx.createLinearGradient(0, 0, w, h)
-    bevel.addColorStop(0, theme === 'dark' ? 'rgba(210,220,230,0.7)' : 'rgba(255,255,255,0.92)')
-    bevel.addColorStop(0.3, theme === 'dark' ? 'rgba(90,100,112,0.45)' : 'rgba(150,160,172,0.55)')
-    bevel.addColorStop(0.62, theme === 'dark' ? 'rgba(230,240,250,0.62)' : 'rgba(255,255,255,0.9)')
-    bevel.addColorStop(1, theme === 'dark' ? 'rgba(58,66,76,0.55)' : 'rgba(120,132,144,0.5)')
-    ctx.strokeStyle = 'rgba(0,0,0,' + (theme === 'dark' ? 0.6 : 0.18) + ')'
-    ctx.lineWidth = rim + 2
+    bevel.addColorStop(0, theme === 'dark' ? 'rgba(246,251,255,0.96)' : 'rgba(255,255,255,0.98)')
+    bevel.addColorStop(0.26, theme === 'dark' ? 'rgba(110,122,136,0.55)' : 'rgba(150,160,172,0.62)')
+    bevel.addColorStop(0.5, theme === 'dark' ? 'rgba(236,244,252,0.92)' : 'rgba(255,255,255,0.98)')
+    bevel.addColorStop(0.74, theme === 'dark' ? 'rgba(70,80,92,0.6)' : 'rgba(130,142,154,0.58)')
+    bevel.addColorStop(1, theme === 'dark' ? 'rgba(255,255,255,0.82)' : 'rgba(255,255,255,0.95)')
+    ctx.save()
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = 'rgba(0,0,0,' + (theme === 'dark' ? 0.78 : 0.2) + ')'
+    ctx.lineWidth = rim + 2.4
     roundRectPath(ctx, w, h, radiusFor(model))
     ctx.stroke()
     ctx.strokeStyle = bevel
     ctx.lineWidth = rim
     roundRectPath(ctx, w, h, radiusFor(model))
     ctx.stroke()
-    ctx.globalAlpha = 0.55
-    ctx.strokeStyle = theme === 'dark' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.9)'
-    ctx.lineWidth = Math.max(0.6, rim * 0.4)
+    ctx.globalAlpha = 0.78
+    ctx.strokeStyle = theme === 'dark' ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.95)'
+    ctx.lineWidth = Math.max(0.7, rim * 0.38)
     ctx.save()
-    ctx.translate(0, 0.7)
+    ctx.translate(0, 0.8)
     roundRectPath(ctx, w, h, radiusFor(model))
     ctx.stroke()
     ctx.restore()
     ctx.globalAlpha = 1
+    // Soft outer bloom around the polished bevel.
+    ctx.strokeStyle = theme === 'dark'
+      ? 'rgba(210,232,250,' + (0.04 + reflection * 0.1).toFixed(3) + ')'
+      : 'rgba(255,255,255,0.2)'
+    ctx.lineWidth = rim + 6
+    roundRectPath(ctx, w, h, radiusFor(model))
+    ctx.stroke()
+    // Travelling chrome highlight along the top and bottom edges.
+    var travel = (time * 0.12) % 1
+    var hx = -0.3 + travel * 1.6
+    var shine = ctx.createLinearGradient(hx * w, 0, (hx + 0.34) * w, 0)
+    shine.addColorStop(0, 'rgba(255,255,255,0)')
+    shine.addColorStop(0.5, 'rgba(255,255,255,' + (0.45 + reflection * 0.4).toFixed(3) + ')')
+    shine.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.strokeStyle = shine
+    ctx.lineWidth = Math.max(1, rim * 0.75)
+    ctx.beginPath()
+    ctx.moveTo(radiusFor(model) * 0.4, 1.5)
+    ctx.lineTo(w - radiusFor(model) * 0.4, 1.5)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(radiusFor(model) * 0.4, h - 1.5)
+    ctx.lineTo(w - radiusFor(model) * 0.4, h - 1.5)
+    ctx.stroke()
+    ctx.restore()
 
     if (dispersion > 0.02) {
       ctx.save()
@@ -1776,9 +1917,9 @@
 
     var base = ctx.createLinearGradient(0, 0, w, h)
     if (theme === 'dark') {
-      base.addColorStop(0, 'rgba(8,10,22,' + (0.7 + cfg.backgroundOpacity / 100 * 0.24).toFixed(3) + ')')
-      base.addColorStop(0.5, 'rgba(16,11,32,' + (0.68 + cfg.backgroundOpacity / 100 * 0.24).toFixed(3) + ')')
-      base.addColorStop(1, 'rgba(6,8,18,' + (0.74 + cfg.backgroundOpacity / 100 * 0.2).toFixed(3) + ')')
+      base.addColorStop(0, 'rgba(8,12,28,' + (0.78 + cfg.backgroundOpacity / 100 * 0.2).toFixed(3) + ')')
+      base.addColorStop(0.5, 'rgba(19,13,42,' + (0.76 + cfg.backgroundOpacity / 100 * 0.2).toFixed(3) + ')')
+      base.addColorStop(1, 'rgba(7,9,22,' + (0.8 + cfg.backgroundOpacity / 100 * 0.18).toFixed(3) + ')')
     } else {
       base.addColorStop(0, 'rgba(241,244,255,0.9)')
       base.addColorStop(0.5, 'rgba(234,238,252,0.88)')
@@ -1816,25 +1957,51 @@
 
     drawPixelDecor(ctx, model, time)
 
+    // Crisp pixel plus/star glints.
+    if (Array.isArray(model.glints)) {
+      for (var g = 0; g < model.glints.length; g += 1) {
+        var glint = model.glints[g]
+        var pulse = 0.45 + 0.55 * Math.max(0, Math.sin(time * glint.speed + glint.phase))
+        var gs = glint.s
+        ctx.fillStyle = rgba(glint.color, Math.min(0.95, 0.35 + pulse * 0.6))
+        var gx = Math.round(glint.x / gs) * gs
+        var gy = Math.round(glint.y / gs) * gs
+        ctx.fillRect(gx, gy, gs, gs)
+        ctx.fillRect(gx - gs, gy, gs, gs)
+        ctx.fillRect(gx + gs, gy, gs, gs)
+        ctx.fillRect(gx, gy - gs, gs, gs)
+        ctx.fillRect(gx, gy + gs, gs, gs)
+      }
+    }
+
     // Neon gradient border: cyan -> blue-violet -> magenta, with a soft bloom
     // made from wider low-alpha strokes (no filter).
-    var rim = Math.max(1.2, cfg.borderWidth)
+    var rim = Math.max(2.2, cfg.borderWidth * 1.55)
     var border = ctx.createLinearGradient(0, 0, w, h)
-    border.addColorStop(0, rgba(palette.cyan, 0.78))
-    border.addColorStop(0.34, rgba(palette.blue, 0.74))
-    border.addColorStop(0.68, rgba(palette.violet, 0.78))
-    border.addColorStop(1, rgba(palette.magenta, 0.74))
+    border.addColorStop(0, rgba(palette.cyan, 0.98))
+    border.addColorStop(0.32, rgba(palette.blue, 0.94))
+    border.addColorStop(0.64, rgba(palette.violet, 0.98))
+    border.addColorStop(1, rgba(palette.magenta, 0.96))
+    ctx.save()
+    ctx.lineJoin = 'round'
     ctx.strokeStyle = border
-    ctx.lineWidth = rim + 5
-    ctx.globalAlpha = 0.08 + glow * 0.14
+    ctx.lineWidth = rim + 8
+    ctx.globalAlpha = 0.14 + glow * 0.22
     roundRectPath(ctx, w, h, radiusFor(model))
     ctx.stroke()
-    ctx.lineWidth = rim + 2.5
-    ctx.globalAlpha = 0.16 + glow * 0.2
+    ctx.lineWidth = rim + 4
+    ctx.globalAlpha = 0.28 + glow * 0.26
     ctx.stroke()
     ctx.globalAlpha = 1
     ctx.lineWidth = rim
     ctx.stroke()
+    // Bright white core along the top-left / bottom-right arcs.
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'
+    ctx.lineWidth = Math.max(0.8, rim * 0.32)
+    ctx.globalAlpha = 0.35 + glow * 0.35
+    roundRectPath(ctx, w, h, radiusFor(model))
+    ctx.stroke()
+    ctx.restore()
 
     // A slow digital scan along the top edge, still square-edged.
     var travel = (time * (0.08 + cfg.pixelNeonFlicker * 0.01)) % 1
