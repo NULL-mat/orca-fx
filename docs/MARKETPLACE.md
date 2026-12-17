@@ -46,7 +46,7 @@
 | 显示名 | `FX for Orca` |
 | 社区目录 ID | `null-mat.fx` |
 | 本地开发键 | `local.fx` |
-| 仓库名 / URL | `orca-fx-plugin` / `https://github.com/NULL-mat/orca-fx-plugin` |
+| 仓库名 / URL | `orca-fx` / `https://github.com/NULL-mat/orca-fx` |
 | 版本 | `0.2.0` |
 | 许可证 | MIT |
 | 图标 | `assets/icon.png`（128×128，PNG，约 18 KB） |
@@ -67,7 +67,7 @@
 
 ## 上架 / 发布步骤（由协调者执行）
 
-1. 在公开仓库 `NULL-mat/orca-fx-plugin` 同步并推送 `0.2.0` 提交（仓库根目录平铺布局，保留仓库名与默认分支）。
+1. 在公开仓库 `NULL-mat/orca-fx` 同步并推送 `0.2.0` 提交（仓库根目录平铺布局，保留仓库名与默认分支）。
 2. 确认仓库 About 已有 `orca-plugin` topic（不修改其他 GitHub 设置）。
 3. 给发布提交打标签并推送：
    ```sh
@@ -75,7 +75,7 @@
    git push origin v0.2.0
    ```
 4. 等待社区目录索引器自动运行（通常 1 小时内），检查：
-   - `https://orca.dev/plugins/NULL-mat/orca-fx-plugin`
+   - `https://orca.dev/plugins/NULL-mat/orca-fx`
    - `https://github.com/stablyai/orca-community-plugins` 的 `status.json` 中 `null-mat/orca-fx` 应更新为 `listed`，`plugins` 中包含 `null-mat.fx`。
 5. 若索引器仍报错，重点检查：tag 指向的提交是否为根目录 `orca-plugin.json`、清单是否通过 `orca plugin validate`、资产是否满足尺寸/大小、LICENSE 是否可识别。
 

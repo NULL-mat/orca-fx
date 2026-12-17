@@ -4,7 +4,7 @@
   <p><strong>面向 Orca 的组件 UI 特效、动态光效与本地用量遥测插件（产品别名 Orca FX）</strong></p>
   <p>
     <a href="RELEASE.md"><img src="https://img.shields.io/badge/version-0.2.0-2563eb" height="20" alt="Version 0.2.0" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/NULL-mat/orca-fx-plugin?label=License&color=16a34a" height="20" alt="MIT License" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/NULL-mat/orca-fx?label=License&color=16a34a" height="20" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Orca-%3E%3D1.4.310-0f172a" height="20" alt="Orca >= 1.4.310" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
   </p>
@@ -14,7 +14,7 @@
   <img src="assets/cover.png" alt="FX for Orca 特效面板封面" width="720" />
 </p>
 
-> **项目说明**：插件显示名为 **FX for Orca**，公开仓库为 `NULL-mat/orca-fx-plugin`，产品别名 **Orca FX** 保留在描述性文字中。由 **NULL-mat** 开发与维护；第三方组件、版权与 MIT 许可见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
+> **项目说明**：插件显示名为 **FX for Orca**，公开仓库为 `NULL-mat/orca-fx`，产品别名 **Orca FX** 保留在描述性文字中。由 **NULL-mat** 开发与维护；第三方组件、版权与 MIT 许可见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
 
 FX for Orca（Orca FX）是面向 Orca 的组件 UI 特效与界面增强插件。主要能力包括输入框动态光效、发送特效、审批与提问提示、状态栏提示、全局背景、侧栏活动流光、思维球与液态金属等；同时保留**只读**的本地用量与上下文遥测（只读 Orca 数据库，只写插件自己的配置目录）。
 

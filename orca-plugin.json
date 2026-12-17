@@ -9,9 +9,9 @@
     "name": "NULL-mat",
     "url": "https://github.com/NULL-mat"
   },
-  "repository": "https://github.com/NULL-mat/orca-fx-plugin",
+  "repository": "https://github.com/NULL-mat/orca-fx",
   "license": "MIT",
-  "homepage": "https://github.com/NULL-mat/orca-fx-plugin",
+  "homepage": "https://github.com/NULL-mat/orca-fx",
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
