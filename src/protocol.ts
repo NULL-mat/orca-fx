@@ -25,6 +25,13 @@ import type {
   CaretGlowTheme,
   CaretGlowTrigger
 } from './ui/caret-glow'
+import type {
+  AmbientColorMode,
+  AmbientEffect,
+  AmbientPlacement,
+  AmbientProfiles,
+  AmbientTrigger
+} from './ui/ambient-fx'
 
 export type RangeKey = 'today' | '24h' | '7d' | '30d' | 'all'
 
@@ -594,6 +601,29 @@ export type UiConfig = {
   frostSnowDepositSpeed: number
   /** 输入内容时 / 聚焦输入框时 / 一直显示 / Agent 工作时. */
   frostSnowTrigger: FrostSnowTrigger
+  /**
+   * Unified environment effect layer: 18 presets grouped as 自然 / 能量 / 科技 /
+   * 流体. It shares one Canvas 2D scheduler but every effect owns its particle
+   * model, palette and edge interaction. `ambientProfiles` keeps each effect's
+   * last tuning so switching never discards it.
+   */
+  ambientFx: boolean
+  ambientEffect: AmbientEffect
+  ambientPlacement: AmbientPlacement
+  ambientDensity: number
+  ambientSize: number
+  ambientSpeed: number
+  ambientOpacity: number
+  ambientGlow: number
+  ambientWind: number
+  ambientColorMode: AmbientColorMode
+  ambientColor: string
+  ambientExtent: number
+  ambientInteraction: boolean
+  ambientCaretGravity: boolean
+  ambientAnimated: boolean
+  ambientTrigger: AmbientTrigger
+  ambientProfiles: AmbientProfiles
   /**
    * Spatial light effect anchored to the real text caret in the chat composer.
    * Persisted independently so switching the effect off keeps the tuning.

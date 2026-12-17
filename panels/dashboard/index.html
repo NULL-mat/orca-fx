@@ -252,20 +252,20 @@
             </div>
           </article>
 
-          <article class="effect-card" data-effect-card="frostSnow">
+          <article class="effect-card" data-effect-card="ambientFx">
             <div class="effect-card__head">
               <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="frostSnow">冰霜飘雪</h3>
-                <p class="effect-card__desc" data-i18n="effectFrostSnowDesc">边缘霜层与上方缓慢飘落的微雪</p>
+                <h3 class="effect-card__title" data-i18n="ambientFx">环境特效</h3>
+                <p class="effect-card__desc" data-i18n="effectAmbientDesc">18 种环境材质：雪、花瓣、光幕、气泡与液态金属</p>
               </div>
               <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="frostSnow" data-i18n-aria="frostSnow" aria-label="冰霜飘雪" />
+                <input type="checkbox" data-effect-toggle="ambientFx" data-i18n-aria="ambientFx" aria-label="环境特效" />
                 <span class="group-toggle-track" aria-hidden="true"></span>
               </label>
             </div>
             <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="frostSnow">已关闭</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupFrostSnow" data-i18n="effectTune">调整</button>
+              <span class="effect-card__state" data-effect-state="ambientFx">已关闭</span>
+              <button type="button" class="effect-card__tune" data-effect-detail="groupAmbient" data-i18n="effectTune">调整</button>
             </div>
           </article>
 
@@ -1563,134 +1563,160 @@
             </div>
           </section>
 
-          <section class="settings-group" id="groupFrostSnow">
+          <section class="settings-group" id="groupAmbient">
             <div class="group-head">
               <div class="group-label">
-                <h2 class="group-title" data-i18n="frostSnow">冰霜飘雪</h2>
-                <small class="group-hint" data-i18n="frostSnowHint">输入框边缘自然凝结的霜层与上方微雪</small>
+                <h2 class="group-title" data-i18n="ambientFx">环境特效</h2>
+                <small class="group-hint" data-i18n="ambientFxHint">18 种环境材质：自然、能量、科技与流体</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
-                  <input id="uiFrostSnow" type="checkbox" />
+                  <input id="uiAmbientFx" type="checkbox" />
                   <span class="group-toggle-track" aria-hidden="true"></span>
-                  <span class="sr-only" data-i18n="frostSnow">冰霜飘雪</span>
+                  <span class="sr-only" data-i18n="ambientFx">环境特效</span>
                 </label>
-                <button type="button" class="ui-reset" data-reset="frostSnow" data-i18n="resetGroup">重置本组</button>
+                <button type="button" class="ui-reset" data-reset="ambientFx" data-i18n="resetGroup">重置本组</button>
               </div>
             </div>
-            <div class="frost-snow-preview" id="uiFrostSnowPreview" data-setting>
+            <div class="ambient-preview" id="uiAmbientPreview" data-setting>
               <div
-                class="frost-snow-preview__stage"
-                id="uiFrostSnowPreviewStage"
-                data-frost-preview="off"
+                class="ambient-preview__stage"
+                id="uiAmbientPreviewStage"
+                data-ambient-preview="off"
               >
                 <canvas
-                  id="uiFrostSnowPreviewCanvas"
-                  class="frost-snow-preview__canvas"
+                  id="uiAmbientPreviewCanvas"
+                  class="ambient-preview__canvas"
                   aria-hidden="true"
                 ></canvas>
                 <div
-                  class="frost-snow-preview__card"
-                  id="uiFrostSnowPreviewCard"
-                  data-frost-preview-card
+                  class="ambient-preview__card"
+                  id="uiAmbientPreviewCard"
+                  data-ambient-preview-card
                 >
-                  <span class="frost-snow-preview__title" data-i18n="frostSnowPreview">实时预览</span>
+                  <span class="ambient-preview__title" data-i18n="ambientFxPreview">实时预览</span>
+                  <span class="ambient-preview__effect" id="uiAmbientPreviewEffect">冰霜飘雪</span>
                 </div>
               </div>
-              <div class="frost-snow-preview__bar">
+              <div class="ambient-preview__bar">
                 <button
                   type="button"
                   class="ui-reset"
-                  id="uiFrostSnowPreviewPause"
+                  id="uiAmbientPreviewPause"
                   aria-pressed="false"
-                  data-i18n="frostSnowPreviewPause"
+                  data-i18n="ambientFxPreviewPause"
                 >暂停预览</button>
                 <button
                   type="button"
                   class="ui-reset"
-                  id="uiFrostSnowPreviewWorking"
+                  id="uiAmbientPreviewWorking"
                   aria-pressed="false"
-                  data-i18n="frostSnowPreviewWorking"
+                  data-i18n="ambientFxPreviewWorking"
                   hidden
                 >模拟 Agent 工作</button>
-                <span class="frost-snow-preview__hint" data-i18n="frostSnowPreviewHint">预览使用独立输入框舞台，不影响真实输入框</span>
+                <span class="ambient-preview__hint" data-i18n="ambientFxPreviewHint">预览使用独立输入框舞台，不影响真实输入框</span>
               </div>
             </div>
-            <div class="group-options ui-grid frost-snow-options">
+            <div class="ambient-picker" id="uiAmbientPicker" data-setting>
+              <div class="ambient-picker__group" data-ambient-group="nature">
+                <span class="ambient-picker__label" data-i18n="ambientGroupNature">自然</span>
+                <div class="ambient-picker__pills" data-ambient-pills="nature"></div>
+              </div>
+              <div class="ambient-picker__group" data-ambient-group="energy">
+                <span class="ambient-picker__label" data-i18n="ambientGroupEnergy">能量</span>
+                <div class="ambient-picker__pills" data-ambient-pills="energy"></div>
+              </div>
+              <div class="ambient-picker__group" data-ambient-group="tech">
+                <span class="ambient-picker__label" data-i18n="ambientGroupTech">科技</span>
+                <div class="ambient-picker__pills" data-ambient-pills="tech"></div>
+              </div>
+              <div class="ambient-picker__group" data-ambient-group="fluid">
+                <span class="ambient-picker__label" data-i18n="ambientGroupFluid">流体</span>
+                <div class="ambient-picker__pills" data-ambient-pills="fluid"></div>
+              </div>
+            </div>
+            <div class="group-options ui-grid ambient-options">
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowMotion" data-i18n="frostSnowMotion">粒子运动</label>
-                <select id="uiFrostSnowMotion"></select>
+                <label for="uiAmbientPlacement" data-i18n="ambientPlacement">装饰位置</label>
+                <select id="uiAmbientPlacement"></select>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowForm" data-i18n="frostSnowForm">霜层形态</label>
-                <select id="uiFrostSnowForm"></select>
+                <label for="uiAmbientTrigger" data-i18n="ambientTrigger">触发方式</label>
+                <select id="uiAmbientTrigger"></select>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowPlacement" data-i18n="frostSnowPlacement">装饰位置</label>
-                <select id="uiFrostSnowPlacement"></select>
+                <label for="uiAmbientColorMode" data-i18n="ambientColorMode">色彩来源</label>
+                <select id="uiAmbientColorMode"></select>
+              </div>
+              <div class="ui-field setting-item" id="uiAmbientColorField" data-setting>
+                <label for="uiAmbientColor" data-i18n="ambientColor">自定义颜色</label>
+                <input id="uiAmbientColor" type="color" />
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowTheme" data-i18n="frostSnowTheme">色彩主题</label>
-                <select id="uiFrostSnowTheme"></select>
-              </div>
-              <div class="ui-field setting-item" id="uiFrostSnowColorField" data-setting>
-                <label for="uiFrostSnowColor" data-i18n="frostSnowColor">自定义颜色</label>
-                <input id="uiFrostSnowColor" type="color" />
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowTrigger" data-i18n="frostSnowTrigger">触发方式</label>
-                <select id="uiFrostSnowTrigger"></select>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowCount" data-i18n="frostSnowCount">粒子数量</label>
+                <label for="uiAmbientDensity" data-i18n="ambientDensity">粒子密度</label>
                 <div class="range-row">
-                  <input id="uiFrostSnowCount" type="range" min="0" max="60" step="1" aria-label="粒子数量" />
-                  <input id="uiFrostSnowCountValue" type="number" min="0" max="60" step="1" aria-label="粒子数量数值" />
+                  <input id="uiAmbientDensity" type="range" min="0" max="100" step="1" aria-label="粒子密度" />
+                  <input id="uiAmbientDensityValue" type="number" min="0" max="100" step="1" aria-label="粒子密度数值" />
                 </div>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowSize" data-i18n="frostSnowSize">粒子大小</label>
+                <label for="uiAmbientSize" data-i18n="ambientSize">粒子大小</label>
                 <div class="range-row">
-                  <input id="uiFrostSnowSize" type="range" min="0" max="100" step="1" aria-label="粒子大小" />
-                  <input id="uiFrostSnowSizeValue" type="number" min="0" max="100" step="1" aria-label="粒子大小数值" />
+                  <input id="uiAmbientSize" type="range" min="0" max="100" step="1" aria-label="粒子大小" />
+                  <input id="uiAmbientSizeValue" type="number" min="0" max="100" step="1" aria-label="粒子大小数值" />
                 </div>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowSpeed" data-i18n="frostSnowSpeed">运动速度</label>
+                <label for="uiAmbientSpeed" data-i18n="ambientSpeed">运动速度</label>
                 <div class="range-row">
-                  <input id="uiFrostSnowSpeed" type="range" min="0" max="100" step="1" aria-label="运动速度" />
-                  <input id="uiFrostSnowSpeedValue" type="number" min="0" max="100" step="1" aria-label="运动速度数值" />
+                  <input id="uiAmbientSpeed" type="range" min="0" max="100" step="1" aria-label="运动速度" />
+                  <input id="uiAmbientSpeedValue" type="number" min="0" max="100" step="1" aria-label="运动速度数值" />
                 </div>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowParticleOpacity" data-i18n="frostSnowParticleOpacity">粒子不透明度</label>
+                <label for="uiAmbientOpacity" data-i18n="ambientOpacity">粒子透明度</label>
                 <div class="range-row">
-                  <input id="uiFrostSnowParticleOpacity" type="range" min="0" max="100" step="1" aria-label="粒子不透明度" />
-                  <input id="uiFrostSnowParticleOpacityValue" type="number" min="0" max="100" step="1" aria-label="粒子不透明度数值" />
+                  <input id="uiAmbientOpacity" type="range" min="0" max="100" step="1" aria-label="粒子透明度" />
+                  <input id="uiAmbientOpacityValue" type="number" min="0" max="100" step="1" aria-label="粒子透明度数值" />
                 </div>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowThickness" data-i18n="frostSnowThickness">霜层厚度</label>
+                <label for="uiAmbientGlow" data-i18n="ambientGlow">发光强度</label>
                 <div class="range-row">
-                  <input id="uiFrostSnowThickness" type="range" min="0" max="100" step="1" aria-label="霜层厚度" />
-                  <input id="uiFrostSnowThicknessValue" type="number" min="0" max="100" step="1" aria-label="霜层厚度数值" />
+                  <input id="uiAmbientGlow" type="range" min="0" max="100" step="1" aria-label="发光强度" />
+                  <input id="uiAmbientGlowValue" type="number" min="0" max="100" step="1" aria-label="发光强度数值" />
                 </div>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowRelief" data-i18n="frostSnowRelief">边缘起伏</label>
+                <label for="uiAmbientWind" data-i18n="ambientWind">风向与风力</label>
                 <div class="range-row">
-                  <input id="uiFrostSnowRelief" type="range" min="0" max="100" step="1" aria-label="边缘起伏" />
-                  <input id="uiFrostSnowReliefValue" type="number" min="0" max="100" step="1" aria-label="边缘起伏数值" />
+                  <input id="uiAmbientWind" type="range" min="-100" max="100" step="1" aria-label="风向与风力" />
+                  <input id="uiAmbientWindValue" type="number" min="-100" max="100" step="1" aria-label="风向与风力数值" />
                 </div>
               </div>
               <div class="ui-field setting-item" data-setting>
-                <label for="uiFrostSnowDepositSpeed" data-i18n="frostSnowDepositSpeed">凝结速度</label>
+                <label for="uiAmbientExtent" data-i18n="ambientExtent">特效覆盖范围</label>
                 <div class="range-row">
-                  <input id="uiFrostSnowDepositSpeed" type="range" min="0" max="100" step="1" aria-label="凝结速度" />
-                  <input id="uiFrostSnowDepositSpeedValue" type="number" min="0" max="100" step="1" aria-label="凝结速度数值" />
+                  <input id="uiAmbientExtent" type="range" min="40" max="220" step="1" aria-label="特效覆盖范围" />
+                  <input id="uiAmbientExtentValue" type="number" min="40" max="220" step="1" aria-label="特效覆盖范围数值" />
                 </div>
               </div>
             </div>
+            <div class="ambient-switches">
+              <label class="ambient-switch">
+                <input id="uiAmbientInteraction" type="checkbox" />
+                <span data-i18n="ambientInteraction">启用鼠标交互</span>
+              </label>
+              <label class="ambient-switch">
+                <input id="uiAmbientCaretGravity" type="checkbox" />
+                <span data-i18n="ambientCaretGravity">光标引力（磁场）</span>
+              </label>
+              <label class="ambient-switch">
+                <input id="uiAmbientAnimated" type="checkbox" />
+                <span data-i18n="ambientAnimated">动画开关</span>
+              </label>
+            </div>
+            <div class="ambient-params" id="uiAmbientParams" data-setting></div>
           </section>
 
           <section class="settings-group" id="groupCaretGlow">
@@ -2063,8 +2089,8 @@
     </aside>
 
     <script src="beam-preview-canvas.js"></script>
-    <script src="frost-snow.js"></script>
-    <script src="frost-snow-preview.js"></script>
+    <script src="ambient-fx.js"></script>
+    <script src="ambient-preview.js"></script>
     <script src="thinking-orb.js"></script>
     <script src="caret-glow.js"></script>
     <!-- Procedural materials register on window.OrcaSkinV2Materials so the skin
@@ -2604,53 +2630,52 @@
           pixelNeonDecorationCat: '小猫',
           pixelNeonDecorationPlanet: '星球',
           pixelNeonDecorationStar: '星星',
-          frostSnow: '冰霜飘雪',
-          frostSnowHint: '输入框边缘自然凝结的霜层与上方微雪',
-          frostSnowPreview: '实时预览',
-          frostSnowPreviewHint: '预览使用独立输入框舞台，不影响真实输入框',
-          frostSnowPreviewPause: '暂停预览',
-          frostSnowPreviewResume: '继续预览',
-          frostSnowPreviewWorking: '模拟 Agent 工作',
-          effectFrostSnowDesc: '边缘霜层与上方缓慢飘落的微雪',
-          frostSnowMotion: '粒子运动',
-          frostSnowMotionFall: '飘落',
-          frostSnowMotionRise: '上浮',
-          frostSnowMotionFloat: '悬浮',
-          frostSnowMotionTwinkle: '闪烁',
-          frostSnowForm: '霜层形态',
-          frostSnowFormThin: '薄霜',
-          frostSnowFormSnow: '积雪',
-          frostSnowFormCrystal: '冰晶',
-          frostSnowPlacement: '装饰位置',
-          frostSnowPlacementTop: '顶部',
-          frostSnowPlacementBottom: '底部',
-          frostSnowPlacementAll: '四周',
-          frostSnowPlacementCorners: '边角',
-          frostSnowTheme: '色彩主题',
-          frostSnowThemeIce: '冰蓝',
-          frostSnowThemeSilver: '银白',
-          frostSnowThemeLilac: '淡紫',
-          frostSnowThemeCustom: '自定义',
-          frostSnowColor: '自定义颜色',
-          frostSnowTrigger: '触发方式',
-          frostSnowTriggerContent: '输入内容时',
-          frostSnowTriggerFocus: '聚焦输入框时',
-          frostSnowTriggerAlways: '一直显示',
-          frostSnowTriggerWorking: 'Agent 工作时',
-          frostSnowCount: '粒子数量',
-          frostSnowCountValue: '粒子数量数值',
-          frostSnowSize: '粒子大小',
-          frostSnowSizeValue: '粒子大小数值',
-          frostSnowSpeed: '运动速度',
-          frostSnowSpeedValue: '运动速度数值',
-          frostSnowParticleOpacity: '粒子不透明度',
-          frostSnowParticleOpacityValue: '粒子不透明度数值',
-          frostSnowThickness: '霜层厚度',
-          frostSnowThicknessValue: '霜层厚度数值',
-          frostSnowRelief: '边缘起伏',
-          frostSnowReliefValue: '边缘起伏数值',
-          frostSnowDepositSpeed: '凝结速度',
-          frostSnowDepositSpeedValue: '凝结速度数值',
+          ambientFx: '环境特效',
+          ambientFxHint: '18 种环境材质：自然、能量、科技与流体',
+          ambientFxPreview: '实时预览',
+          ambientFxPreviewHint: '预览使用独立输入框舞台，不影响真实输入框',
+          ambientFxPreviewPause: '暂停预览',
+          ambientFxPreviewResume: '继续预览',
+          ambientFxPreviewWorking: '模拟 Agent 工作',
+          effectAmbientDesc: '18 种环境材质：雪、花瓣、光幕、气泡与液态金属',
+          ambientGroupNature: '自然',
+          ambientGroupEnergy: '能量',
+          ambientGroupTech: '科技',
+          ambientGroupFluid: '流体',
+          ambientPlacement: '装饰位置',
+          ambientPlacementTop: '顶部',
+          ambientPlacementBottom: '底部',
+          ambientPlacementLeft: '左侧',
+          ambientPlacementRight: '右侧',
+          ambientPlacementAround: '四周',
+          ambientTrigger: '触发方式',
+          ambientTriggerContent: '输入内容时',
+          ambientTriggerFocus: '聚焦输入框时',
+          ambientTriggerAlways: '一直显示',
+          ambientTriggerWorking: 'Agent 工作时',
+          ambientColorMode: '色彩来源',
+          ambientColorModePreset: '预设配色',
+          ambientColorModeCustom: '自定义',
+          ambientColor: '自定义颜色',
+          ambientDensity: '粒子密度',
+          ambientDensityValue: '粒子密度数值',
+          ambientSize: '粒子大小',
+          ambientSizeValue: '粒子大小数值',
+          ambientSpeed: '运动速度',
+          ambientSpeedValue: '运动速度数值',
+          ambientOpacity: '粒子透明度',
+          ambientOpacityValue: '粒子透明度数值',
+          ambientGlow: '发光强度',
+          ambientGlowValue: '发光强度数值',
+          ambientWind: '风向与风力',
+          ambientWindValue: '风向与风力数值',
+          ambientExtent: '特效覆盖范围',
+          ambientExtentValue: '特效覆盖范围数值',
+          ambientInteraction: '启用鼠标交互',
+          ambientCaretGravity: '光标引力（磁场）',
+          ambientAnimated: '动画开关',
+          ambientParamsTitle: '专属参数',
+          valueSuffix: '数值',
           caretGlow: '光标光效',
           caretGlowHint: '跟随输入框真实光标的动态光效',
           effectCaretGlowDesc: '输入框文字光标的动态光晕与拖尾',
@@ -3453,53 +3478,52 @@
           pixelNeonDecorationCat: 'Cat',
           pixelNeonDecorationPlanet: 'Planet',
           pixelNeonDecorationStar: 'Star',
-          frostSnow: 'Frost & Snow',
-          frostSnowHint: 'Natural frost along the composer edge with micro-snow above',
-          frostSnowPreview: 'Live preview',
-          frostSnowPreviewHint: 'Uses an isolated composer stage and never touches the real editor',
-          frostSnowPreviewPause: 'Pause preview',
-          frostSnowPreviewResume: 'Resume preview',
-          frostSnowPreviewWorking: 'Simulate agent working',
-          effectFrostSnowDesc: 'Edge frost and slowly drifting micro-snow above',
-          frostSnowMotion: 'Particle motion',
-          frostSnowMotionFall: 'Falling',
-          frostSnowMotionRise: 'Rising',
-          frostSnowMotionFloat: 'Floating',
-          frostSnowMotionTwinkle: 'Twinkling',
-          frostSnowForm: 'Frost form',
-          frostSnowFormThin: 'Thin frost',
-          frostSnowFormSnow: 'Snow cover',
-          frostSnowFormCrystal: 'Crystal',
-          frostSnowPlacement: 'Placement',
-          frostSnowPlacementTop: 'Top',
-          frostSnowPlacementBottom: 'Bottom',
-          frostSnowPlacementAll: 'All around',
-          frostSnowPlacementCorners: 'Corners',
-          frostSnowTheme: 'Colour theme',
-          frostSnowThemeIce: 'Ice blue',
-          frostSnowThemeSilver: 'Silver',
-          frostSnowThemeLilac: 'Lilac',
-          frostSnowThemeCustom: 'Custom',
-          frostSnowColor: 'Custom colour',
-          frostSnowTrigger: 'Trigger',
-          frostSnowTriggerContent: 'While typing',
-          frostSnowTriggerFocus: 'On editor focus',
-          frostSnowTriggerAlways: 'Always on',
-          frostSnowTriggerWorking: 'While an agent works',
-          frostSnowCount: 'Particle count',
-          frostSnowCountValue: 'Particle count value',
-          frostSnowSize: 'Particle size',
-          frostSnowSizeValue: 'Particle size value',
-          frostSnowSpeed: 'Motion speed',
-          frostSnowSpeedValue: 'Motion speed value',
-          frostSnowParticleOpacity: 'Particle opacity',
-          frostSnowParticleOpacityValue: 'Particle opacity value',
-          frostSnowThickness: 'Frost thickness',
-          frostSnowThicknessValue: 'Frost thickness value',
-          frostSnowRelief: 'Edge relief',
-          frostSnowReliefValue: 'Edge relief value',
-          frostSnowDepositSpeed: 'Deposit speed',
-          frostSnowDepositSpeedValue: 'Deposit speed value',
+          ambientFx: 'Ambient FX',
+          ambientFxHint: 'Eighteen environment materials: nature, energy, tech and fluid',
+          ambientFxPreview: 'Live preview',
+          ambientFxPreviewHint: 'Uses an isolated composer stage and never touches the real editor',
+          ambientFxPreviewPause: 'Pause preview',
+          ambientFxPreviewResume: 'Resume preview',
+          ambientFxPreviewWorking: 'Simulate agent working',
+          effectAmbientDesc: 'Eighteen environment materials: snow, petals, aurora, bubbles and liquid metal',
+          ambientGroupNature: 'Nature',
+          ambientGroupEnergy: 'Energy',
+          ambientGroupTech: 'Tech',
+          ambientGroupFluid: 'Fluid',
+          ambientPlacement: 'Placement',
+          ambientPlacementTop: 'Top',
+          ambientPlacementBottom: 'Bottom',
+          ambientPlacementLeft: 'Left',
+          ambientPlacementRight: 'Right',
+          ambientPlacementAround: 'All around',
+          ambientTrigger: 'Trigger',
+          ambientTriggerContent: 'While typing',
+          ambientTriggerFocus: 'On editor focus',
+          ambientTriggerAlways: 'Always on',
+          ambientTriggerWorking: 'While an agent works',
+          ambientColorMode: 'Colour source',
+          ambientColorModePreset: 'Preset palette',
+          ambientColorModeCustom: 'Custom',
+          ambientColor: 'Custom colour',
+          ambientDensity: 'Particle density',
+          ambientDensityValue: 'Particle density value',
+          ambientSize: 'Particle size',
+          ambientSizeValue: 'Particle size value',
+          ambientSpeed: 'Motion speed',
+          ambientSpeedValue: 'Motion speed value',
+          ambientOpacity: 'Particle opacity',
+          ambientOpacityValue: 'Particle opacity value',
+          ambientGlow: 'Glow strength',
+          ambientGlowValue: 'Glow strength value',
+          ambientWind: 'Wind direction & strength',
+          ambientWindValue: 'Wind value',
+          ambientExtent: 'Effect extent',
+          ambientExtentValue: 'Effect extent value',
+          ambientInteraction: 'Pointer interaction',
+          ambientCaretGravity: 'Caret gravity (magnetic)',
+          ambientAnimated: 'Animate',
+          ambientParamsTitle: 'Effect parameters',
+          valueSuffix: 'value',
           caretGlow: 'Caret Glow',
           caretGlowHint: 'Dynamic light that follows the real composer caret',
           effectCaretGlowDesc: 'Light halo, trail and particles on the composer caret',
@@ -4287,38 +4311,24 @@
         return patch
       }
 
-      const FROST_SNOW_MOTION_OPTIONS = [
-        ['fall', 'frostSnowMotionFall'],
-        ['rise', 'frostSnowMotionRise'],
-        ['float', 'frostSnowMotionFloat'],
-        ['twinkle', 'frostSnowMotionTwinkle']
+      const AMBIENT_PLACEMENT_OPTIONS = [
+        ['top', 'ambientPlacementTop'],
+        ['bottom', 'ambientPlacementBottom'],
+        ['left', 'ambientPlacementLeft'],
+        ['right', 'ambientPlacementRight'],
+        ['around', 'ambientPlacementAround']
       ]
 
-      const FROST_SNOW_FORM_OPTIONS = [
-        ['thin', 'frostSnowFormThin'],
-        ['snow', 'frostSnowFormSnow'],
-        ['crystal', 'frostSnowFormCrystal']
+      const AMBIENT_TRIGGER_OPTIONS = [
+        ['content', 'ambientTriggerContent'],
+        ['focus', 'ambientTriggerFocus'],
+        ['always', 'ambientTriggerAlways'],
+        ['working', 'ambientTriggerWorking']
       ]
 
-      const FROST_SNOW_PLACEMENT_OPTIONS = [
-        ['top', 'frostSnowPlacementTop'],
-        ['bottom', 'frostSnowPlacementBottom'],
-        ['all', 'frostSnowPlacementAll'],
-        ['corners', 'frostSnowPlacementCorners']
-      ]
-
-      const FROST_SNOW_THEME_OPTIONS = [
-        ['ice', 'frostSnowThemeIce'],
-        ['silver', 'frostSnowThemeSilver'],
-        ['lilac', 'frostSnowThemeLilac'],
-        ['custom', 'frostSnowThemeCustom']
-      ]
-
-      const FROST_SNOW_TRIGGER_OPTIONS = [
-        ['content', 'frostSnowTriggerContent'],
-        ['focus', 'frostSnowTriggerFocus'],
-        ['always', 'frostSnowTriggerAlways'],
-        ['working', 'frostSnowTriggerWorking']
+      const AMBIENT_COLOR_MODE_OPTIONS = [
+        ['preset', 'ambientColorModePreset'],
+        ['custom', 'ambientColorModeCustom']
       ]
 
       const CARET_GLOW_STYLE_OPTIONS = [
@@ -4620,21 +4630,23 @@
           pixelNeonFlicker: 2,
           pixelNeonDecoration: 'none'
         },
-        frostSnow: {
-          frostSnow: false,
-          frostSnowMotion: 'fall',
-          frostSnowForm: 'thin',
-          frostSnowPlacement: 'top',
-          frostSnowTheme: 'ice',
-          frostSnowColor: '#bfe4f2',
-          frostSnowCount: 24,
-          frostSnowSize: 42,
-          frostSnowSpeed: 34,
-          frostSnowParticleOpacity: 68,
-          frostSnowThickness: 40,
-          frostSnowRelief: 55,
-          frostSnowDepositSpeed: 45,
-          frostSnowTrigger: 'content'
+        ambientFx: {
+          ambientEffect: 'snow',
+          ambientPlacement: 'top',
+          ambientDensity: 50,
+          ambientSize: 50,
+          ambientSpeed: 50,
+          ambientOpacity: 85,
+          ambientGlow: 45,
+          ambientWind: 0,
+          ambientColorMode: 'preset',
+          ambientColor: '#c8e7ff',
+          ambientExtent: 108,
+          ambientInteraction: true,
+          ambientCaretGravity: true,
+          ambientAnimated: true,
+          ambientTrigger: 'always',
+          ambientProfiles: {}
         },
         caretGlow: {
           caretGlow: false,
@@ -4754,20 +4766,23 @@
         'pixelNeonDensity',
         'pixelNeonFlicker',
         'pixelNeonDecoration',
-        'frostSnow',
-        'frostSnowMotion',
-        'frostSnowForm',
-        'frostSnowPlacement',
-        'frostSnowTheme',
-        'frostSnowColor',
-        'frostSnowCount',
-        'frostSnowSize',
-        'frostSnowSpeed',
-        'frostSnowParticleOpacity',
-        'frostSnowThickness',
-        'frostSnowRelief',
-        'frostSnowDepositSpeed',
-        'frostSnowTrigger',
+        'ambientFx',
+        'ambientEffect',
+        'ambientPlacement',
+        'ambientDensity',
+        'ambientSize',
+        'ambientSpeed',
+        'ambientOpacity',
+        'ambientGlow',
+        'ambientWind',
+        'ambientColorMode',
+        'ambientColor',
+        'ambientExtent',
+        'ambientInteraction',
+        'ambientCaretGravity',
+        'ambientAnimated',
+        'ambientTrigger',
+        'ambientProfiles',
         'caretGlow',
         'caretGlowStyle',
         'caretGlowTheme',
@@ -4892,20 +4907,20 @@
         uiPixelNeonDensityValue: 'pixelNeonDensityValue',
         uiPixelNeonFlicker: 'pixelNeonFlicker',
         uiPixelNeonFlickerValue: 'pixelNeonFlickerValue',
-        uiFrostSnowCount: 'frostSnowCount',
-        uiFrostSnowCountValue: 'frostSnowCountValue',
-        uiFrostSnowSize: 'frostSnowSize',
-        uiFrostSnowSizeValue: 'frostSnowSizeValue',
-        uiFrostSnowSpeed: 'frostSnowSpeed',
-        uiFrostSnowSpeedValue: 'frostSnowSpeedValue',
-        uiFrostSnowParticleOpacity: 'frostSnowParticleOpacity',
-        uiFrostSnowParticleOpacityValue: 'frostSnowParticleOpacityValue',
-        uiFrostSnowThickness: 'frostSnowThickness',
-        uiFrostSnowThicknessValue: 'frostSnowThicknessValue',
-        uiFrostSnowRelief: 'frostSnowRelief',
-        uiFrostSnowReliefValue: 'frostSnowReliefValue',
-        uiFrostSnowDepositSpeed: 'frostSnowDepositSpeed',
-        uiFrostSnowDepositSpeedValue: 'frostSnowDepositSpeedValue',
+        uiAmbientDensity: 'ambientDensity',
+        uiAmbientDensityValue: 'ambientDensityValue',
+        uiAmbientSize: 'ambientSize',
+        uiAmbientSizeValue: 'ambientSizeValue',
+        uiAmbientSpeed: 'ambientSpeed',
+        uiAmbientSpeedValue: 'ambientSpeedValue',
+        uiAmbientOpacity: 'ambientOpacity',
+        uiAmbientOpacityValue: 'ambientOpacityValue',
+        uiAmbientGlow: 'ambientGlow',
+        uiAmbientGlowValue: 'ambientGlowValue',
+        uiAmbientWind: 'ambientWind',
+        uiAmbientWindValue: 'ambientWindValue',
+        uiAmbientExtent: 'ambientExtent',
+        uiAmbientExtentValue: 'ambientExtentValue',
         uiCaretGlowWidth: 'caretGlowWidth',
         uiCaretGlowWidthValue: 'caretGlowWidthValue',
         uiCaretGlowBrightness: 'caretGlowBrightness',
@@ -4992,8 +5007,8 @@
           mode: 'orb'
         },
         caretGlowPreview: null,
-        frostSnowPreview: null,
-        frostSnowPreviewWorking: false,
+        ambientPreview: null,
+        ambientPreviewWorking: false,
         guard: {
           rendered: false,
           loading: false,
@@ -7195,9 +7210,11 @@
             enabled ? enableSkinPatch(state.ui?.config) : { composerSkin: false }
         },
         {
-          key: 'frostSnow',
-          on: (config) => config.frostSnow === true,
-          patch: (enabled) => ({ frostSnow: enabled })
+          key: 'ambientFx',
+          on: (config) =>
+            config.ambientFx === true ||
+            (config.ambientFx === undefined && config.frostSnow === true),
+          patch: (enabled) => ({ ambientFx: enabled })
         },
         {
           key: 'caretGlow',
@@ -7298,7 +7315,7 @@
         groupBackground: ['groupBackground'],
         groupSidebar: ['groupSidebar'],
         groupSkin: ['groupSkin'],
-        groupFrostSnow: ['groupFrostSnow'],
+        groupAmbient: ['groupAmbient'],
         groupCaretGlow: ['groupCaretGlow'],
         groupCompact: ['groupCompact'],
         groupUserBubble: ['groupUserBubble'],
@@ -7381,10 +7398,10 @@
           state.metalHandle?.pause()
         }
         if (target === 'groupCaretGlow') updateCaretGlowPreview(state.ui?.config ?? {})
-        if (target === 'groupFrostSnow') {
-          updateFrostSnowPreview(state.ui?.config ?? {})
+        if (target === 'groupAmbient') {
+          updateAmbientPreview(state.ui?.config ?? {})
         } else {
-          disposeFrostSnowPreview()
+          disposeAmbientPreview()
         }
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
         const scrollTarget = first ?? detail
@@ -7415,7 +7432,7 @@
           button.textContent = t('effectTune')
         }
         state.metalHandle?.pause()
-        disposeFrostSnowPreview()
+        disposeAmbientPreview()
         const returnFocus = state.effectDetailReturnFocus
         state.effectDetailReturnFocus = null
         if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus()
@@ -7590,38 +7607,33 @@
         setRange('uiPixelNeonFlicker', 'uiPixelNeonFlickerValue', config.pixelNeonFlicker ?? SKIN_STUDIO_DEFAULTS.pixelNeonFlicker)
         byId('uiPixelNeonDecoration').value =
           config.pixelNeonDecoration ?? SKIN_STUDIO_DEFAULTS.pixelNeonDecoration
-        byId('uiFrostSnow').checked = config.frostSnow === true
-        byId('uiFrostSnowMotion').value = config.frostSnowMotion
-        byId('uiFrostSnowForm').value = config.frostSnowForm
-        byId('uiFrostSnowPlacement').value = config.frostSnowPlacement
-        byId('uiFrostSnowTheme').value = config.frostSnowTheme
-        byId('uiFrostSnowColor').value = config.frostSnowColor
-        // The custom colour is only consumed by the `custom` theme (like the
-        // bubble and orb custom colours), so hide it rather than writing an
-        // ignored value.
-        byId('uiFrostSnowColorField').hidden = config.frostSnowTheme !== 'custom'
-        byId('uiFrostSnowTrigger').value = config.frostSnowTrigger
-        setRange('uiFrostSnowCount', 'uiFrostSnowCountValue', config.frostSnowCount)
-        setRange('uiFrostSnowSize', 'uiFrostSnowSizeValue', config.frostSnowSize)
-        setRange('uiFrostSnowSpeed', 'uiFrostSnowSpeedValue', config.frostSnowSpeed)
-        setRange(
-          'uiFrostSnowParticleOpacity',
-          'uiFrostSnowParticleOpacityValue',
-          config.frostSnowParticleOpacity
-        )
-        setRange(
-          'uiFrostSnowThickness',
-          'uiFrostSnowThicknessValue',
-          config.frostSnowThickness
-        )
-        setRange('uiFrostSnowRelief', 'uiFrostSnowReliefValue', config.frostSnowRelief)
-        setRange(
-          'uiFrostSnowDepositSpeed',
-          'uiFrostSnowDepositSpeedValue',
-          config.frostSnowDepositSpeed
-        )
-        renderFrostSnowPreviewControls(config)
-        if (state.frostSnowPreview) updateFrostSnowPreview(config)
+        const ambientDefaults = RESET_DEFAULTS.ambientFx
+        byId('uiAmbientFx').checked =
+          config.ambientFx === true ||
+          (config.ambientFx === undefined && config.frostSnow === true)
+        byId('uiAmbientPlacement').value = config.ambientPlacement ?? ambientDefaults.ambientPlacement
+        byId('uiAmbientTrigger').value = config.ambientTrigger ?? ambientDefaults.ambientTrigger
+        byId('uiAmbientColorMode').value =
+          config.ambientColorMode ?? ambientDefaults.ambientColorMode
+        byId('uiAmbientColor').value = config.ambientColor ?? ambientDefaults.ambientColor
+        // The custom swatch is only consumed by `custom`, like the bubble and
+        // orb colours; hiding it avoids writing a value the engine ignores.
+        byId('uiAmbientColorField').hidden =
+          (config.ambientColorMode ?? ambientDefaults.ambientColorMode) !== 'custom'
+        byId('uiAmbientInteraction').checked = config.ambientInteraction !== false
+        byId('uiAmbientCaretGravity').checked = config.ambientCaretGravity !== false
+        byId('uiAmbientAnimated').checked = config.ambientAnimated !== false
+        setRange('uiAmbientDensity', 'uiAmbientDensityValue', config.ambientDensity ?? ambientDefaults.ambientDensity)
+        setRange('uiAmbientSize', 'uiAmbientSizeValue', config.ambientSize ?? ambientDefaults.ambientSize)
+        setRange('uiAmbientSpeed', 'uiAmbientSpeedValue', config.ambientSpeed ?? ambientDefaults.ambientSpeed)
+        setRange('uiAmbientOpacity', 'uiAmbientOpacityValue', config.ambientOpacity ?? ambientDefaults.ambientOpacity)
+        setRange('uiAmbientGlow', 'uiAmbientGlowValue', config.ambientGlow ?? ambientDefaults.ambientGlow)
+        setRange('uiAmbientWind', 'uiAmbientWindValue', config.ambientWind ?? ambientDefaults.ambientWind)
+        setRange('uiAmbientExtent', 'uiAmbientExtentValue', config.ambientExtent ?? ambientDefaults.ambientExtent)
+        renderAmbientPicker(config)
+        renderAmbientParams(config)
+        renderAmbientPreviewControls(config)
+        if (state.ambientPreview) updateAmbientPreview(config)
         const caretGlowDefaults = RESET_DEFAULTS.caretGlow
         byId('uiCaretGlow').checked = config.caretGlow === true
         if (document.activeElement !== byId('uiCaretGlowColor')) {
@@ -8012,95 +8024,274 @@
       }
 
       /*
-       * Frost & Snow live preview. It drives the same engine's pure model and
-       * paint functions (`panels/dashboard/frost-snow.js`) against the small
-       * stage inside the group. The injected composer instance lives in a
-       * different document and is never shared or touched.
+       * Ambient FX live preview. It drives the same engine and option
+       * translator as the injector (`panels/dashboard/ambient-fx.js`), but the
+       * canvas, stage and controller belong to this panel only.
        */
-      function frostSnowPreviewConfig(config) {
-        const defaults = RESET_DEFAULTS.frostSnow
+      function ambientPreviewConfig(config) {
         return {
-          enabled: true,
-          motion: config.frostSnowMotion ?? defaults.frostSnowMotion,
-          form: config.frostSnowForm ?? defaults.frostSnowForm,
-          placement: config.frostSnowPlacement ?? defaults.frostSnowPlacement,
-          theme: config.frostSnowTheme ?? defaults.frostSnowTheme,
-          color: config.frostSnowColor ?? defaults.frostSnowColor,
-          count: config.frostSnowCount ?? defaults.frostSnowCount,
-          size: config.frostSnowSize ?? defaults.frostSnowSize,
-          speed: config.frostSnowSpeed ?? defaults.frostSnowSpeed,
-          particleOpacity:
-            config.frostSnowParticleOpacity ?? defaults.frostSnowParticleOpacity,
-          thickness: config.frostSnowThickness ?? defaults.frostSnowThickness,
-          relief: config.frostSnowRelief ?? defaults.frostSnowRelief,
-          depositSpeed:
-            config.frostSnowDepositSpeed ?? defaults.frostSnowDepositSpeed,
-          trigger: config.frostSnowTrigger ?? defaults.frostSnowTrigger,
-          radius: 12
+          ...config,
+          ambientFx: true,
+          ambientProfiles: config.ambientProfiles ?? {}
         }
       }
 
-      function ensureFrostSnowPreview(config) {
-        const stage = byId('uiFrostSnowPreviewStage')
-        const canvas = byId('uiFrostSnowPreviewCanvas')
-        const card = byId('uiFrostSnowPreviewCard')
-        const api = window.OrcaFrostSnowPreview
+      function ambientEffectLabel(effect) {
+        const preset = window.OrcaAmbientFX?.PRESETS?.[effect]
+        if (!preset) return effect
+        return state.language.startsWith('en') ? preset.nameEn || preset.name : preset.name
+      }
+
+      /** Current profile values for `effect`, with shared controls authoritative. */
+      function ambientProfileValues(config) {
+        const defaults = RESET_DEFAULTS.ambientFx
+        return {
+          density: Number(config.ambientDensity ?? defaults.ambientDensity),
+          size: Number(config.ambientSize ?? defaults.ambientSize),
+          speed: Number(config.ambientSpeed ?? defaults.ambientSpeed),
+          opacity: Number(config.ambientOpacity ?? defaults.ambientOpacity),
+          glow: Number(config.ambientGlow ?? defaults.ambientGlow),
+          wind: Number(config.ambientWind ?? defaults.ambientWind),
+          extent: Number(config.ambientExtent ?? defaults.ambientExtent)
+        }
+      }
+
+      /**
+       * Persist the tuning of `effect` without discarding other effects. Every
+       * common control is saved into the profile as well as the shared keys,
+       * so returning to an effect restores exactly what was on screen.
+       */
+      function ambientProfilesWith(config, effect, overrides, paramOverrides) {
+        const profiles = { ...(config.ambientProfiles ?? {}) }
+        const existing = profiles[effect] ?? {}
+        profiles[effect] = {
+          ...existing,
+          ...ambientProfileValues(config),
+          ...(overrides ?? {}),
+          params: {
+            ...(existing.params ?? {}),
+            ...(paramOverrides ?? {})
+          }
+        }
+        return profiles
+      }
+
+      function renderAmbientPicker(config) {
+        const engine = window.OrcaAmbientFX
+        if (!engine?.PRESETS || !engine?.GROUPS) return
+        const current = config.ambientEffect ?? 'snow'
+        for (const group of engine.GROUPS) {
+          const container = document.querySelector(`[data-ambient-pills="${group.id}"]`)
+          if (!container) continue
+          container.replaceChildren()
+          for (const effect of engine.EFFECTS) {
+            const preset = engine.PRESETS[effect]
+            if (!preset || preset.group !== group.id) continue
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'ambient-pill'
+            button.dataset.ambientEffect = effect
+            button.setAttribute('aria-pressed', String(effect === current))
+            const label = ambientEffectLabel(effect)
+            button.title = label
+            button.setAttribute('aria-label', label)
+            button.style.setProperty('--ambient-pill-color', preset.color)
+            const dot = document.createElement('span')
+            dot.className = 'ambient-pill__dot'
+            dot.setAttribute('aria-hidden', 'true')
+            const name = document.createElement('span')
+            name.className = 'ambient-pill__name'
+            name.textContent = label
+            button.append(dot, name)
+            button.addEventListener('click', () => selectAmbientEffect(effect))
+            container.append(button)
+          }
+        }
+      }
+
+      function selectAmbientEffect(next) {
+        const engine = window.OrcaAmbientFX
+        if (!engine?.PRESETS?.[next]) return
+        const current = { ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) }
+        const previous = current.ambientEffect ?? 'snow'
+        if (next === previous) return
+        // Save where the person left the previous effect before loading next.
+        let profiles = ambientProfilesWith(current, previous)
+        const saved = profiles[next] ?? {}
+        const target = {
+          density: saved.density ?? 50,
+          size: saved.size ?? 50,
+          speed: saved.speed ?? 50,
+          opacity: saved.opacity ?? 85,
+          glow: saved.glow ?? 45,
+          wind: saved.wind ?? 0,
+          extent: saved.extent ?? 108,
+          params: { ...engine.paramDefaults(next), ...(saved.params ?? {}) }
+        }
+        profiles = { ...profiles, [next]: target }
+        const patch = {
+          ambientEffect: next,
+          ambientProfiles: profiles,
+          ambientDensity: target.density,
+          ambientSize: target.size,
+          ambientSpeed: target.speed,
+          ambientOpacity: target.opacity,
+          ambientGlow: target.glow,
+          ambientWind: target.wind,
+          ambientExtent: target.extent
+        }
+        const merged = { ...current, ...patch, ambientFx: true }
+        updateAmbientPreview(merged)
+        renderAmbientPicker(merged)
+        renderAmbientParams(merged)
+        renderAmbientPreviewControls(merged)
+        void saveUi(patch)
+      }
+
+      function renderAmbientParams(config) {
+        const engine = window.OrcaAmbientFX
+        const container = byId('uiAmbientParams')
+        if (!engine?.paramsFor || !container) return
+        const effect = config.ambientEffect ?? 'snow'
+        const defs = engine.paramsFor(effect)
+        const profile = (config.ambientProfiles ?? {})[effect] ?? {}
+        const values = { ...(engine.paramDefaults ? engine.paramDefaults(effect) : {}), ...(profile.params ?? {}) }
+        if (
+          container.dataset.effect !== effect ||
+          container.dataset.language !== state.language
+        ) {
+          container.replaceChildren()
+          container.dataset.effect = effect
+          container.dataset.language = state.language
+          if (defs.length) {
+            const title = document.createElement('span')
+            title.className = 'ambient-params__title'
+            title.textContent = t('ambientParamsTitle')
+            const grid = document.createElement('div')
+            grid.className = 'ambient-params__grid'
+            for (const def of defs) {
+              const field = document.createElement('div')
+              field.className = 'ui-field setting-item'
+              const rangeId = `uiAmbientParam_${def.key}`
+              const numberId = `${rangeId}Value`
+              const label = document.createElement('label')
+              label.htmlFor = rangeId
+              label.textContent = state.language.startsWith('en') ? def.en : def.zh
+              const row = document.createElement('div')
+              row.className = 'range-row'
+              const range = document.createElement('input')
+              range.type = 'range'
+              range.id = rangeId
+              range.min = '0'
+              range.max = '100'
+              range.step = '1'
+              range.setAttribute('aria-label', label.textContent)
+              const number = document.createElement('input')
+              number.type = 'number'
+              number.id = numberId
+              number.min = '0'
+              number.max = '100'
+              number.step = '1'
+              number.setAttribute('aria-label', `${label.textContent} ${t('valueSuffix')}`)
+              const emit = (raw) => {
+                const value = Math.min(100, Math.max(0, Math.round(Number(raw))))
+                if (!Number.isFinite(value)) return
+                range.value = String(value)
+                number.value = String(value)
+                const base = { ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) }
+                const profiles = ambientProfilesWith(base, effect, null, { [def.key]: value })
+                const merged = { ...base, ambientProfiles: profiles }
+                if (state.ambientPreview) updateAmbientPreview(merged)
+                scheduleUiSave({ ambientProfiles: profiles })
+              }
+              range.addEventListener('input', (event) => emit(event.target.value))
+              number.addEventListener('input', (event) => emit(event.target.value))
+              row.append(range, number)
+              field.append(label, row)
+              grid.append(field)
+            }
+            container.append(title, grid)
+          }
+        }
+        for (const def of defs) {
+          const range = byId(`uiAmbientParam_${def.key}`)
+          const number = byId(`uiAmbientParam_${def.key}Value`)
+          const value = Math.min(100, Math.max(0, Number(values[def.key] ?? def.def ?? 50)))
+          if (range) range.value = String(value)
+          if (number) number.value = String(value)
+        }
+      }
+
+      function ensureAmbientPreview(config) {
+        const stage = byId('uiAmbientPreviewStage')
+        const canvas = byId('uiAmbientPreviewCanvas')
+        const card = byId('uiAmbientPreviewCard')
+        const api = window.OrcaAmbientFXPreview
         if (!stage || !canvas || !card || !api || typeof api.mount !== 'function') {
           return null
         }
-        if (state.frostSnowPreview?.disposed) state.frostSnowPreview = null
-        if (state.frostSnowPreview) return state.frostSnowPreview
+        if (state.ambientPreview?.disposed) state.ambientPreview = null
+        if (state.ambientPreview) return state.ambientPreview
         try {
-          state.frostSnowPreview = api.mount({
+          state.ambientPreview = api.mount({
             stage,
             canvas,
             card,
-            config: frostSnowPreviewConfig(config),
+            config: ambientPreviewConfig(config),
             paused: false,
             reducedMotion:
               window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
           })
-          state.frostSnowPreview?.setWorking(state.frostSnowPreviewWorking)
+          state.ambientPreview?.setWorking(state.ambientPreviewWorking)
         } catch {
-          state.frostSnowPreview = null
+          state.ambientPreview = null
         }
-        return state.frostSnowPreview
+        return state.ambientPreview
       }
 
-      function updateFrostSnowPreview(config) {
+      function updateAmbientPreview(config) {
         if (!config) return
         const merged = { ...(state.ui?.config ?? {}), ...config }
-        const handle = ensureFrostSnowPreview(merged)
+        const handle = ensureAmbientPreview(merged)
         if (!handle) return
         try {
-          handle.setWorking(state.frostSnowPreviewWorking)
-          handle.update(frostSnowPreviewConfig(merged))
+          handle.setWorking(state.ambientPreviewWorking)
+          handle.update(ambientPreviewConfig(merged))
         } catch {
           /* The preview is optional; the injector remains the source of truth. */
         }
-        renderFrostSnowPreviewControls(merged)
+        renderAmbientPreviewControls(merged)
       }
 
-      function renderFrostSnowPreviewControls(config) {
-        const working = byId('uiFrostSnowPreviewWorking')
+      function renderAmbientPreviewControls(config) {
+        const working = byId('uiAmbientPreviewWorking')
         if (working) {
-          working.hidden = config.frostSnowTrigger !== 'working'
+          working.hidden = (config.ambientTrigger ?? 'always') !== 'working'
           working.setAttribute(
             'aria-pressed',
-            String(state.frostSnowPreviewWorking === true)
+            String(state.ambientPreviewWorking === true)
           )
         }
-        const pause = byId('uiFrostSnowPreviewPause')
+        const pause = byId('uiAmbientPreviewPause')
         if (pause) {
-          const paused = state.frostSnowPreview?.diagnostics?.().paused === true
-          pause.textContent = t(paused ? 'frostSnowPreviewResume' : 'frostSnowPreviewPause')
+          const paused = state.ambientPreview?.diagnostics?.().paused === true
+          pause.textContent = t(paused ? 'ambientFxPreviewResume' : 'ambientFxPreviewPause')
           pause.setAttribute('aria-pressed', String(paused))
+          const preview = byId('uiAmbientPreview')
+          if (preview) preview.dataset.paused = String(paused)
+        }
+        const effectName = byId('uiAmbientPreviewEffect')
+        if (effectName) effectName.textContent = ambientEffectLabel(config.ambientEffect ?? 'snow')
+        const stage = byId('uiAmbientPreviewStage')
+        if (stage) {
+          stage.dataset.ambientPreviewEffect = config.ambientEffect ?? 'snow'
+          stage.dataset.ambientPreviewTrigger = config.ambientTrigger ?? 'always'
         }
       }
 
-      function disposeFrostSnowPreview() {
-        const handle = state.frostSnowPreview
-        state.frostSnowPreview = null
+      function disposeAmbientPreview() {
+        const handle = state.ambientPreview
+        state.ambientPreview = null
         if (!handle || typeof handle.dispose !== 'function') return
         try {
           handle.dispose()
@@ -8190,24 +8381,16 @@
           PIXEL_DECORATION_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
-          'uiFrostSnowMotion',
-          FROST_SNOW_MOTION_OPTIONS.map(([value, key]) => [value, t(key)])
+          'uiAmbientPlacement',
+          AMBIENT_PLACEMENT_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
-          'uiFrostSnowForm',
-          FROST_SNOW_FORM_OPTIONS.map(([value, key]) => [value, t(key)])
+          'uiAmbientTrigger',
+          AMBIENT_TRIGGER_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
-          'uiFrostSnowPlacement',
-          FROST_SNOW_PLACEMENT_OPTIONS.map(([value, key]) => [value, t(key)])
-        )
-        fillUiSelect(
-          'uiFrostSnowTheme',
-          FROST_SNOW_THEME_OPTIONS.map(([value, key]) => [value, t(key)])
-        )
-        fillUiSelect(
-          'uiFrostSnowTrigger',
-          FROST_SNOW_TRIGGER_OPTIONS.map(([value, key]) => [value, t(key)])
+          'uiAmbientColorMode',
+          AMBIENT_COLOR_MODE_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         buildOrbOptions()
         buildDecisionOptions()
@@ -8267,12 +8450,12 @@
           updateCaretGlowPreview(merged)
         }
         if (
-          state.frostSnowPreview &&
+          state.ambientPreview &&
           state.ui?.config &&
-          Object.keys(patch).some((key) => key.startsWith('frostSnow'))
+          Object.keys(patch).some((key) => key.startsWith('ambient'))
         ) {
           const merged = { ...state.ui.config, ...pendingUiPatch }
-          updateFrostSnowPreview(merged)
+          updateAmbientPreview(merged)
         }
         clearTimeout(uiSaveTimer)
         uiSaveTimer = setTimeout(flushUiSave, 180)
@@ -10125,7 +10308,7 @@
           userBubble: 'uiUserBubble',
           composerBeam: 'uiComposerBeam',
           composerSkin: 'uiComposerSkin',
-          frostSnow: 'uiFrostSnow',
+          ambientFx: 'uiAmbientFx',
           caretGlow: 'uiCaretGlow',
           appBackground: 'uiAppBackground',
           sendEffect: 'uiSendEffect',
@@ -10608,68 +10791,125 @@
         byId('uiSkinSaveCustom').addEventListener('click', saveSkinCustom)
         byId('uiSkinApplySaved').addEventListener('click', applySkinCustom)
         byId('uiSkinResetPreset').addEventListener('click', resetSkinPreset)
-        bindRange('uiFrostSnowCount', 'uiFrostSnowCountValue', 'frostSnowCount', 0, 60, 1)
-        bindRange('uiFrostSnowSize', 'uiFrostSnowSizeValue', 'frostSnowSize', 0, 100, 1)
-        bindRange('uiFrostSnowSpeed', 'uiFrostSnowSpeedValue', 'frostSnowSpeed', 0, 100, 1)
+        const ambientRangePatch = (key, profileKey) => (value) => {
+          const base = { ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) }
+          const effect = base.ambientEffect ?? 'snow'
+          return {
+            [key]: value,
+            ambientProfiles: ambientProfilesWith(base, effect, { [profileKey]: value })
+          }
+        }
         bindRange(
-          'uiFrostSnowParticleOpacity',
-          'uiFrostSnowParticleOpacityValue',
-          'frostSnowParticleOpacity',
+          'uiAmbientDensity',
+          'uiAmbientDensityValue',
+          'ambientDensity',
           0,
           100,
-          1
+          1,
+          ambientRangePatch('ambientDensity', 'density')
         )
         bindRange(
-          'uiFrostSnowThickness',
-          'uiFrostSnowThicknessValue',
-          'frostSnowThickness',
+          'uiAmbientSize',
+          'uiAmbientSizeValue',
+          'ambientSize',
           0,
           100,
-          1
+          1,
+          ambientRangePatch('ambientSize', 'size')
         )
-        bindRange('uiFrostSnowRelief', 'uiFrostSnowReliefValue', 'frostSnowRelief', 0, 100, 1)
         bindRange(
-          'uiFrostSnowDepositSpeed',
-          'uiFrostSnowDepositSpeedValue',
-          'frostSnowDepositSpeed',
+          'uiAmbientSpeed',
+          'uiAmbientSpeedValue',
+          'ambientSpeed',
           0,
           100,
-          1
+          1,
+          ambientRangePatch('ambientSpeed', 'speed')
         )
-        byId('uiFrostSnowColor').addEventListener('input', (event) => {
-          scheduleUiSave({ frostSnowColor: event.target.value })
+        bindRange(
+          'uiAmbientOpacity',
+          'uiAmbientOpacityValue',
+          'ambientOpacity',
+          0,
+          100,
+          1,
+          ambientRangePatch('ambientOpacity', 'opacity')
+        )
+        bindRange(
+          'uiAmbientGlow',
+          'uiAmbientGlowValue',
+          'ambientGlow',
+          0,
+          100,
+          1,
+          ambientRangePatch('ambientGlow', 'glow')
+        )
+        bindRange(
+          'uiAmbientWind',
+          'uiAmbientWindValue',
+          'ambientWind',
+          -100,
+          100,
+          1,
+          ambientRangePatch('ambientWind', 'wind')
+        )
+        bindRange(
+          'uiAmbientExtent',
+          'uiAmbientExtentValue',
+          'ambientExtent',
+          40,
+          220,
+          1,
+          ambientRangePatch('ambientExtent', 'extent')
+        )
+        byId('uiAmbientColor').addEventListener('input', (event) => {
+          if (!/^#[0-9a-f]{6}$/i.test(event.target.value)) return
+          scheduleUiSave({ ambientColor: event.target.value })
         })
-        byId('uiFrostSnowPreviewPause').addEventListener('click', () => {
-          const handle = state.frostSnowPreview
+        for (const [id, key] of [
+          ['uiAmbientPlacement', 'ambientPlacement'],
+          ['uiAmbientTrigger', 'ambientTrigger'],
+          ['uiAmbientColorMode', 'ambientColorMode']
+        ]) {
+          byId(id).addEventListener('change', (event) => {
+            const merged = {
+              ...(state.ui?.config ?? {}),
+              ...(pendingUiPatch ?? {}),
+              [key]: event.target.value
+            }
+            updateAmbientPreview(merged)
+            void saveUi({ [key]: event.target.value })
+          })
+        }
+        for (const [id, key] of [
+          ['uiAmbientInteraction', 'ambientInteraction'],
+          ['uiAmbientCaretGravity', 'ambientCaretGravity'],
+          ['uiAmbientAnimated', 'ambientAnimated']
+        ]) {
+          byId(id).addEventListener('change', (event) => {
+            const merged = {
+              ...(state.ui?.config ?? {}),
+              ...(pendingUiPatch ?? {}),
+              [key]: event.target.checked
+            }
+            updateAmbientPreview(merged)
+            void saveUi({ [key]: event.target.checked })
+          })
+        }
+        byId('uiAmbientPreviewPause').addEventListener('click', () => {
+          const handle = state.ambientPreview
           if (!handle) return
           const paused = handle.diagnostics?.().paused === true
           if (paused) handle.resume()
           else handle.pause()
-          renderFrostSnowPreviewControls(state.ui?.config ?? {})
+          renderAmbientPreviewControls({ ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) })
         })
-        byId('uiFrostSnowPreviewWorking').addEventListener('click', () => {
-          state.frostSnowPreviewWorking = !state.frostSnowPreviewWorking
-          const handle = state.frostSnowPreview
-          if (handle) handle.setWorking(state.frostSnowPreviewWorking)
-          renderFrostSnowPreviewControls(state.ui?.config ?? {})
+        byId('uiAmbientPreviewWorking').addEventListener('click', () => {
+          state.ambientPreviewWorking = !state.ambientPreviewWorking
+          const handle = state.ambientPreview
+          if (handle) handle.setWorking(state.ambientPreviewWorking)
+          renderAmbientPreviewControls({ ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) })
         })
-        for (const [id, key] of [
-          ['uiFrostSnowMotion', 'frostSnowMotion'],
-          ['uiFrostSnowForm', 'frostSnowForm'],
-          ['uiFrostSnowPlacement', 'frostSnowPlacement'],
-          ['uiFrostSnowTheme', 'frostSnowTheme'],
-          ['uiFrostSnowTrigger', 'frostSnowTrigger']
-        ]) {
-          byId(id).addEventListener('change', (event) => {
-            if (state.frostSnowPreview && state.ui?.config) {
-              updateFrostSnowPreview({
-                ...state.ui.config,
-                [key]: event.target.value
-              })
-            }
-            void saveUi({ [key]: event.target.value })
-          })
-        }
         bindRange('uiCaretGlowWidth', 'uiCaretGlowWidthValue', 'caretGlowWidth', 1, 5, 0.5)
         bindRange(
           'uiCaretGlowBrightness',
@@ -10803,7 +11043,7 @@
               statusBarToken: false,
               statusBarUi: false,
               composerSkin: false,
-              frostSnow: false,
+              ambientFx: false,
               caretGlow: false,
               appBackground: false,
               sidebarBeam: false,

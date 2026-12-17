@@ -13,12 +13,12 @@ const html = readFileSync(
 )
 // jsdom does not fetch <script src> without `resources: 'usable'`, so the
 // preview engines are evaluated by hand before the inline panel script runs.
-const frostSnowEngine = readFileSync(
-  new URL('../../panels/dashboard/frost-snow.js', import.meta.url),
+const ambientEngine = readFileSync(
+  new URL('../../panels/dashboard/ambient-fx.js', import.meta.url),
   'utf8'
 )
-const frostSnowPreview = readFileSync(
-  new URL('../../panels/dashboard/frost-snow-preview.js', import.meta.url),
+const ambientPreview = readFileSync(
+  new URL('../../panels/dashboard/ambient-preview.js', import.meta.url),
   'utf8'
 )
 
@@ -89,6 +89,23 @@ function baseConfig() {
     orbSpeed: 1,
     orbGlow: 62,
     orbReplaceSpinner: true,
+    ambientFx: false,
+    ambientEffect: 'snow',
+    ambientPlacement: 'top',
+    ambientDensity: 50,
+    ambientSize: 50,
+    ambientSpeed: 50,
+    ambientOpacity: 85,
+    ambientGlow: 45,
+    ambientWind: 0,
+    ambientColorMode: 'preset',
+    ambientColor: '#c8e7ff',
+    ambientExtent: 108,
+    ambientInteraction: true,
+    ambientCaretGravity: true,
+    ambientAnimated: true,
+    ambientTrigger: 'always',
+    ambientProfiles: {},
     metal: {
       enabled: true,
       component: 'circle',
@@ -145,8 +162,8 @@ function mount(initial = uiState()) {
       // jsdom has no 2D canvas. The preview adapters already cope with a null
       // context; returning it explicitly avoids the "not implemented" noise.
       window.HTMLCanvasElement.prototype.getContext = () => null
-      window.eval(frostSnowEngine)
-      window.eval(frostSnowPreview)
+      window.eval(ambientEngine)
+      window.eval(ambientPreview)
       window.orca = {
         locale: 'zh-CN',
         on() {},
@@ -504,7 +521,7 @@ test('the beam sweep setting is renamed and previewed as an always-on sweep', as
   assert.equal(lastUiSet(harness), JSON.stringify({ beamSuccess: false }))
 })
 
-test('the frost & snow detail mounts a live preview and disposes on close', async (t) => {
+test('the ambient detail mounts a live preview and disposes on close', async (t) => {
   const harness = mount()
   t.after(() => harness.dom.window.close())
   const { window } = harness.dom
@@ -514,39 +531,36 @@ test('the frost & snow detail mounts a live preview and disposes on close', asyn
     'the first ui.get render'
   )
 
-  doc.querySelector('[data-effect-detail="groupFrostSnow"]').click()
-  const stage = doc.getElementById('uiFrostSnowPreviewStage')
-  assert.equal(stage.dataset.frostPreview, 'on')
-  assert.equal(stage.dataset.frostPreviewMotion, 'fall')
-  assert.equal(stage.dataset.frostPreviewForm, 'thin')
-  assert.equal(stage.dataset.frostPreviewState, 'live')
+  doc.querySelector('[data-effect-detail="groupAmbient"]').click()
+  const stage = doc.getElementById('uiAmbientPreviewStage')
+  assert.equal(stage.dataset.ambientPreview, 'on')
+  assert.equal(stage.dataset.ambientPreviewEffect, 'snow')
+  assert.equal(stage.dataset.ambientPreviewState, 'live')
 
-  // A configuration change updates the mounted preview immediately.
-  const motion = doc.getElementById('uiFrostSnowMotion')
-  motion.value = 'float'
-  motion.dispatchEvent(new window.Event('change', { bubbles: true }))
+  // Choosing another capsule updates the mounted preview immediately.
+  doc.querySelector('[data-ambient-effect="sakura"]').click()
   await waitFor(
-    () => stage.dataset.frostPreviewMotion === 'float',
-    'the preview motion update'
+    () => stage.dataset.ambientPreviewEffect === 'sakura',
+    'the preview effect update'
   )
 
   // Pause/resume stays in the preview only.
-  const pause = doc.getElementById('uiFrostSnowPreviewPause')
+  const pause = doc.getElementById('uiAmbientPreviewPause')
   pause.click()
-  assert.equal(stage.dataset.frostPreviewState, 'paused')
+  assert.equal(stage.dataset.ambientPreviewState, 'paused')
   assert.equal(pause.textContent, '继续预览')
   pause.click()
-  assert.equal(stage.dataset.frostPreviewState, 'live')
+  assert.equal(stage.dataset.ambientPreviewState, 'live')
   assert.equal(pause.textContent, '暂停预览')
 
   // The working-trigger demo button only appears for that trigger.
-  const trigger = doc.getElementById('uiFrostSnowTrigger')
-  const working = doc.getElementById('uiFrostSnowPreviewWorking')
+  const trigger = doc.getElementById('uiAmbientTrigger')
+  const working = doc.getElementById('uiAmbientPreviewWorking')
   assert.equal(working.hidden, true)
   trigger.value = 'working'
   trigger.dispatchEvent(new window.Event('change', { bubbles: true }))
   await waitFor(
-    () => stage.dataset.frostPreviewTrigger === 'working',
+    () => stage.dataset.ambientPreviewTrigger === 'working',
     'the preview trigger update'
   )
   assert.equal(working.hidden, false)
@@ -554,9 +568,9 @@ test('the frost & snow detail mounts a live preview and disposes on close', asyn
   assert.equal(working.getAttribute('aria-pressed'), 'true')
 
   // Closing the detail disposes the instance and clears its stage state.
-  doc.querySelector('[data-effect-detail="groupFrostSnow"]').click()
-  assert.equal(stage.dataset.frostPreview, 'off')
-  assert.equal(stage.dataset.frostPreviewMotion, undefined)
+  doc.querySelector('[data-effect-detail="groupAmbient"]').click()
+  assert.equal(stage.dataset.ambientPreview, 'off')
+  assert.equal(stage.dataset.ambientPreviewEffect, undefined)
 })
 
 test('tune links expand the inline detail without leaving the effects tab', async (t) => {
@@ -633,8 +647,8 @@ test('the beam preview reflects trigger, end and idle-fade and toggles its pause
   assert.equal(preview.classList.contains('is-paused'), false)
 })
 
-test('the frost colour input only shows for the custom theme', async (t) => {
-  const harness = mount(uiState({ config: { frostSnowTheme: 'silver' } }))
+test('the ambient colour input only shows for the custom colour source', async (t) => {
+  const harness = mount(uiState({ config: { ambientColorMode: 'preset' } }))
   t.after(() => harness.dom.window.close())
   const { window } = harness.dom
   const doc = window.document
@@ -642,10 +656,10 @@ test('the frost colour input only shows for the custom theme', async (t) => {
     () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
     'the first ui.get render'
   )
-  assert.equal(doc.getElementById('uiFrostSnowColorField').hidden, true)
+  assert.equal(doc.getElementById('uiAmbientColorField').hidden, true)
 
-  harness.handlers['ui.changed'](uiState({ config: { frostSnowTheme: 'custom' } }))
-  assert.equal(doc.getElementById('uiFrostSnowColorField').hidden, false)
+  harness.handlers['ui.changed'](uiState({ config: { ambientColorMode: 'custom' } }))
+  assert.equal(doc.getElementById('uiAmbientColorField').hidden, false)
 })
 
 test('the status bar items card counts the switches that are on', async (t) => {
@@ -687,7 +701,7 @@ test('every tune button opens its own group and Escape closes the detail', async
     groupBackground: ['groupBackground'],
     groupSidebar: ['groupSidebar'],
     groupSkin: ['groupSkin'],
-    groupFrostSnow: ['groupFrostSnow'],
+    groupAmbient: ['groupAmbient'],
     groupCaretGlow: ['groupCaretGlow'],
     groupCompact: ['groupCompact'],
     groupUserBubble: ['groupUserBubble'],
@@ -814,7 +828,7 @@ test('custom CSS, import/export and remove behave like their payloads', async (t
   assert.equal(remove.composerBeam, false)
   assert.equal(remove.appBackground, false)
   assert.equal(remove.composerSkin, false)
-  assert.equal(remove.frostSnow, false)
+  assert.equal(remove.ambientFx, false)
   assert.equal(remove.sidebarBeam, false)
   assert.equal(remove.statusBarToken, false)
   assert.equal(remove.statusBarUi, false)

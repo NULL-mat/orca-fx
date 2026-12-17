@@ -574,7 +574,7 @@ test('each effect group pairs its switch with its own options', () => {
     'uiApprovalEffectEnabled',
     'uiStatusEffectEnabled',
     'uiComposerSkin',
-    'uiFrostSnow',
+    'uiAmbientFx',
     'uiCaretGlow',
     'uiAppBackground',
     'uiSidebarBeam'
@@ -994,7 +994,7 @@ test('the effects hub exposes one working card per UI effect', () => {
     'appBackground',
     'sidebarBeam',
     'composerSkin',
-    'frostSnow',
+    'ambientFx',
     'compact',
     'userBubble'
   ]
@@ -1610,40 +1610,48 @@ test('the green sweep is labelled as always-on and previews the same loop', () =
   assert.match(uiCss, /animation:\s*pt-beam-success\s+5\.6s[^;]*infinite/)
 })
 
-test('frost & snow ships a live preview wired to the shared engine', () => {
-  assert.match(html, /<script src="frost-snow\.js"><\/script>/)
-  assert.match(html, /<script src="frost-snow-preview\.js"><\/script>/)
+test('ambient FX ships a grouped picker and a live preview wired to the engine', () => {
+  assert.match(html, /<script src="ambient-fx\.js"><\/script>/)
+  assert.match(html, /<script src="ambient-preview\.js"><\/script>/)
   for (const id of [
-    'uiFrostSnowPreview',
-    'uiFrostSnowPreviewStage',
-    'uiFrostSnowPreviewCanvas',
-    'uiFrostSnowPreviewCard',
-    'uiFrostSnowPreviewPause',
-    'uiFrostSnowPreviewWorking'
+    'uiAmbientPreview',
+    'uiAmbientPreviewStage',
+    'uiAmbientPreviewCanvas',
+    'uiAmbientPreviewCard',
+    'uiAmbientPreviewPause',
+    'uiAmbientPreviewWorking',
+    'uiAmbientPicker',
+    'uiAmbientParams'
   ]) {
-    assert.ok(html.includes(`id="${id}"`), `frost preview node ${id} exists`)
+    assert.ok(html.includes(`id="${id}"`), `ambient preview node ${id} exists`)
   }
-  assert.match(html, /function ensureFrostSnowPreview\(/)
-  assert.match(html, /function updateFrostSnowPreview\(/)
-  assert.match(html, /function disposeFrostSnowPreview\(/)
-  assert.match(html, /if \(state\.frostSnowPreview\) updateFrostSnowPreview\(config\)/)
-  assert.match(html, /if \(target === 'groupFrostSnow'\)/)
-  assert.match(html, /disposeFrostSnowPreview\(\)/)
-  assert.match(css, /\.frost-snow-preview__stage\s*\{/)
-  assert.match(css, /\.frost-snow-preview__canvas\s*\{/)
-  assert.match(css, /\.frost-snow-preview__card\s*\{/)
+  for (const group of ['nature', 'energy', 'tech', 'fluid']) {
+    assert.ok(html.includes(`data-ambient-pills="${group}"`), `${group} capsule group exists`)
+  }
+  assert.match(html, /function ensureAmbientPreview\(/)
+  assert.match(html, /function updateAmbientPreview\(/)
+  assert.match(html, /function disposeAmbientPreview\(/)
+  assert.match(html, /function renderAmbientPicker\(/)
+  assert.match(html, /function renderAmbientParams\(/)
+  assert.match(html, /if \(state\.ambientPreview\) updateAmbientPreview\(config\)/)
+  assert.match(html, /if \(target === 'groupAmbient'\)/)
+  assert.match(html, /disposeAmbientPreview\(\)/)
+  assert.match(css, /\.ambient-preview__stage\s*\{/)
+  assert.match(css, /\.ambient-preview__canvas\s*\{/)
+  assert.match(css, /\.ambient-preview__card\s*\{/)
+  assert.match(css, /\.ambient-pill\s*\{/)
+  assert.match(css, /\.ambient-params\s*\{/)
 
   // The adapter must stay in the panel document: no composer discovery and no
   // injector singleton, so the real injected instance is never disturbed.
   const preview = readFileSync(
-    new URL('../../panels/dashboard/frost-snow-preview.js', import.meta.url),
+    new URL('../../panels/dashboard/ambient-preview.js', import.meta.url),
     'utf8'
   )
   assert.ok(!preview.includes('.native-chat-composer-card'))
-  assert.ok(!preview.includes('__powertoolsFrostSnow'))
-  assert.match(preview, /engine\.buildModel/)
-  assert.match(preview, /engine\.paintFrost/)
-  assert.match(preview, /engine\.paintParticles/)
+  assert.ok(!preview.includes('__powertoolsAmbientFx'))
+  assert.match(preview, /engine\.mount/)
+  assert.match(preview, /engine\.optionsFromUi/)
 })
 
 test('beam variants drive the always-present ring without specificity fights', () => {
