@@ -772,3 +772,68 @@ test('frost & snow patches merge without resetting the other controls', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('advanced bubble skins sanitize, persist and keep legacy presets readable', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-bubble-skin-'))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
+  try {
+    const first = writeUiConfig(
+      {
+        userBubble: true,
+        bubblePreset: 'plum',
+        bubbleSkin: 'whale',
+        bubbleSkinIntensity: 140,
+        bubbleSkinOpacity: 20,
+        bubbleSkinGlow: 55,
+        bubbleSkinSpeed: 9,
+        bubbleSkinOverflow: true,
+        bubbleSkinAnimated: false,
+        bubbleSkinBorder: false,
+        bubbleSkinTheme: 'light',
+        bubbleSkinParams: { whale: { swimSpeed: 1.7, dust: 999 } }
+      },
+      env
+    )
+    assert.equal(first.bubbleSkin, 'whale')
+    assert.equal(first.bubbleSkinIntensity, 100)
+    assert.equal(first.bubbleSkinOpacity, 20)
+    assert.equal(first.bubbleSkinGlow, 55)
+    assert.equal(first.bubbleSkinSpeed, 4)
+    assert.equal(first.bubbleSkinOverflow, true)
+    assert.equal(first.bubbleSkinAnimated, false)
+    assert.equal(first.bubbleSkinBorder, false)
+    assert.equal(first.bubbleSkinTheme, 'light')
+    assert.equal(first.bubbleSkinParams.whale.swimSpeed, 1.7)
+    assert.equal(first.bubbleSkinParams.whale.dust, 100)
+    // Every other skin keeps its own defaults so switching never loses values.
+    assert.ok(first.bubbleSkinParams.blackhole.diskSpeed > 0)
+    assert.equal(first.bubblePreset, 'plum', 'the legacy preset stays readable')
+
+    const second = writeUiConfig(
+      { bubbleSkin: 'not-a-skin', bubbleSkinParams: { whale: { swimSpeed: 0.5 } } },
+      env
+    )
+    assert.equal(second.bubbleSkin, 'off')
+    assert.equal(second.bubbleSkinParams.whale.swimSpeed, 0.5)
+    assert.equal(second.bubblePreset, 'plum')
+
+    // A config written before the advanced skins still reads without them.
+    writeFileSync(
+      join(root, 'orca-fx', 'ui-config.json'),
+      JSON.stringify({
+        version: 1,
+        userBubble: true,
+        bubblePreset: 'sage',
+        bubbleColor: '#16a34a',
+        bubbleOpacity: 40
+      })
+    )
+    const legacy = readUiConfig(env)
+    assert.equal(legacy.bubbleSkin, 'off')
+    assert.equal(legacy.bubblePreset, 'sage')
+    assert.equal(legacy.bubbleSkinIntensity, 80)
+    assert.equal(Object.keys(legacy.bubbleSkinParams).length, 24)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

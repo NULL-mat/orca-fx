@@ -77,6 +77,13 @@ import {
   caretGlowEnabled,
   readCaretGlowEngine
 } from './caret-glow-runtime.mjs'
+import {
+  buildBubbleAdvancedDisposeSource,
+  buildBubbleAdvancedSource,
+  bubbleSkinEnabled,
+  normalizeBubbleSkinParams,
+  readBubbleSkinCss
+} from './bubble-advanced-runtime.mjs'
 // The runtime is self-contained (materials, defaults, shader). Importing it
 // for its side effect gives this Node script the same normalisation the page
 // uses, without depending on TypeScript type stripping.
@@ -143,6 +150,16 @@ const DEFAULT_CONFIG = {
   bubbleColor: '#2563eb',
   bubbleOpacity: 35,
   bubbleBorder: true,
+  bubbleSkin: 'off',
+  bubbleSkinIntensity: 80,
+  bubbleSkinOpacity: 92,
+  bubbleSkinGlow: 65,
+  bubbleSkinSpeed: 1,
+  bubbleSkinOverflow: false,
+  bubbleSkinAnimated: true,
+  bubbleSkinBorder: true,
+  bubbleSkinTheme: 'auto',
+  bubbleSkinParams: normalizeBubbleSkinParams({}),
   composerSkin: false,
   composerSkinPreset: 'frost',
   composerSkinImage: '',
@@ -2607,8 +2624,10 @@ export function buildSource(config, live = readLive()) {
       document.querySelectorAll('.pt-skin-studio-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
+      ${buildBubbleAdvancedDisposeSource()};
+      document.querySelectorAll('.ptb-art').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger','powertoolsCaretGlow','powertoolsCaretGlowStyle','powertoolsCaretGlowTheme','powertoolsCaretGlowForm','powertoolsCaretGlowTrigger']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger','powertoolsCaretGlow','powertoolsCaretGlowStyle','powertoolsCaretGlowTheme','powertoolsCaretGlowForm','powertoolsCaretGlowTrigger','powertoolsBubbleSkin']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify([...CSS_VARS, ...AGENT_VARS])}) root.style.removeProperty(key);
@@ -2617,7 +2636,11 @@ export function buildSource(config, live = readLive()) {
   }
 
   const base = readFileSync(CSS_PATH, 'utf8')
-  const css = `${base}\n${String(config.customCss || '')}`
+  // The advanced skins are an alternative user-bubble surface, so the group's
+  // master switch still governs them.
+  const bubbleAdvanced = config.userBubble !== false && bubbleSkinEnabled(config)
+  const advancedCss = bubbleAdvanced ? `\n${readBubbleSkinCss()}` : ''
+  const css = `${base}${advancedCss}\n${String(config.customCss || '')}`
   const on = (value) => (value ? 'on' : 'off')
   const beamOptions = resolveBeamOptions(config)
   const sidebar = SIDEBAR_PALETTES[config.sidebarPalette] ?? SIDEBAR_PALETTES.sync
@@ -2725,6 +2748,7 @@ export function buildSource(config, live = readLive()) {
     ...beamOptions.attrs,
     powertoolsBeamPalette: config.beamPalette,
     powertoolsBubblePreset: config.bubblePreset,
+    powertoolsBubbleSkin: bubbleAdvanced ? config.bubbleSkin : 'off',
     powertoolsBeamIdleFade: on(config.beamIdleFade),
     powertoolsOrb: on(orbEnabled(config)),
     powertoolsOrbStyle: config.orbStyle ?? 'working',
@@ -2732,6 +2756,9 @@ export function buildSource(config, live = readLive()) {
     powertoolsMetal: on(metalConfig.enabled)
   }
   const orbSource = orbEnabled(config) ? buildOrbSource(config) : buildOrbDisposeSource()
+  const bubbleAdvancedSource = bubbleAdvanced
+    ? buildBubbleAdvancedSource(config)
+    : buildBubbleAdvancedDisposeSource()
   return `(() => {
     try {
       localStorage.setItem('powertools-ui-css', ${JSON.stringify(css)});
@@ -2807,7 +2834,8 @@ export function buildSource(config, live = readLive()) {
         localStorage.removeItem('powertools-caret-glow');
       }
     } catch {}
-  })()`
+  })()
+  ;${bubbleAdvancedSource}`
 }
 
 function evaluateValue(response) {
@@ -3446,13 +3474,21 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
         try {
           const response = await client.send('Runtime.evaluate', {
             expression:
-              "({ style: Boolean(document.getElementById('powertools-ui-style')), stored: Boolean(localStorage.getItem('powertools-ui-css')) })",
+              "({ style: Boolean(document.getElementById('powertools-ui-style')), stored: Boolean(localStorage.getItem('powertools-ui-css')), bubbleSkin: document.documentElement.dataset.powertoolsBubbleSkin || 'off', bubbleEngine: Boolean(window.__ptBubbleAdvanced) })",
             returnByValue: true
           })
           const state = evaluateValue(response)
-          if (state && state.style === false && state.stored === true) {
+          if (
+            state &&
+            ((state.style === false && state.stored === true) ||
+              (state.bubbleSkin && state.bubbleSkin !== 'off' && state.bubbleEngine !== true))
+          ) {
             await applyToClient(client, config)
-            log('检测到注入样式丢失，已重新注入')
+            log(
+              state.style === false
+                ? '检测到注入样式丢失，已重新注入'
+                : '检测到进阶气泡运行时丢失，已重新注入'
+            )
           }
         } catch {
           // A navigation can close the execution context; the next tick

@@ -39,6 +39,11 @@ import { FROST_SNOW_DEFAULTS, sanitizeFrostSnowPatch } from './frost-snow'
 import { CARET_GLOW_DEFAULTS, sanitizeCaretGlowPatch } from './caret-glow'
 import { resolveOrcaDataDir } from '../data/orca-db'
 import { readSkinLibrary } from './skins'
+import {
+  defaultBubbleSkinParams,
+  isBubbleSkinId,
+  sanitizeBubbleSkinParams
+} from './bubble-skins'
 
 const BEAM_PALETTES: BeamPalette[] = ['gemini', 'aurora', 'colorful', 'neon', 'accent', 'quota']
 const BEAM_TRIGGERS: ComposerBeamTrigger[] = ['content', 'focus', 'always', 'working']
@@ -99,6 +104,7 @@ const BUBBLE_PRESETS: BubblePreset[] = [
   'plum',
   'custom'
 ]
+const BUBBLE_SKIN_THEMES: Array<UiConfig['bubbleSkinTheme']> = ['auto', 'dark', 'light']
 const ORB_STYLES: OrbStyle[] = [
   'working',
   'searching',
@@ -164,6 +170,16 @@ const DEFAULTS: UiConfig = {
   bubbleColor: '#2563eb',
   bubbleOpacity: 35,
   bubbleBorder: true,
+  bubbleSkin: 'off',
+  bubbleSkinIntensity: 80,
+  bubbleSkinOpacity: 92,
+  bubbleSkinGlow: 65,
+  bubbleSkinSpeed: 1,
+  bubbleSkinOverflow: false,
+  bubbleSkinAnimated: true,
+  bubbleSkinBorder: true,
+  bubbleSkinTheme: 'auto',
+  bubbleSkinParams: defaultBubbleSkinParams(),
   composerSkin: false,
   composerSkinPreset: 'frost',
   composerSkinImage: '',
@@ -303,7 +319,7 @@ function sanitizePatch(
   const clean: UiPatch = {}
   if (!patch || typeof patch !== 'object') return clean
 
-  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'appBackground', 'sidebarBeam', 'statusBarToken', 'statusBarUi', 'bubbleBorder', 'beamIdleFade', 'beamSuccess'] as const) {
+  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'appBackground', 'sidebarBeam', 'statusBarToken', 'statusBarUi', 'bubbleBorder', 'beamIdleFade', 'beamSuccess', 'bubbleSkinOverflow', 'bubbleSkinAnimated', 'bubbleSkinBorder'] as const) {
     if (typeof patch[key] === 'boolean') clean[key] = patch[key]
   }
   if (typeof patch.customCss === 'string') {
@@ -478,6 +494,43 @@ function sanitizePatch(
   }
   if (patch.bubbleOpacity !== undefined) {
     clean.bubbleOpacity = clamp(patch.bubbleOpacity, 0, 100, DEFAULTS.bubbleOpacity)
+  }
+  // Advanced skin: an unknown or removed id turns the decoration off instead
+  // of silently painting a different skin.
+  if (patch.bubbleSkin !== undefined) {
+    clean.bubbleSkin = isBubbleSkinId(patch.bubbleSkin) ? patch.bubbleSkin : DEFAULTS.bubbleSkin
+  }
+  if (patch.bubbleSkinIntensity !== undefined) {
+    clean.bubbleSkinIntensity = clamp(
+      patch.bubbleSkinIntensity,
+      0,
+      100,
+      DEFAULTS.bubbleSkinIntensity
+    )
+  }
+  if (patch.bubbleSkinOpacity !== undefined) {
+    clean.bubbleSkinOpacity = clamp(
+      patch.bubbleSkinOpacity,
+      0,
+      100,
+      DEFAULTS.bubbleSkinOpacity
+    )
+  }
+  if (patch.bubbleSkinGlow !== undefined) {
+    clean.bubbleSkinGlow = clamp(patch.bubbleSkinGlow, 0, 100, DEFAULTS.bubbleSkinGlow)
+  }
+  if (patch.bubbleSkinSpeed !== undefined) {
+    clean.bubbleSkinSpeed = clamp(patch.bubbleSkinSpeed, 0.1, 4, DEFAULTS.bubbleSkinSpeed)
+  }
+  if (patch.bubbleSkinTheme !== undefined) {
+    clean.bubbleSkinTheme = oneOf(
+      patch.bubbleSkinTheme,
+      BUBBLE_SKIN_THEMES,
+      DEFAULTS.bubbleSkinTheme
+    )
+  }
+  if (patch.bubbleSkinParams !== undefined) {
+    clean.bubbleSkinParams = sanitizeBubbleSkinParams(patch.bubbleSkinParams)
   }
   if (typeof patch.composerSkin === 'boolean') {
     clean.composerSkin = patch.composerSkin

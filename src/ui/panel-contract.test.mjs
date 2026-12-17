@@ -303,7 +303,16 @@ test('reset-group defaults restore the config defaults', () => {
     bubblePreset: 'ocean',
     bubbleColor: '#2563eb',
     bubbleOpacity: 35,
-    bubbleBorder: true
+    bubbleBorder: true,
+    bubbleSkin: 'off',
+    bubbleSkinIntensity: 80,
+    bubbleSkinOpacity: 92,
+    bubbleSkinGlow: 65,
+    bubbleSkinSpeed: 1,
+    bubbleSkinOverflow: false,
+    bubbleSkinAnimated: true,
+    bubbleSkinBorder: true,
+    bubbleSkinTheme: 'auto'
   })
   assert.deepEqual(defaults.beam, {
     composerBeam: true,
