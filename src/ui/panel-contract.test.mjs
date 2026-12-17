@@ -1346,16 +1346,16 @@ test('composer beam is a composable pill system with a live preview', () => {
 
   // The live preview updates immediately, and the three helper actions exist.
   assert.match(html, /id="uiBeamPreview"/)
-  for (const id of ['uiBeamPreviewPause', 'uiBeamSuccessPlay', 'uiBeamDisable']) {
+  for (const id of ['uiBeamPreviewPause', 'uiBeamSweepDemo', 'uiBeamDisable']) {
     assert.ok(html.includes(`id="${id}"`), `preview action ${id} exists`)
   }
   assert.match(html, /function updateBeamPreview\(config\)/)
   assert.match(html, /function renderPills\(/)
-  assert.match(html, /function playBeamSuccessPreview\(/)
+  assert.match(html, /function playBeamSweepDemo\(/)
   assert.match(html, /preview\.dataset\.quality = config\.beamQuality/)
   assert.match(html, /preview\.dataset\.theme = config\.beamTheme/)
   assert.match(html, /preview\.classList\.toggle\('is-paused'/)
-  assert.match(html, /uiBeamSuccessPlay'\)\.addEventListener\('click', playBeamSuccessPreview\)/)
+  assert.match(html, /uiBeamSweepDemo'\)\.addEventListener\('click', playBeamSweepDemo\)/)
   assert.match(html, /uiBeamDisable'\)\.addEventListener\('click'/)
 
   // Quality-specific parameters are hidden until their quality (or motion) is
@@ -1444,7 +1444,7 @@ test('composer beam is a composable pill system with a live preview', () => {
     assert.match(css, new RegExp(`@keyframes ${name}\\b`))
   }
   assert.match(css, /\.beam-preview\[data-quality="pixel"\]/)
-  assert.match(css, /\.beam-preview\.is-success \.beam-preview__success/)
+  assert.match(css, /\.beam-preview\.is-sweep-demo \.beam-preview__success/)
   assert.match(css, /\.ui-pill\[aria-pressed="true"\]/)
   // The preview mirrors form and the length/trail variables now.
   assert.match(css, /\.beam-preview\[data-form="thin"\]/)
@@ -1476,6 +1476,66 @@ test('composer beam is a composable pill system with a live preview', () => {
   ]) {
     assert.ok(keys.includes(`'${key}'`), `UI_CONFIG_KEYS includes ${key}`)
   }
+})
+
+test('the green sweep is labelled as always-on and previews the same loop', () => {
+  // The setting is a permanent loop, not a send-success event; both the UI
+  // copy and the preview button must say so.
+  assert.ok(!html.includes('成功扫光'), 'no success-event label remains')
+  assert.ok(!html.includes('Success sweep'), 'no success-event label remains in English')
+  const zh = messages()['zh-CN']
+  const en = messages().en
+  assert.equal(zh.beamSuccess, '绿色扫光（常驻）')
+  assert.equal(en.beamSuccess, 'Green sweep (always on)')
+  assert.equal(zh.beamSweepDemo, '演示一次扫光')
+  assert.equal(en.beamSweepDemo, 'Play sweep once')
+  assert.match(zh.beamSweepHint, /常驻|循环/)
+  assert.match(en.beamSweepHint, /loops/)
+  assert.ok(html.includes('id="uiBeamSweepDemo"'))
+
+  // The setting preview uses the same 5.6s infinite animation as the injector.
+  assert.match(
+    css,
+    /\.beam-preview\[data-success="on"\] \.beam-preview__success\s*\{[^}]*infinite/
+  )
+  assert.match(uiCss, /data-powertools-beam-success="on"/)
+  assert.match(uiCss, /animation:\s*pt-beam-success\s+5\.6s[^;]*infinite/)
+})
+
+test('frost & snow ships a live preview wired to the shared engine', () => {
+  assert.match(html, /<script src="frost-snow\.js"><\/script>/)
+  assert.match(html, /<script src="frost-snow-preview\.js"><\/script>/)
+  for (const id of [
+    'uiFrostSnowPreview',
+    'uiFrostSnowPreviewStage',
+    'uiFrostSnowPreviewCanvas',
+    'uiFrostSnowPreviewCard',
+    'uiFrostSnowPreviewPause',
+    'uiFrostSnowPreviewWorking'
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `frost preview node ${id} exists`)
+  }
+  assert.match(html, /function ensureFrostSnowPreview\(/)
+  assert.match(html, /function updateFrostSnowPreview\(/)
+  assert.match(html, /function disposeFrostSnowPreview\(/)
+  assert.match(html, /if \(state\.frostSnowPreview\) updateFrostSnowPreview\(config\)/)
+  assert.match(html, /if \(target === 'groupFrostSnow'\)/)
+  assert.match(html, /disposeFrostSnowPreview\(\)/)
+  assert.match(css, /\.frost-snow-preview__stage\s*\{/)
+  assert.match(css, /\.frost-snow-preview__canvas\s*\{/)
+  assert.match(css, /\.frost-snow-preview__card\s*\{/)
+
+  // The adapter must stay in the panel document: no composer discovery and no
+  // injector singleton, so the real injected instance is never disturbed.
+  const preview = readFileSync(
+    new URL('../../panels/dashboard/frost-snow-preview.js', import.meta.url),
+    'utf8'
+  )
+  assert.ok(!preview.includes('.native-chat-composer-card'))
+  assert.ok(!preview.includes('__powertoolsFrostSnow'))
+  assert.match(preview, /engine\.buildModel/)
+  assert.match(preview, /engine\.paintFrost/)
+  assert.match(preview, /engine\.paintParticles/)
 })
 
 test('beam variants drive the always-present ring without specificity fights', () => {

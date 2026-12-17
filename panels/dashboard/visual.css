@@ -2128,11 +2128,13 @@ td.empty {
   opacity: 0;
 }
 
+/* The setting itself loops exactly like the injected sweep; the demo button
+   below plays one short pass of the same animation. */
 .beam-preview[data-success="on"] .beam-preview__success {
   animation: ptv-beam-success 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.beam-preview.is-success .beam-preview__success {
+.beam-preview.is-sweep-demo .beam-preview__success {
   animation: ptv-beam-success 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -2146,6 +2148,73 @@ td.empty {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* Frost & Snow preview: an isolated composer stage driven by the same engine
+   as the injected effect. The canvas sits above the card surface so the frost
+   paints over the border exactly like the real overlay. */
+.frost-snow-preview {
+  display: grid;
+  gap: var(--ptv-space-2);
+}
+
+.frost-snow-preview__stage {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  border-radius: var(--ptv-radius);
+  background:
+    radial-gradient(
+      circle at 30% 18%,
+      color-mix(in srgb, var(--ptv-ice) 12%, transparent),
+      transparent 62%
+    ),
+    var(--ptv-muted);
+  isolation: isolate;
+}
+
+.frost-snow-preview__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+}
+
+.frost-snow-preview__card {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: min(78%, 240px);
+  height: 46px;
+  border-radius: 12px;
+  background: var(--ptv-card);
+  box-shadow: inset 0 0 0 1px var(--ptv-border);
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transform: translateX(-50%);
+}
+
+.frost-snow-preview__title {
+  position: relative;
+  z-index: 3;
+}
+
+.frost-snow-preview__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.frost-snow-preview__hint {
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
 }
 
 .pill-group {

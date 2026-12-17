@@ -224,7 +224,7 @@ test('maps a legacy beamPalette onto a theme without breaking saved configs', ()
   }
 })
 
-test('defaults the decoupled beam system and keeps the success sweep off', () => {
+test('defaults the decoupled beam system and keeps the green sweep off', () => {
   const fixture = withConfig({})
   try {
     const config = fixture.read()
