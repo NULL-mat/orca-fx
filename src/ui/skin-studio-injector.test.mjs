@@ -39,7 +39,7 @@ test('only the four procedural presets activate the canvas path', () => {
       `${preset} respects the master switch`
     )
   }
-  for (const preset of ['frost', 'paper', 'aurora', 'none', 'custom']) {
+  for (const preset of ['none', 'custom']) {
     assert.equal(
       proceduralSkinEnabled({ composerSkin: true, composerSkinPreset: preset }),
       false,
@@ -56,14 +56,99 @@ test('procedural presets never paint the static skins.json preview', () => {
       `${preset} is generated at runtime`
     )
   }
-  assert.match(
-    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'frost' }),
-    /^data:image\/svg\+xml/
+  assert.equal(
+    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'custom', composerSkinImage: '' }),
+    '',
+    'removed static frost has no preview image'
+  )
+  assert.equal(
+    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'none' }),
+    '',
+    'removed static paper has no preview image'
   )
   assert.match(
-    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'paper' }),
-    /^data:image\/svg\+xml/
+    resolveSkinImage({
+      composerSkin: true,
+      composerSkinPreset: 'custom',
+      composerSkinImage: 'data:image/png;base64,AAAA'
+    }),
+    /^data:image\/png/
   )
+})
+
+test('settings carry every V3 material tuning key', () => {
+  const settings = skinStudioConfigFromUi({
+    composerSkinPreset: 'jade',
+    nebulaDensity: 71,
+    nebulaGlow: 62,
+    nebulaStars: 43,
+    nebulaBand: 58,
+    rippleFrequency: 61,
+    rippleCaustic: 57,
+    rippleRefraction: 48,
+    rippleFlow: 39,
+    obsidianFacet: 64,
+    obsidianWidth: 52,
+    obsidianReflection: 73,
+    obsidianSharpness: 56,
+    dawnFog: 59,
+    dawnSunGlow: 54,
+    dawnHorizon: 47,
+    dawnSunSize: 36,
+    cyberCircuit: 51,
+    cyberMatrix: 63,
+    cyberFlicker: 28,
+    cyberEdgeGlow: 66,
+    jadeVein: 74,
+    jadeMineral: 68,
+    jadeGold: 42,
+    jadeTranslucency: 77,
+    silkFold: 53,
+    silkFoldDepth: 44,
+    silkSheen: 69,
+    silkFlow: 38,
+    lavaCrack: 58,
+    lavaHeat: 72,
+    lavaCrystal: 46,
+    lavaGlow: 64
+  })
+  assert.equal(settings.skin, 'jade')
+  for (const [key, value] of Object.entries({
+    nebulaDensity: 71,
+    nebulaGlow: 62,
+    nebulaStars: 43,
+    nebulaBand: 58,
+    rippleFrequency: 61,
+    rippleCaustic: 57,
+    rippleRefraction: 48,
+    rippleFlow: 39,
+    obsidianFacet: 64,
+    obsidianWidth: 52,
+    obsidianReflection: 73,
+    obsidianSharpness: 56,
+    dawnFog: 59,
+    dawnSunGlow: 54,
+    dawnHorizon: 47,
+    dawnSunSize: 36,
+    cyberCircuit: 51,
+    cyberMatrix: 63,
+    cyberFlicker: 28,
+    cyberEdgeGlow: 66,
+    jadeVein: 74,
+    jadeMineral: 68,
+    jadeGold: 42,
+    jadeTranslucency: 77,
+    silkFold: 53,
+    silkFoldDepth: 44,
+    silkSheen: 69,
+    silkFlow: 38,
+    lavaCrack: 58,
+    lavaHeat: 72,
+    lavaCrystal: 46,
+    lavaGlow: 64
+  })) {
+    assert.equal(settings[key], value, key)
+  }
 })
 
 test('settings carry the shared, colour, placement and per-skin keys', () => {
@@ -178,7 +263,7 @@ test('buildSource gates the procedural attr for every preset', () => {
   const off = buildSource({
     ...BASE,
     composerSkin: true,
-    composerSkinPreset: 'paper'
+    composerSkinPreset: 'custom'
   })
   assert.match(off, /"powertoolsCrystal":"off"/)
   assert.match(off, /__powertoolsCrystal\?\.dispose\?\.\(\)/)

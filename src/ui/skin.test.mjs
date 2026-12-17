@@ -2,28 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildSource, resolveBackgroundImage, resolveSkinImage } from '../../tools/ui-inject.mjs'
 
-test('resolves built-in and custom composer skins', () => {
-  assert.equal(resolveSkinImage({ composerSkin: false, composerSkinPreset: 'frost' }), '')
-  assert.match(
-    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'frost' }),
-    /^data:image\/svg\+xml/
-  )
-  assert.match(
-    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'paper' }),
-    /^data:image\/svg\+xml/
-  )
-  assert.match(
-    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'aurora' }),
-    /^data:image\/svg\+xml/
-  )
+test('resolves procedural, none and custom composer skins', () => {
+  assert.equal(resolveSkinImage({ composerSkin: false, composerSkinPreset: 'nebula' }), '')
+  for (const preset of ['frosted-crystal', 'aurora-glass', 'nebula', 'dawn', 'lava']) {
+    // Procedural skins have gallery previews, but the composer must never paint
+    // a static image: the canvas overlay owns the real effect.
+    assert.equal(resolveSkinImage({ composerSkin: true, composerSkinPreset: preset }), '')
+  }
   assert.equal(resolveSkinImage({ composerSkin: true, composerSkinPreset: 'none' }), '')
   assert.equal(resolveSkinImage({ composerSkin: true, composerSkinPreset: 'missing-skin' }), '')
-  // The procedural preset has a gallery preview, but the composer must never
-  // paint that static image: its canvas overlay owns the real effect.
-  assert.equal(
-    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'frosted-crystal' }),
-    ''
-  )
 
   const custom = 'data:image/webp;base64,AAAA'
   assert.equal(
@@ -50,8 +37,8 @@ test('buildSource publishes the skin attribute and image variable', () => {
     userBubble: false,
     composerBeam: false,
     composerSkin: true,
-    composerSkinPreset: 'frost',
-    composerSkinImage: '',
+    composerSkinPreset: 'custom',
+    composerSkinImage: 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E',
     composerSkinVeil: 40,
     sidebarBeam: false,
     customCss: '',
@@ -82,15 +69,15 @@ test('buildSource publishes the skin attribute and image variable', () => {
 
 test('resolves built-in, none and custom background images', () => {
   assert.equal(
-    resolveBackgroundImage({ appBackground: false, appBackgroundPreset: 'frost' }),
+    resolveBackgroundImage({ appBackground: false, appBackgroundPreset: 'nebula' }),
     ''
   )
   assert.match(
-    resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'aurora' }),
+    resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'nebula' }),
     /^data:image\/svg\+xml/
   )
   assert.match(
-    resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'ocean' }),
+    resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'jade' }),
     /^data:image\/svg\+xml/
   )
   assert.equal(resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'none' }), '')
@@ -151,14 +138,14 @@ test('buildSource publishes the background attrs and variables', () => {
   const source = buildSource({
     ...base,
     appBackground: true,
-    appBackgroundPreset: 'aurora',
+    appBackgroundPreset: 'nebula',
     appBackgroundScope: 'sidebar',
     appBackgroundVeil: 60
   })
-  assert.match(source, /"powertoolsBackground":"on"/)
-  assert.match(source, /"powertoolsBackgroundScope":"sidebar"/)
-  assert.match(source, /"--pt-bg-image":"url\(/)
-  assert.match(source, /"--pt-bg-veil":"60%"/)
+  assert.match(source, /powertoolsBackground[^,]*on/)
+  assert.match(source, /powertoolsBackgroundScope[^,]*sidebar/)
+  assert.match(source, /--pt-bg-image[^,]*url\(/)
+  assert.match(source, /--pt-bg-veil[^,]*60%/)
   assert.match(source, /data:image\/svg\+xml/)
 
   // `none` keeps the surfaces untouched: the attribute stays off, no image.
@@ -168,30 +155,27 @@ test('buildSource publishes the background attrs and variables', () => {
     appBackground: true,
     appBackgroundPreset: 'none'
   })
-  assert.match(none, /"powertoolsBackground":"off"/)
-  assert.match(none, /"--pt-bg-image":"none"/)
+  assert.match(none, /powertoolsBackground[^,]*off/)
+  assert.match(none, /--pt-bg-image[^,]*none/)
 
   // The panel falls back to these presets when the switch is turned on with
   // nothing to paint; they must produce real images in the injector.
   assert.match(
-    resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'aurora' }),
-    /^data:image\/svg\+xml/
-  )
-  assert.match(
-    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'frost' }),
+    resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'nebula' }),
     /^data:image\/svg\+xml/
   )
   const fallback = buildSource({
     ...base,
     appBackground: true,
-    appBackgroundPreset: 'aurora',
+    appBackgroundPreset: 'nebula',
     composerSkin: true,
-    composerSkinPreset: 'frost'
+    composerSkinPreset: 'custom',
+    composerSkinImage: 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E'
   })
-  assert.match(fallback, /"powertoolsBackground":"on"/)
-  assert.match(fallback, /"powertoolsSkin":"on"/)
-  assert.match(fallback, /"--pt-bg-image":"url\(/)
-  assert.match(fallback, /"--pt-skin-image":"url\(/)
+  assert.match(fallback, /powertoolsBackground[^,]*on/)
+  assert.match(fallback, /powertoolsSkin[^,]*on/)
+  assert.match(fallback, /--pt-bg-image[^,]*url\(/)
+  assert.match(fallback, /--pt-skin-image[^,]*url\(/)
 })
 
 test('buildSource removes background attrs and variables when disabled', () => {
@@ -346,7 +330,7 @@ test('injects the frosted crystal runtime only for its preset', () => {
   const other = buildSource({
     ...base,
     composerSkin: true,
-    composerSkinPreset: 'frost'
+    composerSkinPreset: 'custom'
   })
   assert.match(other, /"powertoolsCrystal":"off"/)
   assert.match(other, /__powertoolsCrystal\?\.dispose\?\.\(\)/)

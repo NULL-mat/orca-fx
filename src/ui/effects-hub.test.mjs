@@ -72,12 +72,12 @@ function baseConfig() {
     bubbleOpacity: 35,
     bubbleBorder: true,
     composerSkin: false,
-    composerSkinPreset: 'frost',
+    composerSkinPreset: 'frosted-crystal',
     composerSkinImage: '',
     composerSkinVeil: 35,
     appBackground: false,
     appBackgroundScope: 'both',
-    appBackgroundPreset: 'aurora',
+    appBackgroundPreset: 'nebula',
     appBackgroundImage: '',
     appBackgroundVeil: 55,
     orbEnabled: true,
@@ -318,7 +318,7 @@ test('enabling a background or skin with no renderable image picks a default pre
   )
   assert.equal(
     lastUiSet(harness),
-    JSON.stringify({ appBackground: true, appBackgroundPreset: 'aurora' })
+    JSON.stringify({ appBackground: true, appBackgroundPreset: 'nebula' })
   )
 
   const skinToggle = doc.querySelector('[data-effect-toggle="composerSkin"]')
@@ -330,7 +330,7 @@ test('enabling a background or skin with no renderable image picks a default pre
   )
   assert.equal(
     lastUiSet(harness),
-    JSON.stringify({ composerSkin: true, composerSkinPreset: 'frost' })
+    JSON.stringify({ composerSkin: true, composerSkinPreset: 'frosted-crystal' })
   )
   assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 11 项界面特效')
 })
@@ -360,24 +360,24 @@ test('the group switches use the same no-image fallback as the hub', async (t) =
   background.checked = true
   background.dispatchEvent(new window.Event('change', { bubbles: true }))
   await waitFor(
-    () => harness.getState().config.appBackgroundPreset === 'aurora',
+    () => harness.getState().config.appBackgroundPreset === 'nebula',
     'the background group fallback'
   )
   assert.equal(
     lastUiSet(harness),
-    JSON.stringify({ appBackground: true, appBackgroundPreset: 'aurora' })
+    JSON.stringify({ appBackground: true, appBackgroundPreset: 'nebula' })
   )
 
   const skin = doc.getElementById('uiComposerSkin')
   skin.checked = true
   skin.dispatchEvent(new window.Event('change', { bubbles: true }))
   await waitFor(
-    () => harness.getState().config.composerSkinPreset === 'frost',
+    () => harness.getState().config.composerSkinPreset === 'frosted-crystal',
     'the skin group fallback'
   )
   assert.equal(
     lastUiSet(harness),
-    JSON.stringify({ composerSkin: true, composerSkinPreset: 'frost' })
+    JSON.stringify({ composerSkin: true, composerSkinPreset: 'frosted-crystal' })
   )
 })
 
@@ -428,7 +428,7 @@ test('a stored on flag without a renderable image is shown as off', async (t) =>
   )
   assert.equal(
     lastUiSet(harness),
-    JSON.stringify({ appBackground: true, appBackgroundPreset: 'aurora' })
+    JSON.stringify({ appBackground: true, appBackgroundPreset: 'nebula' })
   )
 })
 
@@ -726,8 +726,8 @@ test('selecting a skin keeps the current veil', async (t) => {
       config: { composerSkin: false, composerSkinVeil: 68 },
       skins: [
         {
-          id: 'aurora',
-          name: 'Aurora',
+          id: 'nebula',
+          name: 'Nebula',
           image:
             'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII=',
           veil: 20
@@ -739,11 +739,11 @@ test('selecting a skin keeps the current veil', async (t) => {
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.querySelector('#uiSkinGallery [data-skin-id="aurora"]'),
+    () => doc.querySelector('#uiSkinGallery [data-skin-id="nebula"]'),
     'the skin gallery'
   )
 
-  doc.querySelector('#uiSkinGallery [data-skin-id="aurora"]').click()
+  doc.querySelector('#uiSkinGallery [data-skin-id="nebula"]').click()
   await waitFor(
     () => lastUiSet(harness) !== undefined,
     'the skin selection patch'
@@ -751,7 +751,7 @@ test('selecting a skin keeps the current veil', async (t) => {
   // The preset's recommended veil is not written over the person's value.
   assert.equal(
     lastUiSet(harness),
-    JSON.stringify({ composerSkinPreset: 'aurora', composerSkin: true })
+    JSON.stringify({ composerSkinPreset: 'nebula', composerSkin: true })
   )
 })
 

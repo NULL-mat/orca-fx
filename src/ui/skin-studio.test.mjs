@@ -81,16 +81,24 @@ function fakeContext() {
   return ctx
 }
 
-test('engine is a classic script exposing the four skin APIs', () => {
+test('engine is a classic script exposing every skin API', () => {
   assert.ok(!/^\s*(?:import|export)\s/m.test(runtime), 'no module syntax')
   const api = loadRuntime()
   assert.equal(api.version, 1)
-  assert.equal(api.revision, 5)
+  assert.equal(api.revision, 6)
   assert.deepEqual(Array.from(api.SKINS), [
     'frosted-crystal',
     'aurora-glass',
     'liquid-metal-skin',
-    'pixel-neon'
+    'pixel-neon',
+    'nebula',
+    'ripple',
+    'obsidian',
+    'dawn',
+    'cyber',
+    'jade',
+    'silk',
+    'lava'
   ])
   for (const name of [
     'normalizeConfig',
@@ -173,6 +181,61 @@ test('normalises and clamps every skin family', () => {
   assert.equal(unknown.skin, 'frosted-crystal')
   assert.equal(unknown.motion, 'flow')
   assert.equal(unknown.trigger, 'always')
+})
+
+test('normalises and clamps the eight V3 material families', () => {
+  const api = loadRuntime()
+  const config = api.normalizeConfig({
+    skin: 'nebula',
+    nebulaDensity: 300,
+    nebulaGlow: -4,
+    nebulaStars: 45,
+    nebulaBand: 55,
+    rippleFrequency: 500,
+    rippleCaustic: 33,
+    rippleRefraction: 0,
+    rippleFlow: 12,
+    obsidianFacet: 88,
+    obsidianWidth: 120,
+    obsidianReflection: 61,
+    obsidianSharpness: 49,
+    dawnFog: 55,
+    dawnSunGlow: 200,
+    dawnHorizon: 7,
+    dawnSunSize: 40,
+    cyberCircuit: 50,
+    cyberMatrix: 101,
+    cyberFlicker: 35,
+    cyberEdgeGlow: 50,
+    jadeVein: 25,
+    jadeMineral: 55,
+    jadeGold: 45,
+    jadeTranslucency: 55,
+    silkFold: 55,
+    silkFoldDepth: 50,
+    silkSheen: 55,
+    silkFlow: 45,
+    lavaCrack: 55,
+    lavaHeat: 55,
+    lavaCrystal: 50,
+    lavaGlow: 55
+  })
+  assert.equal(config.skin, 'nebula')
+  assert.equal(config.nebulaDensity, 100)
+  assert.equal(config.nebulaGlow, 0)
+  assert.equal(config.rippleFrequency, 100)
+  assert.equal(config.rippleCaustic, 33)
+  assert.equal(config.rippleFlow, 12)
+  assert.equal(config.obsidianWidth, 100)
+  assert.equal(config.dawnSunGlow, 100)
+  assert.equal(config.dawnHorizon, 7)
+  assert.equal(config.cyberMatrix, 100)
+  assert.equal(config.jadeVein, 25)
+  assert.equal(config.lavaCrack, 55)
+
+  const unknown = api.normalizeConfig({ skin: 'not-a-skin', nebulaDensity: 'bad' })
+  assert.equal(unknown.skin, 'frosted-crystal')
+  assert.equal(unknown.nebulaDensity, 55)
 })
 
 test('all four skins build distinct deterministic models', () => {

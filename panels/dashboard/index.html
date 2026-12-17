@@ -1560,6 +1560,11 @@
                   </div>
                 </div>
               </details>
+
+              <details id="uiSkinMaterialPanel" class="skin-detail ui-field-wide" hidden>
+                <summary id="uiSkinMaterialSummary" data-i18n="skinMaterialParams">材质参数</summary>
+                <div id="uiSkinMaterialOptions" class="ui-grid"></div>
+              </details>
             </div>
           </section>
 
@@ -2073,6 +2078,18 @@
     <script src="../../orca-skins-v2/renderers/aurora.js"></script>
     <script src="../../orca-skins-v2/renderers/metal.js"></script>
     <script src="../../orca-skins-v2/renderers/pixel.js"></script>
+    <!-- V3 materials: eight shared-engine skins. The fallback textures are only
+         used when WebGL is unavailable. -->
+    <script src="../../orca-skins-v3/fallback-textures.js"></script>
+    <script src="../../orca-skins-v2/renderers/shared/v3-materials.js"></script>
+    <script src="../../orca-skins-v2/renderers/nebula.js"></script>
+    <script src="../../orca-skins-v2/renderers/ripple.js"></script>
+    <script src="../../orca-skins-v2/renderers/obsidian.js"></script>
+    <script src="../../orca-skins-v2/renderers/dawn.js"></script>
+    <script src="../../orca-skins-v2/renderers/cyber.js"></script>
+    <script src="../../orca-skins-v2/renderers/jade.js"></script>
+    <script src="../../orca-skins-v2/renderers/silk.js"></script>
+    <script src="../../orca-skins-v2/renderers/lava.js"></script>
     <script src="skin-studio.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
@@ -2604,6 +2621,47 @@
           pixelNeonDecorationCat: '小猫',
           pixelNeonDecorationPlanet: '星球',
           pixelNeonDecorationStar: '星星',
+          skinMaterialParams: '材质参数',
+          skinNebulaParams: '星云参数',
+          skinRippleParams: '水波参数',
+          skinObsidianParams: '黑曜参数',
+          skinDawnParams: '晨光参数',
+          skinCyberParams: '赛博参数',
+          skinJadeParams: '玉石参数',
+          skinSilkParams: '丝绸参数',
+          skinLavaParams: '熔岩参数',
+          nebulaDensity: '星云密度',
+          nebulaGlow: '核心光晕',
+          nebulaStars: '星尘数量',
+          nebulaBand: '星带宽度',
+          rippleFrequency: '水波频率',
+          rippleCaustic: '焦散锐度',
+          rippleRefraction: '折射偏移',
+          rippleFlow: '流动幅度',
+          obsidianFacet: '切面宽度',
+          obsidianWidth: '切面高度',
+          obsidianReflection: '反射强度',
+          obsidianSharpness: '高光锐度',
+          dawnFog: '雾层浓度',
+          dawnSunGlow: '太阳光晕',
+          dawnHorizon: '地平线高度',
+          dawnSunSize: '太阳大小',
+          cyberCircuit: '电路密度',
+          cyberMatrix: '点阵密度',
+          cyberFlicker: '脉冲频率',
+          cyberEdgeGlow: '边缘霓光',
+          jadeVein: '玉脉密度',
+          jadeMineral: '矿物纹理',
+          jadeGold: '金色矿脉',
+          jadeTranslucency: '通透感',
+          silkFold: '褶皱密度',
+          silkFoldDepth: '褶皱深度',
+          silkSheen: '丝面光泽',
+          silkFlow: '流动速度',
+          lavaCrack: '裂纹密度',
+          lavaHeat: '熔流热度',
+          lavaCrystal: '晶体细节',
+          lavaGlow: '熔光强度',
           frostSnow: '冰霜飘雪',
           frostSnowHint: '输入框边缘自然凝结的霜层与上方微雪',
           frostSnowPreview: '实时预览',
@@ -3453,6 +3511,47 @@
           pixelNeonDecorationCat: 'Cat',
           pixelNeonDecorationPlanet: 'Planet',
           pixelNeonDecorationStar: 'Star',
+          skinMaterialParams: 'Material parameters',
+          skinNebulaParams: 'Nebula parameters',
+          skinRippleParams: 'Ripple parameters',
+          skinObsidianParams: 'Obsidian parameters',
+          skinDawnParams: 'Dawn parameters',
+          skinCyberParams: 'Cyber parameters',
+          skinJadeParams: 'Jade parameters',
+          skinSilkParams: 'Silk parameters',
+          skinLavaParams: 'Lava parameters',
+          nebulaDensity: 'Nebula density',
+          nebulaGlow: 'Core glow',
+          nebulaStars: 'Star dust',
+          nebulaBand: 'Band breadth',
+          rippleFrequency: 'Ripple frequency',
+          rippleCaustic: 'Caustic sharpness',
+          rippleRefraction: 'Refraction offset',
+          rippleFlow: 'Flow amount',
+          obsidianFacet: 'Facet width',
+          obsidianWidth: 'Facet height',
+          obsidianReflection: 'Reflection strength',
+          obsidianSharpness: 'Highlight sharpness',
+          dawnFog: 'Fog density',
+          dawnSunGlow: 'Sun glow',
+          dawnHorizon: 'Horizon height',
+          dawnSunSize: 'Sun size',
+          cyberCircuit: 'Circuit density',
+          cyberMatrix: 'Matrix density',
+          cyberFlicker: 'Pulse rate',
+          cyberEdgeGlow: 'Edge glow',
+          jadeVein: 'Vein density',
+          jadeMineral: 'Mineral texture',
+          jadeGold: 'Gold veins',
+          jadeTranslucency: 'Translucency',
+          silkFold: 'Fold density',
+          silkFoldDepth: 'Fold depth',
+          silkSheen: 'Silk sheen',
+          silkFlow: 'Flow speed',
+          lavaCrack: 'Crack density',
+          lavaHeat: 'Heat',
+          lavaCrystal: 'Crystal detail',
+          lavaGlow: 'Lava glow',
           frostSnow: 'Frost & Snow',
           frostSnowHint: 'Natural frost along the composer edge with micro-snow above',
           frostSnowPreview: 'Live preview',
@@ -4046,7 +4145,15 @@
         'frosted-crystal',
         'aurora-glass',
         'liquid-metal-skin',
-        'pixel-neon'
+        'pixel-neon',
+        'nebula',
+        'ripple',
+        'obsidian',
+        'dawn',
+        'cyber',
+        'jade',
+        'silk',
+        'lava'
       ]
       const SKIN_PLACEMENT_OPTIONS = [
         ['top-left', 'skinPlacementTopLeft'],
@@ -4089,7 +4196,15 @@
         'frosted-crystal': 'light',
         'aurora-glass': 'dark',
         'liquid-metal-skin': 'dark',
-        'pixel-neon': 'dark'
+        'pixel-neon': 'dark',
+        nebula: 'dark',
+        ripple: 'dark',
+        obsidian: 'dark',
+        dawn: 'light',
+        cyber: 'dark',
+        jade: 'light',
+        silk: 'light',
+        lava: 'dark'
       }
       const SKIN_STUDIO_DEFAULTS = {
         skinPrimaryColor: '#bfe4f2',
@@ -4127,7 +4242,39 @@
         pixelNeonSize: 8,
         pixelNeonDensity: 55,
         pixelNeonFlicker: 2,
-        pixelNeonDecoration: 'none'
+        pixelNeonDecoration: 'none',
+        nebulaDensity: 55,
+        nebulaGlow: 60,
+        nebulaStars: 45,
+        nebulaBand: 55,
+        rippleFrequency: 50,
+        rippleCaustic: 55,
+        rippleRefraction: 50,
+        rippleFlow: 45,
+        obsidianFacet: 55,
+        obsidianWidth: 45,
+        obsidianReflection: 60,
+        obsidianSharpness: 55,
+        dawnFog: 55,
+        dawnSunGlow: 50,
+        dawnHorizon: 50,
+        dawnSunSize: 40,
+        cyberCircuit: 50,
+        cyberMatrix: 55,
+        cyberFlicker: 35,
+        cyberEdgeGlow: 50,
+        jadeVein: 50,
+        jadeMineral: 55,
+        jadeGold: 45,
+        jadeTranslucency: 55,
+        silkFold: 55,
+        silkFoldDepth: 50,
+        silkSheen: 55,
+        silkFlow: 45,
+        lavaCrack: 55,
+        lavaHeat: 55,
+        lavaCrystal: 50,
+        lavaGlow: 55
       }
       const SKIN_PRESET_TUNING = {
         'frosted-crystal': [
@@ -4159,7 +4306,15 @@
           'pixelNeonDensity',
           'pixelNeonFlicker',
           'pixelNeonDecoration'
-        ]
+        ],
+        nebula: ['nebulaDensity', 'nebulaGlow', 'nebulaStars', 'nebulaBand'],
+        ripple: ['rippleFrequency', 'rippleCaustic', 'rippleRefraction', 'rippleFlow'],
+        obsidian: ['obsidianFacet', 'obsidianWidth', 'obsidianReflection', 'obsidianSharpness'],
+        dawn: ['dawnFog', 'dawnSunGlow', 'dawnHorizon', 'dawnSunSize'],
+        cyber: ['cyberCircuit', 'cyberMatrix', 'cyberFlicker', 'cyberEdgeGlow'],
+        jade: ['jadeVein', 'jadeMineral', 'jadeGold', 'jadeTranslucency'],
+        silk: ['silkFold', 'silkFoldDepth', 'silkSheen', 'silkFlow'],
+        lava: ['lavaCrack', 'lavaHeat', 'lavaCrystal', 'lavaGlow']
       }
       const SKIN_SHARED_TUNING = [
         'skinPrimaryColor',
@@ -4175,6 +4330,143 @@
         'skinMotion',
         'skinTrigger'
       ]
+
+      /**
+       * Per-material V3 controls. The eight V3 skins share one dynamically
+       * generated panel instead of eight near-identical static HTML blocks, so
+       * the gallery still shows only the active material's parameters.
+       */
+      const SKIN_MATERIAL_CONTROLS = {
+        nebula: [
+          ['nebulaDensity', 0, 100, 1],
+          ['nebulaGlow', 0, 100, 1],
+          ['nebulaStars', 0, 100, 1],
+          ['nebulaBand', 0, 100, 1]
+        ],
+        ripple: [
+          ['rippleFrequency', 0, 100, 1],
+          ['rippleCaustic', 0, 100, 1],
+          ['rippleRefraction', 0, 100, 1],
+          ['rippleFlow', 0, 100, 1]
+        ],
+        obsidian: [
+          ['obsidianFacet', 0, 100, 1],
+          ['obsidianWidth', 0, 100, 1],
+          ['obsidianReflection', 0, 100, 1],
+          ['obsidianSharpness', 0, 100, 1]
+        ],
+        dawn: [
+          ['dawnFog', 0, 100, 1],
+          ['dawnSunGlow', 0, 100, 1],
+          ['dawnHorizon', 0, 100, 1],
+          ['dawnSunSize', 0, 100, 1]
+        ],
+        cyber: [
+          ['cyberCircuit', 0, 100, 1],
+          ['cyberMatrix', 0, 100, 1],
+          ['cyberFlicker', 0, 100, 1],
+          ['cyberEdgeGlow', 0, 100, 1]
+        ],
+        jade: [
+          ['jadeVein', 0, 100, 1],
+          ['jadeMineral', 0, 100, 1],
+          ['jadeGold', 0, 100, 1],
+          ['jadeTranslucency', 0, 100, 1]
+        ],
+        silk: [
+          ['silkFold', 0, 100, 1],
+          ['silkFoldDepth', 0, 100, 1],
+          ['silkSheen', 0, 100, 1],
+          ['silkFlow', 0, 100, 1]
+        ],
+        lava: [
+          ['lavaCrack', 0, 100, 1],
+          ['lavaHeat', 0, 100, 1],
+          ['lavaCrystal', 0, 100, 1],
+          ['lavaGlow', 0, 100, 1]
+        ]
+      }
+      const SKIN_MATERIAL_TITLES = {
+        nebula: 'skinNebulaParams',
+        ripple: 'skinRippleParams',
+        obsidian: 'skinObsidianParams',
+        dawn: 'skinDawnParams',
+        cyber: 'skinCyberParams',
+        jade: 'skinJadeParams',
+        silk: 'skinSilkParams',
+        lava: 'skinLavaParams'
+      }
+      const skinMaterialInputs = new Map()
+      let skinMaterialPreset = ''
+
+      function skinMaterialControlId(key) {
+        return 'uiSkinParam' + key.charAt(0).toUpperCase() + key.slice(1)
+      }
+
+      function renderSkinMaterialControls(config, preset) {
+        const panel = byId('uiSkinMaterialPanel')
+        const wrap = byId('uiSkinMaterialOptions')
+        const summary = byId('uiSkinMaterialSummary')
+        const controls = SKIN_MATERIAL_CONTROLS[preset]
+        if (!panel || !wrap) return
+        panel.hidden = !controls
+        if (!controls) {
+          skinMaterialPreset = ''
+          return
+        }
+        if (summary) summary.textContent = t(SKIN_MATERIAL_TITLES[preset] || 'skinMaterialParams')
+        if (skinMaterialPreset !== preset) {
+          skinMaterialPreset = preset
+          skinMaterialInputs.clear()
+          const fields = controls.map(([key, min, max, step]) => {
+            const field = element('div', 'ui-field setting-item')
+            field.dataset.setting = ''
+            const label = document.createElement('label')
+            const id = skinMaterialControlId(key)
+            label.htmlFor = id
+            label.textContent = t(key)
+            const row = document.createElement('div')
+            row.className = 'range-row'
+            const range = document.createElement('input')
+            range.type = 'range'
+            range.id = id
+            range.min = String(min)
+            range.max = String(max)
+            range.step = String(step)
+            range.setAttribute('aria-label', t(key))
+            const number = document.createElement('input')
+            number.type = 'number'
+            number.id = id + 'Value'
+            number.min = String(min)
+            number.max = String(max)
+            number.step = String(step)
+            number.setAttribute('aria-label', t(key) + ' value')
+            const apply = (value) => {
+              const parsed = Number(value)
+              if (!isFinite(parsed)) return
+              const clean = Math.min(max, Math.max(min, parsed))
+              range.value = String(clean)
+              number.value = String(clean)
+              scheduleUiSave({ [key]: clean })
+            }
+            range.addEventListener('input', () => apply(range.value))
+            number.addEventListener('input', () => apply(number.value))
+            row.append(range, number)
+            field.append(label, row)
+            skinMaterialInputs.set(key, { range, number, min, max })
+            return field
+          })
+          wrap.replaceChildren(...fields)
+        }
+        for (const [key] of controls) {
+          const input = skinMaterialInputs.get(key)
+          if (!input) continue
+          const value = Number(config?.[key] ?? SKIN_STUDIO_DEFAULTS[key])
+          if (!isFinite(value)) continue
+          input.range.value = String(value)
+          input.number.value = String(value)
+        }
+      }
       function isProceduralSkin(preset) {
         return PROCEDURAL_SKINS.includes(preset)
       }
@@ -4217,7 +4509,39 @@
           pixelNeonSize: config.pixelNeonSize,
           pixelNeonDensity: config.pixelNeonDensity,
           pixelNeonFlicker: config.pixelNeonFlicker,
-          pixelNeonDecoration: config.pixelNeonDecoration
+          pixelNeonDecoration: config.pixelNeonDecoration,
+          nebulaDensity: config.nebulaDensity,
+          nebulaGlow: config.nebulaGlow,
+          nebulaStars: config.nebulaStars,
+          nebulaBand: config.nebulaBand,
+          rippleFrequency: config.rippleFrequency,
+          rippleCaustic: config.rippleCaustic,
+          rippleRefraction: config.rippleRefraction,
+          rippleFlow: config.rippleFlow,
+          obsidianFacet: config.obsidianFacet,
+          obsidianWidth: config.obsidianWidth,
+          obsidianReflection: config.obsidianReflection,
+          obsidianSharpness: config.obsidianSharpness,
+          dawnFog: config.dawnFog,
+          dawnSunGlow: config.dawnSunGlow,
+          dawnHorizon: config.dawnHorizon,
+          dawnSunSize: config.dawnSunSize,
+          cyberCircuit: config.cyberCircuit,
+          cyberMatrix: config.cyberMatrix,
+          cyberFlicker: config.cyberFlicker,
+          cyberEdgeGlow: config.cyberEdgeGlow,
+          jadeVein: config.jadeVein,
+          jadeMineral: config.jadeMineral,
+          jadeGold: config.jadeGold,
+          jadeTranslucency: config.jadeTranslucency,
+          silkFold: config.silkFold,
+          silkFoldDepth: config.silkFoldDepth,
+          silkSheen: config.silkSheen,
+          silkFlow: config.silkFlow,
+          lavaCrack: config.lavaCrack,
+          lavaHeat: config.lavaHeat,
+          lavaCrystal: config.lavaCrystal,
+          lavaGlow: config.lavaGlow
         }
       }
       function skinPreviewDataUrl(config, preset) {
@@ -4271,14 +4595,21 @@
             skinSecondaryColor: d.skinSecondaryColor
           }
         }
-        return {
-          pixelNeonSize: d.pixelNeonSize,
-          pixelNeonDensity: d.pixelNeonDensity,
-          pixelNeonFlicker: d.pixelNeonFlicker,
-          pixelNeonDecoration: d.pixelNeonDecoration,
-          skinPrimaryColor: d.skinPrimaryColor,
-          skinSecondaryColor: d.skinSecondaryColor
+        if (preset === 'pixel-neon') {
+          return {
+            pixelNeonSize: d.pixelNeonSize,
+            pixelNeonDensity: d.pixelNeonDensity,
+            pixelNeonFlicker: d.pixelNeonFlicker,
+            pixelNeonDecoration: d.pixelNeonDecoration,
+            skinPrimaryColor: d.skinPrimaryColor,
+            skinSecondaryColor: d.skinSecondaryColor
+          }
         }
+        const patch = {}
+        for (const key of SKIN_PRESET_TUNING[preset] ?? []) patch[key] = d[key]
+        patch.skinPrimaryColor = d.skinPrimaryColor
+        patch.skinSecondaryColor = d.skinSecondaryColor
+        return patch
       }
       function skinCustomSnapshot(config, preset) {
         const patch = {}
@@ -4580,7 +4911,7 @@
         },
         skin: {
           composerSkin: false,
-          composerSkinPreset: 'frost',
+          composerSkinPreset: 'frosted-crystal',
           composerSkinImage: '',
           composerSkinVeil: 35,
           skinPrimaryColor: '#bfe4f2',
@@ -4618,7 +4949,39 @@
           pixelNeonSize: 8,
           pixelNeonDensity: 55,
           pixelNeonFlicker: 2,
-          pixelNeonDecoration: 'none'
+          pixelNeonDecoration: 'none',
+          nebulaDensity: 55,
+          nebulaGlow: 60,
+          nebulaStars: 45,
+          nebulaBand: 55,
+          rippleFrequency: 50,
+          rippleCaustic: 55,
+          rippleRefraction: 50,
+          rippleFlow: 45,
+          obsidianFacet: 55,
+          obsidianWidth: 45,
+          obsidianReflection: 60,
+          obsidianSharpness: 55,
+          dawnFog: 55,
+          dawnSunGlow: 50,
+          dawnHorizon: 50,
+          dawnSunSize: 40,
+          cyberCircuit: 50,
+          cyberMatrix: 55,
+          cyberFlicker: 35,
+          cyberEdgeGlow: 50,
+          jadeVein: 50,
+          jadeMineral: 55,
+          jadeGold: 45,
+          jadeTranslucency: 55,
+          silkFold: 55,
+          silkFoldDepth: 50,
+          silkSheen: 55,
+          silkFlow: 45,
+          lavaCrack: 55,
+          lavaHeat: 55,
+          lavaCrystal: 50,
+          lavaGlow: 55
         },
         frostSnow: {
           frostSnow: false,
@@ -4657,7 +5020,7 @@
         background: {
           appBackground: false,
           appBackgroundScope: 'both',
-          appBackgroundPreset: 'aurora',
+          appBackgroundPreset: 'nebula',
           appBackgroundImage: '',
           appBackgroundVeil: 55
         },
@@ -6341,6 +6704,7 @@
         if (stateNode) {
           stateNode.textContent = saved ? t('skinSavedState') : t('skinNoSaved')
         }
+        renderSkinMaterialControls(config, preset)
       }
 
       /**
@@ -6464,7 +6828,39 @@
         'pixelNeonSize',
         'pixelNeonDensity',
         'pixelNeonFlicker',
-        'pixelNeonDecoration'
+        'pixelNeonDecoration',
+        'nebulaDensity',
+        'nebulaGlow',
+        'nebulaStars',
+        'nebulaBand',
+        'rippleFrequency',
+        'rippleCaustic',
+        'rippleRefraction',
+        'rippleFlow',
+        'obsidianFacet',
+        'obsidianWidth',
+        'obsidianReflection',
+        'obsidianSharpness',
+        'dawnFog',
+        'dawnSunGlow',
+        'dawnHorizon',
+        'dawnSunSize',
+        'cyberCircuit',
+        'cyberMatrix',
+        'cyberFlicker',
+        'cyberEdgeGlow',
+        'jadeVein',
+        'jadeMineral',
+        'jadeGold',
+        'jadeTranslucency',
+        'silkFold',
+        'silkFoldDepth',
+        'silkSheen',
+        'silkFlow',
+        'lavaCrack',
+        'lavaHeat',
+        'lavaCrystal',
+        'lavaGlow'
       ]
 
       function skinGallerySignatureFor(config, library) {
@@ -7124,14 +7520,14 @@
         ) {
           return { appBackground: true }
         }
-        return { appBackground: true, appBackgroundPreset: 'aurora' }
+        return { appBackground: true, appBackgroundPreset: 'nebula' }
       }
 
       function enableSkinPatch(config) {
         if (skinPresetPaints(config?.composerSkinPreset, config?.composerSkinImage)) {
           return { composerSkin: true }
         }
-        return { composerSkin: true, composerSkinPreset: 'frost' }
+        return { composerSkin: true, composerSkinPreset: 'frosted-crystal' }
       }
 
       /*
