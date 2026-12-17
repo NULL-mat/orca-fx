@@ -29,7 +29,12 @@ import type {
   UiStatusDiagnostics
 } from '../protocol'
 import { METAL_DEFAULTS, sanitizeMetalConfig } from './liquid-metal'
-import { CRYSTAL_DEFAULTS, sanitizeCrystalPatch } from './frosted-crystal'
+import {
+  SKIN_STUDIO_DEFAULTS,
+  migrateSkinStudioConfig,
+  sanitizeSkinStudioPatch,
+  type SkinStudioConfig
+} from './skin-studio'
 import { FROST_SNOW_DEFAULTS, sanitizeFrostSnowPatch } from './frost-snow'
 import { CARET_GLOW_DEFAULTS, sanitizeCaretGlowPatch } from './caret-glow'
 import { resolveOrcaDataDir } from '../data/orca-db'
@@ -163,7 +168,7 @@ const DEFAULTS: UiConfig = {
   composerSkinPreset: 'frost',
   composerSkinImage: '',
   composerSkinVeil: 35,
-  ...CRYSTAL_DEFAULTS,
+  ...SKIN_STUDIO_DEFAULTS,
   ...FROST_SNOW_DEFAULTS,
   ...CARET_GLOW_DEFAULTS,
   appBackground: false,
@@ -492,9 +497,28 @@ function sanitizePatch(
       DEFAULTS.composerSkinVeil
     )
   }
-  // The crystal controls are flat config keys like every other effect; the
-  // sanitiser only touches the fields a patch actually named.
-  Object.assign(clean, sanitizeCrystalPatch(patch))
+  // The crystal controls, the shared studio controls and the three new
+  // procedural materials all use flat config keys, like every other effect;
+  // the sanitiser only touches the fields a patch actually named.
+  Object.assign(clean, sanitizeSkinStudioPatch(patch))
+  // Backward compatibility: a panel build or an old config that writes only
+  // `crystalColor` / `crystalPlacement` still drives the shared studio keys
+  // when the same patch did not name them explicitly.
+  const studioPatch = patch as Partial<Record<keyof UiConfig, unknown>>
+  if (studioPatch.crystalColor !== undefined && studioPatch.skinPrimaryColor === undefined) {
+    clean.skinPrimaryColor = clean.crystalColor
+  }
+  if (studioPatch.crystalPlacement !== undefined && studioPatch.skinPlacement === undefined) {
+    const placement = clean.crystalPlacement
+    clean.skinPlacement =
+      placement === 'bottom-left'
+        ? 'bottom-left'
+        : placement === 'top-right'
+          ? 'top-right'
+          : placement === 'all'
+            ? 'four-corners'
+            : 'diagonal'
+  }
   // Frost & Snow is a standalone effect with flat config keys, like the
   // crystal controls; the sanitiser only touches the fields a patch named.
   Object.assign(clean, sanitizeFrostSnowPatch(patch))
@@ -660,7 +684,16 @@ export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
     if (raw.beamTheme === undefined && typeof raw.beamPalette === 'string') {
       config.beamTheme = PALETTE_TO_THEME[raw.beamPalette as BeamPalette] ?? DEFAULTS.beamTheme
     }
-    return config
+    // Never hand out shared defaults arrays/objects: a caller mutating the
+    // returned config must not change every later read.
+    config.skinFavorites = [...config.skinFavorites]
+    config.skinCustomProfiles = { ...config.skinCustomProfiles }
+    // Backward compatibility: old configs only stored the crystal keys. Map
+    // them onto the shared studio controls without changing the crystal look.
+    return migrateSkinStudioConfig(
+      raw as Record<string, unknown>,
+      config as unknown as SkinStudioConfig
+    ) as unknown as UiConfig
   } catch {
     return { ...DEFAULTS, metal: { ...METAL_DEFAULTS } }
   }

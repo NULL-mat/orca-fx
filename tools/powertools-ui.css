@@ -777,20 +777,23 @@ html[data-powertools-skin="on"] .native-chat-composer-card {
   background-origin: border-box !important;
 }
 
-/* ---- frosted crystal --------------------------------------------------- */
+/* ---- procedural skin studio -------------------------------------------- */
 
 /*
- * The frost is a canvas child, not a background image. `isolation: isolate`
- * makes the composer a stacking context so a z-index:-1 child paints above
- * the card's own background and below its text and buttons. The runtime sets
- * the bitmap size, tracks the card rect and removes the canvas on dispose.
+ * Every procedural skin (frosted crystal, aurora glass, liquid metal, pixel
+ * neon) paints into the same canvas child, not a background image.
+ * `isolation: isolate` makes the composer a stacking context so a z-index:-1
+ * child paints above the card's own background and below its text and
+ * buttons. The runtime sets the bitmap size, tracks the card rect and removes
+ * the canvas on dispose.
  */
 html[data-powertools-crystal="on"] .native-chat-composer-card {
   position: relative;
   isolation: isolate;
 }
 
-.pt-crystal-canvas {
+.pt-crystal-canvas,
+.pt-skin-studio-canvas {
   position: absolute;
   inset: 0;
   z-index: -1;
