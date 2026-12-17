@@ -60,12 +60,17 @@ export function buildBeamCanvasSource() {
   }
   const engine = window.OrcaBeamFX
   if (!engine) return
-  const VERSION = '4:${build}'
+  const VERSION = '5:${build}'
   const STYLES = engine.STYLES
   const existing = window.__powertoolsBeamCanvas
   if (existing && existing.version === VERSION) {
-    existing.sync()
-    return
+    try {
+      existing.sync()
+      return
+    } catch {
+      // A stale instance from a previous document has no live root; rebuild.
+      try { existing.dispose?.() } catch {}
+    }
   }
   existing?.dispose?.()
 

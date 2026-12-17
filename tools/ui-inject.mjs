@@ -1826,8 +1826,13 @@ export const AGENT_TINT_SOURCE = `(() => {
   };
 
   if (window.__powertoolsAgentTint) {
-    window.__powertoolsAgentTint.apply();
-    return;
+    try {
+      window.__powertoolsAgentTint.apply();
+      return;
+    } catch {
+      // A stale instance from a previous document has no live root; rebuild
+      // below instead of aborting the rest of the injected runtimes.
+    }
   }
 
   let observer = null;
