@@ -1,0 +1,10 @@
+const PORT=9333
+const list=await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()
+const page=list.find(t=>t.type==='page'&&/Metal FX lab/.test(t.title))||list.find(t=>t.type==='page')
+const ws=new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true})})
+let id=0;const pending=new Map();ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data);if(!m.id)return;const j=pending.get(m.id);if(!j)return;pending.delete(m.id);m.error?j.reject(new Error(m.error.message)):j.resolve(m.result)})
+const send=(method,params={})=>new Promise((resolve,reject)=>{id++;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}))})
+const ev=async(e)=>{const r=await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)return {err:r.exceptionDetails.exception?.description||r.exceptionDetails.text};return r.result.value}
+console.log(await ev(`(()=>{window.__d={imgs:[],draw:[]};const P=CanvasRenderingContext2D.prototype;const op=P.putImageData;P.putImageData=function(img,...rest){let n=0,center=0;for(let i=3;i<img.data.length;i+=4)if(img.data[i]>0)n++;const mid=((Math.floor(img.height/2)*img.width+Math.floor(img.width/2))*4)+3;center=img.data[mid];window.__d.imgs.push({w:img.width,h:img.height,nonzero:n,center});return op.call(this,img,...rest)};const od=P.drawImage;P.drawImage=function(src,...rest){let center=null;try{const t=this;const dest=t.canvas;const d=t.getImageData(Math.floor(dest.width/2),Math.floor(dest.height/2),1,1).data;center=null}catch(e){}window.__d.draw.push({srcW:src.width,srcH:src.height,dstW:this.canvas.width,dstH:this.canvas.height});const r=od.call(this,src,...rest);return r};try{window.labMain.render()}catch(e){window.__d.err=String(e&&e.stack||e)}const cv=document.querySelector('#mainBtn canvas.orca-metal-fx-layer');const ctx=cv&&cv.getContext('2d');const d=ctx&&ctx.getImageData(Math.floor(cv.width/2),Math.floor(cv.height/2),1,1).data;return {d:window.__d,px:d&&[...d],dpr:devicePixelRatio}})()`))
+ws.close()

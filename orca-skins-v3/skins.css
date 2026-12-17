@@ -1,0 +1,17 @@
+/* Scope this stylesheet to the original composer, never the application root. */
+[data-fx-skin]{position:relative;isolation:isolate;border-radius:var(--fx-radius,20px);background:var(--fx-base);color:#edf0fa;--fx-edge-a:#a7b4d0;--fx-edge-b:#54586f;--fx-edge-c:#a7b4d0;--fx-base:#151825;--fx-accent:#dce4ff}
+[data-fx-skin]>.orca-material-canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;z-index:-1;pointer-events:none}
+[data-fx-skin][data-fx-render=fallback]>.orca-material-canvas{visibility:hidden}
+/* Only generated layers get clipping; native popovers and menus remain usable. */
+[data-fx-skin]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;border:1px solid transparent;background:linear-gradient(125deg,var(--fx-edge-a),var(--fx-edge-b) 34%,var(--fx-edge-c) 74%,var(--fx-edge-a)) border-box;mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);mask-composite:exclude;box-sizing:border-box}
+[data-fx-skin]::before{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;z-index:1;box-shadow:inset 0 1px 5px color-mix(in srgb,var(--fx-edge-a) 65%,transparent),inset 0 -2px 9px color-mix(in srgb,var(--fx-edge-c) 45%,transparent),inset 0 0 20px color-mix(in srgb,var(--fx-edge-b) 30%,transparent)}
+[data-fx-skin=nebula]{--fx-base:#14172f;--fx-edge-a:#a79aff;--fx-edge-b:#565dc0;--fx-edge-c:#d1a9ff;--fx-accent:#dedaff}
+[data-fx-skin=ripple]{--fx-base:#122b43;--fx-edge-a:#c3edff;--fx-edge-b:#4a87b6;--fx-edge-c:#7bd3ff;--fx-accent:#d2edff}
+[data-fx-skin=obsidian]{--fx-base:#090d16;--fx-edge-a:#c0cde8;--fx-edge-b:#353c4f;--fx-edge-c:#9db0ce;--fx-accent:#e0e7f8}
+[data-fx-skin=dawn]{--fx-base:#33354f;--fx-edge-a:#d8d4ff;--fx-edge-b:#8585a8;--fx-edge-c:#ffd4c0;--fx-accent:#eee2ff}
+[data-fx-skin=cyber]{--fx-base:#101629;--fx-edge-a:#29e9ff;--fx-edge-b:#766af0;--fx-edge-c:#ff89e0;--fx-accent:#ffd2f3}
+[data-fx-skin=jade]{--fx-base:#10312e;--fx-edge-a:#e8dba8;--fx-edge-b:#6eb9a6;--fx-edge-c:#f2e0af;--fx-accent:#fff0cd}
+[data-fx-skin=silk]{--fx-base:#292c49;--fx-edge-a:#dfdbff;--fx-edge-b:#7779b6;--fx-edge-c:#e0d1f4;--fx-accent:#e6e1ff}
+[data-fx-skin=lava]{--fx-base:#20181c;--fx-edge-a:#ffca7b;--fx-edge-b:#ad573a;--fx-edge-c:#ff984c;--fx-accent:#ffddc4}
+/* Optional glow only; remove this class if the host has its own border-beam effect. */
+.orca-material-glow{box-shadow:0 0 16px color-mix(in srgb,var(--fx-edge-a) 18%,transparent),0 5px 18px #0004}

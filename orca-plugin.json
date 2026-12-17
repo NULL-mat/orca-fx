@@ -1,0 +1,258 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "fx",
+  "name": "FX for Orca",
+  "version": "0.2.0",
+  "description": "FX for Orca（Orca FX）：组件 UI 特效、动态光效、背景与本地用量遥测的 Orca 插件。",
+  "author": {
+    "name": "NULL-mat",
+    "url": "https://github.com/NULL-mat"
+  },
+  "repository": "https://github.com/NULL-mat/orca-fx",
+  "license": "MIT",
+  "homepage": "https://github.com/NULL-mat/orca-fx",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "FX for Orca effects hub with UI effect cards and liquid metal preview"
+  },
+  "engines": {
+    "orca": ">=1.4.310"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "dashboard",
+        "title": "FX for Orca",
+        "icon": "gauge",
+        "entry": "panels/dashboard/index.html",
+        "ui": "html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "dashboard.summary",
+        "title": "FX for Orca：显示用量摘要"
+      },
+      {
+        "id": "ui.toggleCompact",
+        "title": "FX for Orca：切换紧凑界面"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "quota",
+        "text": "Token --",
+        "icon": "gauge",
+        "tooltip": "FX for Orca：本地用量"
+      },
+      {
+        "id": "ui",
+        "text": "界面",
+        "icon": "layers",
+        "tooltip": "FX for Orca 界面：注入器状态"
+      }
+    ],
+    "themes": [
+      {
+        "id": "powertools-graphite",
+        "title": "FX for Orca 石墨（深色）",
+        "path": "themes/powertools-graphite.json"
+      },
+      {
+        "id": "powertools-paper",
+        "title": "FX for Orca 纸张（浅色）",
+        "path": "themes/powertools-paper.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "powertools-graphite",
+        "title": "FX for Orca 石墨（深色）",
+        "path": "terminal/powertools-graphite.json"
+      },
+      {
+        "id": "powertools-paper",
+        "title": "FX for Orca 纸张（浅色）",
+        "path": "terminal/powertools-paper.json"
+      }
+    ],
+    "settings": [
+      {
+        "key": "refreshSeconds",
+        "title": "刷新间隔（秒）",
+        "description": "状态栏与面板的自动刷新间隔。",
+        "type": "integer",
+        "default": 15,
+        "minimum": 5,
+        "maximum": 300
+      },
+      {
+        "key": "language",
+        "title": "语言",
+        "description": "面板语言；自动跟随 Orca。",
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "zh-CN",
+          "en"
+        ],
+        "enumLabels": [
+          "自动",
+          "简体中文",
+          "English"
+        ]
+      },
+      {
+        "key": "currency",
+        "title": "显示币种",
+        "description": "估算费用的显示币种。",
+        "type": "string",
+        "default": "USD",
+        "enum": [
+          "USD",
+          "CNY"
+        ],
+        "enumLabels": [
+          "USD（$）",
+          "CNY（¥）"
+        ]
+      },
+      {
+        "key": "usdToCny",
+        "title": "USD → CNY 汇率",
+        "description": "仅当币种为 CNY 时使用。",
+        "type": "number",
+        "default": 7.2,
+        "minimum": 0.01,
+        "maximum": 100
+      },
+      {
+        "key": "guardMode",
+        "title": "守卫模式",
+        "description": "off 不评估；audit 只记录；enforce 对 Claude Code 的工具调用按规则拦截。默认只审计。",
+        "type": "string",
+        "default": "audit",
+        "enum": [
+          "off",
+          "audit",
+          "enforce"
+        ],
+        "enumLabels": [
+          "关闭",
+          "仅审计",
+          "审计并拦截"
+        ]
+      },
+      {
+        "key": "guardShell",
+        "title": "灾难性 Shell 命令规则",
+        "description": "R1：识别 rm -rf /、mkfs、格式化磁盘等命令；enforce 模式下拦截。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "guardSecrets",
+        "title": "敏感文件读取规则",
+        "description": "R2：识别 .env、id_rsa、*.pem 等读取；v1 只审计，不拦截。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "terminalGuard",
+        "title": "终端写入守卫",
+        "description": "R3：拦截 Orca 发起的灾难性终端写入。默认关闭；只覆盖 Orca/CLI 写入，不覆盖人手输入。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "auditEnabled",
+        "title": "记录工具/终端审计",
+        "description": "把 hook 事件写入插件数据目录的 audit.jsonl；不写 Orca 数据库，不存正文与凭据。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "auditDetail",
+        "title": "审计详情",
+        "description": "meta 只存元数据；summary 额外存脱敏摘要（命令首行/文件名）。",
+        "type": "string",
+        "default": "meta",
+        "enum": [
+          "meta",
+          "summary"
+        ],
+        "enumLabels": [
+          "仅元数据",
+          "含脱敏摘要"
+        ]
+      },
+      {
+        "key": "auditMaxEntries",
+        "title": "审计读取上限",
+        "description": "audit.list 最多返回的条数；写盘仍按大小轮转。",
+        "type": "integer",
+        "default": 2000,
+        "minimum": 200,
+        "maximum": 20000
+      },
+      {
+        "key": "auditRotateMiB",
+        "title": "审计轮转大小（MiB）",
+        "description": "单个 audit.jsonl 超过该大小时轮转为 audit.1.jsonl，最多保留两份。",
+        "type": "integer",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 16
+      },
+      {
+        "key": "journalLedger",
+        "title": "Journal 会话账本（实验）",
+        "description": "只读打开 Orca 内部的 agent-session-domain.db，读取 journal_items 中的会话、工具调用、问题、差异与压缩事件，并用 callIdHash 把审计事件精确归属到会话。仅返回工具名、状态、时间、哈希 ID、脱敏文件名与计数，不返回提示、消息正文、工具输入/输出、diff 补丁或问题文本。该表是 Orca 内部非公开 schema，升级后可能失效；默认关闭。",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.tool.before"
+      },
+      {
+        "event": "agent.tool.after"
+      },
+      {
+        "event": "terminal.send"
+      },
+      {
+        "event": "agent.prompt.before"
+      },
+      {
+        "event": "agent.launch.before"
+      },
+      {
+        "event": "editor.save.before"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "agent:read"
+    }
+  ]
+}

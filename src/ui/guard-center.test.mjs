@@ -1,0 +1,660 @@
+// Guard Center UI tests. The module is a classic script, so jsdom evaluates it
+// directly. A stub `OrcaFxGuardOps` supplies the model; the UI must never
+// invent sessions, topology nodes, metrics or replay states on its own.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { JSDOM } from 'jsdom'
+
+const source = readFileSync(
+  new URL('../../panels/dashboard/guard-center.js', import.meta.url),
+  'utf8'
+)
+const paletteSource = readFileSync(
+  new URL('../../panels/dashboard/agent-palette.js', import.meta.url),
+  'utf8'
+)
+const html = readFileSync(
+  new URL('../../panels/dashboard/index.html', import.meta.url),
+  'utf8'
+)
+const css = readFileSync(
+  new URL('../../panels/dashboard/visual.css', import.meta.url),
+  'utf8'
+)
+
+const BASE = 1_760_000_000_000
+
+/* Mirrors the real `OrcaFxGuardOps` model: `stats`, real session field names,
+ * a flat linked timeline, a `topologyFor(model, id)` session graph and a
+ * cursor-based `replayAt(model, id, at)`. */
+const SESSIONS = [
+  {
+    id: 's1',
+    agent: 'claude',
+    title: 'Guard center UI',
+    state: 'working',
+    stateStartedAt: BASE - 125000,
+    workspaceId: '/w/orca',
+    workspaceName: 'orca/guard-center',
+    terminal: 'term-a',
+    currentPhase: 'tool',
+    recentAction: 'Edit guard-center.js',
+    toolCount: 2,
+    mapping: 'terminal',
+    meta: { runningMs: 125000 }
+  },
+  {
+    id: 's2',
+    agent: 'codex',
+    title: 'Data model',
+    state: 'waiting',
+    stateStartedAt: BASE - 300000,
+    workspaceId: '/w/orca',
+    workspaceName: 'orca/guard-ops',
+    terminal: 'term-b',
+    currentPhase: 'waiting',
+    recentAction: 'Await approval',
+    toolCount: 1,
+    mapping: 'agent-workspace',
+    meta: {}
+  },
+  {
+    id: 's3',
+    agent: 'claude',
+    title: 'Docs',
+    state: 'done',
+    stateStartedAt: BASE - 600000,
+    workspaceId: '/w/docs',
+    workspaceName: 'orca/docs',
+    terminal: 'term-c',
+    currentPhase: 'done',
+    recentAction: 'Updated README',
+    toolCount: 1,
+    mapping: 'terminal',
+    meta: { runningMs: 420000 }
+  }
+]
+
+const TIMELINE = [
+  { id: 'e1', sessionId: 's1', at: BASE - 120000, phase: 'prompt', status: 'ok', label: 'Prompt', terminal: 'term-a' },
+  {
+    id: 'e2',
+    sessionId: 's1',
+    at: BASE - 60000,
+    phase: 'tool',
+    status: 'working',
+    label: 'Read file',
+    tool: 'Read',
+    terminal: 'term-a'
+  },
+  {
+    id: 'e3',
+    sessionId: 's1',
+    at: BASE - 20000,
+    phase: 'guard-deny',
+    status: 'denied',
+    label: 'Guard deny',
+    rule: 'R1',
+    terminal: 'term-a'
+  },
+  { id: 'f1', sessionId: 's2', at: BASE - 290000, phase: 'prompt', status: 'ok', label: 'Prompt', terminal: 'term-b' },
+  {
+    id: 'f2',
+    sessionId: 's2',
+    at: BASE - 240000,
+    phase: 'waiting',
+    status: 'waiting',
+    label: 'Approval wait',
+    terminal: 'term-b'
+  }
+]
+
+const RAW_TIMELINE = [
+  ...TIMELINE,
+  {
+    id: 'a1',
+    sessionId: 's1',
+    at: BASE - 40000,
+    phase: null,
+    status: 'risk',
+    label: 'R2 credential read',
+    tool: 'Read',
+    rule: 'R2',
+    terminal: 'term-a',
+    decision: 'observe'
+  },
+  {
+    id: 'a2',
+    sessionId: 's2',
+    at: BASE - 50000,
+    phase: null,
+    status: 'risk',
+    label: 'R1 terminal guard',
+    tool: 'input',
+    rule: 'R1',
+    terminal: 'term-b',
+    decision: 'observe'
+  }
+]
+
+const TOPOLOGY = {
+  s1: {
+    sessionId: 's1',
+    mapping: 'terminal',
+    unsupported: [],
+    nodes: [
+      {
+        id: 'session:s1',
+        type: 'session',
+        label: 'Guard center UI',
+        detail: 'working',
+        status: 'working',
+        at: BASE - 125000,
+        meta: { agent: 'claude', terminal: 'term-a', mapping: 'terminal' }
+      },
+      {
+        id: 'e1',
+        type: 'prompt',
+        label: 'Prompt',
+        detail: null,
+        status: 'ok',
+        at: BASE - 120000,
+        meta: { agent: 'claude', terminal: 'term-a' }
+      },
+      {
+        id: 'e2',
+        type: 'read',
+        label: 'Read file',
+        detail: null,
+        status: 'ok',
+        at: BASE - 60000,
+        meta: { agent: 'claude', terminal: 'term-a', tool: 'Read', auditKey: 'k2' }
+      },
+      {
+        id: 'e3',
+        type: 'rule',
+        label: 'Guard deny',
+        detail: 'R1',
+        status: 'denied',
+        at: BASE - 20000,
+        meta: { agent: 'claude', terminal: 'term-a', rule: 'R1' }
+      }
+    ],
+    edges: [
+      { from: 'session:s1', to: 'e1', active: false, status: 'ok' },
+      { from: 'e1', to: 'e2', active: false, status: 'ok' },
+      { from: 'e2', to: 'e3', active: true, status: 'denied' }
+    ]
+  },
+  s2: {
+    sessionId: 's2',
+    mapping: 'agent-workspace',
+    unsupported: [],
+    nodes: [
+      {
+        id: 'session:s2',
+        type: 'session',
+        label: 'Data model',
+        detail: 'waiting',
+        status: 'waiting',
+        at: BASE - 300000,
+        meta: { agent: 'codex', terminal: 'term-b', mapping: 'agent-workspace' }
+      },
+      {
+        id: 'f1',
+        type: 'prompt',
+        label: 'Prompt',
+        detail: null,
+        status: 'ok',
+        at: BASE - 290000,
+        meta: { agent: 'codex', terminal: 'term-b' }
+      },
+      {
+        id: 'f2',
+        type: 'waiting',
+        label: 'Approval wait',
+        detail: null,
+        status: 'waiting',
+        at: BASE - 240000,
+        meta: { agent: 'codex', terminal: 'term-b' }
+      }
+    ],
+    edges: [
+      { from: 'session:s2', to: 'f1', active: false, status: 'ok' },
+      { from: 'f1', to: 'f2', active: true, status: 'waiting' }
+    ]
+  }
+}
+
+function topologyPrefix(sessionId, cursor) {
+  const topology = TOPOLOGY[sessionId]
+  if (!topology) return { nodes: [], edges: [] }
+  const sessionNode = topology.nodes[0]
+  const events = TIMELINE.filter(
+    (event) => event.sessionId === sessionId && event.at <= cursor
+  )
+  const nodes = [sessionNode]
+  const edges = []
+  let previous = sessionNode.id
+  for (const event of events) {
+    const node = topology.nodes.find((item) => item.id === event.id)
+    if (!node) continue
+    nodes.push(node)
+    edges.push({
+      from: previous,
+      to: node.id,
+      active: false,
+      status: event.status
+    })
+    previous = node.id
+  }
+  if (edges.length) edges[edges.length - 1].active = true
+  return { nodes, edges }
+}
+
+function stubModel() {
+  return {
+    stats: {
+      sessions: 3,
+      working: 1,
+      done: 1,
+      waiting: 1,
+      toolCalls: 4,
+      auditEvents: 3,
+      riskEvents: 1,
+      deniedEvents: 0,
+      dropped: 0
+    },
+    sessions: SESSIONS,
+    timeline: TIMELINE,
+    rawTimeline: RAW_TIMELINE,
+    coverage: {
+      exactSessionLink: false,
+      filePaths: false,
+      subAgents: false,
+      replayHistory: false,
+      notes: [
+        'Audit and phase events carry no real session id; sessions link by terminal hash then agent + workspace.'
+      ]
+    }
+  }
+}
+
+function stubOps(model) {
+  return {
+    buildModel: () => model,
+    topologyFor: (value, sessionId) => TOPOLOGY[sessionId] || { nodes: [], edges: [] },
+    timelineFor: (value, sessionId) =>
+      (Array.isArray(model.timeline) ? model.timeline : []).filter(
+        (event) => event.sessionId === sessionId
+      ),
+    replayAt: (value, sessionId, cursor) => ({
+      session: model.sessions.find((session) => session.id === sessionId) || null,
+      topology: topologyPrefix(sessionId, cursor),
+      timeline: model.timeline.filter(
+        (event) => event.sessionId === sessionId && event.at <= cursor
+      ),
+      cursor
+    })
+  }
+}
+
+function payload() {
+  return {
+    agents: null,
+    phases: null,
+    audit: {
+      events: [
+        {
+          at: BASE - 20000,
+          terminal: 'term-a',
+          agent: 'claude',
+          ws: '/w/orca',
+          tool: 'Bash',
+          rule: 'R1',
+          decision: 'observe',
+          summary: 'rm -rf build'
+        }
+      ]
+    },
+    guard: {
+      settings: {
+        guardMode: 'audit',
+        guardShell: true,
+        guardSecrets: true,
+        terminalGuard: false
+      },
+      coverage: {
+        denyAgents: ['claude'],
+        observeOnlyAgents: true,
+        sshWslHooked: false,
+        manualInputHooked: false,
+        nativeApprovals: false
+      }
+    }
+  }
+}
+
+function setup(options = {}) {
+  const dom = new JSDOM(
+    '<!doctype html><html><body><section id="view-guard"><div id="guardCenter"></div></section></body></html>',
+    { runScripts: 'outside-only', pretendToBeVisual: true }
+  )
+  const { window } = dom
+  const reduced = options.reduced === true
+  window.matchMedia = (query) => ({
+    matches: reduced && String(query).indexOf('reduce') >= 0,
+    media: String(query),
+    addEventListener() {},
+    removeEventListener() {}
+  })
+  window.eval(paletteSource)
+  window.eval(source)
+  const root = window.document.getElementById('guardCenter')
+  const calls = { select: [], audit: [], sessions: [], focus: [] }
+  let loadCount = 0
+  const model = options.model || stubModel()
+  const ops = Object.prototype.hasOwnProperty.call(options, 'ops')
+    ? options.ops
+    : stubOps(model)
+  const center = window.OrcaFxGuardCenter.create({
+    root,
+    window,
+    document: window.document,
+    ops,
+    animationsOff: options.animationsOff !== false,
+    language: () => options.language || 'zh-CN',
+    now: () => BASE,
+    loadOps: function () {
+      loadCount += 1
+      return options.loadOps ? options.loadOps() : Promise.resolve(null)
+    },
+    onSelectSession: (session) => calls.select.push(session && session.id),
+    onLocateAudit: (ref) => calls.audit.push(ref),
+    onSessions: (sessions) => calls.sessions.push(sessions),
+    onFocusAudit: () => calls.focus.push(true)
+  })
+  return { dom, window, root, center, calls, model, ops, loadCount: () => loadCount }
+}
+
+function click(window, node) {
+  node.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+}
+
+function text(root, selector) {
+  const node = root.querySelector(selector)
+  return node ? node.textContent.trim() : null
+}
+
+test('renders eight global metrics from the model, not from invented values', () => {
+  const { root, center } = setup()
+  const result = center.render(payload())
+  assert.equal(result.active, true)
+  const metrics = [...root.querySelectorAll('.gc-metric')]
+  assert.deepEqual(
+    metrics.map((node) => node.dataset.metric),
+    ['sessions', 'working', 'done', 'waiting', 'toolCalls', 'auditEvents', 'risk', 'dropped']
+  )
+  assert.deepEqual(
+    metrics.map((node) => node.querySelector('.gc-metric__value').textContent),
+    ['3', '1', '1', '1', '4', '3', '1', '0']
+  )
+  assert.equal(root.querySelector('#guardSummary'), root.querySelector('[data-gc="metrics"]'))
+})
+
+test('robot cards publish the shared agent accent and keep state separate', () => {
+  const { root, window, center } = setup()
+  center.render(payload())
+  const palette = window.OrcaFxAgentPalette
+  assert.ok(palette, 'the panel palette is loaded')
+
+  const claude = root.querySelector('[data-session-id="s1"]')
+  const codex = root.querySelector('[data-session-id="s2"]')
+  assert.equal(claude.dataset.agent, 'claude')
+  assert.equal(claude.dataset.agentKey, 'claude')
+  assert.equal(claude.dataset.agentKnown, 'true')
+  assert.equal(claude.style.getPropertyValue('--agent-accent'), palette.colorFor('claude', 'dark'))
+  assert.equal(
+    claude.style.getPropertyValue('--agent-accent-soft'),
+    palette.softFor('claude', 'dark')
+  )
+  // The older guard variable stays in step; no second colour map is consulted.
+  assert.equal(
+    claude.style.getPropertyValue('--gc-agent-accent'),
+    palette.colorFor('claude', 'dark')
+  )
+
+  assert.equal(codex.dataset.agent, 'codex')
+  assert.equal(codex.style.getPropertyValue('--agent-accent'), palette.colorFor('codex', 'dark'))
+  assert.notEqual(
+    claude.style.getPropertyValue('--agent-accent'),
+    codex.style.getPropertyValue('--agent-accent')
+  )
+
+  // State is its own attribute/colour, never the agent accent.
+  assert.equal(claude.dataset.state, 'working')
+  assert.equal(codex.dataset.state, 'waiting')
+  assert.match(css, /\.gc-robot__agent\s*\{[^}]*var\(--agent-accent/)
+})
+
+test('renders one industrial robot card per real session with search and state filters', () => {
+  const { root, center } = setup()
+  center.render(payload())
+  const cards = [...root.querySelectorAll('.gc-robot')]
+  assert.equal(cards.length, 3)
+  assert.deepEqual(
+    cards.map((card) => card.dataset.sessionId),
+    ['s1', 's2', 's3']
+  )
+  const first = cards[0]
+  assert.match(first.textContent, /claude/)
+  assert.match(first.textContent, /Guard center UI/)
+  assert.match(first.textContent, /orca\/guard-center/)
+  assert.match(first.textContent, /Edit guard-center\.js/)
+  assert.equal(first.dataset.state, 'working')
+  assert.match(first.querySelector('.gc-robot__svg').outerHTML, /gc-eye/)
+
+  const search = root.querySelector('[data-gc="search"]')
+  search.value = 'docs'
+  search.dispatchEvent(new root.ownerDocument.defaultView.Event('input', { bubbles: true }))
+  assert.equal(root.querySelectorAll('.gc-robot').length, 1)
+  assert.equal(root.querySelector('.gc-robot').dataset.sessionId, 's3')
+
+  search.value = ''
+  search.dispatchEvent(new root.ownerDocument.defaultView.Event('input', { bubbles: true }))
+  const waiting = root.querySelector('.gc-metric[data-metric="waiting"]')
+  click(root.ownerDocument.defaultView, waiting)
+  assert.equal(root.querySelectorAll('.gc-robot').length, 1)
+  assert.equal(root.querySelector('.gc-robot').dataset.sessionId, 's2')
+  assert.equal(waiting.getAttribute('aria-pressed'), 'true')
+  click(root.ownerDocument.defaultView, waiting)
+  assert.equal(root.querySelectorAll('.gc-robot').length, 3)
+})
+
+test('selecting a session updates the command center, safety and timeline', () => {
+  const { root, window, center, calls } = setup()
+  center.render(payload())
+  const first = root.querySelector('[data-session-id="s1"]')
+  assert.ok(first.classList.contains('is-selected'))
+  assert.equal(text(root, '[data-gc="command-title"]'), 'Guard center UI · claude')
+  assert.equal(root.querySelectorAll('.gc-step').length, 3)
+  assert.equal(root.querySelectorAll('.gc-node').length, 4)
+
+  click(window, root.querySelector('[data-session-id="s2"]'))
+  assert.deepEqual(calls.select, ['s2'])
+  assert.ok(root.querySelector('[data-session-id="s2"]').classList.contains('is-selected'))
+  assert.equal(text(root, '[data-gc="command-title"]'), 'Data model · codex')
+  assert.equal(root.querySelectorAll('.gc-step').length, 2)
+  assert.equal(root.querySelectorAll('.gc-node').length, 3)
+  assert.equal(root.querySelector('#guardModeBanner').dataset.mode, 'audit')
+  assert.match(text(root, '#guardModeBanner'), /仅审计/)
+  assert.equal(
+    root.querySelector('#guardAttention').children.length,
+    1
+  )
+})
+
+test('clicking a topology node shows its real event and locates the audit record', () => {
+  const { root, window, center, calls } = setup()
+  center.render(payload())
+  const node = root.querySelector('[data-node-id="e2"]')
+  assert.ok(node)
+  click(window, node)
+  assert.equal(root.querySelector('[data-node-id="e2"]').classList.contains('is-selected'), true)
+  assert.equal(center.getState().selectedNodeId, 'e2')
+  assert.equal(center.getState().replayIndex, 1)
+  assert.equal(root.querySelector('.gc-step.is-current').dataset.timelineIndex, '1')
+  const detail = root.querySelector('[data-gc="node-detail"]')
+  assert.match(detail.textContent, /Read file/)
+  assert.match(detail.textContent, /read/)
+  assert.match(detail.textContent, /claude/)
+  const locate = detail.querySelector('[data-gc-action="locate-audit"]')
+  assert.ok(locate)
+  click(window, locate)
+  assert.equal(calls.audit.length, 1)
+  assert.equal(calls.audit[0].auditKey, 'k2')
+})
+
+test('replay walks only loaded events and states when history is truncated', () => {
+  const { root, window, center } = setup()
+  center.render(payload())
+  const scrub = root.querySelector('[data-gc="scrub"]')
+  assert.equal(scrub.max, '2')
+  assert.equal(scrub.value, '2')
+  assert.equal(text(root, '[data-gc="replay-pos"]'), '3 / 3')
+  const history = root.querySelector('[data-gc="history-note"]')
+  assert.equal(history.hidden, false)
+  assert.match(history.textContent, /更早的历史/)
+
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  assert.equal(center.getState().replayIndex, 1)
+  assert.equal(text(root, '[data-gc="replay-pos"]'), '2 / 3')
+  click(window, root.querySelector('[data-gc-action="replay-next"]'))
+  assert.equal(center.getState().replayIndex, 2)
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  assert.equal(center.getState().replayIndex, 0)
+
+  scrub.value = '1'
+  scrub.dispatchEvent(new window.Event('input', { bubbles: true }))
+  assert.equal(center.getState().replayIndex, 1)
+
+  click(window, root.querySelector('[data-gc-action="replay-live"]'))
+  assert.equal(center.getState().replayIndex, 2)
+  assert.equal(root.querySelector('.gc-step.is-current').dataset.timelineIndex, '2')
+})
+
+test('an unavailable data layer is explicit and fabricates nothing', async () => {
+  const { root, center, loadCount } = setup({ ops: null, loadOps: () => Promise.resolve(null) })
+  const first = center.render(payload())
+  assert.equal(first.active, false)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.match(text(root, '[data-gc="unavailable-title"]'), /数据层不可用/)
+  const metricsHost = root.querySelector('[data-gc="metrics"]')
+  assert.ok(!metricsHost || metricsHost.hidden === true)
+  assert.equal(root.querySelectorAll('.gc-robot').length, 0)
+  assert.equal(root.querySelectorAll('.gc-node').length, 0)
+  assert.equal(root.querySelectorAll('.gc-step').length, 0)
+  assert.equal(loadCount(), 1)
+})
+
+test('a model with no sessions or topology shows honest empty states', () => {
+  const empty = {
+    stats: { sessions: 0, working: 0, done: 0, waiting: 0, toolCalls: 0, auditEvents: 0, riskEvents: 0, deniedEvents: 0, dropped: 0 },
+    sessions: [],
+    timeline: [],
+    rawTimeline: [],
+    coverage: { exactSessionLink: false, replayHistory: false, notes: [] }
+  }
+  const { root, center } = setup({ model: empty, ops: stubOps(empty) })
+  center.render({ audit: { events: [] }, guard: null })
+  assert.match(text(root, '[data-gc="robots"]'), /没有可见的 Agent 会话/)
+  assert.match(text(root, '[data-gc="topology-empty"]'), /没有真实的拓扑节点/)
+  assert.match(text(root, '[data-gc="timeline-track"]'), /没有可回放的已加载事件/)
+  assert.equal(root.querySelectorAll('.gc-step').length, 0)
+})
+
+test('reduced motion and the animations switch stop decorative loops', () => {
+  const { root, window, center } = setup({ reduced: true, animationsOff: false })
+  center.render(payload())
+  assert.equal(root.dataset.reduced, 'true')
+  assert.equal(root.dataset.animations, 'on')
+  const toggle = root.querySelector('[data-gc-action="animations"]')
+  assert.equal(toggle.getAttribute('aria-pressed'), 'false')
+  click(window, toggle)
+  assert.equal(root.dataset.animations, 'off')
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true')
+  assert.match(toggle.textContent, /开启动效/)
+  assert.equal(center.getState().animationsOff, true)
+})
+
+test('metric counters settle on the real value without animation', async () => {
+  const { root, center } = setup({ animationsOff: false, reduced: false })
+  center.render(payload())
+  await new Promise((resolve) => setTimeout(resolve, 520))
+  const values = [...root.querySelectorAll('.gc-metric__value')].map((node) => node.textContent)
+  assert.deepEqual(values, ['3', '1', '1', '1', '4', '3', '1', '0'])
+})
+
+test('the panel wires the center, agents.list and the audit session filter', () => {
+  assert.match(html, /<script src="guard-center\.js"><\/script>/)
+  assert.match(html, /id="guardCenter"/)
+  assert.match(html, /id="auditSession"/)
+  assert.match(html, /id="auditWorkspace"/)
+  assert.match(html, /id="auditCollapse"/)
+  assert.match(html, /call\('agents\.list'/)
+  assert.match(html, /state\.guard\.filters\.session =/)
+  assert.match(html, /function renderGuardCenter\(\)/)
+  assert.match(html, /window\.OrcaFxGuardCenter/)
+  assert.match(html, /onSessions: \(sessions\)/)
+  assert.match(html, /onLocateAudit: \(ref\) => locateAudit\(ref\)/)
+  assert.match(html, /guardSession: '会话'/)
+  assert.match(html, /guardCollapse: '折叠'/)
+  assert.match(html, /guardExpand: '展开'/)
+  assert.match(html, /guardExpand: 'Expand'/)
+  assert.match(html, /is-center-active/)
+})
+
+test('the guard center styles cover states, motion and reduced motion', () => {
+  for (const token of [
+    '.gc-metrics',
+    '.gc-robot',
+    '.gc-canvas',
+    '.gc-node',
+    '.gc-edge',
+    '.gc-edge--spark',
+    '.gc-mode',
+    '.gc-timeline',
+    '.gc-root [hidden]',
+    '.gc-root[data-animations="off"]',
+    '.gc-root[data-paused="true"]'
+  ]) {
+    assert.ok(css.includes(token), `visual.css defines ${token}`)
+  }
+  for (const state of ['working', 'waiting', 'done', 'blocked', 'error', 'offline']) {
+    assert.ok(css.includes(`.gc-robot[data-state="${state}"]`), `robot state ${state} is styled`)
+  }
+  for (const state of ['risk', 'future']) {
+    assert.ok(css.includes(`.gc-node[data-state="${state}"]`), `node state ${state} is styled`)
+  }
+  for (const name of [
+    'gc-breath',
+    'gc-eye-flow',
+    'gc-scan',
+    'gc-wait-pulse',
+    'gc-done-glow',
+    'gc-error-flicker',
+    'gc-shield-pulse',
+    'gc-flow',
+    'gc-node-pulse'
+  ]) {
+    assert.match(css, new RegExp(`@keyframes ${name}\\b`), `keyframes ${name}`)
+  }
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: reduce\) \{\s*\.gc-root \*/,
+    'the guard center has its own reduced-motion block'
+  )
+  assert.match(css, /animation:\s*none !important/)
+})
