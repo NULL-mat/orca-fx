@@ -1950,7 +1950,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="appBackgroundOptions">Orca 背景</h2>
-                <small class="group-hint" data-i18n="appBackgroundHint">为整个 Orca（含标题栏、侧栏、聊天画布和状态栏）或指定区域铺一层背景图</small>
+                <small class="group-hint" data-i18n="appBackgroundHint">为整个 Orca（含标题栏、侧栏、聊天画布和状态栏）或指定区域铺一层背景图或静谧材质</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -1976,6 +1976,20 @@
                   <input id="uiAppBackgroundVeil" type="range" min="0" max="90" step="1" aria-label="遮罩强度" />
                   <input id="uiAppBackgroundVeilValue" type="number" min="0" max="90" step="1" aria-label="遮罩强度数值" />
                 </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiAppBackgroundTexture" data-i18n="appBackgroundTexture">纹理强度</label>
+                <div class="range-row">
+                  <input id="uiAppBackgroundTexture" type="range" min="0" max="100" step="1" aria-label="纹理强度" />
+                  <input id="uiAppBackgroundTextureValue" type="number" min="0" max="100" step="1" aria-label="纹理强度数值" />
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <label class="ui-check">
+                  <input id="uiAppBackgroundMotion" type="checkbox" />
+                  <span data-i18n="appBackgroundMotion">缓慢光影</span>
+                </label>
+                <small data-i18n="appBackgroundMotionHint">仅对静谧材质生效：低幅度、26 秒的缓慢光线变化，静止时无动画</small>
               </div>
               <div class="ui-field ui-field-wide setting-item" data-setting>
                 <label for="uiAppBackgroundFile" data-i18n="appBackgroundImage">自定义图片</label>
@@ -2216,6 +2230,7 @@
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
     <script src="agent-palette.js"></script>
+    <script src="quiet-bg.js"></script>
     <script src="requests-scope.js"></script>
     <script src="guard-ops.js"></script>
     <script src="guard-center.js"></script>
@@ -2905,18 +2920,24 @@
           caretGlowSmoothingValue: '动画平滑程度数值',
           appBackground: '启用背景',
           appBackgroundOptions: 'Orca 背景',
-          appBackgroundHint: '为整个 Orca（含标题栏、侧栏、聊天画布和状态栏）或指定区域铺一层背景图',
+          appBackgroundHint: '为整个 Orca（含标题栏、侧栏、聊天画布和状态栏）或指定区域铺一层背景图或静谧材质',
           appBackgroundScope: '作用范围',
           appBackgroundScopeBoth: '整个 Orca',
           appBackgroundScopeChat: '仅聊天',
           appBackgroundScopeSidebar: '仅侧栏',
           appBackgroundPreset: '背景图',
+          appBackgroundQuiet: '静谧',
+          appBackgroundLibrary: '图库',
           appBackgroundNone: '无背景',
           appBackgroundCustom: '自定义图片',
           appBackgroundImage: '自定义图片',
           appBackgroundClear: '清除',
           appBackgroundVeil: '遮罩强度',
           appBackgroundVeilValue: '遮罩强度数值',
+          appBackgroundTexture: '纹理强度',
+          appBackgroundTextureValue: '纹理强度数值',
+          appBackgroundMotion: '缓慢光影',
+          appBackgroundMotionHint: '仅对静谧材质生效：低幅度、26 秒的缓慢光线变化，静止时无动画',
           appBackgroundImageStored: '已保存自定义图片',
           appBackgroundImageEmpty: '未选择图片',
           appBackgroundNeedsImage: '自定义预设需要先选择图片',
@@ -3818,18 +3839,24 @@
           caretGlowSmoothingValue: 'Motion smoothing value',
           appBackground: 'Enable background',
           appBackgroundOptions: 'Orca background',
-          appBackgroundHint: 'Paint a background across the whole Orca window (titlebar, sidebar, canvas and status bar) or a chosen region',
+          appBackgroundHint: 'Paint a background image or quiet material across the whole Orca window (titlebar, sidebar, canvas and status bar) or a chosen region',
           appBackgroundScope: 'Scope',
           appBackgroundScopeBoth: 'Whole Orca',
           appBackgroundScopeChat: 'Chat only',
           appBackgroundScopeSidebar: 'Sidebar only',
           appBackgroundPreset: 'Image',
+          appBackgroundQuiet: 'Quiet',
+          appBackgroundLibrary: 'Library',
           appBackgroundNone: 'None',
           appBackgroundCustom: 'Custom image',
           appBackgroundImage: 'Custom image',
           appBackgroundClear: 'Clear',
           appBackgroundVeil: 'Veil strength',
           appBackgroundVeilValue: 'Veil strength value',
+          appBackgroundTexture: 'Texture strength',
+          appBackgroundTextureValue: 'Texture strength value',
+          appBackgroundMotion: 'Slow light drift',
+          appBackgroundMotionHint: 'Quiet materials only: a subtle 26-second light drift; static when off',
           appBackgroundImageStored: 'Custom image saved',
           appBackgroundImageEmpty: 'No image selected',
           appBackgroundNeedsImage: 'Choose an image for the custom preset',
@@ -5225,7 +5252,9 @@
           appBackgroundScope: 'both',
           appBackgroundPreset: 'nebula',
           appBackgroundImage: '',
-          appBackgroundVeil: 55
+          appBackgroundVeil: 55,
+          appBackgroundTexture: 100,
+          appBackgroundMotion: false
         },
         sidebar: {
           sidebarBeam: true,
@@ -5369,6 +5398,8 @@
         'appBackgroundPreset',
         'appBackgroundImage',
         'appBackgroundVeil',
+        'appBackgroundTexture',
+        'appBackgroundMotion',
         'orbEnabled',
         'orbStyle',
         'orbSize',
@@ -5510,6 +5541,8 @@
         uiCaretGlowSmoothingValue: 'caretGlowSmoothingValue',
         uiAppBackgroundVeil: 'appBackgroundVeil',
         uiAppBackgroundVeilValue: 'appBackgroundVeilValue',
+        uiAppBackgroundTexture: 'appBackgroundTexture',
+        uiAppBackgroundTextureValue: 'appBackgroundTextureValue',
         uiOrbSpeed: 'orbSpeed',
         uiOrbSpeedValue: 'orbSpeedValue',
         uiOrbGlow: 'orbGlow',
@@ -5535,6 +5568,8 @@
         snapshot: null,
         ui: null,
         skins: [],
+        quietBackgrounds: [],
+        quietBgPreview: null,
         metalHandle: null,
         metalMounted: false,
         metalPaused: false,
@@ -7684,6 +7719,24 @@
         void saveUi({ ...RESET_DEFAULTS.bubble, bubbleSkinParams: defaultBubbleSkinParams() })
       }
 
+      function quietBackgroundEntry(id) {
+        if (!id || typeof id !== 'string') return null
+        return (state.quietBackgrounds ?? []).find((entry) => entry.id === id) || null
+      }
+
+      function panelIsLight() {
+        const root = document.documentElement
+        if (root.classList.contains('light')) return true
+        if (root.classList.contains('dark')) return false
+        return Boolean(window.matchMedia?.('(prefers-color-scheme: light)').matches)
+      }
+
+      function quietBackgroundImage(entry, light = panelIsLight()) {
+        return light
+          ? entry.lightImage || entry.image || ''
+          : entry.image || entry.lightImage || ''
+      }
+
       function selectAppBackground(item) {
         const config = state.ui?.config ?? {}
         if (item.id === 'none') {
@@ -7700,14 +7753,61 @@
           void saveUi({ appBackgroundPreset: 'custom', appBackground: true })
           return
         }
-        // Keep the veil: a preset image can be very dark or very light, and the
-        // 55% default is what keeps the native text readable.
+        // Keep veil, texture and motion: a preset can be very dark or very
+        // light, and the current strength keeps the native text readable.
         void saveUi({ appBackgroundPreset: item.id, appBackground: true })
       }
 
+      /** One gallery card shared by the skin picker and both background groups. */
+      function createPresetCard(item, current, onSelect) {
+        const card = document.createElement('button')
+        card.type = 'button'
+        card.className = item.quiet ? 'skin-card skin-card--quiet' : 'skin-card'
+        card.dataset.skinId = item.id
+        if (item.quiet) card.dataset.backgroundGroup = 'quiet'
+        const selected = current === item.id
+        card.classList.toggle('is-selected', selected)
+        card.setAttribute('aria-pressed', String(selected))
+        const labelText = item.description
+          ? `${item.name} — ${item.description}`
+          : item.name
+        card.setAttribute('aria-label', labelText)
+        if (item.description) card.title = item.description
+        const preview = item.image
+          ? document.createElement('img')
+          : element('span', 'skin-preview')
+        if (item.image) {
+          preview.className = 'skin-preview skin-preview-img'
+          preview.alt = ''
+          preview.src = item.image
+          preview.draggable = false
+        } else {
+          preview.classList.add('skin-preview-empty')
+          if (item.id === 'none') preview.classList.add('skin-preview-none')
+          if (item.id === 'custom') preview.textContent = '+'
+        }
+        const label = element('span', 'skin-name', item.name)
+        card.append(preview, label)
+        if (selected) {
+          card.append(element('span', 'skin-check', '✓'))
+        }
+        card.addEventListener('click', () => onSelect(item))
+        return card
+      }
+
+      function createGalleryGroup(groupId, title, cards) {
+        const group = element('div', 'skin-category')
+        group.dataset.backgroundGroup = groupId
+        const heading = element('div', 'skin-category__title', title)
+        const grid = element('div', 'skin-category__grid')
+        grid.append(...cards)
+        group.append(heading, grid)
+        return group
+      }
+
       /**
-       * The skin and background pickers share one gallery: none, the built-in
-       * library, the custom image slot, and any stored id the library lost.
+       * The skin picker: none, the built-in library, the custom image slot,
+       * and any stored id the library lost.
        */
       function renderPresetGallery(galleryId, options) {
         const gallery = byId(galleryId)
@@ -7729,52 +7829,119 @@
           items.push({ id: current, name: current, image: '' })
         }
         gallery.replaceChildren(
-          ...items.map((item) => {
-            const card = document.createElement('button')
-            card.type = 'button'
-            card.className = 'skin-card'
-            card.dataset.skinId = item.id
-            const selected = current === item.id
-            card.classList.toggle('is-selected', selected)
-            card.setAttribute('aria-pressed', String(selected))
-            card.setAttribute('aria-label', item.name)
-            const preview = item.image
-              ? document.createElement('img')
-              : element('span', 'skin-preview')
-            if (item.image) {
-              preview.className = 'skin-preview skin-preview-img'
-              preview.alt = ''
-              preview.src = item.image
-            } else {
-              preview.classList.add('skin-preview-empty')
-              if (item.id === 'none') preview.classList.add('skin-preview-none')
-              if (item.id === 'custom') preview.textContent = '+'
-            }
-            const label = element('span', 'skin-name', item.name)
-            card.append(preview, label)
-            if (selected) {
-              card.append(element('span', 'skin-check', '✓'))
-            }
-            card.addEventListener('click', () => options.onSelect(item))
-            return card
-          })
+          ...items.map((item) => createPresetCard(item, current, options.onSelect))
         )
       }
 
+      /**
+       * The Orca background picker: the six quiet materials use their real
+       * texture thumbnails, then the existing library/custom/none cards.
+       */
       function renderBackgroundGallery() {
-        renderPresetGallery('uiAppBackgroundGallery', {
-          presetKey: 'appBackgroundPreset',
-          imageKey: 'appBackgroundImage',
-          noneLabel: t('appBackgroundNone'),
-          customLabel: t('appBackgroundCustom'),
-          onSelect: selectAppBackground
-        })
+        const gallery = byId('uiAppBackgroundGallery')
+        if (!gallery) return
+        const config = state.ui?.config ?? {}
+        const current = config.appBackgroundPreset
+        const light = panelIsLight()
+        const quietEntries = Array.isArray(state.quietBackgrounds)
+          ? state.quietBackgrounds
+          : []
+        const quietCards = quietEntries.map((entry) =>
+          createPresetCard(
+            {
+              id: entry.id,
+              name: skinDisplayName(entry),
+              description: skinDescription(entry),
+              image: quietBackgroundImage(entry, light),
+              quiet: true
+            },
+            current,
+            selectAppBackground
+          )
+        )
+        const entries = Array.isArray(state.skins) ? state.skins : []
+        const items = [
+          { id: 'none', name: t('appBackgroundNone'), image: '' },
+          ...entries.map((entry) => ({
+            id: entry.id,
+            name: skinDisplayName(entry),
+            image: entry.image,
+            veil: entry.veil
+          })),
+          {
+            id: 'custom',
+            name: t('appBackgroundCustom'),
+            image: config.appBackgroundImage || ''
+          }
+        ]
+        if (
+          current &&
+          !quietEntries.some((entry) => entry.id === current) &&
+          !items.some((item) => item.id === current)
+        ) {
+          items.push({ id: current, name: current, image: '' })
+        }
+        const libraryCards = items.map((item) =>
+          createPresetCard(item, current, selectAppBackground)
+        )
+        const groups = []
+        if (quietCards.length) {
+          groups.push(createGalleryGroup('quiet', t('appBackgroundQuiet'), quietCards))
+        }
+        groups.push(createGalleryGroup('library', t('appBackgroundLibrary'), libraryCards))
+        gallery.replaceChildren(...groups)
       }
 
       function applyPanelBackground(config) {
         const root = document.documentElement
         const scope = config.appBackgroundScope
         const active = config.appBackground === true && scope !== 'chat'
+        const quietEntry = active ? quietBackgroundEntry(config.appBackgroundPreset) : null
+        if (quietEntry) {
+          root.removeAttribute('data-ptv-app-background')
+          root.style.removeProperty('--ptv-app-bg-image')
+          root.style.removeProperty('--ptv-app-bg-veil')
+          root.dataset.ptvAppBackground = 'quiet'
+          const engine = window.OrcaQuietBG
+          if (engine && typeof engine.mount === 'function') {
+            const veil = Math.min(
+              90,
+              Math.max(0, Number(config.appBackgroundVeil) || 0)
+            )
+            const texture = Math.min(
+              100,
+              Math.max(0, Number(config.appBackgroundTexture ?? 100))
+            )
+            const settings = {
+              theme: quietEntry.key,
+              mask: veil / 100,
+              texture: texture / 100,
+              animated: config.appBackgroundMotion === true,
+              assets: {
+                [quietEntry.key]: {
+                  dark: quietEntry.image,
+                  light: quietEntry.lightImage || quietEntry.image
+                }
+              },
+              tone: 'auto'
+            }
+            if (state.quietBgPreview && !state.quietBgPreview.destroyed) {
+              state.quietBgPreview.update(settings)
+            } else {
+              state.quietBgPreview = engine.mount(document.body, settings)
+            }
+          }
+          return
+        }
+        if (state.quietBgPreview) {
+          try {
+            state.quietBgPreview.destroy()
+          } catch {}
+          state.quietBgPreview = null
+        }
+        if (root.dataset.ptvAppBackground === 'quiet') {
+          root.removeAttribute('data-ptv-app-background')
+        }
         let image = ''
         if (active) {
           if (config.appBackgroundPreset === 'custom') {
@@ -7945,6 +8112,7 @@
       function backgroundPresetPaints(preset, image) {
         if (!preset || preset === 'none') return false
         if (preset === 'custom') return Boolean(image)
+        if (quietBackgroundEntry(preset)) return true
         return (state.skins ?? []).some((entry) => entry.id === preset && entry.image)
       }
 
@@ -8283,6 +8451,9 @@
           state.pendingUiStatus = null
         }
         state.skins = Array.isArray(state.ui.skins) ? state.ui.skins : state.skins
+        state.quietBackgrounds = Array.isArray(state.ui.quietBackgrounds)
+          ? state.ui.quietBackgrounds
+          : state.quietBackgrounds
         const { config, status, injectorPath, launchCommand } = state.ui
 
         applyPanelBackground(config)
@@ -8527,6 +8698,12 @@
         byId('uiAppBackground').checked = backgroundIsOn(config)
         byId('uiAppBackgroundScope').value = config.appBackgroundScope
         setRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', config.appBackgroundVeil)
+        setRange(
+          'uiAppBackgroundTexture',
+          'uiAppBackgroundTextureValue',
+          config.appBackgroundTexture ?? 100
+        )
+        byId('uiAppBackgroundMotion').checked = config.appBackgroundMotion === true
         byId('uiAppBackgroundFileState').textContent = config.appBackgroundImage
           ? t('appBackgroundImageStored')
           : config.appBackgroundPreset === 'custom'
@@ -11871,6 +12048,17 @@
                 RESET_DEFAULTS.caretGlow.caretGlowColor)
         })
         bindRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', 'appBackgroundVeil', 0, 90, 1)
+        bindRange(
+          'uiAppBackgroundTexture',
+          'uiAppBackgroundTextureValue',
+          'appBackgroundTexture',
+          0,
+          100,
+          1
+        )
+        byId('uiAppBackgroundMotion').addEventListener('change', (event) => {
+          void saveUi({ appBackgroundMotion: event.target.checked })
+        })
         bindRange('uiOrbSpeed', 'uiOrbSpeedValue', 'orbSpeed', 0.25, 2.5, 0.05)
         bindRange('uiOrbGlow', 'uiOrbGlowValue', 'orbGlow', 0, 100, 1)
         byId('uiOrbSpeed').addEventListener('input', (event) => {
@@ -11933,6 +12121,20 @@
         byId('uiImportJson').addEventListener('click', () => void importUiJson())
 
         frame.plugin.on('ui.changed', (next) => renderUi(next))
+      // The panel frame can switch between dark and light without a full
+      // reload; keep the quiet thumbnails on the matching light texture.
+      try {
+        let wasLight = panelIsLight()
+        new MutationObserver(() => {
+          const light = panelIsLight()
+          if (light === wasLight) return
+          wasLight = light
+          if (state.ui) renderBackgroundGallery()
+        }).observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class']
+        })
+      } catch {}
         frame.plugin.on('ui.status', (status) => applyUiStatus(status))
         state.statusTimer = setInterval(() => {
           if (!document.hidden) void refreshUiStatus()

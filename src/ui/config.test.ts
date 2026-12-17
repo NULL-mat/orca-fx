@@ -379,7 +379,7 @@ test('defaults the status bar effect to sweep and accepts the known styles', () 
   }
 })
 
-test('Orca background defaults to off with the nebula preset and a 55% veil', () => {
+test('Orca background defaults to off with the nebula preset, 55% veil and full texture', () => {
   const fixture = withConfig({})
   try {
     const config = fixture.read()
@@ -388,6 +388,8 @@ test('Orca background defaults to off with the nebula preset and a 55% veil', ()
     assert.equal(config.appBackgroundPreset, 'nebula')
     assert.equal(config.appBackgroundImage, '')
     assert.equal(config.appBackgroundVeil, 55)
+    assert.equal(config.appBackgroundTexture, 100)
+    assert.equal(config.appBackgroundMotion, false)
   } finally {
     rmSync(fixture.root, { recursive: true, force: true })
   }
@@ -411,8 +413,20 @@ test('accepts every background scope and falls back for an unknown one', () => {
   }
 })
 
-test('accepts library, none and custom background presets', () => {
-  for (const preset of ['nebula', 'dawn', 'none', 'custom']) {
+test('accepts library, quiet, none and custom background presets', () => {
+  for (const preset of [
+    'nebula',
+    'dawn',
+    'silk',
+    'quiet-graphite',
+    'quiet-sage',
+    'quiet-moon',
+    'quiet-coffee',
+    'quiet-ink',
+    'quiet-silk',
+    'none',
+    'custom'
+  ]) {
     const fixture = withConfig({ appBackgroundPreset: preset })
     try {
       assert.equal(fixture.read().appBackgroundPreset, preset)
@@ -421,13 +435,95 @@ test('accepts library, none and custom background presets', () => {
     }
   }
 
-  for (const preset of ['missing-skin', 'Bad Id!', 42]) {
+  for (const preset of ['missing-skin', 'Bad Id!', 42, 'quiet-unknown', 'graphite']) {
     const fixture = withConfig({ appBackgroundPreset: preset })
     try {
       assert.equal(fixture.read().appBackgroundPreset, 'nebula')
     } finally {
       rmSync(fixture.root, { recursive: true, force: true })
     }
+  }
+})
+
+test('validates quiet texture strength and slow motion and migrates old configs', () => {
+  // A config written before the quiet controls existed keeps its old preset
+  // and reads the new fields from defaults.
+  const legacy = withConfig({
+    appBackground: true,
+    appBackgroundPreset: 'quiet-ink',
+    appBackgroundVeil: 48
+  })
+  try {
+    const config = legacy.read()
+    assert.equal(config.appBackgroundPreset, 'quiet-ink')
+    assert.equal(config.appBackgroundVeil, 48)
+    assert.equal(config.appBackgroundTexture, 100)
+    assert.equal(config.appBackgroundMotion, false)
+  } finally {
+    rmSync(legacy.root, { recursive: true, force: true })
+  }
+
+  const clamped = withConfig({
+    appBackground: true,
+    appBackgroundPreset: 'quiet-silk',
+    appBackgroundTexture: 260,
+    appBackgroundMotion: true
+  })
+  try {
+    const config = clamped.read()
+    assert.equal(config.appBackgroundTexture, 100)
+    assert.equal(config.appBackgroundMotion, true)
+  } finally {
+    rmSync(clamped.root, { recursive: true, force: true })
+  }
+
+  const low = withConfig({ appBackgroundTexture: -30 })
+  try {
+    assert.equal(low.read().appBackgroundTexture, 0)
+  } finally {
+    rmSync(low.root, { recursive: true, force: true })
+  }
+})
+
+test('quiet background fields persist without resetting other values', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-quiet-bg-'))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
+  try {
+    const first = writeUiConfig(
+      {
+        appBackground: true,
+        appBackgroundScope: 'chat',
+        appBackgroundPreset: 'quiet-coffee',
+        appBackgroundVeil: 64,
+        appBackgroundTexture: 72,
+        appBackgroundMotion: true
+      },
+      env
+    )
+    assert.equal(first.appBackgroundPreset, 'quiet-coffee')
+    assert.equal(first.appBackgroundTexture, 72)
+    assert.equal(first.appBackgroundMotion, true)
+
+    const second = writeUiConfig({ appBackgroundVeil: 30 }, env)
+    assert.equal(second.appBackgroundVeil, 30)
+    assert.equal(second.appBackgroundScope, 'chat')
+    assert.equal(second.appBackgroundPreset, 'quiet-coffee')
+    assert.equal(second.appBackgroundTexture, 72)
+    assert.equal(second.appBackgroundMotion, true)
+
+    const third = writeUiConfig({ appBackgroundPreset: 'quiet-moon' }, env)
+    assert.equal(third.appBackgroundPreset, 'quiet-moon')
+    assert.equal(third.appBackgroundTexture, 72)
+    assert.equal(third.appBackgroundMotion, true)
+    assert.equal(third.appBackgroundScope, 'chat')
+
+    const reread = readUiConfig(env)
+    assert.equal(reread.appBackgroundPreset, 'quiet-moon')
+    assert.equal(reread.appBackgroundVeil, 30)
+    assert.equal(reread.appBackgroundTexture, 72)
+    assert.equal(reread.appBackgroundMotion, true)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

@@ -19,6 +19,7 @@ import {
   setRefreshSeconds
 } from './data/orca-db'
 import { readSkinLibrary } from './ui/skins'
+import { readQuietBackgrounds } from './ui/quiet-bg'
 import {
   METAL_MATERIALS,
   visibleMetalParams
@@ -256,6 +257,7 @@ function makeUiState(config: UiConfig = readUiConfig()): UiState {
     config,
     status: withDiagnostics(readUiStatus()),
     skins: readSkinLibrary(),
+    quietBackgrounds: readQuietBackgrounds(),
     metalMaterials: [...METAL_MATERIALS],
     metalParams: visibleMetalParams(config.metal),
     injectorPath: INJECTOR_PATH,

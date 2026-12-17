@@ -429,7 +429,9 @@ test('reset-group defaults restore the config defaults', () => {
     appBackgroundScope: 'both',
     appBackgroundPreset: 'nebula',
     appBackgroundImage: '',
-    appBackgroundVeil: 55
+    appBackgroundVeil: 55,
+    appBackgroundTexture: 100,
+    appBackgroundMotion: false
   })
   assert.deepEqual(defaults.sidebar, {
     sidebarBeam: true,
@@ -796,12 +798,14 @@ test('beam preview is wired to the canvas engine for particle and pixel qualitie
   assert.match(css, /\[data-canvas="on"\][\s\S]*?\.beam-preview__ring/)
 })
 
-test('Orca background group exposes scope, gallery, image and veil', () => {
+test('Orca background group exposes scope, gallery, image, veil, texture and motion', () => {
   assert.match(html, /id="uiAppBackground"[^>]*type="checkbox"/)
   assert.match(html, /data-reset="background"/)
   assert.match(html, /<select id="uiAppBackgroundScope"><\/select>/)
   assert.match(html, /id="uiAppBackgroundGallery"[^>]*class="skin-gallery"/)
   assert.match(html, /id="uiAppBackgroundVeil"[^>]*min="0"[^>]*max="90"/)
+  assert.match(html, /id="uiAppBackgroundTexture"[^>]*min="0"[^>]*max="100"/)
+  assert.match(html, /id="uiAppBackgroundMotion"[^>]*type="checkbox"/)
   assert.match(html, /id="uiAppBackgroundFile"[^>]*type="file"/)
   assert.match(html, /id="uiAppBackgroundClear"/)
   for (const key of [
@@ -810,7 +814,9 @@ test('Orca background group exposes scope, gallery, image and veil', () => {
     'appBackgroundScope',
     'appBackgroundPreset',
     'appBackgroundImage',
-    'appBackgroundVeil'
+    'appBackgroundVeil',
+    'appBackgroundTexture',
+    'appBackgroundMotion'
   ]) {
     assert.ok(html.includes(`data-i18n="${key}"`), `${key} labels a control`)
   }
@@ -819,12 +825,19 @@ test('Orca background group exposes scope, gallery, image and veil', () => {
     'appBackgroundCustom',
     'appBackgroundImageStored',
     'appBackgroundImageEmpty',
-    'appBackgroundNeedsImage'
+    'appBackgroundNeedsImage',
+    'appBackgroundQuiet',
+    'appBackgroundLibrary',
+    'appBackgroundMotionHint'
   ]) {
-    assert.ok(html.includes(`t('${key}')`), `${key} is rendered by the panel`)
+    assert.ok(html.includes(`t('${key}')`) || html.includes(`data-i18n="${key}"`), `${key} is rendered by the panel`)
   }
   assert.match(html, /function renderPresetGallery\(/)
-  assert.match(html, /renderPresetGallery\('uiAppBackgroundGallery'/)
+  assert.match(html, /function renderBackgroundGallery\(/)
+  assert.match(html, /createGalleryGroup\('quiet', t\('appBackgroundQuiet'\)/)
+  assert.match(html, /createGalleryGroup\('library', t\('appBackgroundLibrary'\)/)
+  assert.match(html, /quietBackgroundImage\(/)
+  assert.match(html, /<script src="quiet-bg\.js"><\/script>/)
   assert.match(html, /appBackgroundScopeBoth/)
   assert.match(html, /appBackgroundScopeChat/)
   assert.match(html, /appBackgroundScopeSidebar/)
@@ -834,7 +847,9 @@ test('Orca background group exposes scope, gallery, image and veil', () => {
     'appBackgroundScope',
     'appBackgroundPreset',
     'appBackgroundImage',
-    'appBackgroundVeil'
+    'appBackgroundVeil',
+    'appBackgroundTexture',
+    'appBackgroundMotion'
   ]) {
     assert.ok(keys.includes(`'${key}'`), `UI_CONFIG_KEYS includes ${key}`)
   }
@@ -866,12 +881,46 @@ test('Orca background CSS paints the whole shell or a single surface behind a ve
   // Static surface paint only: no animation, filter or backdrop-filter.
   const block = uiCss.slice(
     uiCss.indexOf('/* ---- app background'),
-    uiCss.indexOf('@keyframes pt-spin')
+    uiCss.indexOf('/* ---- quiet background layer')
   )
   assert.ok(block.length > 0, 'app background block is present')
   for (const token of ['animation:', 'filter:', 'backdrop-filter:']) {
     assert.ok(!block.includes(token), `app background is static (no ${token})`)
   }
+})
+
+test('quiet background layer is pointer-free, static by default and motion-gated', () => {
+  const block = uiCss.slice(
+    uiCss.indexOf('/* ---- quiet background layer'),
+    uiCss.indexOf('@keyframes pt-spin')
+  )
+  assert.ok(block.length > 0, 'quiet background block is present')
+  assert.match(block, /\.orca-quiet-bg-layer\s*\{[\s\S]*position:\s*absolute/)
+  assert.match(block, /\.orca-quiet-bg-layer\s*\{[\s\S]*z-index:\s*-1/)
+  assert.match(block, /\.orca-quiet-bg-layer\s*\{[\s\S]*pointer-events:\s*none/)
+  assert.match(block, /background-image:\s*var\(--oq-image/)
+  assert.match(block, /background-position:\s*var\(--oq-position/)
+  assert.match(block, /--oq-mask-color/)
+  assert.match(block, /opacity:\s*var\(--oq-mask/)
+  assert.match(block, /\[data-motion="true"\]::before\s*\{[^}]*animation:/)
+  assert.match(block, /@keyframes oq-quiet-breathe/)
+  assert.match(block, /(?:19|2[0-9]|[3-9][0-9])s\s+ease-in-out\s+infinite\s+alternate/)
+  assert.match(block, /\[data-visible="false"\]::before\s*\{[^}]*animation-play-state:\s*paused/)
+  assert.match(block, /prefers-reduced-motion:\s*reduce[\s\S]*animation:\s*none\s*!important/)
+  // The quiet layer adds only CSS; no canvas/WebGL/frame loop is involved.
+  assert.ok(!/requestAnimationFrame|getContext\(|createElement\(['"]canvas|webgl/i.test(block))
+  // Layer mode clears shell backgrounds so the single layer shows through.
+  assert.match(block, /\[data-powertools-background-mode="layer"\]/)
+  assert.match(block, /\[data-shell-card\][\s\S]*background-color:\s*transparent\s*!important/)
+  assert.match(block, /\[data-workspace-shell-content\]::before\s*\{[^}]*background:\s*transparent\s*!important/)
+  assert.match(block, /\[data-shell-top-strip\]/)
+  assert.match(block, /#workspace-list-region/)
+  assert.match(block, /\[data-right-sidebar-panel-card\]/)
+  // The panel preview carries the same layer rules and quiet tint selectors.
+  assert.match(css, /\.orca-quiet-bg-layer\s*\{/)
+  assert.match(css, /\[data-ptv-app-background="quiet"\]/)
+  assert.match(css, /\.skin-category__grid\s*\{/)
+  assert.match(css, /\.skin-card--quiet\s+\.skin-preview\s*\{/)
 })
 
 test('checked switches use a contrasting knob in monochrome themes', () => {

@@ -938,6 +938,157 @@ html[data-powertools-background="on"]:is(
   background-image: none !important;
 }
 
+/* ---- quiet background layer --------------------------------------------- */
+
+/*
+ * Quiet presets (graphite, sage, moon, coffee, ink, silk) paint through one
+ * owned decoration layer instead of repeating the image on every shell. The
+ * layer is a negative-z child of an isolated host, so it sits above the
+ * host's own background and below every child: no layout, text opacity or
+ * stacking order of interactive content is touched.
+ *
+ * Static by default: the optional slow light drift is a single 26 s CSS
+ * animation (paused off-screen, disabled under reduced motion). No bitmap
+ * surface, GPU shader or JS frame loop runs for the background.
+ */
+.orca-quiet-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  contain: paint;
+  background-color: var(--oq-base, #1d1e20);
+  background-image: var(--oq-image, none);
+  background-size: cover;
+  background-position: var(--oq-position, center);
+  background-repeat: no-repeat;
+}
+
+.orca-quiet-bg-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 5%), transparent 58%);
+}
+
+.orca-quiet-bg-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--oq-mask-color, #0f1113);
+  opacity: var(--oq-mask, 0.35);
+}
+
+.orca-quiet-bg-layer[data-motion="true"]::before {
+  opacity: 0.12;
+  animation: oq-quiet-breathe 26s ease-in-out infinite alternate;
+}
+
+.orca-quiet-bg-layer[data-tone="light"][data-motion="true"]::before {
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 42%), transparent 58%);
+}
+
+.orca-quiet-bg-layer[data-visible="false"]::before {
+  animation-play-state: paused;
+}
+
+.orca-quiet-bg-layer[hidden] {
+  display: none !important;
+}
+
+@keyframes oq-quiet-breathe {
+  from {
+    opacity: 0.12;
+  }
+
+  to {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orca-quiet-bg-layer::before {
+    animation: none !important;
+  }
+}
+
+/*
+ * The legacy image mode above paints the image on every shell. In layer mode
+ * those shells instead become transparent so the single layer shows through.
+ * Only backgrounds change; no box model, layout, spacing or text colour is
+ * modified.
+ */
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]
+  body {
+  background-image: none !important;
+}
+
+/* The workspace wrapper paints its own opaque ::before sheet behind the pane
+   grid. Clear it in whole-window mode so the quiet layer shows through. */
+html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
+  [data-workspace-shell-content]::before {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Settings is a separate native route inside the same window; let the layer
+   show behind its sidebar and content while the setting cards stay opaque. */
+html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
+  :is(.settings-view-shell, [data-settings-sidebar], [data-settings-card]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
+  :is(
+    [data-shell-card],
+    .titlebar-left,
+    nav.bg-worktree-sidebar,
+    [data-sidebar-content-shell],
+    #workspace-list-region,
+    [data-right-sidebar-panel-card],
+    [data-workspace-shell-content],
+    [data-orca-status-bar],
+    .tab-group-canvas,
+    [data-shell-top-strip],
+    .native-chat-appearance,
+    .native-chat-appearance .bg-chat-pane,
+    [data-composer-field]
+  ) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="chat"]
+  )
+  .native-chat-appearance .bg-chat-pane,
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-right-sidebar-panel-card] :is(.bg-sidebar, .bg-app-canvas),
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-sidebar-content-shell]
+  :is(.sticky.bg-worktree-sidebar, .sticky.bg-worktree-sidebar .bg-worktree-sidebar),
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-worktree-card-surface][data-worktree-card-active] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
 @keyframes pt-spin {
   to {
     --pt-angle: 360deg;

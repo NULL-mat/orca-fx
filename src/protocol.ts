@@ -32,6 +32,7 @@ import type {
   AmbientProfiles,
   AmbientTrigger
 } from './ui/ambient-fx'
+import type { QuietBackgroundEntry } from './ui/quiet-bg'
 
 export type RangeKey = 'today' | '24h' | '7d' | '30d' | 'all'
 
@@ -693,6 +694,10 @@ export type UiConfig = {
   appBackgroundImage: string
   /** How much of the theme canvas is laid over the image, 0–90%. */
   appBackgroundVeil: number
+  /** How much of the quiet texture shows through its base colour, 0–100%. */
+  appBackgroundTexture: number
+  /** Optional slow light drift on the quiet background layer. */
+  appBackgroundMotion: boolean
   /** Draw the Thinking Orb in the chat while an agent works. */
   orbEnabled: boolean
   /** One of nine particle behaviours. */
@@ -741,6 +746,8 @@ export type UiState = {
   status: UiStatus
   /** Built-in skins from `skins.json`, with data-URL previews. */
   skins: SkinEntry[]
+  /** Six quiet background presets with their real dark/light texture URLs. */
+  quietBackgrounds: QuietBackgroundEntry[]
   /** Liquid metal material presets, so the panel preview needs no copy. */
   metalMaterials: MetalMaterial[]
   /** Parameter sliders that apply to the current metal configuration. */
