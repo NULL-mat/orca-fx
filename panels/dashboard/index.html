@@ -1287,7 +1287,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="skinOptions">输入框皮肤</h2>
-                <small class="group-hint" data-i18n="composerSkinHint">从皮肤库给输入框铺一层纹理或自定义图片</small>
+                <small class="group-hint" data-i18n="composerSkinHint">程序化材质皮肤库：四种材质语言，实时预览</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -1298,10 +1298,11 @@
                 <button type="button" class="ui-reset" data-reset="skin" data-i18n="resetGroup">重置本组</button>
               </div>
             </div>
-            <div class="group-options ui-grid">
+            <div class="group-options ui-grid skin-studio">
               <div class="ui-field ui-field-wide setting-item" data-setting>
                 <span data-i18n="skinPreset">皮肤</span>
-                <div id="uiSkinGallery" class="skin-gallery" role="group" aria-label="输入框皮肤" data-i18n-aria="skinOptions"></div>
+                <div id="uiSkinGallery" class="skin-gallery skin-gallery--studio" role="group" aria-label="输入框皮肤" data-i18n-aria="skinOptions"></div>
+                <small class="ui-hint" data-i18n="skinStudioHint">点击卡片立即应用到输入框；星标收藏会保存到配置</small>
               </div>
               <div class="ui-field setting-item" data-setting>
                 <label for="uiSkinVeil" data-i18n="skinVeil">遮罩强度</label>
@@ -1318,56 +1319,254 @@
                 </div>
                 <small id="uiSkinFileState" class="ui-hint"></small>
               </div>
-              <div id="uiCrystalOptions" class="ui-grid crystal-options" hidden>
+
+              <div id="uiSkinSharedOptions" class="ui-grid skin-shared-options" hidden>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalColor" data-i18n="crystalColor">冰晶颜色</label>
-                  <input id="uiCrystalColor" type="color" />
+                  <label for="uiSkinPrimaryColor" data-i18n="skinPrimaryColor">主色</label>
+                  <input id="uiSkinPrimaryColor" type="color" />
                 </div>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalDensity" data-i18n="crystalDensity">纹理密度</label>
+                  <label for="uiSkinSecondaryColor" data-i18n="skinSecondaryColor">辅色</label>
+                  <input id="uiSkinSecondaryColor" type="color" />
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiSkinBackgroundOpacity" data-i18n="skinBackgroundOpacity">背景不透明度</label>
                   <div class="range-row">
-                    <input id="uiCrystalDensity" type="range" min="0" max="100" step="1" aria-label="纹理密度" />
-                    <input id="uiCrystalDensityValue" type="number" min="0" max="100" step="1" aria-label="纹理密度数值" />
+                    <input id="uiSkinBackgroundOpacity" type="range" min="0" max="100" step="1" aria-label="背景不透明度" />
+                    <input id="uiSkinBackgroundOpacityValue" type="number" min="0" max="100" step="1" aria-label="背景不透明度数值" />
                   </div>
                 </div>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalOpacity" data-i18n="crystalOpacity">纹理不透明度</label>
+                  <label for="uiSkinMaterialStrength" data-i18n="skinMaterialStrength">材质强度</label>
                   <div class="range-row">
-                    <input id="uiCrystalOpacity" type="range" min="0" max="100" step="1" aria-label="纹理不透明度" />
-                    <input id="uiCrystalOpacityValue" type="number" min="0" max="100" step="1" aria-label="纹理不透明度数值" />
+                    <input id="uiSkinMaterialStrength" type="range" min="0" max="100" step="1" aria-label="材质强度" />
+                    <input id="uiSkinMaterialStrengthValue" type="number" min="0" max="100" step="1" aria-label="材质强度数值" />
                   </div>
                 </div>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalReach" data-i18n="crystalReach">冰晶覆盖范围</label>
+                  <label for="uiSkinTextureDensity" data-i18n="skinTextureDensity">纹理密度</label>
                   <div class="range-row">
-                    <input id="uiCrystalReach" type="range" min="0" max="100" step="1" aria-label="冰晶覆盖范围" />
-                    <input id="uiCrystalReachValue" type="number" min="0" max="100" step="1" aria-label="冰晶覆盖范围数值" />
+                    <input id="uiSkinTextureDensity" type="range" min="0" max="100" step="1" aria-label="纹理密度" />
+                    <input id="uiSkinTextureDensityValue" type="number" min="0" max="100" step="1" aria-label="纹理密度数值" />
                   </div>
                 </div>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalGrain" data-i18n="crystalGrain">颗粒尺寸</label>
+                  <label for="uiSkinBorderWidth" data-i18n="skinBorderWidth">边框宽度</label>
                   <div class="range-row">
-                    <input id="uiCrystalGrain" type="range" min="0" max="100" step="1" aria-label="颗粒尺寸" />
-                    <input id="uiCrystalGrainValue" type="number" min="0" max="100" step="1" aria-label="颗粒尺寸数值" />
+                    <input id="uiSkinBorderWidth" type="range" min="0" max="6" step="0.5" aria-label="边框宽度" />
+                    <input id="uiSkinBorderWidthValue" type="number" min="0" max="6" step="0.5" aria-label="边框宽度数值" />
                   </div>
                 </div>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalComplexity" data-i18n="crystalComplexity">晶体复杂度</label>
+                  <label for="uiSkinCornerRadius" data-i18n="skinCornerRadius">圆角半径</label>
                   <div class="range-row">
-                    <input id="uiCrystalComplexity" type="range" min="0" max="100" step="1" aria-label="晶体复杂度" />
-                    <input id="uiCrystalComplexityValue" type="number" min="0" max="100" step="1" aria-label="晶体复杂度数值" />
+                    <input id="uiSkinCornerRadius" type="range" min="0" max="40" step="1" aria-label="圆角半径" />
+                    <input id="uiSkinCornerRadiusValue" type="number" min="0" max="40" step="1" aria-label="圆角半径数值" />
+                  </div>
+                  <small class="ui-hint" data-i18n="skinCornerRadiusHint">0 跟随输入框原生圆角</small>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiSkinDecorationCoverage" data-i18n="skinDecorationCoverage">装饰范围</label>
+                  <div class="range-row">
+                    <input id="uiSkinDecorationCoverage" type="range" min="0" max="100" step="1" aria-label="装饰范围" />
+                    <input id="uiSkinDecorationCoverageValue" type="number" min="0" max="100" step="1" aria-label="装饰范围数值" />
                   </div>
                 </div>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalPlacement" data-i18n="crystalPlacement">装饰位置</label>
-                  <select id="uiCrystalPlacement"></select>
+                  <label for="uiSkinGlow" data-i18n="skinGlow">光晕强度</label>
+                  <div class="range-row">
+                    <input id="uiSkinGlow" type="range" min="0" max="100" step="1" aria-label="光晕强度" />
+                    <input id="uiSkinGlowValue" type="number" min="0" max="100" step="1" aria-label="光晕强度数值" />
+                  </div>
                 </div>
                 <div class="ui-field setting-item" data-setting>
-                  <label for="uiCrystalMode" data-i18n="crystalMode">冰晶模式</label>
-                  <select id="uiCrystalMode"></select>
+                  <label for="uiSkinPlacement" data-i18n="skinPlacement">装饰位置</label>
+                  <select id="uiSkinPlacement"></select>
                 </div>
-                <small class="ui-hint ui-field-wide" data-i18n="crystalHint">冰晶由运行时按配置程序化生成，不依赖固定图片；中心区域保持干净</small>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiSkinMotion" data-i18n="skinMotion">动态模式</label>
+                  <select id="uiSkinMotion"></select>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiSkinTrigger" data-i18n="skinTrigger">触发方式</label>
+                  <select id="uiSkinTrigger"></select>
+                </div>
+                <small class="ui-hint ui-field-wide" data-i18n="skinSharedHint">共享材质参数会随配置导出；减少动态效果时自动降级为静态</small>
               </div>
+
+              <div id="uiSkinActions" class="skin-actions ui-field-wide" hidden>
+                <button id="uiSkinSaveCustom" type="button" data-i18n="skinSaveCustom">保存当前配置</button>
+                <button id="uiSkinApplySaved" type="button" data-i18n="skinApplySaved">应用已保存</button>
+                <button id="uiSkinResetPreset" type="button" data-i18n="skinResetPreset">恢复本皮肤默认</button>
+                <small id="uiSkinSavedState" class="ui-hint"></small>
+              </div>
+
+              <details id="uiSkinCrystalPanel" class="skin-detail ui-field-wide" hidden>
+                <summary data-i18n="skinCrystalParams">冰晶参数</summary>
+                <div id="uiCrystalOptions" class="ui-grid crystal-options" hidden>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalColor" data-i18n="crystalColor">冰晶颜色</label>
+                    <input id="uiCrystalColor" type="color" />
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalDensity" data-i18n="crystalDensity">霜花密度</label>
+                    <div class="range-row">
+                      <input id="uiCrystalDensity" type="range" min="0" max="100" step="1" aria-label="霜花密度" />
+                      <input id="uiCrystalDensityValue" type="number" min="0" max="100" step="1" aria-label="霜花密度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalOpacity" data-i18n="crystalOpacity">纹理不透明度</label>
+                    <div class="range-row">
+                      <input id="uiCrystalOpacity" type="range" min="0" max="100" step="1" aria-label="纹理不透明度" />
+                      <input id="uiCrystalOpacityValue" type="number" min="0" max="100" step="1" aria-label="纹理不透明度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalReach" data-i18n="crystalReach">冰晶覆盖范围</label>
+                    <div class="range-row">
+                      <input id="uiCrystalReach" type="range" min="0" max="100" step="1" aria-label="冰晶覆盖范围" />
+                      <input id="uiCrystalReachValue" type="number" min="0" max="100" step="1" aria-label="冰晶覆盖范围数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalGrain" data-i18n="crystalGrain">颗粒尺寸</label>
+                    <div class="range-row">
+                      <input id="uiCrystalGrain" type="range" min="0" max="100" step="1" aria-label="颗粒尺寸" />
+                      <input id="uiCrystalGrainValue" type="number" min="0" max="100" step="1" aria-label="颗粒尺寸数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalComplexity" data-i18n="crystalComplexity">结晶复杂度</label>
+                    <div class="range-row">
+                      <input id="uiCrystalComplexity" type="range" min="0" max="100" step="1" aria-label="结晶复杂度" />
+                      <input id="uiCrystalComplexityValue" type="number" min="0" max="100" step="1" aria-label="结晶复杂度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalSize" data-i18n="crystalSize">冰晶大小</label>
+                    <div class="range-row">
+                      <input id="uiCrystalSize" type="range" min="0" max="100" step="1" aria-label="冰晶大小" />
+                      <input id="uiCrystalSizeValue" type="number" min="0" max="100" step="1" aria-label="冰晶大小数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalRefraction" data-i18n="crystalRefraction">折射强度</label>
+                    <div class="range-row">
+                      <input id="uiCrystalRefraction" type="range" min="0" max="100" step="1" aria-label="折射强度" />
+                      <input id="uiCrystalRefractionValue" type="number" min="0" max="100" step="1" aria-label="折射强度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalPlacement" data-i18n="crystalPlacement">装饰位置</label>
+                    <select id="uiCrystalPlacement"></select>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiCrystalMode" data-i18n="crystalMode">冰晶模式</label>
+                    <select id="uiCrystalMode"></select>
+                  </div>
+                  <small class="ui-hint ui-field-wide" data-i18n="crystalHint">冰晶由运行时按配置程序化生成，不依赖固定图片；中心区域保持干净</small>
+                </div>
+              </details>
+
+              <details id="uiSkinAuroraPanel" class="skin-detail ui-field-wide" hidden>
+                <summary data-i18n="skinAuroraParams">极光参数</summary>
+                <div class="ui-grid">
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiAuroraBandCount" data-i18n="auroraBandCount">光带数量</label>
+                    <div class="range-row">
+                      <input id="uiAuroraBandCount" type="range" min="1" max="10" step="1" aria-label="光带数量" />
+                      <input id="uiAuroraBandCountValue" type="number" min="1" max="10" step="1" aria-label="光带数量数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiAuroraFlowSpeed" data-i18n="auroraFlowSpeed">流动速度</label>
+                    <div class="range-row">
+                      <input id="uiAuroraFlowSpeed" type="range" min="0" max="100" step="1" aria-label="流动速度" />
+                      <input id="uiAuroraFlowSpeedValue" type="number" min="0" max="100" step="1" aria-label="流动速度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiAuroraColorBlend" data-i18n="auroraColorBlend">颜色过渡</label>
+                    <div class="range-row">
+                      <input id="uiAuroraColorBlend" type="range" min="0" max="100" step="1" aria-label="颜色过渡" />
+                      <input id="uiAuroraColorBlendValue" type="number" min="0" max="100" step="1" aria-label="颜色过渡数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiAuroraWaveAmplitude" data-i18n="auroraWaveAmplitude">波浪幅度</label>
+                    <div class="range-row">
+                      <input id="uiAuroraWaveAmplitude" type="range" min="0" max="100" step="1" aria-label="波浪幅度" />
+                      <input id="uiAuroraWaveAmplitudeValue" type="number" min="0" max="100" step="1" aria-label="波浪幅度数值" />
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <details id="uiSkinLiquidPanel" class="skin-detail ui-field-wide" hidden>
+                <summary data-i18n="skinLiquidParams">液态金属参数</summary>
+                <div class="ui-grid">
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiMetalSkinRoughness" data-i18n="metalSkinRoughness">金属粗糙度</label>
+                    <div class="range-row">
+                      <input id="uiMetalSkinRoughness" type="range" min="0" max="100" step="1" aria-label="金属粗糙度" />
+                      <input id="uiMetalSkinRoughnessValue" type="number" min="0" max="100" step="1" aria-label="金属粗糙度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiMetalSkinReflection" data-i18n="metalSkinReflection">镜面反射</label>
+                    <div class="range-row">
+                      <input id="uiMetalSkinReflection" type="range" min="0" max="100" step="1" aria-label="镜面反射" />
+                      <input id="uiMetalSkinReflectionValue" type="number" min="0" max="100" step="1" aria-label="镜面反射数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiMetalSkinDispersion" data-i18n="metalSkinDispersion">色散程度</label>
+                    <div class="range-row">
+                      <input id="uiMetalSkinDispersion" type="range" min="0" max="100" step="1" aria-label="色散程度" />
+                      <input id="uiMetalSkinDispersionValue" type="number" min="0" max="100" step="1" aria-label="色散程度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiMetalSkinDeform" data-i18n="metalSkinDeform">形变强度</label>
+                    <div class="range-row">
+                      <input id="uiMetalSkinDeform" type="range" min="0" max="100" step="1" aria-label="形变强度" />
+                      <input id="uiMetalSkinDeformValue" type="number" min="0" max="100" step="1" aria-label="形变强度数值" />
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <details id="uiSkinPixelPanel" class="skin-detail ui-field-wide" hidden>
+                <summary data-i18n="skinPixelParams">像素参数</summary>
+                <div class="ui-grid">
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiPixelNeonSize" data-i18n="pixelNeonSize">像素尺寸</label>
+                    <div class="range-row">
+                      <input id="uiPixelNeonSize" type="range" min="4" max="16" step="1" aria-label="像素尺寸" />
+                      <input id="uiPixelNeonSizeValue" type="number" min="4" max="16" step="1" aria-label="像素尺寸数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiPixelNeonDensity" data-i18n="pixelNeonDensity">点阵密度</label>
+                    <div class="range-row">
+                      <input id="uiPixelNeonDensity" type="range" min="0" max="100" step="1" aria-label="点阵密度" />
+                      <input id="uiPixelNeonDensityValue" type="number" min="0" max="100" step="1" aria-label="点阵密度数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiPixelNeonFlicker" data-i18n="pixelNeonFlicker">闪烁频率</label>
+                    <div class="range-row">
+                      <input id="uiPixelNeonFlicker" type="range" min="0" max="10" step="0.5" aria-label="闪烁频率" />
+                      <input id="uiPixelNeonFlickerValue" type="number" min="0" max="10" step="0.5" aria-label="闪烁频率数值" />
+                    </div>
+                  </div>
+                  <div class="ui-field setting-item" data-setting>
+                    <label for="uiPixelNeonDecoration" data-i18n="pixelNeonDecoration">装饰图案</label>
+                    <select id="uiPixelNeonDecoration"></select>
+                  </div>
+                </div>
+              </details>
             </div>
           </section>
 
@@ -1875,6 +2074,7 @@
     <script src="frost-snow-preview.js"></script>
     <script src="thinking-orb.js"></script>
     <script src="caret-glow.js"></script>
+    <script src="skin-studio.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
     <script src="agent-palette.js"></script>
@@ -2289,7 +2489,7 @@
           beamDisable: '关闭特效',
           beamSuccess: '绿色扫光（常驻）',
           composerSkin: '启用皮肤',
-          composerSkinHint: '从皮肤库给输入框铺一层纹理或自定义图片',
+          composerSkinHint: '程序化材质皮肤库：四种材质语言，实时预览',
           skinOptions: '输入框皮肤',
           skinPreset: '皮肤',
           skinPresetNone: '无皮肤',
@@ -2304,16 +2504,16 @@
           skinImageFailed: '读取图片失败',
           skinCustomNeedsImage: '自定义预设需要先选择图片',
           crystalColor: '冰晶颜色',
-          crystalDensity: '纹理密度',
-          crystalDensityValue: '纹理密度数值',
+          crystalDensity: '霜花密度',
+          crystalDensityValue: '霜花密度数值',
           crystalOpacity: '纹理不透明度',
           crystalOpacityValue: '纹理不透明度数值',
           crystalReach: '冰晶覆盖范围',
           crystalReachValue: '冰晶覆盖范围数值',
           crystalGrain: '颗粒尺寸',
           crystalGrainValue: '颗粒尺寸数值',
-          crystalComplexity: '晶体复杂度',
-          crystalComplexityValue: '晶体复杂度数值',
+          crystalComplexity: '结晶复杂度',
+          crystalComplexityValue: '结晶复杂度数值',
           crystalPlacement: '装饰位置',
           crystalPlacementDiagonal: '左下 + 右上',
           crystalPlacementBottomLeft: '仅左下',
@@ -2324,6 +2524,88 @@
           crystalModeGrow: '动态生长',
           crystalModeShimmer: '微光闪动',
           crystalHint: '冰晶由运行时按配置程序化生成，不依赖固定图片；中心区域保持干净',
+          skinStudioHint: '点击卡片立即应用到输入框；星标收藏会保存到配置',
+          skinPrimaryColor: '主色',
+          skinSecondaryColor: '辅色',
+          skinBackgroundOpacity: '背景不透明度',
+          skinBackgroundOpacityValue: '背景不透明度数值',
+          skinMaterialStrength: '材质强度',
+          skinMaterialStrengthValue: '材质强度数值',
+          skinTextureDensity: '纹理密度',
+          skinTextureDensityValue: '纹理密度数值',
+          skinBorderWidth: '边框宽度',
+          skinBorderWidthValue: '边框宽度数值',
+          skinCornerRadius: '圆角半径',
+          skinCornerRadiusValue: '圆角半径数值',
+          skinCornerRadiusHint: '0 跟随输入框原生圆角',
+          skinDecorationCoverage: '装饰范围',
+          skinDecorationCoverageValue: '装饰范围数值',
+          skinGlow: '光晕强度',
+          skinGlowValue: '光晕强度数值',
+          skinPlacement: '装饰位置',
+          skinPlacementTopLeft: '仅左上',
+          skinPlacementTopRight: '仅右上',
+          skinPlacementBottomLeft: '仅左下',
+          skinPlacementBottomRight: '仅右下',
+          skinPlacementDiagonal: '左下 + 右上',
+          skinPlacementFourCorners: '四角',
+          skinPlacementTop: '顶部',
+          skinPlacementBottom: '底部',
+          skinPlacementFree: '自由分布',
+          skinMotion: '动态模式',
+          skinMotionStatic: '静态',
+          skinMotionFlow: '缓慢流动',
+          skinMotionBreathe: '呼吸光晕',
+          skinMotionTwinkle: '随机闪烁',
+          skinMotionPointer: '指针互动',
+          skinTrigger: '触发方式',
+          skinTriggerContent: '输入内容时',
+          skinTriggerFocus: '聚焦输入框时',
+          skinTriggerAlways: '一直显示',
+          skinTriggerWorking: 'Agent 工作时',
+          skinSharedHint: '共享材质参数会随配置导出；减少动态效果时自动降级为静态',
+          skinCrystalParams: '冰晶参数',
+          skinAuroraParams: '极光参数',
+          skinLiquidParams: '液态金属参数',
+          skinPixelParams: '像素参数',
+          skinSaveCustom: '保存当前配置',
+          skinApplySaved: '应用已保存',
+          skinResetPreset: '恢复本皮肤默认',
+          skinSavedState: '当前皮肤已保存为自定义配置',
+          skinNoSaved: '尚未保存本皮肤的自定义配置',
+          skinFavorite: '收藏',
+          skinCustomBadge: '自定',
+          crystalSize: '冰晶大小',
+          crystalSizeValue: '冰晶大小数值',
+          crystalRefraction: '折射强度',
+          crystalRefractionValue: '折射强度数值',
+          auroraBandCount: '光带数量',
+          auroraBandCountValue: '光带数量数值',
+          auroraFlowSpeed: '流动速度',
+          auroraFlowSpeedValue: '流动速度数值',
+          auroraColorBlend: '颜色过渡',
+          auroraColorBlendValue: '颜色过渡数值',
+          auroraWaveAmplitude: '波浪幅度',
+          auroraWaveAmplitudeValue: '波浪幅度数值',
+          metalSkinRoughness: '金属粗糙度',
+          metalSkinRoughnessValue: '金属粗糙度数值',
+          metalSkinReflection: '镜面反射',
+          metalSkinReflectionValue: '镜面反射数值',
+          metalSkinDispersion: '色散程度',
+          metalSkinDispersionValue: '色散程度数值',
+          metalSkinDeform: '形变强度',
+          metalSkinDeformValue: '形变强度数值',
+          pixelNeonSize: '像素尺寸',
+          pixelNeonSizeValue: '像素尺寸数值',
+          pixelNeonDensity: '点阵密度',
+          pixelNeonDensityValue: '点阵密度数值',
+          pixelNeonFlicker: '闪烁频率',
+          pixelNeonFlickerValue: '闪烁频率数值',
+          pixelNeonDecoration: '装饰图案',
+          pixelNeonDecorationNone: '无',
+          pixelNeonDecorationCat: '小猫',
+          pixelNeonDecorationPlanet: '星球',
+          pixelNeonDecorationStar: '星星',
           frostSnow: '冰霜飘雪',
           frostSnowHint: '输入框边缘自然凝结的霜层与上方微雪',
           frostSnowPreview: '实时预览',
@@ -3057,7 +3339,7 @@
           beamDisable: 'Disable effect',
           beamSuccess: 'Green sweep (always on)',
           composerSkin: 'Enable skin',
-          composerSkinHint: 'Choose a texture or your own image from the skin library for the composer',
+          composerSkinHint: 'Procedural material skin library: four material languages with live previews',
           skinOptions: 'Composer skins',
           skinPreset: 'Skin',
           skinPresetNone: 'None',
@@ -3072,16 +3354,16 @@
           skinImageFailed: 'Could not read the image',
           skinCustomNeedsImage: 'Choose an image for the custom preset',
           crystalColor: 'Ice colour',
-          crystalDensity: 'Texture density',
-          crystalDensityValue: 'Texture density value',
+          crystalDensity: 'Frost density',
+          crystalDensityValue: 'Frost density value',
           crystalOpacity: 'Texture opacity',
           crystalOpacityValue: 'Texture opacity value',
           crystalReach: 'Corner reach',
           crystalReachValue: 'Corner reach value',
           crystalGrain: 'Grain size',
           crystalGrainValue: 'Grain size value',
-          crystalComplexity: 'Crystal complexity',
-          crystalComplexityValue: 'Crystal complexity value',
+          crystalComplexity: 'Crystallisation complexity',
+          crystalComplexityValue: 'Crystallisation complexity value',
           crystalPlacement: 'Decoration position',
           crystalPlacementDiagonal: 'Bottom-left + top-right',
           crystalPlacementBottomLeft: 'Bottom-left only',
@@ -3092,6 +3374,88 @@
           crystalModeGrow: 'Dynamic growth',
           crystalModeShimmer: 'Shimmer',
           crystalHint: 'The frost is generated from these settings at runtime, not a fixed image; the centre stays clean',
+          skinStudioHint: 'Click a card to apply it immediately; starred favourites are saved with the config',
+          skinPrimaryColor: 'Primary colour',
+          skinSecondaryColor: 'Secondary colour',
+          skinBackgroundOpacity: 'Background opacity',
+          skinBackgroundOpacityValue: 'Background opacity value',
+          skinMaterialStrength: 'Material strength',
+          skinMaterialStrengthValue: 'Material strength value',
+          skinTextureDensity: 'Texture density',
+          skinTextureDensityValue: 'Texture density value',
+          skinBorderWidth: 'Border width',
+          skinBorderWidthValue: 'Border width value',
+          skinCornerRadius: 'Corner radius',
+          skinCornerRadiusValue: 'Corner radius value',
+          skinCornerRadiusHint: '0 follows the native composer radius',
+          skinDecorationCoverage: 'Decoration coverage',
+          skinDecorationCoverageValue: 'Decoration coverage value',
+          skinGlow: 'Glow intensity',
+          skinGlowValue: 'Glow intensity value',
+          skinPlacement: 'Decoration position',
+          skinPlacementTopLeft: 'Top-left only',
+          skinPlacementTopRight: 'Top-right only',
+          skinPlacementBottomLeft: 'Bottom-left only',
+          skinPlacementBottomRight: 'Bottom-right only',
+          skinPlacementDiagonal: 'Bottom-left + top-right',
+          skinPlacementFourCorners: 'Four corners',
+          skinPlacementTop: 'Top',
+          skinPlacementBottom: 'Bottom',
+          skinPlacementFree: 'Free',
+          skinMotion: 'Motion mode',
+          skinMotionStatic: 'Static',
+          skinMotionFlow: 'Slow flow',
+          skinMotionBreathe: 'Breathing glow',
+          skinMotionTwinkle: 'Random twinkle',
+          skinMotionPointer: 'Pointer interaction',
+          skinTrigger: 'Trigger',
+          skinTriggerContent: 'On content',
+          skinTriggerFocus: 'On focus',
+          skinTriggerAlways: 'Always',
+          skinTriggerWorking: 'While Agent is working',
+          skinSharedHint: 'Shared material settings are exported with the config; reduced motion falls back to static',
+          skinCrystalParams: 'Crystal parameters',
+          skinAuroraParams: 'Aurora parameters',
+          skinLiquidParams: 'Liquid metal parameters',
+          skinPixelParams: 'Pixel parameters',
+          skinSaveCustom: 'Save current config',
+          skinApplySaved: 'Apply saved',
+          skinResetPreset: 'Restore this skin',
+          skinSavedState: 'The current skin is saved as a custom config',
+          skinNoSaved: 'No saved custom config for this skin yet',
+          skinFavorite: 'Favourite',
+          skinCustomBadge: 'Custom',
+          crystalSize: 'Crystal size',
+          crystalSizeValue: 'Crystal size value',
+          crystalRefraction: 'Refraction',
+          crystalRefractionValue: 'Refraction value',
+          auroraBandCount: 'Band count',
+          auroraBandCountValue: 'Band count value',
+          auroraFlowSpeed: 'Flow speed',
+          auroraFlowSpeedValue: 'Flow speed value',
+          auroraColorBlend: 'Colour blend',
+          auroraColorBlendValue: 'Colour blend value',
+          auroraWaveAmplitude: 'Wave amplitude',
+          auroraWaveAmplitudeValue: 'Wave amplitude value',
+          metalSkinRoughness: 'Metal roughness',
+          metalSkinRoughnessValue: 'Metal roughness value',
+          metalSkinReflection: 'Mirror reflection',
+          metalSkinReflectionValue: 'Mirror reflection value',
+          metalSkinDispersion: 'Chromatic dispersion',
+          metalSkinDispersionValue: 'Chromatic dispersion value',
+          metalSkinDeform: 'Deformation',
+          metalSkinDeformValue: 'Deformation value',
+          pixelNeonSize: 'Pixel size',
+          pixelNeonSizeValue: 'Pixel size value',
+          pixelNeonDensity: 'Matrix density',
+          pixelNeonDensityValue: 'Matrix density value',
+          pixelNeonFlicker: 'Flicker rate',
+          pixelNeonFlickerValue: 'Flicker rate value',
+          pixelNeonDecoration: 'Decoration pattern',
+          pixelNeonDecorationNone: 'None',
+          pixelNeonDecorationCat: 'Cat',
+          pixelNeonDecorationPlanet: 'Planet',
+          pixelNeonDecorationStar: 'Star',
           frostSnow: 'Frost & Snow',
           frostSnowHint: 'Natural frost along the composer edge with micro-snow above',
           frostSnowPreview: 'Live preview',
@@ -3676,6 +4040,256 @@
         ['shimmer', 'crystalModeShimmer']
       ]
 
+      /*
+       * Procedural skin studio. Keep this metadata in sync with
+       * `src/ui/skin-studio.ts` and `skins.json`; the panel only uses it for
+       * labels and previews, while the worker and injector own persistence.
+       */
+      const PROCEDURAL_SKINS = [
+        'frosted-crystal',
+        'aurora-glass',
+        'liquid-metal-skin',
+        'pixel-neon'
+      ]
+      const SKIN_PLACEMENT_OPTIONS = [
+        ['top-left', 'skinPlacementTopLeft'],
+        ['top-right', 'skinPlacementTopRight'],
+        ['bottom-left', 'skinPlacementBottomLeft'],
+        ['bottom-right', 'skinPlacementBottomRight'],
+        ['diagonal', 'skinPlacementDiagonal'],
+        ['four-corners', 'skinPlacementFourCorners'],
+        ['top', 'skinPlacementTop'],
+        ['bottom', 'skinPlacementBottom'],
+        ['free', 'skinPlacementFree']
+      ]
+      const SKIN_MOTION_OPTIONS = [
+        ['static', 'skinMotionStatic'],
+        ['flow', 'skinMotionFlow'],
+        ['breathe', 'skinMotionBreathe'],
+        ['twinkle', 'skinMotionTwinkle'],
+        ['pointer', 'skinMotionPointer']
+      ]
+      const SKIN_TRIGGER_OPTIONS = [
+        ['content', 'skinTriggerContent'],
+        ['focus', 'skinTriggerFocus'],
+        ['always', 'skinTriggerAlways'],
+        ['working', 'skinTriggerWorking']
+      ]
+      const PIXEL_DECORATION_OPTIONS = [
+        ['none', 'pixelNeonDecorationNone'],
+        ['cat', 'pixelNeonDecorationCat'],
+        ['planet', 'pixelNeonDecorationPlanet'],
+        ['star', 'pixelNeonDecorationStar']
+      ]
+      const SKIN_PRESET_PANELS = {
+        'frosted-crystal': 'uiSkinCrystalPanel',
+        'aurora-glass': 'uiSkinAuroraPanel',
+        'liquid-metal-skin': 'uiSkinLiquidPanel',
+        'pixel-neon': 'uiSkinPixelPanel'
+      }
+      /** Art-directed preview themes keep the four materials distinct. */
+      const SKIN_PREVIEW_THEME = {
+        'frosted-crystal': 'light',
+        'aurora-glass': 'dark',
+        'liquid-metal-skin': 'dark',
+        'pixel-neon': 'dark'
+      }
+      const SKIN_STUDIO_DEFAULTS = {
+        skinPrimaryColor: '#bfe4f2',
+        skinSecondaryColor: '#8b7cf6',
+        skinBackgroundOpacity: 62,
+        skinMaterialStrength: 60,
+        skinTextureDensity: 55,
+        skinBorderWidth: 1.5,
+        skinCornerRadius: 0,
+        skinDecorationCoverage: 55,
+        skinGlow: 45,
+        skinPlacement: 'diagonal',
+        skinMotion: 'flow',
+        skinTrigger: 'always',
+        skinFavorites: [],
+        skinCustomProfiles: {},
+        crystalColor: '#bfe4f2',
+        crystalDensity: 55,
+        crystalOpacity: 62,
+        crystalReach: 52,
+        crystalGrain: 45,
+        crystalComplexity: 58,
+        crystalPlacement: 'diagonal',
+        crystalMode: 'static',
+        crystalSize: 50,
+        crystalRefraction: 55,
+        auroraBandCount: 5,
+        auroraFlowSpeed: 35,
+        auroraColorBlend: 70,
+        auroraWaveAmplitude: 45,
+        metalSkinRoughness: 30,
+        metalSkinReflection: 78,
+        metalSkinDispersion: 24,
+        metalSkinDeform: 40,
+        pixelNeonSize: 8,
+        pixelNeonDensity: 55,
+        pixelNeonFlicker: 2,
+        pixelNeonDecoration: 'none'
+      }
+      const SKIN_PRESET_TUNING = {
+        'frosted-crystal': [
+          'crystalColor',
+          'crystalDensity',
+          'crystalOpacity',
+          'crystalReach',
+          'crystalGrain',
+          'crystalComplexity',
+          'crystalPlacement',
+          'crystalMode',
+          'crystalSize',
+          'crystalRefraction'
+        ],
+        'aurora-glass': [
+          'auroraBandCount',
+          'auroraFlowSpeed',
+          'auroraColorBlend',
+          'auroraWaveAmplitude'
+        ],
+        'liquid-metal-skin': [
+          'metalSkinRoughness',
+          'metalSkinReflection',
+          'metalSkinDispersion',
+          'metalSkinDeform'
+        ],
+        'pixel-neon': [
+          'pixelNeonSize',
+          'pixelNeonDensity',
+          'pixelNeonFlicker',
+          'pixelNeonDecoration'
+        ]
+      }
+      const SKIN_SHARED_TUNING = [
+        'skinPrimaryColor',
+        'skinSecondaryColor',
+        'skinBackgroundOpacity',
+        'skinMaterialStrength',
+        'skinTextureDensity',
+        'skinBorderWidth',
+        'skinCornerRadius',
+        'skinDecorationCoverage',
+        'skinGlow',
+        'skinPlacement',
+        'skinMotion',
+        'skinTrigger'
+      ]
+      function isProceduralSkin(preset) {
+        return PROCEDURAL_SKINS.includes(preset)
+      }
+      /** Flat UI config -> engine settings; mirrors skin-studio-runtime.mjs. */
+      function skinEngineSettings(config, preset) {
+        const crystal = preset === 'frosted-crystal'
+        return {
+          skin: preset,
+          color: config.skinPrimaryColor ?? config.crystalColor ?? '#bfe4f2',
+          secondary: config.skinSecondaryColor ?? '#8b7cf6',
+          backgroundOpacity: config.skinBackgroundOpacity,
+          materialStrength: config.skinMaterialStrength,
+          textureDensity: config.skinTextureDensity,
+          borderWidth: config.skinBorderWidth,
+          cornerRadius: config.skinCornerRadius,
+          decorationCoverage: config.skinDecorationCoverage,
+          glow: config.skinGlow,
+          placement: crystal
+            ? config.crystalPlacement ?? config.skinPlacement ?? 'diagonal'
+            : config.skinPlacement ?? 'diagonal',
+          motion: config.skinMotion ?? 'flow',
+          trigger: config.skinTrigger ?? 'always',
+          veil: config.composerSkinVeil,
+          density: config.crystalDensity,
+          opacity: config.crystalOpacity,
+          reach: config.crystalReach,
+          grain: config.crystalGrain,
+          complexity: config.crystalComplexity,
+          mode: config.crystalMode,
+          size: config.crystalSize,
+          refraction: config.crystalRefraction,
+          auroraBandCount: config.auroraBandCount,
+          auroraFlowSpeed: config.auroraFlowSpeed,
+          auroraColorBlend: config.auroraColorBlend,
+          auroraWaveAmplitude: config.auroraWaveAmplitude,
+          metalSkinRoughness: config.metalSkinRoughness,
+          metalSkinReflection: config.metalSkinReflection,
+          metalSkinDispersion: config.metalSkinDispersion,
+          metalSkinDeform: config.metalSkinDeform,
+          pixelNeonSize: config.pixelNeonSize,
+          pixelNeonDensity: config.pixelNeonDensity,
+          pixelNeonFlicker: config.pixelNeonFlicker,
+          pixelNeonDecoration: config.pixelNeonDecoration
+        }
+      }
+      function skinPreviewDataUrl(config, preset) {
+        const engine = window.OrcaSkinStudio
+        if (!engine || typeof engine.buildSkinPreviewSvg !== 'function') return ''
+        try {
+          const theme =
+            SKIN_PREVIEW_THEME[preset] ??
+            (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          return engine.svgDataUrl(
+            engine.buildSkinPreviewSvg(skinEngineSettings(config, preset), 360, 132, theme)
+          )
+        } catch {
+          return ''
+        }
+      }
+      function skinPresetDefaults(preset) {
+        const d = SKIN_STUDIO_DEFAULTS
+        if (preset === 'frosted-crystal') {
+          return {
+            crystalColor: d.crystalColor,
+            crystalDensity: d.crystalDensity,
+            crystalOpacity: d.crystalOpacity,
+            crystalReach: d.crystalReach,
+            crystalGrain: d.crystalGrain,
+            crystalComplexity: d.crystalComplexity,
+            crystalPlacement: d.crystalPlacement,
+            crystalMode: d.crystalMode,
+            crystalSize: d.crystalSize,
+            crystalRefraction: d.crystalRefraction,
+            skinPrimaryColor: d.crystalColor
+          }
+        }
+        if (preset === 'aurora-glass') {
+          return {
+            auroraBandCount: d.auroraBandCount,
+            auroraFlowSpeed: d.auroraFlowSpeed,
+            auroraColorBlend: d.auroraColorBlend,
+            auroraWaveAmplitude: d.auroraWaveAmplitude,
+            skinPrimaryColor: d.skinPrimaryColor,
+            skinSecondaryColor: d.skinSecondaryColor
+          }
+        }
+        if (preset === 'liquid-metal-skin') {
+          return {
+            metalSkinRoughness: d.metalSkinRoughness,
+            metalSkinReflection: d.metalSkinReflection,
+            metalSkinDispersion: d.metalSkinDispersion,
+            metalSkinDeform: d.metalSkinDeform,
+            skinPrimaryColor: d.skinPrimaryColor,
+            skinSecondaryColor: d.skinSecondaryColor
+          }
+        }
+        return {
+          pixelNeonSize: d.pixelNeonSize,
+          pixelNeonDensity: d.pixelNeonDensity,
+          pixelNeonFlicker: d.pixelNeonFlicker,
+          pixelNeonDecoration: d.pixelNeonDecoration,
+          skinPrimaryColor: d.skinPrimaryColor,
+          skinSecondaryColor: d.skinSecondaryColor
+        }
+      }
+      function skinCustomSnapshot(config, preset) {
+        const patch = {}
+        for (const key of SKIN_SHARED_TUNING) patch[key] = config[key]
+        for (const key of SKIN_PRESET_TUNING[preset] ?? []) patch[key] = config[key]
+        return patch
+      }
+
       const FROST_SNOW_MOTION_OPTIONS = [
         ['fall', 'frostSnowMotionFall'],
         ['rise', 'frostSnowMotionRise'],
@@ -3972,6 +4586,20 @@
           composerSkinPreset: 'frost',
           composerSkinImage: '',
           composerSkinVeil: 35,
+          skinPrimaryColor: '#bfe4f2',
+          skinSecondaryColor: '#8b7cf6',
+          skinBackgroundOpacity: 62,
+          skinMaterialStrength: 60,
+          skinTextureDensity: 55,
+          skinBorderWidth: 1.5,
+          skinCornerRadius: 0,
+          skinDecorationCoverage: 55,
+          skinGlow: 45,
+          skinPlacement: 'diagonal',
+          skinMotion: 'flow',
+          skinTrigger: 'always',
+          skinFavorites: [],
+          skinCustomProfiles: {},
           crystalColor: '#bfe4f2',
           crystalDensity: 55,
           crystalOpacity: 62,
@@ -3979,7 +4607,21 @@
           crystalGrain: 45,
           crystalComplexity: 58,
           crystalPlacement: 'diagonal',
-          crystalMode: 'static'
+          crystalMode: 'static',
+          crystalSize: 50,
+          crystalRefraction: 55,
+          auroraBandCount: 5,
+          auroraFlowSpeed: 35,
+          auroraColorBlend: 70,
+          auroraWaveAmplitude: 45,
+          metalSkinRoughness: 30,
+          metalSkinReflection: 78,
+          metalSkinDispersion: 24,
+          metalSkinDeform: 40,
+          pixelNeonSize: 8,
+          pixelNeonDensity: 55,
+          pixelNeonFlicker: 2,
+          pixelNeonDecoration: 'none'
         },
         frostSnow: {
           frostSnow: false,
@@ -4087,6 +4729,34 @@
         'crystalComplexity',
         'crystalPlacement',
         'crystalMode',
+        'crystalSize',
+        'crystalRefraction',
+        'skinPrimaryColor',
+        'skinSecondaryColor',
+        'skinBackgroundOpacity',
+        'skinMaterialStrength',
+        'skinTextureDensity',
+        'skinBorderWidth',
+        'skinCornerRadius',
+        'skinDecorationCoverage',
+        'skinGlow',
+        'skinPlacement',
+        'skinMotion',
+        'skinTrigger',
+        'skinFavorites',
+        'skinCustomProfiles',
+        'auroraBandCount',
+        'auroraFlowSpeed',
+        'auroraColorBlend',
+        'auroraWaveAmplitude',
+        'metalSkinRoughness',
+        'metalSkinReflection',
+        'metalSkinDispersion',
+        'metalSkinDeform',
+        'pixelNeonSize',
+        'pixelNeonDensity',
+        'pixelNeonFlicker',
+        'pixelNeonDecoration',
         'frostSnow',
         'frostSnowMotion',
         'frostSnowForm',
@@ -4185,6 +4855,46 @@
         uiCrystalGrainValue: 'crystalGrainValue',
         uiCrystalComplexity: 'crystalComplexity',
         uiCrystalComplexityValue: 'crystalComplexityValue',
+        uiCrystalSize: 'crystalSize',
+        uiCrystalSizeValue: 'crystalSizeValue',
+        uiCrystalRefraction: 'crystalRefraction',
+        uiCrystalRefractionValue: 'crystalRefractionValue',
+        uiSkinBackgroundOpacity: 'skinBackgroundOpacity',
+        uiSkinBackgroundOpacityValue: 'skinBackgroundOpacityValue',
+        uiSkinMaterialStrength: 'skinMaterialStrength',
+        uiSkinMaterialStrengthValue: 'skinMaterialStrengthValue',
+        uiSkinTextureDensity: 'skinTextureDensity',
+        uiSkinTextureDensityValue: 'skinTextureDensityValue',
+        uiSkinBorderWidth: 'skinBorderWidth',
+        uiSkinBorderWidthValue: 'skinBorderWidthValue',
+        uiSkinCornerRadius: 'skinCornerRadius',
+        uiSkinCornerRadiusValue: 'skinCornerRadiusValue',
+        uiSkinDecorationCoverage: 'skinDecorationCoverage',
+        uiSkinDecorationCoverageValue: 'skinDecorationCoverageValue',
+        uiSkinGlow: 'skinGlow',
+        uiSkinGlowValue: 'skinGlowValue',
+        uiAuroraBandCount: 'auroraBandCount',
+        uiAuroraBandCountValue: 'auroraBandCountValue',
+        uiAuroraFlowSpeed: 'auroraFlowSpeed',
+        uiAuroraFlowSpeedValue: 'auroraFlowSpeedValue',
+        uiAuroraColorBlend: 'auroraColorBlend',
+        uiAuroraColorBlendValue: 'auroraColorBlendValue',
+        uiAuroraWaveAmplitude: 'auroraWaveAmplitude',
+        uiAuroraWaveAmplitudeValue: 'auroraWaveAmplitudeValue',
+        uiMetalSkinRoughness: 'metalSkinRoughness',
+        uiMetalSkinRoughnessValue: 'metalSkinRoughnessValue',
+        uiMetalSkinReflection: 'metalSkinReflection',
+        uiMetalSkinReflectionValue: 'metalSkinReflectionValue',
+        uiMetalSkinDispersion: 'metalSkinDispersion',
+        uiMetalSkinDispersionValue: 'metalSkinDispersionValue',
+        uiMetalSkinDeform: 'metalSkinDeform',
+        uiMetalSkinDeformValue: 'metalSkinDeformValue',
+        uiPixelNeonSize: 'pixelNeonSize',
+        uiPixelNeonSizeValue: 'pixelNeonSizeValue',
+        uiPixelNeonDensity: 'pixelNeonDensity',
+        uiPixelNeonDensityValue: 'pixelNeonDensityValue',
+        uiPixelNeonFlicker: 'pixelNeonFlicker',
+        uiPixelNeonFlickerValue: 'pixelNeonFlickerValue',
         uiFrostSnowCount: 'frostSnowCount',
         uiFrostSnowCountValue: 'frostSnowCountValue',
         uiFrostSnowSize: 'frostSnowSize',
@@ -5600,6 +6310,193 @@
         return state.language.startsWith('en') ? entry.nameEn || entry.name : entry.name
       }
 
+      function skinDescription(entry) {
+        return state.language.startsWith('en')
+          ? entry.descriptionEn || entry.description || ''
+          : entry.description || entry.descriptionEn || ''
+      }
+
+      function toggleSkinFavorite(id) {
+        const config = state.ui?.config ?? {}
+        const current = Array.isArray(config.skinFavorites) ? config.skinFavorites : []
+        const next = current.includes(id)
+          ? current.filter((item) => item !== id)
+          : [...current, id].slice(0, 16)
+        void saveUi({ skinFavorites: next })
+      }
+
+      function renderSkinStudioControls(config) {
+        const preset = config.composerSkinPreset
+        const procedural = isProceduralSkin(preset)
+        const shared = byId('uiSkinSharedOptions')
+        if (shared) shared.hidden = !procedural
+        const actions = byId('uiSkinActions')
+        if (actions) actions.hidden = !procedural
+        for (const [id, panelId] of Object.entries(SKIN_PRESET_PANELS)) {
+          const panel = byId(panelId)
+          if (panel) panel.hidden = id !== preset
+        }
+        const saved =
+          procedural && config.skinCustomProfiles && config.skinCustomProfiles[preset]
+        const apply = byId('uiSkinApplySaved')
+        if (apply) apply.disabled = !saved
+        const stateNode = byId('uiSkinSavedState')
+        if (stateNode) {
+          stateNode.textContent = saved ? t('skinSavedState') : t('skinNoSaved')
+        }
+      }
+
+      /**
+       * Procedural material library. Each card previews the real engine output
+       * for its preset; clicking applies it immediately, the star is persisted
+       * in `skinFavorites`, and favourites sort before the rest.
+       */
+      function renderSkinGallery() {
+        const gallery = byId('uiSkinGallery')
+        if (!gallery) return
+        const config = state.ui?.config ?? {}
+        const current = config.composerSkinPreset
+        const favorites = Array.isArray(config.skinFavorites) ? config.skinFavorites : []
+        const profiles = config.skinCustomProfiles ?? {}
+        const library = Array.isArray(state.skins) ? state.skins : []
+        const items = [
+          { id: 'none', name: t('skinPresetNone'), description: '', image: '' },
+          ...library.map((entry) => ({
+            id: entry.id,
+            name: skinDisplayName(entry),
+            description: skinDescription(entry),
+            image: entry.image,
+            procedural: isProceduralSkin(entry.id)
+          })),
+          { id: 'custom', name: t('skinPresetCustom'), description: '', image: config.composerSkinImage || '' }
+        ]
+        if (current && !items.some((item) => item.id === current)) {
+          items.push({ id: current, name: current, description: '', image: '' })
+        }
+        const rank = (item) => {
+          if (item.id === 'none') return -1
+          if (item.id === 'custom') return 3
+          return favorites.includes(item.id) ? 0 : 1
+        }
+        items.sort((left, right) => rank(left) - rank(right))
+
+        gallery.replaceChildren(
+          ...items.map((item) => {
+            const card = document.createElement('article')
+            card.className = 'skin-card skin-card--studio'
+            card.dataset.skinCard = item.id
+            const selected = current === item.id
+            card.classList.toggle('is-selected', selected)
+
+            const pick = document.createElement('button')
+            pick.type = 'button'
+            pick.className = 'skin-card__pick'
+            pick.dataset.skinId = item.id
+            pick.setAttribute('aria-pressed', String(selected))
+            pick.setAttribute('aria-label', item.name)
+
+            const previewWrap = document.createElement('span')
+            previewWrap.className = 'skin-card__preview'
+            let image = item.image
+            if (item.procedural) {
+              // Generated by the same engine that paints the composer; the
+              // skins.json image is only the fallback when the engine is absent.
+              image = skinPreviewDataUrl(config, item.id) || item.image
+            }
+            if (image) {
+              const preview = document.createElement('img')
+              preview.className = 'skin-preview skin-preview-img'
+              preview.alt = ''
+              preview.loading = 'lazy'
+              preview.src = image
+              previewWrap.append(preview)
+            } else {
+              const empty = element('span', 'skin-preview skin-preview-empty')
+              if (item.id === 'none') empty.classList.add('skin-preview-none')
+              if (item.id === 'custom') empty.textContent = '+'
+              previewWrap.append(empty)
+            }
+
+            const name = element('span', 'skin-card__name', item.name)
+            pick.append(previewWrap, name)
+            if (item.description) {
+              pick.append(element('span', 'skin-card__desc', item.description))
+            }
+            if (selected) pick.append(element('span', 'skin-check', '✓'))
+            pick.addEventListener('click', () => selectSkin(item))
+            card.append(pick)
+
+            if (item.id !== 'none') {
+              const star = document.createElement('button')
+              star.type = 'button'
+              star.className = 'skin-card__fav'
+              const favorite = favorites.includes(item.id)
+              star.dataset.skinFav = item.id
+              star.setAttribute('aria-pressed', String(favorite))
+              star.setAttribute('aria-label', t('skinFavorite'))
+              star.title = t('skinFavorite')
+              star.textContent = favorite ? '★' : '☆'
+              star.addEventListener('click', (event) => {
+                event.stopPropagation()
+                toggleSkinFavorite(item.id)
+              })
+              card.append(star)
+            }
+            if (profiles[item.id]) {
+              card.append(element('span', 'skin-card__badge', t('skinCustomBadge')))
+            }
+            return card
+          })
+        )
+        renderSkinStudioControls(config)
+      }
+
+      function selectSkin(item) {
+        const config = state.ui?.config ?? {}
+        if (item.id === 'none') {
+          void saveUi({ composerSkinPreset: 'none', composerSkin: false })
+          return
+        }
+        if (item.id === 'custom') {
+          if (!config.composerSkinImage) {
+            byId('uiSkinFile').click()
+            return
+          }
+          void saveUi({ composerSkinPreset: 'custom', composerSkin: true })
+          return
+        }
+        // Keep the person's veil, like the Orca background picker does: a
+        // preset image must be able to look right at the current strength
+        // instead of resetting it. The gallery still shows each preset's
+        // recommended value as its preview.
+        void saveUi({ composerSkinPreset: item.id, composerSkin: true })
+      }
+
+      function saveSkinCustom() {
+        const config = state.ui?.config ?? {}
+        const preset = config.composerSkinPreset
+        if (!isProceduralSkin(preset)) return
+        const profiles = { ...(config.skinCustomProfiles ?? {}) }
+        profiles[preset] = skinCustomSnapshot(config, preset)
+        void saveUi({ skinCustomProfiles: profiles }, { silent: true })
+      }
+
+      function applySkinCustom() {
+        const config = state.ui?.config ?? {}
+        const preset = config.composerSkinPreset
+        if (!isProceduralSkin(preset)) return
+        const profile = config.skinCustomProfiles?.[preset]
+        if (!profile) return
+        void saveUi({ ...profile, composerSkinPreset: preset, composerSkin: true })
+      }
+
+      function resetSkinPreset() {
+        const config = state.ui?.config ?? {}
+        const preset = config.composerSkinPreset
+        if (!isProceduralSkin(preset)) return
+        void saveUi(skinPresetDefaults(preset))
+      }
+
       /* ------------------------------------------------------------------ */
       /* Thinking orb preview                                                */
       /* ------------------------------------------------------------------ */
@@ -5795,27 +6692,6 @@
         void saveUi(RESET_DEFAULTS.orb)
       }
 
-      function selectSkin(item) {
-        const config = state.ui?.config ?? {}
-        if (item.id === 'none') {
-          void saveUi({ composerSkinPreset: 'none', composerSkin: false })
-          return
-        }
-        if (item.id === 'custom') {
-          if (!config.composerSkinImage) {
-            byId('uiSkinFile').click()
-            return
-          }
-          void saveUi({ composerSkinPreset: 'custom', composerSkin: true })
-          return
-        }
-        // Keep the person's veil, like the Orca background picker does: a
-        // preset image must be able to look right at the current strength
-        // instead of resetting it. The gallery still shows each preset's
-        // recommended value as its preview.
-        void saveUi({ composerSkinPreset: item.id, composerSkin: true })
-      }
-
       function selectAppBackground(item) {
         const config = state.ui?.config ?? {}
         if (item.id === 'none') {
@@ -5891,16 +6767,6 @@
             return card
           })
         )
-      }
-
-      function renderSkinGallery() {
-        renderPresetGallery('uiSkinGallery', {
-          presetKey: 'composerSkinPreset',
-          imageKey: 'composerSkinImage',
-          noneLabel: t('skinPresetNone'),
-          customLabel: t('skinPresetCustom'),
-          onSelect: selectSkin
-        })
       }
 
       function renderBackgroundGallery() {
@@ -6079,7 +6945,7 @@
        */
       function skinPresetPaints(preset, image) {
         if (!preset || preset === 'none') return false
-        if (preset === 'frosted-crystal') return true
+        if (isProceduralSkin(preset)) return true
         if (preset === 'custom') return Boolean(image)
         return (state.skins ?? []).some((entry) => entry.id === preset && entry.image)
       }
@@ -6542,6 +7408,40 @@
         setRange('uiCrystalComplexity', 'uiCrystalComplexityValue', config.crystalComplexity)
         byId('uiCrystalPlacement').value = config.crystalPlacement
         byId('uiCrystalMode').value = config.crystalMode
+        setRange('uiCrystalSize', 'uiCrystalSizeValue', config.crystalSize)
+        setRange(
+          'uiCrystalRefraction',
+          'uiCrystalRefractionValue',
+          config.crystalRefraction
+        )
+        renderSkinStudioControls(config)
+        byId('uiSkinPrimaryColor').value =
+          config.skinPrimaryColor ?? config.crystalColor ?? SKIN_STUDIO_DEFAULTS.skinPrimaryColor
+        byId('uiSkinSecondaryColor').value =
+          config.skinSecondaryColor ?? SKIN_STUDIO_DEFAULTS.skinSecondaryColor
+        setRange('uiSkinBackgroundOpacity', 'uiSkinBackgroundOpacityValue', config.skinBackgroundOpacity ?? SKIN_STUDIO_DEFAULTS.skinBackgroundOpacity)
+        setRange('uiSkinMaterialStrength', 'uiSkinMaterialStrengthValue', config.skinMaterialStrength ?? SKIN_STUDIO_DEFAULTS.skinMaterialStrength)
+        setRange('uiSkinTextureDensity', 'uiSkinTextureDensityValue', config.skinTextureDensity ?? SKIN_STUDIO_DEFAULTS.skinTextureDensity)
+        setRange('uiSkinBorderWidth', 'uiSkinBorderWidthValue', config.skinBorderWidth ?? SKIN_STUDIO_DEFAULTS.skinBorderWidth)
+        setRange('uiSkinCornerRadius', 'uiSkinCornerRadiusValue', config.skinCornerRadius ?? SKIN_STUDIO_DEFAULTS.skinCornerRadius)
+        setRange('uiSkinDecorationCoverage', 'uiSkinDecorationCoverageValue', config.skinDecorationCoverage ?? SKIN_STUDIO_DEFAULTS.skinDecorationCoverage)
+        setRange('uiSkinGlow', 'uiSkinGlowValue', config.skinGlow ?? SKIN_STUDIO_DEFAULTS.skinGlow)
+        byId('uiSkinPlacement').value = config.skinPlacement ?? SKIN_STUDIO_DEFAULTS.skinPlacement
+        byId('uiSkinMotion').value = config.skinMotion ?? SKIN_STUDIO_DEFAULTS.skinMotion
+        byId('uiSkinTrigger').value = config.skinTrigger ?? SKIN_STUDIO_DEFAULTS.skinTrigger
+        setRange('uiAuroraBandCount', 'uiAuroraBandCountValue', config.auroraBandCount ?? SKIN_STUDIO_DEFAULTS.auroraBandCount)
+        setRange('uiAuroraFlowSpeed', 'uiAuroraFlowSpeedValue', config.auroraFlowSpeed ?? SKIN_STUDIO_DEFAULTS.auroraFlowSpeed)
+        setRange('uiAuroraColorBlend', 'uiAuroraColorBlendValue', config.auroraColorBlend ?? SKIN_STUDIO_DEFAULTS.auroraColorBlend)
+        setRange('uiAuroraWaveAmplitude', 'uiAuroraWaveAmplitudeValue', config.auroraWaveAmplitude ?? SKIN_STUDIO_DEFAULTS.auroraWaveAmplitude)
+        setRange('uiMetalSkinRoughness', 'uiMetalSkinRoughnessValue', config.metalSkinRoughness ?? SKIN_STUDIO_DEFAULTS.metalSkinRoughness)
+        setRange('uiMetalSkinReflection', 'uiMetalSkinReflectionValue', config.metalSkinReflection ?? SKIN_STUDIO_DEFAULTS.metalSkinReflection)
+        setRange('uiMetalSkinDispersion', 'uiMetalSkinDispersionValue', config.metalSkinDispersion ?? SKIN_STUDIO_DEFAULTS.metalSkinDispersion)
+        setRange('uiMetalSkinDeform', 'uiMetalSkinDeformValue', config.metalSkinDeform ?? SKIN_STUDIO_DEFAULTS.metalSkinDeform)
+        setRange('uiPixelNeonSize', 'uiPixelNeonSizeValue', config.pixelNeonSize ?? SKIN_STUDIO_DEFAULTS.pixelNeonSize)
+        setRange('uiPixelNeonDensity', 'uiPixelNeonDensityValue', config.pixelNeonDensity ?? SKIN_STUDIO_DEFAULTS.pixelNeonDensity)
+        setRange('uiPixelNeonFlicker', 'uiPixelNeonFlickerValue', config.pixelNeonFlicker ?? SKIN_STUDIO_DEFAULTS.pixelNeonFlicker)
+        byId('uiPixelNeonDecoration').value =
+          config.pixelNeonDecoration ?? SKIN_STUDIO_DEFAULTS.pixelNeonDecoration
         byId('uiFrostSnow').checked = config.frostSnow === true
         byId('uiFrostSnowMotion').value = config.frostSnowMotion
         byId('uiFrostSnowForm').value = config.frostSnowForm
@@ -7124,6 +8024,22 @@
         fillUiSelect(
           'uiCrystalMode',
           CRYSTAL_MODE_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiSkinPlacement',
+          SKIN_PLACEMENT_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiSkinMotion',
+          SKIN_MOTION_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiSkinTrigger',
+          SKIN_TRIGGER_OPTIONS.map(([value, key]) => [value, t(key)])
+        )
+        fillUiSelect(
+          'uiPixelNeonDecoration',
+          PIXEL_DECORATION_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
           'uiFrostSnowMotion',
@@ -9367,6 +10283,178 @@
         byId('uiCrystalMode').addEventListener('change', (event) => {
           void saveUi({ crystalMode: event.target.value })
         })
+        bindRange('uiCrystalSize', 'uiCrystalSizeValue', 'crystalSize', 0, 100, 1)
+        bindRange(
+          'uiCrystalRefraction',
+          'uiCrystalRefractionValue',
+          'crystalRefraction',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiSkinBackgroundOpacity',
+          'uiSkinBackgroundOpacityValue',
+          'skinBackgroundOpacity',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiSkinMaterialStrength',
+          'uiSkinMaterialStrengthValue',
+          'skinMaterialStrength',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiSkinTextureDensity',
+          'uiSkinTextureDensityValue',
+          'skinTextureDensity',
+          0,
+          100,
+          1
+        )
+        bindRange('uiSkinBorderWidth', 'uiSkinBorderWidthValue', 'skinBorderWidth', 0, 6, 0.5)
+        bindRange(
+          'uiSkinCornerRadius',
+          'uiSkinCornerRadiusValue',
+          'skinCornerRadius',
+          0,
+          40,
+          1
+        )
+        bindRange(
+          'uiSkinDecorationCoverage',
+          'uiSkinDecorationCoverageValue',
+          'skinDecorationCoverage',
+          0,
+          100,
+          1
+        )
+        bindRange('uiSkinGlow', 'uiSkinGlowValue', 'skinGlow', 0, 100, 1)
+        byId('uiSkinPrimaryColor').addEventListener('input', (event) => {
+          const patch = { skinPrimaryColor: event.target.value }
+          if (state.ui?.config?.composerSkinPreset === 'frosted-crystal') {
+            patch.crystalColor = event.target.value
+          }
+          scheduleUiSave(patch)
+        })
+        byId('uiSkinSecondaryColor').addEventListener('input', (event) => {
+          scheduleUiSave({ skinSecondaryColor: event.target.value })
+        })
+        byId('uiSkinPlacement').addEventListener('change', (event) => {
+          const value = event.target.value
+          const patch = { skinPlacement: value }
+          if (state.ui?.config?.composerSkinPreset === 'frosted-crystal') {
+            patch.crystalPlacement =
+              value === 'bottom-left'
+                ? 'bottom-left'
+                : value === 'top-right'
+                  ? 'top-right'
+                  : value === 'four-corners' ||
+                      value === 'free' ||
+                      value === 'top' ||
+                      value === 'bottom'
+                    ? 'all'
+                    : 'diagonal'
+          }
+          void saveUi(patch)
+        })
+        byId('uiSkinMotion').addEventListener('change', (event) => {
+          void saveUi({ skinMotion: event.target.value })
+        })
+        byId('uiSkinTrigger').addEventListener('change', (event) => {
+          void saveUi({ skinTrigger: event.target.value })
+        })
+        bindRange(
+          'uiAuroraBandCount',
+          'uiAuroraBandCountValue',
+          'auroraBandCount',
+          1,
+          10,
+          1
+        )
+        bindRange(
+          'uiAuroraFlowSpeed',
+          'uiAuroraFlowSpeedValue',
+          'auroraFlowSpeed',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiAuroraColorBlend',
+          'uiAuroraColorBlendValue',
+          'auroraColorBlend',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiAuroraWaveAmplitude',
+          'uiAuroraWaveAmplitudeValue',
+          'auroraWaveAmplitude',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiMetalSkinRoughness',
+          'uiMetalSkinRoughnessValue',
+          'metalSkinRoughness',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiMetalSkinReflection',
+          'uiMetalSkinReflectionValue',
+          'metalSkinReflection',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiMetalSkinDispersion',
+          'uiMetalSkinDispersionValue',
+          'metalSkinDispersion',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiMetalSkinDeform',
+          'uiMetalSkinDeformValue',
+          'metalSkinDeform',
+          0,
+          100,
+          1
+        )
+        bindRange('uiPixelNeonSize', 'uiPixelNeonSizeValue', 'pixelNeonSize', 4, 16, 1)
+        bindRange(
+          'uiPixelNeonDensity',
+          'uiPixelNeonDensityValue',
+          'pixelNeonDensity',
+          0,
+          100,
+          1
+        )
+        bindRange(
+          'uiPixelNeonFlicker',
+          'uiPixelNeonFlickerValue',
+          'pixelNeonFlicker',
+          0,
+          10,
+          0.5
+        )
+        byId('uiPixelNeonDecoration').addEventListener('change', (event) => {
+          void saveUi({ pixelNeonDecoration: event.target.value })
+        })
+        byId('uiSkinSaveCustom').addEventListener('click', saveSkinCustom)
+        byId('uiSkinApplySaved').addEventListener('click', applySkinCustom)
+        byId('uiSkinResetPreset').addEventListener('click', resetSkinPreset)
         bindRange('uiFrostSnowCount', 'uiFrostSnowCountValue', 'frostSnowCount', 0, 60, 1)
         bindRange('uiFrostSnowSize', 'uiFrostSnowSizeValue', 'frostSnowSize', 0, 100, 1)
         bindRange('uiFrostSnowSpeed', 'uiFrostSnowSpeedValue', 'frostSnowSpeed', 0, 100, 1)

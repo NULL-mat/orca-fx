@@ -6,6 +6,13 @@ import type {
 } from './ui/liquid-metal'
 import type { CrystalMode, CrystalPlacement } from './ui/frosted-crystal'
 import type {
+  PixelNeonDecoration,
+  SkinStudioConfig,
+  SkinStudioMotion,
+  SkinStudioPlacement,
+  SkinStudioTrigger
+} from './ui/skin-studio'
+import type {
   FrostSnowForm,
   FrostSnowMotion,
   FrostSnowPlacement,
@@ -319,6 +326,9 @@ export type SkinEntry = {
   id: string
   name: string
   nameEn?: string
+  /** One-line description shown under the gallery preview. */
+  description?: string
+  descriptionEn?: string
   tone?: 'light' | 'dark'
   /** Recommended veil strength when the skin is picked. */
   veil?: number
@@ -496,6 +506,63 @@ export type UiConfig = {
   crystalPlacement: CrystalPlacement
   /** Static, slow growth, or static plus subtle shimmer. */
   crystalMode: CrystalMode
+  /** 0–100; crystal branch/grain/ornament scale. */
+  crystalSize: number
+  /** 0–100; clear-ice edge and refraction strength. */
+  crystalRefraction: number
+  /**
+   * Procedural skin studio. The four presets (`frosted-crystal`,
+   * `aurora-glass`, `liquid-metal-skin`, `pixel-neon`) share these keys; they
+   * persist while another skin is selected so switching back restores the
+   * person's tuning.
+   */
+  skinPrimaryColor: string
+  skinSecondaryColor: string
+  /** 0–100; translucent body strength. */
+  skinBackgroundOpacity: number
+  /** 0–100; branch/ribbon/blob/block material strength. */
+  skinMaterialStrength: number
+  /** 0–100; texture/grain/band/pixel density. */
+  skinTextureDensity: number
+  /** 0–6 px; painted material border. */
+  skinBorderWidth: number
+  /** 0 follows the native composer radius; 1–40 overrides it. */
+  skinCornerRadius: number
+  /** 0–100; how far corner ornaments reach inward. */
+  skinDecorationCoverage: number
+  /** 0–100; halo/glow/brightness. */
+  skinGlow: number
+  skinPlacement: SkinStudioPlacement
+  skinMotion: SkinStudioMotion
+  skinTrigger: SkinStudioTrigger
+  /** Starred library ids, persisted with the rest of the config. */
+  skinFavorites: string[]
+  /** Per-preset snapshots saved from the studio. */
+  skinCustomProfiles: Record<string, Partial<SkinStudioConfig>>
+  /** 1–10 aurora ribbons. */
+  auroraBandCount: number
+  /** 0–100; aurora drift speed. */
+  auroraFlowSpeed: number
+  /** 0–100; aurora colour blend softness. */
+  auroraColorBlend: number
+  /** 0–100; aurora wave deformation. */
+  auroraWaveAmplitude: number
+  /** 0–100; liquid-metal skin roughness (0 polished). */
+  metalSkinRoughness: number
+  /** 0–100; liquid-metal skin mirror highlight. */
+  metalSkinReflection: number
+  /** 0–100; liquid-metal skin chromatic dispersion. */
+  metalSkinDispersion: number
+  /** 0–100; liquid-metal skin surface deformation. */
+  metalSkinDeform: number
+  /** 4–16 px; crisp pixel-neon cell size. */
+  pixelNeonSize: number
+  /** 0–100; lit pixel density. */
+  pixelNeonDensity: number
+  /** 0–10 Hz; pixel lighting/extinguishing cadence. */
+  pixelNeonFlicker: number
+  /** none / cat / planet / star. */
+  pixelNeonDecoration: PixelNeonDecoration
   /**
    * Procedural `Frost & Snow` composer effect. Persisted independently from
    * the composer skin, so switching the effect off keeps the person's tuning.

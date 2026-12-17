@@ -56,12 +56,13 @@ import {
   orbEnabled
 } from './thinking-orb-runtime.mjs'
 import {
-  buildCrystalDisposeSource,
-  buildCrystalSource,
-  crystalConfigFromUi,
-  crystalEnabled,
-  readCrystalEngine
-} from './frosted-crystal-runtime.mjs'
+  PROCEDURAL_SKINS,
+  buildSkinStudioDisposeSource,
+  buildSkinStudioSource,
+  proceduralSkinEnabled,
+  readSkinStudioEngine,
+  skinStudioConfigFromUi
+} from './skin-studio-runtime.mjs'
 import {
   buildFrostSnowDisposeSource,
   buildFrostSnowSource,
@@ -93,7 +94,7 @@ const CSS_PATH = join(HERE, 'powertools-ui.css')
 const SKINS_PATH = join(HERE, '..', 'skins.json')
 const METAL_RUNTIME_PATH = join(HERE, '..', 'panels', 'dashboard', 'liquid-metal.js')
 const METAL_RUNTIME_SOURCE = readFileSync(METAL_RUNTIME_PATH, 'utf8')
-const CRYSTAL_RUNTIME_SOURCE = readCrystalEngine()
+const SKIN_STUDIO_RUNTIME_SOURCE = readSkinStudioEngine()
 const FROST_SNOW_RUNTIME_SOURCE = readFrostSnowEngine()
 const CARET_GLOW_RUNTIME_SOURCE = readCaretGlowEngine()
 const IS_WORKER = workerData?.mode === 'worker'
@@ -154,6 +155,34 @@ const DEFAULT_CONFIG = {
   crystalComplexity: 58,
   crystalPlacement: 'diagonal',
   crystalMode: 'static',
+  crystalSize: 50,
+  crystalRefraction: 55,
+  skinPrimaryColor: '#bfe4f2',
+  skinSecondaryColor: '#8b7cf6',
+  skinBackgroundOpacity: 62,
+  skinMaterialStrength: 60,
+  skinTextureDensity: 55,
+  skinBorderWidth: 1.5,
+  skinCornerRadius: 0,
+  skinDecorationCoverage: 55,
+  skinGlow: 45,
+  skinPlacement: 'diagonal',
+  skinMotion: 'flow',
+  skinTrigger: 'always',
+  skinFavorites: [],
+  skinCustomProfiles: {},
+  auroraBandCount: 5,
+  auroraFlowSpeed: 35,
+  auroraColorBlend: 70,
+  auroraWaveAmplitude: 45,
+  metalSkinRoughness: 30,
+  metalSkinReflection: 78,
+  metalSkinDispersion: 24,
+  metalSkinDeform: 40,
+  pixelNeonSize: 8,
+  pixelNeonDensity: 55,
+  pixelNeonFlicker: 2,
+  pixelNeonDecoration: 'none',
   frostSnow: false,
   frostSnowMotion: 'fall',
   frostSnowForm: 'thin',
@@ -909,7 +938,7 @@ function enabled(config) {
       config.approvalEffect !== 'off' ||
       config.statusEffect !== 'off' ||
       config.composerSkin ||
-      crystalEnabled(config) ||
+      proceduralSkinEnabled(config) ||
       frostSnowEnabled(config) ||
       caretGlowEnabled(config) ||
       config.appBackground ||
@@ -971,10 +1000,10 @@ export function readSkinLibrary() {
 export function resolveSkinImage(config, library = readSkinLibrary()) {
   if (!config || config.composerSkin !== true) return ''
   const preset = config.composerSkinPreset
-  // The frosted-crystal preset is drawn by a procedural canvas overlay. Its
-  // skins.json entry only supplies the static gallery preview, so painting it
-  // onto the composer here would double the effect and freeze the animation.
-  if (preset === 'frosted-crystal') return ''
+  // The four procedural presets are drawn by a canvas overlay. Their
+  // skins.json entries only supply static gallery previews, so painting one
+  // onto the composer would double the effect and freeze the animation.
+  if (PROCEDURAL_SKINS.includes(preset)) return ''
   if (preset === 'custom') {
     return typeof config.composerSkinImage === 'string' ? config.composerSkinImage : ''
   }
@@ -2468,7 +2497,7 @@ const BOOTSTRAP_SOURCE = `(() => {
 ;${SEND_EFFECT_SOURCE}
 ;${BEAM_CANVAS_SOURCE}
 ;${METAL_RUNTIME_SOURCE}
-;${CRYSTAL_RUNTIME_SOURCE}
+;${SKIN_STUDIO_RUNTIME_SOURCE}
 ;${FROST_SNOW_RUNTIME_SOURCE}
 ;${CARET_GLOW_RUNTIME_SOURCE}
 ;(() => {
@@ -2575,6 +2604,7 @@ export function buildSource(config, live = readLive()) {
       window.__powertoolsFrostSnow?.dispose?.();
       window.__powertoolsCaretGlow?.dispose?.();
       document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas, .pt-caret-glow-canvas').forEach((el) => el.remove());
+      document.querySelectorAll('.pt-skin-studio-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
       const root = document.documentElement;
@@ -2598,11 +2628,11 @@ export function buildSource(config, live = readLive()) {
   const bubbleText = isLightColor(bubbleColor) ? '#111827' : '#ffffff'
   const skinImage = resolveSkinImage(config)
   const skinVeil = Math.min(90, Math.max(0, Number(config.composerSkinVeil) || 0))
-  const crystalActive = crystalEnabled(config)
-  const crystalSettings = crystalConfigFromUi(config)
+  const crystalActive = proceduralSkinEnabled(config)
+  const crystalSettings = skinStudioConfigFromUi(config)
   const crystalSource = crystalActive
-    ? buildCrystalSource(config)
-    : buildCrystalDisposeSource()
+    ? buildSkinStudioSource(config)
+    : buildSkinStudioDisposeSource()
   const frostSnowActive = frostSnowEnabled(config)
   const frostSnowSettings = frostSnowConfigFromUi(config)
   const frostSnowSource = frostSnowActive

@@ -6,6 +6,7 @@ const SKINS_PATH = fileURLToPath(new URL('../../skins.json', import.meta.url))
 const MAX_ENTRIES = 32
 const MAX_ID = 48
 const MAX_NAME = 64
+const MAX_DESCRIPTION = 160
 const MAX_IMAGE_CHARS = 96_000
 const MAX_TOTAL_CHARS = 200_000
 
@@ -60,11 +61,15 @@ export function readSkinLibrary(): SkinEntry[] {
       if (!id || !/^[a-z0-9][a-z0-9-]*$/.test(id) || !name || !image || seen.has(id)) continue
       if (total + image.length > MAX_TOTAL_CHARS) continue
       const nameEn = text(record.nameEn, MAX_NAME) ?? undefined
+      const description = text(record.description, MAX_DESCRIPTION) ?? undefined
+      const descriptionEn = text(record.descriptionEn, MAX_DESCRIPTION) ?? undefined
       const tone = record.tone === 'light' || record.tone === 'dark' ? record.tone : undefined
       entries.push({
         id,
         name,
         ...(nameEn ? { nameEn } : {}),
+        ...(description ? { description } : {}),
+        ...(descriptionEn ? { descriptionEn } : {}),
         ...(tone ? { tone } : {}),
         veil: veil(record.veil),
         image
