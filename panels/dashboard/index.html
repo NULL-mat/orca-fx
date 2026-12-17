@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>FX for Orca</title>
     <link rel="stylesheet" href="visual.css" />
+    <link rel="stylesheet" href="../../tools/bubble-advanced.css" />
   </head>
   <body>
     <a class="skip-link" href="#mainContent" data-i18n="skipToContent">跳到主要内容</a>
@@ -900,6 +901,89 @@
                   <span data-i18n="bubbleBorder">显示描边</span>
                 </label>
               </div>
+            </div>
+
+            <div class="bubble-skin-studio" data-setting>
+              <div class="bubble-skin-head">
+                <div class="bubble-skin-heading">
+                  <h3 class="bubble-skin-title" data-i18n="bubbleSkinTitle">进阶装饰皮肤</h3>
+                  <small class="ui-hint" data-i18n="bubbleSkinHint">24 款程序化皮肤，材质 / 装饰 / 动效分层渲染；旧颜色预设仍可继续使用</small>
+                </div>
+                <span id="bubbleSkinState" class="bubble-skin-state" aria-live="polite">已关闭</span>
+              </div>
+
+              <div class="bubble-skin-preview-shell">
+                <div id="bubbleSkinPreview" class="bubble-skin-preview" aria-hidden="true">
+                  <div class="bubble-skin-preview__body">
+                    <span id="bubbleSkinPreviewLabel" class="bubble-skin-preview__label">星海鲸歌</span>
+                    <p>今晚的频谱很安静，<strong>鲸歌</strong> 沿着气泡边缘缓缓游过。</p>
+                    <p><code>inline code</code> · <a href="#">链接</a> · Markdown 保持可读</p>
+                  </div>
+                </div>
+                <div class="bubble-skin-toolbar">
+                  <button id="bubbleSkinPause" type="button" class="ui-chip" data-i18n="bubbleSkinPause">暂停</button>
+                  <button id="bubbleSkinOff" type="button" class="ui-chip" data-i18n="bubbleSkinOff">关闭皮肤</button>
+                  <button id="bubbleSkinReset" type="button" class="ui-chip" data-i18n="bubbleSkinReset">恢复默认</button>
+                  <span class="ui-hint" data-i18n="bubbleSkinPreviewHint">预览使用与聊天消息相同的渲染器</span>
+                </div>
+              </div>
+
+              <div id="bubbleSkinGallery" class="bubble-skin-gallery" role="radiogroup" aria-label="进阶皮肤"></div>
+
+              <div class="ui-grid bubble-skin-controls">
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiBubbleSkinIntensity" data-i18n="bubbleSkinIntensity">材质强度</label>
+                  <div class="range-row">
+                    <input id="uiBubbleSkinIntensity" type="range" min="0" max="100" step="1" aria-label="材质强度" />
+                    <input id="uiBubbleSkinIntensityValue" type="number" min="0" max="100" step="1" aria-label="材质强度数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiBubbleSkinOpacity" data-i18n="bubbleSkinOpacity">背景透明度</label>
+                  <div class="range-row">
+                    <input id="uiBubbleSkinOpacity" type="range" min="0" max="100" step="1" aria-label="背景透明度" />
+                    <input id="uiBubbleSkinOpacityValue" type="number" min="0" max="100" step="1" aria-label="背景透明度数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiBubbleSkinGlow" data-i18n="bubbleSkinGlow">发光强度</label>
+                  <div class="range-row">
+                    <input id="uiBubbleSkinGlow" type="range" min="0" max="100" step="1" aria-label="发光强度" />
+                    <input id="uiBubbleSkinGlowValue" type="number" min="0" max="100" step="1" aria-label="发光强度数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiBubbleSkinSpeed" data-i18n="bubbleSkinSpeed">动画速度</label>
+                  <div class="range-row">
+                    <input id="uiBubbleSkinSpeed" type="range" min="0.1" max="4" step="0.05" aria-label="动画速度" />
+                    <input id="uiBubbleSkinSpeedValue" type="number" min="0.1" max="4" step="0.05" aria-label="动画速度数值" />
+                  </div>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label for="uiBubbleSkinTheme" data-i18n="bubbleSkinTheme">主题</label>
+                  <select id="uiBubbleSkinTheme">
+                    <option value="auto" data-i18n="bubbleSkinThemeAuto">跟随消息</option>
+                    <option value="dark" data-i18n="bubbleSkinThemeDark">深色</option>
+                    <option value="light" data-i18n="bubbleSkinThemeLight">浅色</option>
+                  </select>
+                </div>
+                <div class="ui-field setting-item" data-setting>
+                  <label class="ui-check">
+                    <input id="uiBubbleSkinAnimated" type="checkbox" checked />
+                    <span data-i18n="bubbleSkinAnimated">动态效果</span>
+                  </label>
+                  <label class="ui-check">
+                    <input id="uiBubbleSkinOverflow" type="checkbox" />
+                    <span data-i18n="bubbleSkinOverflow">越界装饰</span>
+                  </label>
+                  <label class="ui-check">
+                    <input id="uiBubbleSkinBorder" type="checkbox" checked />
+                    <span data-i18n="bubbleSkinBorder">皮肤描边</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="bubbleSkinParams" class="bubble-skin-params"></div>
             </div>
           </section>
 
@@ -2101,6 +2185,9 @@
     <script src="../../orca-skins-v2/renderers/metal.js"></script>
     <script src="../../orca-skins-v2/renderers/pixel.js"></script>
     <script src="skin-studio.js"></script>
+    <script src="bubble-skins.js"></script>
+    <script src="bubble-art.js"></script>
+    <script src="bubble-advanced.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
     <script src="agent-palette.js"></script>
@@ -2379,6 +2466,27 @@
           compactHint: '收紧消息间距与行高',
           userBubble: '用户气泡',
           userBubbleHint: '为用户消息添加底色、不透明度与描边；圆角、阴影与对比色自动适配',
+          bubbleSkinTitle: '进阶装饰皮肤',
+          bubbleSkinHint: '24 款程序化皮肤，材质 / 装饰 / 动效分层渲染；旧颜色预设仍可继续使用',
+          bubbleSkinPause: '暂停',
+          bubbleSkinResume: '继续',
+          bubbleSkinOff: '关闭皮肤',
+          bubbleSkinReset: '恢复默认',
+          bubbleSkinPreviewHint: '预览使用与聊天消息相同的渲染器',
+          bubbleSkinIntensity: '材质强度',
+          bubbleSkinOpacity: '背景透明度',
+          bubbleSkinGlow: '发光强度',
+          bubbleSkinSpeed: '动画速度',
+          bubbleSkinTheme: '主题',
+          bubbleSkinThemeAuto: '跟随消息',
+          bubbleSkinThemeDark: '深色',
+          bubbleSkinThemeLight: '浅色',
+          bubbleSkinAnimated: '动态效果',
+          bubbleSkinOverflow: '越界装饰',
+          bubbleSkinBorder: '皮肤描边',
+          bubbleSkinStateOff: '已关闭',
+          bubbleSkinStatePreview: '预览中',
+          bubbleSkinParamHint: '专属参数',
           composerBeam: '输入框流光',
           composerBeamHint: '按触发方式显示流光',
           sendEffect: '发送特效',
@@ -3227,6 +3335,27 @@
           compactHint: 'Tighten message spacing and line height',
           userBubble: 'User bubble',
           userBubbleHint: 'Add a surface, opacity and border to your messages; radius, shadow and contrast adapt automatically',
+          bubbleSkinTitle: 'Advanced decorative skins',
+          bubbleSkinHint: '24 procedural skins layered as material, decoration and motion; the legacy colour presets keep working',
+          bubbleSkinPause: 'Pause',
+          bubbleSkinResume: 'Resume',
+          bubbleSkinOff: 'Turn skin off',
+          bubbleSkinReset: 'Restore defaults',
+          bubbleSkinPreviewHint: 'The preview uses the same renderer as real chat messages',
+          bubbleSkinIntensity: 'Material strength',
+          bubbleSkinOpacity: 'Background opacity',
+          bubbleSkinGlow: 'Glow strength',
+          bubbleSkinSpeed: 'Animation speed',
+          bubbleSkinTheme: 'Theme',
+          bubbleSkinThemeAuto: 'Follow message',
+          bubbleSkinThemeDark: 'Dark',
+          bubbleSkinThemeLight: 'Light',
+          bubbleSkinAnimated: 'Motion',
+          bubbleSkinOverflow: 'Overflow decoration',
+          bubbleSkinBorder: 'Skin border',
+          bubbleSkinStateOff: 'Off',
+          bubbleSkinStatePreview: 'Previewing',
+          bubbleSkinParamHint: 'Skin parameters',
           composerBeam: 'Composer beam',
           composerBeamHint: 'Show the beam according to the trigger',
           sendEffect: 'Send effect',
@@ -4519,6 +4648,43 @@
         custom: 'conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)'
       }
 
+      /* Advanced bubble skins. The manifest and the engine are classic scripts
+       * loaded before this block, so the panel renders the exact same 24
+       * definitions the injector mounts on real messages. */
+      const BUBBLE_SKIN_MANIFEST = window.OrcaBubbleSkinManifest ?? null
+      const BUBBLE_SKIN_DEFINITIONS = BUBBLE_SKIN_MANIFEST?.skins ?? {}
+      const BUBBLE_SKIN_GROUPS = BUBBLE_SKIN_MANIFEST?.groups ?? []
+      const BUBBLE_SKIN_IDS = Object.keys(BUBBLE_SKIN_DEFINITIONS)
+      const BUBBLE_SKIN_ASSETS = window.OrcaAdvancedBubbleAssets ?? {}
+
+      function defaultBubbleSkinParams() {
+        const params = {}
+        for (const id of BUBBLE_SKIN_IDS) {
+          const entry = {}
+          for (const param of BUBBLE_SKIN_DEFINITIONS[id].params) {
+            entry[param.key] = param.default
+          }
+          params[id] = entry
+        }
+        return params
+      }
+
+      /** Map the flat panel config onto the engine's 0..1 material values. */
+      function bubbleSkinEngineConfig(config) {
+        return {
+          skin: config.bubbleSkin ?? 'off',
+          intensity: Number(config.bubbleSkinIntensity ?? 80) / 100,
+          opacity: Number(config.bubbleSkinOpacity ?? 92) / 100,
+          glow: Number(config.bubbleSkinGlow ?? 65) / 100,
+          speed: Number(config.bubbleSkinSpeed ?? 1),
+          overflow: config.bubbleSkinOverflow === true,
+          animated: config.bubbleSkinAnimated !== false && !state.bubbleSkinPaused,
+          border: config.bubbleSkinBorder !== false,
+          theme: config.bubbleSkinTheme ?? 'auto',
+          params: config.bubbleSkinParams ?? defaultBubbleSkinParams()
+        }
+      }
+
       /* Mirrors src/ui/config.ts DEFAULTS. Each settings group owns its switch
        * and tuning values, so "reset group" restores that group only. */
       const RESET_DEFAULTS = {
@@ -4536,7 +4702,16 @@
           bubblePreset: 'ocean',
           bubbleColor: '#2563eb',
           bubbleOpacity: 35,
-          bubbleBorder: true
+          bubbleBorder: true,
+          bubbleSkin: 'off',
+          bubbleSkinIntensity: 80,
+          bubbleSkinOpacity: 92,
+          bubbleSkinGlow: 65,
+          bubbleSkinSpeed: 1,
+          bubbleSkinOverflow: false,
+          bubbleSkinAnimated: true,
+          bubbleSkinBorder: true,
+          bubbleSkinTheme: 'auto'
         },
         beam: {
           composerBeam: true,
@@ -4727,6 +4902,16 @@
         'bubbleColor',
         'bubbleOpacity',
         'bubbleBorder',
+        'bubbleSkin',
+        'bubbleSkinIntensity',
+        'bubbleSkinOpacity',
+        'bubbleSkinGlow',
+        'bubbleSkinSpeed',
+        'bubbleSkinOverflow',
+        'bubbleSkinAnimated',
+        'bubbleSkinBorder',
+        'bubbleSkinTheme',
+        'bubbleSkinParams',
         'composerSkin',
         'composerSkinPreset',
         'composerSkinImage',
@@ -4972,6 +5157,9 @@
         metalHandle: null,
         metalMounted: false,
         metalPaused: false,
+        bubbleSkinPreview: null,
+        bubbleSkinPaused: false,
+        bubbleSkinParamsKey: null,
         tab: 'effects',
         effectDetail: null,
         filters: { range: 'all', provider: 'all', model: 'all', workspace: 'all', search: '' },
@@ -6855,6 +7043,233 @@
         void saveUi(RESET_DEFAULTS.orb)
       }
 
+      /* ---- advanced user-bubble skins -----------------------------------
+       * Gallery, shared controls and per-skin sliders. The preview mounts the
+       * same engine the injector evaluates, so the panel cannot drift from the
+       * real message rendering. */
+
+      function bubbleSkinLabel(id) {
+        const definition = BUBBLE_SKIN_DEFINITIONS[id]
+        if (!definition) return ''
+        return state.language === 'zh-CN'
+          ? definition.name
+          : definition.nameEn || definition.name
+      }
+
+      function bubbleSkinGroupLabel(group) {
+        return state.language === 'zh-CN' ? group.name : group.nameEn || group.name
+      }
+
+      function bubbleSkinParamLabel(param) {
+        return state.language === 'zh-CN' ? param.name : param.nameEn || param.name
+      }
+
+      function renderBubbleSkinGallery(config) {
+        const gallery = byId('bubbleSkinGallery')
+        if (!gallery || !BUBBLE_SKIN_MANIFEST) return
+        gallery.replaceChildren()
+
+        const offRow = document.createElement('div')
+        offRow.className = 'bubble-skin-group bubble-skin-group--off'
+        const offButton = document.createElement('button')
+        offButton.type = 'button'
+        offButton.className = 'bubble-skin-chip bubble-skin-chip--off'
+        offButton.dataset.skin = 'off'
+        offButton.setAttribute('role', 'radio')
+        offButton.setAttribute('aria-checked', String(config.bubbleSkin === 'off'))
+        offButton.classList.toggle('is-selected', config.bubbleSkin === 'off')
+        const offName = document.createElement('span')
+        offName.className = 'bubble-skin-chip__name'
+        offName.textContent = t('bubbleSkinOff')
+        offButton.append(offName)
+        offButton.addEventListener('click', () => {
+          void saveUi({ bubbleSkin: 'off' })
+        })
+        offRow.append(offButton)
+        gallery.append(offRow)
+
+        for (const group of BUBBLE_SKIN_GROUPS) {
+          const section = document.createElement('div')
+          section.className = 'bubble-skin-group'
+          const heading = document.createElement('div')
+          heading.className = 'bubble-skin-group__title'
+          heading.textContent = bubbleSkinGroupLabel(group)
+          const row = document.createElement('div')
+          row.className = 'bubble-skin-group__row'
+          for (const id of group.skins) {
+            const definition = BUBBLE_SKIN_DEFINITIONS[id]
+            if (!definition) continue
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'bubble-skin-chip'
+            button.dataset.skin = id
+            button.setAttribute('role', 'radio')
+            button.setAttribute('aria-checked', String(config.bubbleSkin === id))
+            button.title = bubbleSkinLabel(id)
+            button.classList.toggle('is-selected', config.bubbleSkin === id)
+            const thumb = document.createElement('span')
+            thumb.className = 'bubble-skin-thumb'
+            if (BUBBLE_SKIN_ASSETS[id]) {
+              thumb.style.backgroundImage = `url("${BUBBLE_SKIN_ASSETS[id]}")`
+            }
+            thumb.style.setProperty('--bubble-skin-edge', definition.edge)
+            thumb.style.setProperty('--bubble-skin-base', definition.base)
+            const name = document.createElement('span')
+            name.className = 'bubble-skin-chip__name'
+            name.textContent = bubbleSkinLabel(id)
+            button.append(thumb, name)
+            button.addEventListener('click', () => {
+              void saveUi({ bubbleSkin: id })
+            })
+            row.append(button)
+          }
+          section.append(heading, row)
+          gallery.append(section)
+        }
+      }
+
+      function renderBubbleSkinParams(config) {
+        const host = byId('bubbleSkinParams')
+        if (!host) return
+        const skin = config.bubbleSkin
+        const definition = BUBBLE_SKIN_DEFINITIONS[skin]
+        if (!definition) {
+          host.replaceChildren()
+          host.hidden = true
+          state.bubbleSkinParamsKey = null
+          return
+        }
+        host.hidden = false
+        const values = config.bubbleSkinParams?.[skin] ?? {}
+        const key = `${state.language}:${skin}:${definition.params.map((param) => param.key).join(',')}`
+        if (state.bubbleSkinParamsKey === key) {
+          // A save round-trip must not replace the slider under the pointer.
+          for (const param of definition.params) {
+            const range = byId(`bubbleSkinParam-${skin}-${param.key}`)
+            const number = byId(`bubbleSkinParam-${skin}-${param.key}-value`)
+            const value = String(values[param.key] ?? param.default)
+            if (range && document.activeElement !== range) range.value = value
+            if (number && document.activeElement !== number) number.value = value
+          }
+          return
+        }
+        state.bubbleSkinParamsKey = key
+        host.replaceChildren()
+        const heading = document.createElement('div')
+        heading.className = 'bubble-skin-params__title'
+        heading.textContent = `${t('bubbleSkinParamHint')} · ${bubbleSkinLabel(skin)}`
+        host.append(heading)
+        for (const param of definition.params) {
+          const field = document.createElement('div')
+          field.className = 'ui-field setting-item bubble-skin-param'
+          const label = document.createElement('label')
+          label.textContent = bubbleSkinParamLabel(param)
+          label.htmlFor = `bubbleSkinParam-${skin}-${param.key}`
+          const row = document.createElement('div')
+          row.className = 'range-row'
+          const range = document.createElement('input')
+          range.type = 'range'
+          range.id = `bubbleSkinParam-${skin}-${param.key}`
+          range.min = String(param.min)
+          range.max = String(param.max)
+          range.step = String(param.step)
+          range.value = String(values[param.key] ?? param.default)
+          range.setAttribute('aria-label', bubbleSkinParamLabel(param))
+          const number = document.createElement('input')
+          number.type = 'number'
+          number.min = String(param.min)
+          number.max = String(param.max)
+          number.step = String(param.step)
+          number.id = `bubbleSkinParam-${skin}-${param.key}-value`
+          number.value = String(values[param.key] ?? param.default)
+          number.setAttribute('aria-label', `${bubbleSkinParamLabel(param)}数值`)
+          const commit = (raw) => {
+            if (!state.ui) return
+            const parsed = Number(raw)
+            if (!Number.isFinite(parsed)) return
+            const value = Math.min(param.max, Math.max(param.min, parsed))
+            range.value = String(value)
+            number.value = String(value)
+            const current = state.ui.config.bubbleSkinParams ?? defaultBubbleSkinParams()
+            const next = { ...current, [skin]: { ...(current[skin] ?? {}), [param.key]: value } }
+            state.ui.config = { ...state.ui.config, bubbleSkinParams: next }
+            updateBubbleSkinPreview(state.ui.config)
+            scheduleUiSave({ bubbleSkinParams: next })
+          }
+          range.addEventListener('input', () => commit(range.value))
+          number.addEventListener('change', () => commit(number.value))
+          row.append(range, number)
+          field.append(label, row)
+          host.append(field)
+        }
+      }
+
+      function updateBubbleSkinPreview(config) {
+        const preview = byId('bubbleSkinPreview')
+        const stateNode = byId('bubbleSkinState')
+        const label = byId('bubbleSkinPreviewLabel')
+        if (!preview) return
+        const skin = config.bubbleSkin
+        const definition = BUBBLE_SKIN_DEFINITIONS[skin]
+        if (label) {
+          label.textContent = definition ? bubbleSkinLabel(skin) : t('bubbleSkinStateOff')
+        }
+        if (stateNode) {
+          stateNode.textContent = definition
+            ? `${t('bubbleSkinStatePreview')} · ${bubbleSkinLabel(skin)}`
+            : t('bubbleSkinStateOff')
+        }
+        preview.classList.toggle('is-off', !definition)
+        const engine = window.OrcaAdvancedBubble
+        if (!definition || !engine) {
+          state.bubbleSkinPreview?.destroy?.()
+          state.bubbleSkinPreview = null
+          return
+        }
+        try {
+          state.bubbleSkinPreview = engine.mount(preview, bubbleSkinEngineConfig(config))
+        } catch (error) {
+          console.warn('[bubble-skin-preview]', error)
+        }
+        const pause = byId('bubbleSkinPause')
+        if (pause) {
+          pause.textContent = t(state.bubbleSkinPaused ? 'bubbleSkinResume' : 'bubbleSkinPause')
+          pause.setAttribute('aria-pressed', String(state.bubbleSkinPaused))
+        }
+      }
+
+      function renderBubbleSkin(config) {
+        for (const [id, key] of [
+          ['uiBubbleSkinIntensity', 'bubbleSkinIntensity'],
+          ['uiBubbleSkinOpacity', 'bubbleSkinOpacity'],
+          ['uiBubbleSkinGlow', 'bubbleSkinGlow'],
+          ['uiBubbleSkinSpeed', 'bubbleSkinSpeed']
+        ]) {
+          setRange(id, `${id}Value`, config[key])
+        }
+        const theme = byId('uiBubbleSkinTheme')
+        if (theme) theme.value = config.bubbleSkinTheme ?? 'auto'
+        const animated = byId('uiBubbleSkinAnimated')
+        if (animated) animated.checked = config.bubbleSkinAnimated !== false
+        const overflow = byId('uiBubbleSkinOverflow')
+        if (overflow) overflow.checked = config.bubbleSkinOverflow === true
+        const border = byId('uiBubbleSkinBorder')
+        if (border) border.checked = config.bubbleSkinBorder !== false
+        renderBubbleSkinGallery(config)
+        renderBubbleSkinParams(config)
+        updateBubbleSkinPreview(config)
+      }
+
+      function toggleBubbleSkinPreview() {
+        state.bubbleSkinPaused = !state.bubbleSkinPaused
+        if (state.ui) updateBubbleSkinPreview(state.ui.config)
+      }
+
+      function resetBubbleSkin() {
+        state.bubbleSkinPaused = false
+        void saveUi({ ...RESET_DEFAULTS.bubble, bubbleSkinParams: defaultBubbleSkinParams() })
+      }
+
       function selectAppBackground(item) {
         const config = state.ui?.config ?? {}
         if (item.id === 'none') {
@@ -7556,6 +7971,7 @@
         setRange('uiBubbleOpacity', 'uiBubbleOpacityValue', config.bubbleOpacity)
         byId('uiBubbleBorder').checked = config.bubbleBorder === true
         byId('uiBubbleColorField').hidden = config.bubblePreset !== 'custom'
+        renderBubbleSkin(config)
         byId('uiComposerSkin').checked = skinIsOn(config)
         setRange('uiSkinVeil', 'uiSkinVeilValue', config.composerSkinVeil)
         byId('uiSkinFileState').textContent = config.composerSkinImage
@@ -8446,6 +8862,13 @@
           const merged = { ...state.ui.config, ...pendingUiPatch }
           updateBeamPreview(merged)
           updateBeamVisibility(merged)
+        }
+        if (
+          state.ui?.config &&
+          Object.keys(patch).some((key) => key.startsWith('bubbleSkin'))
+        ) {
+          const merged = { ...state.ui.config, ...pendingUiPatch }
+          updateBubbleSkinPreview(merged)
         }
         if (
           state.ui?.config &&
@@ -10404,6 +10827,23 @@
         byId('uiBubbleBorder').addEventListener('change', (event) => {
           void saveUi({ bubbleBorder: event.target.checked })
         })
+        byId('uiBubbleSkinTheme').addEventListener('change', (event) => {
+          void saveUi({ bubbleSkinTheme: event.target.value })
+        })
+        byId('uiBubbleSkinAnimated').addEventListener('change', (event) => {
+          void saveUi({ bubbleSkinAnimated: event.target.checked })
+        })
+        byId('uiBubbleSkinOverflow').addEventListener('change', (event) => {
+          void saveUi({ bubbleSkinOverflow: event.target.checked })
+        })
+        byId('uiBubbleSkinBorder').addEventListener('change', (event) => {
+          void saveUi({ bubbleSkinBorder: event.target.checked })
+        })
+        byId('bubbleSkinPause').addEventListener('click', toggleBubbleSkinPreview)
+        byId('bubbleSkinOff').addEventListener('click', () => {
+          void saveUi({ bubbleSkin: 'off' })
+        })
+        byId('bubbleSkinReset').addEventListener('click', resetBubbleSkin)
         byId('uiBeamIdleFade').addEventListener('change', (event) => {
           void saveUi({ beamIdleFade: event.target.checked })
         })
@@ -10609,6 +11049,10 @@
           0.05
         )
         bindRange('uiBubbleOpacity', 'uiBubbleOpacityValue', 'bubbleOpacity', 0, 100, 1)
+        bindRange('uiBubbleSkinIntensity', 'uiBubbleSkinIntensityValue', 'bubbleSkinIntensity', 0, 100, 1)
+        bindRange('uiBubbleSkinOpacity', 'uiBubbleSkinOpacityValue', 'bubbleSkinOpacity', 0, 100, 1)
+        bindRange('uiBubbleSkinGlow', 'uiBubbleSkinGlowValue', 'bubbleSkinGlow', 0, 100, 1)
+        bindRange('uiBubbleSkinSpeed', 'uiBubbleSkinSpeedValue', 'bubbleSkinSpeed', 0.1, 4, 0.05)
         bindRange('uiSkinVeil', 'uiSkinVeilValue', 'composerSkinVeil', 0, 90, 1)
         bindRange('uiCrystalDensity', 'uiCrystalDensityValue', 'crystalDensity', 0, 100, 1)
         bindRange('uiCrystalOpacity', 'uiCrystalOpacityValue', 'crystalOpacity', 0, 100, 1)
@@ -11029,7 +11473,12 @@
 
         for (const button of document.querySelectorAll('[data-reset]')) {
           button.addEventListener('click', () => {
-            void saveUi(RESET_DEFAULTS[button.dataset.reset] ?? {})
+            const group = button.dataset.reset
+            const patch =
+              group === 'bubble'
+                ? { ...RESET_DEFAULTS.bubble, bubbleSkinParams: defaultBubbleSkinParams() }
+                : (RESET_DEFAULTS[group] ?? {})
+            void saveUi(patch)
           })
         }
 

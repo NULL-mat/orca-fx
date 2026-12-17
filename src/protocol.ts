@@ -282,6 +282,8 @@ export type StatusEffectStyle = 'sweep' | 'pulse' | 'glow' | 'off'
 export type SidebarBeamStyle = 'sweep' | 'pulse-inner' | 'pulse-outside'
 export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent'
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
+/** How an advanced decorative bubble skin resolves its light/dark material. */
+export type BubbleSkinTheme = 'auto' | 'dark' | 'light'
 /** A library id from `skins.json`, `none`, or `custom`. */
 export type ComposerSkinPreset = string
 /** Which native Orca surfaces the background image is painted on. */
@@ -487,6 +489,29 @@ export type UiConfig = {
   bubbleColor: string
   bubbleOpacity: number
   bubbleBorder: boolean
+  /**
+   * One of the 24 advanced bubble skins from `panels/dashboard/bubble-skins.js`,
+   * or `off` to keep only the legacy colour preset above. The legacy preset
+   * stays readable and keeps working while an advanced skin is selected.
+   */
+  bubbleSkin: string
+  /** 0–100; material strength (motif and ornament opacity). */
+  bubbleSkinIntensity: number
+  /** 0–100; overlay opacity of the whole decorative stack. */
+  bubbleSkinOpacity: number
+  /** 0–100; edge and halo glow strength. */
+  bubbleSkinGlow: number
+  /** 0.1–4× animation speed multiplier. */
+  bubbleSkinSpeed: number
+  /** Let whale/butterfly/crystal ornaments extend beyond the bubble. */
+  bubbleSkinOverflow: boolean
+  /** Master switch for canvas and CSS motion. */
+  bubbleSkinAnimated: boolean
+  /** Draw the advanced skin's edge outline (replaces the legacy border). */
+  bubbleSkinBorder: boolean
+  bubbleSkinTheme: BubbleSkinTheme
+  /** Per-skin slider values, keyed by skin id then param key. */
+  bubbleSkinParams: Record<string, Record<string, number>>
   /** Paints a texture or uploaded image behind the composer card. */
   composerSkin: boolean
   composerSkinPreset: ComposerSkinPreset
