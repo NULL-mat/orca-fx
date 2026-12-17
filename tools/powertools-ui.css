@@ -759,6 +759,22 @@ html[data-powertools-composer="on"]
   pointer-events: none;
 }
 
+/* When the shared canvas engine owns the beam, the conic ring and its card
+   box-shadow are the fallback only. Hide both so one border never shows two
+   independent beams (and so glow follows the canvas head, not a static halo).
+   The canvas toggle is published only after a mount succeeds, so a missing
+   2D context still leaves the CSS ring visible. */
+html[data-powertools-composer="on"][data-powertools-beam-canvas="on"][data-powertools-beam-quality][data-powertools-beam-trigger]
+  .native-chat-composer-card::before {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-canvas="on"][data-powertools-beam-quality][data-powertools-beam-trigger]
+  .native-chat-composer-card {
+  box-shadow: none !important;
+}
+
 /* ---- composer skin ------------------------------------------------------ */
 
 html[data-powertools-skin="on"] .native-chat-composer-card {

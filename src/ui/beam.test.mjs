@@ -2,6 +2,7 @@
 // every axis into attributes and CSS custom properties; the browser only has to
 // paint them, so these checks catch enum, theme and clamp regressions early.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   BEAM_CANVAS_SOURCE,
@@ -212,7 +213,8 @@ test('buildSource publishes every beam axis and the idle fade gate', () => {
   assert.ok(!source.includes('"powertoolsBeamCanvas":"on"'))
 })
 
-test('buildSource removes the canvas toggle when the feature is off', () => {
+
+test('buildSource keeps the teardown path for the shared canvas engine', () => {
   const source = buildSource({
     composerBeam: false,
     compact: false,
@@ -227,45 +229,298 @@ test('buildSource removes the canvas toggle when the feature is off', () => {
   assert.ok(source.includes('__powertoolsBeamCanvas?.dispose?.()'))
 })
 
-test('canvas runtime mirrors form, density, pixel opacity and idle end', () => {
-  // Form changes the drawn stroke, not only the CSS ring.
-  assert.ok(BEAM_CANVAS_SOURCE.includes('renderWidth:'))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('renderLength:'))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('opts.renderWidth * 0.8'))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('opts.renderLength / TAU'))
+/*
+ * The renderer itself. `panels/dashboard/beam-fx.js` is the classic script the
+ * panel loads with a <script> tag and the injector embeds verbatim, so these
+ * tests evaluate that exact file and exercise its pure geometry, colour,
+ * envelope, motion, pixel-grid and particle helpers.
+ */
+const ENGINE_SOURCE = readFileSync(
+  new URL('../../panels/dashboard/beam-fx.js', import.meta.url),
+  'utf8'
+)
 
-  // A zero density must remove the layer instead of leaving a floor of it.
-  assert.ok(BEAM_CANVAS_SOURCE.includes('opts.particleDensity <= 0'))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('if (density <= 0) return;'))
-  // Pixel-only quality must still respect the opacity slider.
-  assert.ok(BEAM_CANVAS_SOURCE.includes('idleDim() * opts.opacity'))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('brightness * dim'))
+function loadEngine() {
+  const win = {}
+  new Function('window', ENGINE_SOURCE)(win)
+  return win.OrcaBeamFX
+}
+
+test('the shared engine is injectable: no template-literal hazards', () => {
+  const engine = loadEngine()
+  assert.equal(typeof engine.mount, 'function')
+  assert.deepEqual(engine.STYLES, ['smooth', 'glow', 'particle', 'pixel', 'mixed'])
+  assert.deepEqual(engine.MOTIONS, ['rotate', 'alternate', 'breathe', 'wave', 'sparkle', 'static'])
+  assert.deepEqual(engine.SHAPES, ['wide', 'thin', 'short', 'multi'])
+  assert.ok(!ENGINE_SOURCE.includes('`'), 'engine embeds into a template literal')
+  assert.ok(!ENGINE_SOURCE.includes('${'), 'engine embeds into a template literal')
+  assert.ok(ENGINE_SOURCE.includes('requestAnimationFrame'))
+  assert.ok(ENGINE_SOURCE.includes('cancelAnimationFrame'))
+  assert.ok(ENGINE_SOURCE.includes('ResizeObserver'))
+  assert.ok(ENGINE_SOURCE.includes('IntersectionObserver'))
+  assert.ok(ENGINE_SOURCE.includes('prefers-reduced-motion'))
+  assert.ok(!ENGINE_SOURCE.includes("'lighter'"), 'no additive compositing')
+  assert.ok(!ENGINE_SOURCE.includes('"lighter"'), 'no additive compositing')
+})
+
+test('the rounded path is arc-length parameterised and continuous', () => {
+  const { roundedPath } = loadEngine()._internals
+  const width = 318
+  const height = 62
+  const radius = 14
+  const path = roundedPath(width, height, radius)
+  const expected =
+    2 * (width - 2 * radius) + 2 * (height - 2 * radius) + 2 * Math.PI * radius
+  assert.ok(Math.abs(path.length - expected) < 1e-6, 'perimeter is exact')
+  assert.deepEqual(path.at(0).slice(0, 2), [radius, 0])
+
+  let previous = path.at(0)
+  let largestStep = 0
+  let smallestStep = Infinity
+  for (let distance = 0.5; distance <= path.length; distance += 0.5) {
+    const point = path.at(distance)
+    const step = Math.hypot(point[0] - previous[0], point[1] - previous[1])
+    // On a quarter circle a 0.5px arc chord is slightly shorter than 0.5.
+    assert.ok(step <= 0.501, `no jump at arc length ${distance}: ${step}`)
+    assert.ok(step >= 0.45, `no stall at arc length ${distance}: ${step}`)
+    largestStep = Math.max(largestStep, step)
+    smallestStep = Math.min(smallestStep, step)
+    const normal = Math.hypot(point[2], point[3])
+    assert.ok(Math.abs(normal - 1) < 1e-6, 'normal stays a unit vector')
+    previous = point
+  }
+  assert.ok(largestStep - smallestStep < 0.06, 'speed stays uniform through corners')
+
+  // Wrapping is seamless and radii are clamped for square or pill shapes.
+  const wrap = path.at(path.length + 3)
+  const start = path.at(3)
+  assert.ok(Math.abs(wrap[0] - start[0]) < 1e-6)
+  const pill = roundedPath(200, 40, 999)
+  assert.equal(pill.radius, 20)
+  assert.ok(pill.length > 0)
+})
+
+test('the brightness envelope has a sharp head and a trail-controlled tail', () => {
+  const { envelopeAt, shapeFor } = loadEngine()._internals
+  const shape = shapeFor('wide', 2, 120 / 360)
+  const phase = 0.3
+  assert.ok(Math.abs(envelopeAt(phase, phase, shape, 'rotate', 0.6) - 1) < 1e-9)
+  const behind = envelopeAt(phase - 0.12, phase, shape, 'rotate', 0.6)
+  const ahead = envelopeAt(phase + 0.12, phase, shape, 'rotate', 0.6)
+  assert.ok(behind > ahead, 'tail is longer than the leading edge')
+  assert.ok(behind > 0.2 && ahead < 0.2)
+  const shortTail = envelopeAt(phase - 0.12, phase, shape, 'rotate', 0)
+  assert.ok(behind > shortTail, 'trail slider lengthens the tail')
+
+  const thin = shapeFor('thin', 4, 120 / 360)
+  assert.equal(thin.width, 2, 'thin halves the stroke')
+  const short = shapeFor('short', 2, 120 / 360)
+  assert.ok(short.length < shape.length * 0.5)
+  const multi = shapeFor('multi', 2, 120 / 360)
+  assert.equal(multi.count, 3)
+  const peaks = [0, 1 / 3, 2 / 3].map((u) =>
+    envelopeAt(u, 0, multi, 'rotate', 0.6)
+  )
+  assert.ok(peaks.every((peak) => peak > 0.9), 'multi has three full bands')
   assert.ok(
-    BEAM_CANVAS_SOURCE.includes('Math.max(0, Math.min(1, brightness * dim))'),
-    'opacity 0 really clears the pixel layer'
+    envelopeAt(1 / 6, 0, multi, 'rotate', 0.6) < 0.3,
+    'bands stay separated'
   )
-  assert.ok(BEAM_CANVAS_SOURCE.includes("opts.form === 'multi' ? 3"))
 
-  // Reduced motion / hidden card pause, and the canvas tag lets CSS fall back.
-  assert.ok(BEAM_CANVAS_SOURCE.includes("root.dataset.powertoolsBeamCanvas = 'on'"))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('delete root.dataset.powertoolsBeamCanvas'))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('state.visible'))
+  const waveA = envelopeAt(0.2, 0.1, shape, 'wave', 0.6)
+  const waveB = envelopeAt(0.7, 0.1, shape, 'wave', 0.6)
+  assert.notEqual(waveA, waveB, 'wave modulates along the contour')
+})
+
+test('motions share one phase/amplitude contract', () => {
+  const { motionState, periodFor } = loadEngine()._internals
+  const period = periodFor({ motion: 'rotate', speed: 1 })
+  const a = motionState(0, 'rotate', period, 2)
+  const b = motionState(period / 2, 'rotate', period, 2)
+  assert.equal(a.phase, 0)
+  assert.ok(Math.abs(b.phase - 0.5) < 1e-9)
+  assert.equal(a.amp, 1)
+
+  const pingpong = [0, 0.25, 0.5, 0.75].map((p) => motionState(p * 6, 'alternate', 6, 2).phase)
+  assert.ok(pingpong.every((phase) => phase >= 0 && phase <= 1))
+  assert.ok(Math.abs(pingpong[1] - 0.5) < 1e-9)
+
+  const breathe = [0, 0.25, 0.5].map((p) => motionState(p * 2.6, 'breathe', 2.6, 2).amp)
+  assert.ok(Math.min(...breathe) >= 0.34 && Math.max(...breathe) <= 1)
+
+  for (const name of ['sparkle', 'static']) {
+    const state = motionState(1.2, name, 2, 3)
+    assert.equal(state.phase, 0.17)
+    assert.ok(state.amp >= 0 && state.amp <= 1)
+  }
+  // Speed is just a period divisor; it never changes style or colour.
+  assert.ok(periodFor({ motion: 'rotate', speed: 2 }) < period)
+})
+
+test('the palette LUT interpolates every stop without dropping colour', () => {
+  const { paletteLut } = loadEngine()._internals
+  const colors = ['#22d3ee', '#a78bfa', '#34d399']
+  const lut = paletteLut(colors)
+  assert.equal(lut.length, 256)
+  assert.deepEqual(lut[0], [34, 211, 238])
+  const mid = lut[128]
+  assert.ok(mid[1] > 120 && mid[2] > 150, 'midpoint sits between cyan and violet')
+  assert.deepEqual(paletteLut(colors.slice(0, 1)), paletteLut([colors[0], colors[0]]))
+  const whiteCells = lut.filter((c) => c[0] > 250 && c[1] > 250 && c[2] > 250)
+  assert.equal(whiteCells.length, 0, 'the aurora ramp never turns pure white')
+})
+
+test('the pixel planner keeps square cells, grid gaps and capped alpha', () => {
+  const { roundedPath, shapeFor, planPixels, paletteLut } = loadEngine()._internals
+  const path = roundedPath(300, 56, 14)
+  const shape = shapeFor('wide', 2, 120 / 360)
+  const lut = paletteLut(['#22d3ee', '#a78bfa', '#34d399'])
+  const colorAt = (u) => lut[Math.floor(((u % 1) + 1) % 1 * 256) % 256]
+  const state = { phase: 0.17, amp: 1, motion: 'rotate' }
+  const cells = planPixels(
+    path,
+    shape,
+    state,
+    { density: 0.8, pixelSize: 2, time: 1.3, flicker: 2 },
+    colorAt,
+    2,
+    1
+  )
+  assert.ok(cells.length > 40, 'a bright wide beam fills a pixel band')
+  assert.ok(cells.every((cell) => cell.size >= 1 && cell.size <= 3), '1-3px cells')
+  assert.ok(cells.every((cell) => cell.alpha > 0 && cell.alpha <= 0.9), 'alpha is capped')
+  const keys = new Set(cells.map((cell) => cell.key))
+  assert.equal(keys.size, cells.length, 'the grid deduplicates overlapping cells')
+  // Grid spacing is pixelSize + at least a 0.6px gap, so no two cells overlap.
+  const spacing = new Set(cells.map((cell) => `${cell.x}|${cell.y}`))
+  assert.equal(spacing.size, cells.length, 'no two cells share a centre')
+  assert.deepEqual(
+    planPixels(path, shape, state, { density: 0, pixelSize: 2, time: 1 }, colorAt, 2, 1),
+    [],
+    'density 0 removes the pixel layer'
+  )
+  // The same pixel size and density on a thin beam uses fewer rows.
+  const thinShape = shapeFor('thin', 2, 120 / 360)
+  const thin = planPixels(
+    path,
+    thinShape,
+    state,
+    { density: 0.8, pixelSize: 2, time: 1.3, flicker: 2 },
+    colorAt,
+    2,
+    1
+  )
+  assert.ok(thin.length < cells.length, 'thin stays a narrow dotted band')
+  const dark = planPixels(
+    path,
+    shape,
+    { phase: 0.17, amp: 1, motion: 'rotate' },
+    { density: 0.5, pixelSize: 2, time: 1, flicker: 2 },
+    colorAt,
+    2,
+    0.35
+  )
+  assert.ok(dark.length < cells.length, 'dimmer output decomposes into sparse dots')
+})
+
+test('the particle planner gives every particle a colour and a lifecycle', () => {
+  const { roundedPath, shapeFor, planParticles, paletteLut } = loadEngine()._internals
+  const path = roundedPath(300, 56, 14)
+  const shape = shapeFor('wide', 2, 120 / 360)
+  const lut = paletteLut(['#22d3ee', '#a78bfa', '#34d399'])
+  const colorAt = (u) => lut[Math.floor(((u % 1) + 1) % 1 * 256) % 256]
+  const state = { phase: 0.2, amp: 1, motion: 'rotate' }
+  const first = planParticles(path, shape, state, { density: 0.7, time: 1.2, flicker: 2 }, colorAt, 1)
+  assert.ok(first.length > 40)
+  assert.ok(first.every((particle) => particle.radius >= 0.5 && particle.radius <= 1.8))
+  assert.ok(first.every((particle) => particle.alpha > 0 && particle.alpha <= 0.92))
+  const colors = new Set(first.map((particle) => particle.color.join(',')))
+  assert.ok(colors.size > 4, 'particles inherit several path colours')
   assert.ok(
-    BEAM_CANVAS_SOURCE.includes("editor.matches(':focus')"),
-    'canvas focus gate matches the CSS :focus gate'
+    first.some((particle) => particle.seed % 2 === 0) &&
+      first.some((particle) => particle.seed % 2 === 1),
+    'particles use independent stable seeds'
   )
-  assert.ok(BEAM_CANVAS_SOURCE.includes("motionQuery.addEventListener('change', sync)"))
-  assert.ok(BEAM_CANVAS_SOURCE.includes('if (!state.visible || !triggerActive(card))'))
-
-  // Leaving the canvas qualities tears the overlay down from the attribute
-  // observer, not only on the next body mutation.
-  const observer = BEAM_CANVAS_SOURCE.slice(
-    BEAM_CANVAS_SOURCE.indexOf('rootObserver = new MutationObserver'),
-    BEAM_CANVAS_SOURCE.indexOf("document.addEventListener('scroll'")
+  const later = planParticles(path, shape, state, { density: 0.7, time: 2.4, flicker: 2 }, colorAt, 1)
+  assert.notDeepEqual(
+    first.map((particle) => particle.x),
+    later.map((particle) => particle.x),
+    'particles move along the path over time'
   )
-  assert.ok(observer.includes('sync();'), 'quality change runs the full sync')
+  assert.deepEqual(
+    planParticles(path, shape, state, { density: 0, time: 1 }, colorAt, 1),
+    [],
+    'density 0 removes particles'
+  )
+})
 
-  // Idle end styling is shared with CSS.
-  assert.ok(BEAM_CANVAS_SOURCE.includes('const idleDim = () =>'))
-  assert.ok(BEAM_CANVAS_SOURCE.includes("=== 'dissipate'"))
+test('five styles, six motions and four forms combine without special cases', () => {
+  const { shapeFor, motionState, envelopeAt, planPixels, planParticles, paletteLut, roundedPath } =
+    loadEngine()._internals
+  const path = roundedPath(260, 54, 12)
+  const lut = paletteLut(['#ff3d8b', '#ffb800', '#5cff9d'])
+  const colorAt = (u) => lut[Math.floor(((u % 1) + 1) % 1 * 256) % 256]
+  for (const motion of ['rotate', 'alternate', 'breathe', 'wave', 'sparkle', 'static']) {
+    for (const form of ['wide', 'thin', 'short', 'multi']) {
+      const shape = shapeFor(form, 3, 200 / 360)
+      const state = motionState(1.1, motion, 3.1, 2)
+      state.motion = motion
+      assert.ok(Number.isFinite(envelopeAt(0.33, state.phase, shape, motion, 0.6)))
+      assert.ok(planPixels(path, shape, state, { density: 0.6, pixelSize: 2, time: 1 }, colorAt, 2, 0.8).length > 0)
+      assert.ok(planParticles(path, shape, state, { density: 0.6, time: 1 }, colorAt, 0.8).length > 0)
+    }
+  }
+})
+
+test('the injected host mounts one engine per card and mirrors state', () => {
+  const source = BEAM_CANVAS_SOURCE
+  assert.ok(source.includes('window.OrcaBeamFX'))
+  assert.ok(source.includes('engine.mount(card'))
+  assert.ok(source.includes('const states = new Map()'))
+  assert.ok(source.includes("querySelectorAll('.native-chat-composer-card')"))
+  assert.ok(source.includes("state.fx.destroy()"))
+  assert.ok(source.includes("root.dataset.powertoolsBeamCanvas = 'on'"))
+  assert.ok(source.includes('delete root.dataset.powertoolsBeamCanvas'))
+  assert.ok(source.includes('prefers-reduced-motion'))
+  assert.ok(source.includes("editor.matches(':focus')"))
+  assert.ok(source.includes('const idleDim = () =>'))
+  assert.ok(source.includes("=== 'dissipate'"))
+  assert.ok(source.includes("=== 'sweep'"))
+  assert.ok(source.includes('playOnce'))
+  assert.ok(source.includes('dispose()'))
+  // The host source is a valid expression the injector can evaluate.
+  assert.doesNotThrow(() => new Function(BEAM_CANVAS_SOURCE))
+})
+
+test('the stroke layer batches colour/alpha runs instead of dotting', () => {
+  assert.ok(ENGINE_SOURCE.includes('COLOR_BUCKETS'))
+  assert.ok(ENGINE_SOURCE.includes('ALPHA_BUCKETS'))
+  // Consecutive segments inside a bucket join one subpath, so round caps only
+  // appear at run ends and a 1-2px line reads as continuous, not scalloped.
+  assert.ok(ENGINE_SOURCE.includes('point.index !== previousIndex + 1'))
+  assert.ok(ENGINE_SOURCE.includes('target.stroke()'))
+  assert.ok(ENGINE_SOURCE.includes('COLOR_BUCKETS = 48'))
+  assert.ok(ENGINE_SOURCE.includes('ALPHA_BUCKETS = 32'))
+  // The deterministic frame driver lets the screenshot harness and tests
+  // advance frames while the renderer is occluded.
+  const engine = loadEngine()
+  assert.equal(typeof engine._internals.tick, 'function')
+})
+
+test('one renderer drives both the composer and the panel preview', () => {
+  const preview = readFileSync(
+    new URL('../../panels/dashboard/beam-preview-canvas.js', import.meta.url),
+    'utf8'
+  )
+  const html = readFileSync(
+    new URL('../../panels/dashboard/index.html', import.meta.url),
+    'utf8'
+  )
+  assert.ok(preview.includes('window.OrcaBeamFX'))
+  assert.ok(preview.includes('engine.mount('))
+  assert.ok(preview.includes('playOnce'))
+  assert.ok(preview.includes("preview.dataset.canvas = 'on'"))
+  const engineTag = html.indexOf('src="beam-fx.js"')
+  const previewTag = html.indexOf('src="beam-preview-canvas.js"')
+  assert.ok(engineTag > 0 && previewTag > engineTag, 'engine loads before the preview')
 })

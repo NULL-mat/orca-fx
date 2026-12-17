@@ -1020,7 +1020,7 @@
                   <input id="uiBeamBrightnessValue" type="number" min="0" max="100" step="1" aria-label="亮度数值" />
                 </div>
               </div>
-              <div class="ui-field setting-item" data-setting>
+              <div class="ui-field setting-item" data-setting data-beam-row="glow">
                 <label for="uiBeamGlow" data-i18n="beamGlow">光晕</label>
                 <div class="range-row">
                   <input id="uiBeamGlow" type="range" min="0" max="100" step="1" aria-label="光晕" />
@@ -2062,6 +2062,7 @@
       </div>
     </aside>
 
+    <script src="beam-fx.js"></script>
     <script src="beam-preview-canvas.js"></script>
     <script src="frost-snow.js"></script>
     <script src="frost-snow-preview.js"></script>
@@ -7843,6 +7844,7 @@
         const motion = config.beamMotion
         if (key === 'particle') return quality === 'particle' || quality === 'mixed'
         if (key === 'pixel') return quality === 'pixel' || quality === 'mixed'
+        if (key === 'glow') return quality === 'glow' || quality === 'mixed'
         if (key === 'flicker') {
           return (
             quality === 'particle' ||
@@ -7942,6 +7944,9 @@
         // Force a reflow so the one-shot animation can restart.
         void preview.offsetWidth
         preview.classList.add('is-sweep-demo')
+        // The canvas engine runs its own one-shot sweep; the CSS class keeps
+        // the ring fallback animating when the canvas is unavailable.
+        window.__beamPreviewCanvas?.playOnce?.()
         window.setTimeout(() => preview.classList.remove('is-sweep-demo'), 1400)
       }
 
