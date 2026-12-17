@@ -319,6 +319,7 @@ test('reset-group defaults restore the config defaults', () => {
     beamPalette: 'aurora',
     beamSpeed: 1,
     beamWidth: 2,
+    beamRadius: 0,
     beamIdleFade: true,
     beamTrigger: 'focus',
     beamMotion: 'rotate',

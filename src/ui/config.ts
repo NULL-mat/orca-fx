@@ -145,6 +145,7 @@ const DEFAULTS: UiConfig = {
   beamPalette: 'aurora',
   beamSpeed: 1,
   beamWidth: 2,
+  beamRadius: 0,
   beamIdleFade: true,
   beamTrigger: 'focus',
   beamMotion: 'rotate',
@@ -339,6 +340,9 @@ function sanitizePatch(
   }
   if (patch.beamWidth !== undefined) {
     clean.beamWidth = clamp(patch.beamWidth, 1, 4, DEFAULTS.beamWidth)
+  }
+  if (patch.beamRadius !== undefined) {
+    clean.beamRadius = clamp(patch.beamRadius, 0, 48, DEFAULTS.beamRadius)
   }
   if (patch.beamTrigger !== undefined) {
     clean.beamTrigger = oneOf(patch.beamTrigger, BEAM_TRIGGERS, DEFAULTS.beamTrigger)

@@ -1084,6 +1084,14 @@
                 </div>
               </div>
               <div class="ui-field setting-item" data-setting>
+                <label for="uiBeamRadius" data-i18n="beamRadius">圆角弧度</label>
+                <div class="range-row">
+                  <input id="uiBeamRadius" type="range" min="0" max="48" step="1" aria-label="圆角弧度" />
+                  <input id="uiBeamRadiusValue" type="number" min="0" max="48" step="1" aria-label="圆角弧度数值" />
+                </div>
+                <small class="ui-hint" data-i18n="beamRadiusHint">0 为自动跟随输入框圆角</small>
+              </div>
+              <div class="ui-field setting-item" data-setting>
                 <label for="uiBeamSpeed" data-i18n="beamSpeed">速度</label>
                 <div class="range-row">
                   <input id="uiBeamSpeed" type="range" min="0.25" max="2" step="0.25" aria-label="速度" />
@@ -2917,6 +2925,9 @@
           palette: '配色',
           beamWidth: '粗细',
           beamWidthValue: '粗细数值',
+          beamRadius: '圆角弧度',
+          beamRadiusValue: '圆角弧度数值',
+          beamRadiusHint: '0 为自动跟随输入框圆角',
           beamSpeed: '速度',
           beamSpeedValue: '速度数值',
           beamIdleFade: '空闲淡出',
@@ -3827,6 +3838,9 @@
           palette: 'Palette',
           beamWidth: 'Width',
           beamWidthValue: 'Width value',
+          beamRadius: 'Corner radius',
+          beamRadiusValue: 'Corner radius value',
+          beamRadiusHint: '0 follows the composer corner radius',
           beamSpeed: 'Speed',
           beamSpeedValue: 'Speed value',
           beamIdleFade: 'Fade when idle',
@@ -5049,6 +5063,7 @@
           beamPalette: 'aurora',
           beamSpeed: 1,
           beamWidth: 2,
+          beamRadius: 0,
           beamIdleFade: true,
           beamTrigger: 'focus',
           beamMotion: 'rotate',
@@ -5235,6 +5250,7 @@
         'beamPalette',
         'beamSpeed',
         'beamWidth',
+        'beamRadius',
         'beamIdleFade',
         'beamTrigger',
         'beamMotion',
@@ -5368,6 +5384,8 @@
       const ARIA_LABELS = {
         uiBeamWidth: 'beamWidth',
         uiBeamWidthValue: 'beamWidthValue',
+        uiBeamRadius: 'beamRadius',
+        uiBeamRadiusValue: 'beamRadiusValue',
         uiBeamSpeed: 'beamSpeed',
         uiBeamSpeedValue: 'beamSpeedValue',
         uiBeamLength: 'beamLength',
@@ -8310,6 +8328,7 @@
           })
         }
         setRange('uiBeamWidth', 'uiBeamWidthValue', config.beamWidth)
+        setRange('uiBeamRadius', 'uiBeamRadiusValue', config.beamRadius)
         setRange('uiBeamSpeed', 'uiBeamSpeedValue', config.beamSpeed)
         setRange('uiBeamLength', 'uiBeamLengthValue', config.beamLength)
         setRange('uiBeamBrightness', 'uiBeamBrightnessValue', config.beamBrightness)
@@ -8709,6 +8728,7 @@
         preview.style.setProperty('--ptv-beam-c', colors[2] ?? colors[0])
         preview.style.setProperty('--ptv-beam-speed', String(config.beamSpeed))
         preview.style.setProperty('--ptv-beam-width', `${config.beamWidth}px`)
+        preview.style.setProperty('--ptv-beam-radius', `${config.beamRadius ?? 0}px`)
         preview.style.setProperty('--ptv-beam-length', `${config.beamLength}deg`)
         preview.style.setProperty('--ptv-beam-trail', String(config.beamTrail ?? 60))
         preview.style.setProperty(
@@ -11378,6 +11398,7 @@
         })
 
         bindRange('uiBeamWidth', 'uiBeamWidthValue', 'beamWidth', 1, 4, 1)
+        bindRange('uiBeamRadius', 'uiBeamRadiusValue', 'beamRadius', 0, 48, 1)
         bindRange('uiBeamSpeed', 'uiBeamSpeedValue', 'beamSpeed', 0.25, 2, 0.25)
         bindRange('uiBeamLength', 'uiBeamLengthValue', 'beamLength', 12, 360, 6)
         bindRange(

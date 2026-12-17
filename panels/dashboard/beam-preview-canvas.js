@@ -44,7 +44,10 @@
       active: true,
       animated: true,
       paused: element.classList.contains('is-paused'),
-      radius: null
+      radius: (() => {
+        const value = num(style, '--ptv-beam-radius', 0)
+        return value > 0 ? value : null
+      })()
     }
   }
 

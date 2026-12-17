@@ -130,6 +130,7 @@ const DEFAULT_CONFIG = {
   beamPalette: 'aurora',
   beamSpeed: 1,
   beamWidth: 2,
+  beamRadius: 0,
   beamIdleFade: true,
   beamTrigger: 'focus',
   beamMotion: 'rotate',
@@ -1170,6 +1171,9 @@ export function resolveBeamOptions(config = {}) {
 
   const speed = clampNumber(config.beamSpeed, 0.25, 2, 1)
   const width = clampNumber(config.beamWidth, 1, 4, 2)
+  // 0 keeps the composer's own corner radius; anything else overrides the arc
+  // so the beam can hug a tighter or wider curve.
+  const radius = clampNumber(config.beamRadius, 0, 48, 0)
   const length = clampNumber(config.beamLength, 12, 360, 120)
   const brightness = clampNumber(config.beamBrightness, 0, 100, 70)
   const glow = clampNumber(config.beamGlow, 0, 100, 45)
@@ -1186,6 +1190,7 @@ export function resolveBeamOptions(config = {}) {
     '--pt-beam-c': colors[2] ?? colors[0],
     '--pt-beam-speed': String(speed),
     '--pt-beam-width': `${width}px`,
+    '--pt-beam-radius': `${radius}px`,
     '--pt-beam-length': `${length}deg`,
     // Brightness is a filter() factor, so 0–100 maps onto 0.35–1.35.
     '--pt-beam-brightness': (0.35 + (brightness / 100) * 1).toFixed(2),
@@ -1220,6 +1225,7 @@ export function resolveBeamOptions(config = {}) {
     colors,
     speed,
     width,
+    radius,
     length,
     brightness,
     glow,
@@ -1252,6 +1258,7 @@ const CSS_VARS = [
   '--pt-beam-c',
   '--pt-beam-speed',
   '--pt-beam-width',
+  '--pt-beam-radius',
   '--pt-beam-length',
   '--pt-beam-brightness',
   '--pt-beam-glow',

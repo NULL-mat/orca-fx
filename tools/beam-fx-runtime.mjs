@@ -139,6 +139,12 @@ export function buildBeamCanvasSource() {
       ],
       speed: number('--pt-beam-speed', 1),
       width: number('--pt-beam-width', 2),
+      // 0 means "follow the composer's own radius"; the engine reads the
+      // card's computed border radius when this is null.
+      radius: (() => {
+        const value = number('--pt-beam-radius', 0)
+        return value > 0 ? value : null
+      })(),
       length: Math.max(0.02, Math.min(0.5, lengthDeg / 360)),
       intensity: number('--pt-beam-brightness', 1),
       glow: number('--pt-beam-glow', 45) / 100,

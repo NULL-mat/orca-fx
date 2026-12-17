@@ -23,12 +23,25 @@ test('resolves the default composable beam', () => {
   assert.deepEqual(beam.colors, ['#22d3ee', '#a78bfa', '#34d399'])
   assert.equal(beam.vars['--pt-beam-speed'], '1')
   assert.equal(beam.vars['--pt-beam-width'], '2px')
+  // 0 keeps the composer's own corner radius.
+  assert.equal(beam.vars['--pt-beam-radius'], '0px')
   assert.equal(beam.vars['--pt-beam-length'], '120deg')
   assert.equal(beam.vars['--pt-beam-pixel-size'], '2px')
   assert.equal(beam.attrs.powertoolsBeamMotion, 'rotate')
   assert.equal(beam.attrs.powertoolsBeamQuality, 'smooth')
   assert.equal(beam.attrs.powertoolsBeamTheme, 'aurora')
   assert.equal(beam.attrs.powertoolsBeamSuccess, 'off')
+})
+
+test('the corner radius is a 0–48px override with 0 following the composer', () => {
+  assert.equal(resolveBeamOptions({}).radius, 0)
+  assert.equal(resolveBeamOptions({}).vars['--pt-beam-radius'], '0px')
+  const custom = resolveBeamOptions({ beamRadius: 18 })
+  assert.equal(custom.radius, 18)
+  assert.equal(custom.vars['--pt-beam-radius'], '18px')
+  assert.equal(resolveBeamOptions({ beamRadius: 999 }).radius, 48)
+  assert.equal(resolveBeamOptions({ beamRadius: -5 }).radius, 0)
+  assert.equal(resolveBeamOptions({ beamRadius: 'abc' }).radius, 0)
 })
 
 test('maps every theme to a colour ramp', () => {
