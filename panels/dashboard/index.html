@@ -672,17 +672,17 @@
             <div class="metal-group">
               <h3 class="metal-group__title" data-i18n="metalSurface">表现形式</h3>
               <div class="metal-chips" role="group" aria-label="表现形式" data-i18n-aria="metalSurface">
-                <button type="button" class="metal-chip" data-metal-surface="border" aria-pressed="false"><span data-i18n="metalSurfaceBorder">金属边框</span></button>
+                <button type="button" class="metal-chip" data-metal-surface="rim" aria-pressed="false"><span data-i18n="metalSurfaceBorder">金属边框</span></button>
                 <button type="button" class="metal-chip" data-metal-surface="full" aria-pressed="false"><span data-i18n="metalSurfaceFull">全金属</span></button>
-                <button type="button" class="metal-chip" data-metal-surface="highlight" aria-pressed="false"><span data-i18n="metalSurfaceHighlight">局部高光</span></button>
+                <button type="button" class="metal-chip" data-metal-surface="local" aria-pressed="false"><span data-i18n="metalSurfaceHighlight">局部高光</span></button>
               </div>
             </div>
 
             <div class="metal-group">
               <h3 class="metal-group__title" data-i18n="metalLight">光影</h3>
               <div class="metal-chips" role="group" aria-label="光影" data-i18n-aria="metalLight">
-                <button type="button" class="metal-chip" data-metal-light="glow" aria-pressed="false"><span data-i18n="metalGlow">光晕</span></button>
-                <button type="button" class="metal-chip" data-metal-light="reflection" aria-pressed="false"><span data-i18n="metalReflection">环境反射</span></button>
+                <button type="button" class="metal-chip" data-metal-light="halo" aria-pressed="false"><span data-i18n="metalGlow">光晕</span></button>
+                <button type="button" class="metal-chip" data-metal-light="environment" aria-pressed="false"><span data-i18n="metalReflection">环境反射</span></button>
                 <button type="button" class="metal-chip" data-metal-light="cursorReflection" aria-pressed="false"><span data-i18n="metalCursorReflection">光标反射</span></button>
                 <button type="button" class="metal-chip" data-metal-light="neighborReflection" aria-pressed="false"><span data-i18n="metalNeighborReflection">邻近反射</span></button>
               </div>
@@ -701,7 +701,7 @@
               <div class="metal-chips" role="group" aria-label="运动" data-i18n-aria="metalMotion">
                 <button type="button" class="metal-chip" data-metal-motion="static" aria-pressed="false"><span data-i18n="metalMotionStatic">静态</span></button>
                 <button type="button" class="metal-chip" data-metal-motion="flow" aria-pressed="false"><span data-i18n="metalMotionFlow">缓慢流动</span></button>
-                <button type="button" class="metal-chip" data-metal-motion="ring-sweep" aria-pressed="false"><span data-i18n="metalMotionRing">环形扫光</span></button>
+                <button type="button" class="metal-chip" data-metal-motion="sweep" aria-pressed="false"><span data-i18n="metalMotionRing">环形扫光</span></button>
                 <button type="button" class="metal-chip" data-metal-motion="wave" aria-pressed="false"><span data-i18n="metalMotionWave">波浪流动</span></button>
               </div>
             </div>
@@ -709,7 +709,7 @@
             <div class="metal-group">
               <h3 class="metal-group__title" data-i18n="metalTrigger">触发</h3>
               <div class="metal-chips" role="group" aria-label="触发" data-i18n-aria="metalTrigger">
-                <button type="button" class="metal-chip" data-metal-trigger="content" aria-pressed="false"><span data-i18n="metalTriggerContent">输入内容时</span></button>
+                <button type="button" class="metal-chip" data-metal-trigger="typing" aria-pressed="false"><span data-i18n="metalTriggerContent">输入内容时</span></button>
                 <button type="button" class="metal-chip" data-metal-trigger="focus" aria-pressed="false"><span data-i18n="metalTriggerFocus">聚焦输入框时</span></button>
                 <button type="button" class="metal-chip" data-metal-trigger="always" aria-pressed="false"><span data-i18n="metalTriggerAlways">一直显示</span></button>
                 <button type="button" class="metal-chip" data-metal-trigger="working" aria-pressed="false"><span data-i18n="metalTriggerWorking">Agent 工作时</span></button>
@@ -719,39 +719,43 @@
             <div class="metal-group">
               <h3 class="metal-group__title" data-i18n="metalParams">参数</h3>
               <div class="metal-params">
-                <label class="metal-field" data-metal-param="reflectionStrength">
+                <label class="metal-field" data-metal-param="reflection">
                   <span data-i18n="metalParamReflection">反射强度</span>
                   <div class="range-row">
-                    <input id="metalReflectionStrength" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamReflection" />
-                    <input id="metalReflectionStrengthValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamReflection" />
+                    <input id="metalReflection" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamReflection" />
+                    <input id="metalReflectionValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamReflection" />
                   </div>
                 </label>
-                <label class="metal-field" data-metal-param="highlightBrightness">
+                <label class="metal-field" data-metal-param="highlight">
                   <span data-i18n="metalParamHighlight">高光亮度</span>
                   <div class="range-row">
-                    <input id="metalHighlightBrightness" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamHighlight" />
-                    <input id="metalHighlightBrightnessValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamHighlight" />
+                    <input id="metalHighlight" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamHighlight" />
+                    <input id="metalHighlightValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamHighlight" />
                   </div>
                 </label>
                 <label class="metal-field" data-metal-param="roughness">
-                  <span data-i18n="metalParamRoughness">粗糙度</span>
+                  <span class="metal-field__label">
+                    <span data-i18n="metalParamRoughness">粗糙度</span>
+                    <button type="button" id="metalRoughnessFollow" class="metal-follow" data-i18n="metalRoughnessFollow">跟随材质</button>
+                  </span>
                   <div class="range-row">
                     <input id="metalRoughness" type="range" min="0" max="1" step="0.01" data-i18n-aria="metalParamRoughness" />
                     <input id="metalRoughnessValue" type="number" min="0" max="1" step="0.01" data-i18n-aria="metalParamRoughness" />
                   </div>
+                  <span id="metalRoughnessState" class="metal-field__state" aria-live="polite"></span>
                 </label>
-                <label class="metal-field" data-metal-param="edgeThickness">
+                <label class="metal-field" data-metal-param="edgeWidth">
                   <span data-i18n="metalParamEdge">边缘厚度</span>
                   <div class="range-row">
-                    <input id="metalEdgeThickness" type="range" min="0" max="8" step="0.1" data-i18n-aria="metalParamEdge" />
-                    <input id="metalEdgeThicknessValue" type="number" min="0" max="8" step="0.1" data-i18n-aria="metalParamEdge" />
+                    <input id="metalEdgeWidth" type="range" min="0" max="8" step="0.1" data-i18n-aria="metalParamEdge" />
+                    <input id="metalEdgeWidthValue" type="number" min="0" max="8" step="0.1" data-i18n-aria="metalParamEdge" />
                   </div>
                 </label>
-                <label class="metal-field" data-metal-param="glowRange">
+                <label class="metal-field" data-metal-param="haloRange">
                   <span data-i18n="metalParamGlow">光晕范围</span>
                   <div class="range-row">
-                    <input id="metalGlowRange" type="range" min="0" max="48" step="1" data-i18n-aria="metalParamGlow" />
-                    <input id="metalGlowRangeValue" type="number" min="0" max="48" step="1" data-i18n-aria="metalParamGlow" />
+                    <input id="metalHaloRange" type="range" min="0" max="48" step="1" data-i18n-aria="metalParamGlow" />
+                    <input id="metalHaloRangeValue" type="number" min="0" max="48" step="1" data-i18n-aria="metalParamGlow" />
                   </div>
                 </label>
                 <label class="metal-field" data-metal-param="dispersion">
@@ -761,25 +765,18 @@
                     <input id="metalDispersionValue" type="number" min="0" max="1" step="0.01" data-i18n-aria="metalParamDispersion" />
                   </div>
                 </label>
-                <label class="metal-field" data-metal-param="flowSpeed">
+                <label class="metal-field" data-metal-param="speed">
                   <span data-i18n="metalParamFlow">流动速度</span>
                   <div class="range-row">
-                    <input id="metalFlowSpeed" type="range" min="0.1" max="2.5" step="0.1" data-i18n-aria="metalParamFlow" />
-                    <input id="metalFlowSpeedValue" type="number" min="0.1" max="2.5" step="0.1" data-i18n-aria="metalParamFlow" />
+                    <input id="metalSpeed" type="range" min="0.1" max="2.5" step="0.1" data-i18n-aria="metalParamFlow" />
+                    <input id="metalSpeedValue" type="number" min="0.1" max="2.5" step="0.1" data-i18n-aria="metalParamFlow" />
                   </div>
                 </label>
-                <label class="metal-field" data-metal-param="deformStrength">
+                <label class="metal-field" data-metal-param="bendStrength">
                   <span data-i18n="metalParamDeform">形变强度</span>
                   <div class="range-row">
-                    <input id="metalDeformStrength" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamDeform" />
-                    <input id="metalDeformStrengthValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamDeform" />
-                  </div>
-                </label>
-                <label class="metal-field" data-metal-param="neighborDistance">
-                  <span data-i18n="metalParamNeighbor">邻近反射距离</span>
-                  <div class="range-row">
-                    <input id="metalNeighborDistance" type="range" min="0" max="160" step="1" data-i18n-aria="metalParamNeighbor" />
-                    <input id="metalNeighborDistanceValue" type="number" min="0" max="160" step="1" data-i18n-aria="metalParamNeighbor" />
+                    <input id="metalBendStrength" type="range" min="0" max="1" step="0.05" data-i18n-aria="metalParamDeform" />
+                    <input id="metalBendStrengthValue" type="number" min="0" max="1" step="0.05" data-i18n-aria="metalParamDeform" />
                   </div>
                 </label>
                 <label class="metal-field" data-metal-param="cursorRange">
@@ -2213,6 +2210,7 @@
     <script src="bubble-skins.js"></script>
     <script src="bubble-art.js"></script>
     <script src="bubble-advanced.js"></script>
+    <script src="metal-fx.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
     <script src="agent-palette.js"></script>
@@ -3279,8 +3277,10 @@
           metalParamDispersion: '色散强度',
           metalParamFlow: '流动速度',
           metalParamDeform: '形变强度',
-          metalParamNeighbor: '邻近反射距离',
           metalParamCursor: '光标感应范围',
+          metalRoughnessFollow: '跟随材质',
+          metalRoughnessFollowing: '跟随材质',
+          metalRoughnessManual: '手动覆盖',
           metalLabelNeighbor: '邻近组件',
           metalEnabled: '启用液态金属'
         },
@@ -4194,8 +4194,10 @@
           metalParamDispersion: 'Dispersion',
           metalParamFlow: 'Flow speed',
           metalParamDeform: 'Deform strength',
-          metalParamNeighbor: 'Neighbour distance',
           metalParamCursor: 'Cursor range',
+          metalRoughnessFollow: 'Follow material',
+          metalRoughnessFollowing: 'Following material',
+          metalRoughnessManual: 'Manual override',
           metalLabelNeighbor: 'Neighbour',
           metalEnabled: 'Enable liquid metal'
         }
@@ -5519,15 +5521,14 @@
 
       /* Range ids for the metal parameter sliders; the worker decides which apply. */
       const METAL_PARAMS = {
-        reflectionStrength: ['metalReflectionStrength', 'metalReflectionStrengthValue'],
-        highlightBrightness: ['metalHighlightBrightness', 'metalHighlightBrightnessValue'],
+        reflection: ['metalReflection', 'metalReflectionValue'],
+        highlight: ['metalHighlight', 'metalHighlightValue'],
         roughness: ['metalRoughness', 'metalRoughnessValue'],
-        edgeThickness: ['metalEdgeThickness', 'metalEdgeThicknessValue'],
-        glowRange: ['metalGlowRange', 'metalGlowRangeValue'],
+        edgeWidth: ['metalEdgeWidth', 'metalEdgeWidthValue'],
+        haloRange: ['metalHaloRange', 'metalHaloRangeValue'],
         dispersion: ['metalDispersion', 'metalDispersionValue'],
-        flowSpeed: ['metalFlowSpeed', 'metalFlowSpeedValue'],
-        deformStrength: ['metalDeformStrength', 'metalDeformStrengthValue'],
-        neighborDistance: ['metalNeighborDistance', 'metalNeighborDistanceValue'],
+        speed: ['metalSpeed', 'metalSpeedValue'],
+        bendStrength: ['metalBendStrength', 'metalBendStrengthValue'],
         cursorRange: ['metalCursorRange', 'metalCursorRangeValue']
       }
 
@@ -5538,6 +5539,7 @@
         metalHandle: null,
         metalMounted: false,
         metalPaused: false,
+        metalThumbs: [],
         bubbleSkinPreview: null,
         bubbleSkinPaused: false,
         bubbleSkinParamsKey: null,
@@ -7825,32 +7827,84 @@
       /**
        * The material chips come from the worker's `MetalMaterial` table, so the
        * panel never carries a second copy of the ids, labels or gradients.
+       * Each chip also gets a real circular button thumbnail driven by the
+       * same renderer; the static swatch is only a fallback for hosts whose
+       * WebGL/canvas contexts are unavailable.
        */
-      function renderMetalMaterialChips() {
+      function disposeMetalThumbs() {
+        for (const thumb of state.metalThumbs) {
+          try { thumb.instance?.dispose?.() } catch (error) {}
+        }
+        state.metalThumbs = []
+      }
+
+      function renderMetalMaterialChips(config) {
         const container = byId('metalMaterialChips')
         if (!container) return
         const materials = Array.isArray(state.ui?.metalMaterials) ? state.ui.metalMaterials : []
-        container.replaceChildren(
-          ...materials.map((material) => {
-            const button = document.createElement('button')
-            button.type = 'button'
-            button.className = 'metal-chip metal-chip--material'
-            button.dataset.metalMaterial = material.id
-            button.setAttribute('aria-pressed', 'false')
-            const dot = document.createElement('span')
-            dot.className = 'metal-chip__dot'
-            if (material.swatch) {
-              dot.style.setProperty('--metal-dot', material.swatch)
-            } else if (material.base) {
-              dot.style.setProperty('--metal-dot', material.base)
-            }
-            const label = document.createElement('span')
-            if (material.labelKey) label.dataset.i18n = material.labelKey
-            label.textContent = material.labelKey ? t(material.labelKey) : material.id
-            button.append(dot, label)
-            return button
-          })
-        )
+        const key = materials.map((material) => material.id).join('|')
+        if (container.dataset.materialKey !== key) {
+          disposeMetalThumbs()
+          container.replaceChildren(
+            ...materials.map((material) => {
+              const button = document.createElement('button')
+              button.type = 'button'
+              button.className = 'metal-chip metal-chip--material'
+              button.dataset.metalMaterial = material.id
+              button.setAttribute('aria-pressed', 'false')
+              const dot = document.createElement('span')
+              dot.className = 'metal-chip__dot'
+              dot.dataset.metalThumb = material.id
+              if (material.swatch) {
+                dot.style.setProperty('--metal-dot', material.swatch)
+              } else if (material.base) {
+                dot.style.setProperty('--metal-dot', material.base)
+              }
+              dot.innerHTML =
+                '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">' +
+                '<path d="M12 20V4m-7 7 7-7 7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+              const label = document.createElement('span')
+              if (material.labelKey) label.dataset.i18n = material.labelKey
+              label.textContent = material.labelKey ? t(material.labelKey) : material.id
+              button.append(dot, label)
+              return button
+            })
+          )
+          container.dataset.materialKey = key
+        }
+        renderMetalThumbnails(config)
+      }
+
+      function renderMetalThumbnails(config) {
+        const container = byId('metalMaterialChips')
+        if (!container) return
+        const preview = window.OrcaMetalPreview
+        const canRender = Boolean(preview?.mountThumbnail) && Boolean(window.OrcaMetalFX)
+        if (!canRender) return
+        const source = config || state.ui?.config.metal || {}
+        for (const dot of container.querySelectorAll('[data-metal-thumb]')) {
+          const material = dot.dataset.metalThumb
+          const thumbConfig = {
+            ...source,
+            material,
+            trigger: 'always',
+            halo: false,
+            cursorReflection: false,
+            neighborReflection: false,
+            reflectionTargets: []
+          }
+          let thumb = state.metalThumbs.find(
+            (entry) => entry.element === dot && entry.material === material
+          )
+          if (!thumb) {
+            const instance = preview.mountThumbnail(dot, source, material)
+            if (!instance) continue
+            thumb = { element: dot, material, instance }
+            state.metalThumbs.push(thumb)
+          } else {
+            thumb.instance.update(thumbConfig)
+          }
+        }
       }
 
       function renderMetalChips(config) {
@@ -7863,7 +7917,7 @@
         select('[data-metal-surface]', 'metalSurface', config.surface)
         select('[data-metal-motion]', 'metalMotion', config.motion)
         select('[data-metal-trigger]', 'metalTrigger', config.trigger)
-        select('[data-metal-deform]', 'metalDeform', config.deform ? 'on' : 'off')
+        select('[data-metal-deform]', 'metalDeform', config.bend ? 'on' : 'off')
         for (const button of document.querySelectorAll('[data-metal-light]')) {
           button.setAttribute(
             'aria-pressed',
@@ -7874,25 +7928,43 @@
 
       function renderMetalParams(config, visibleParams) {
         const visible = new Set(Array.isArray(visibleParams) ? visibleParams : [])
+        const material = (state.ui?.metalMaterials ?? []).find(
+          (entry) => entry.id === config.material
+        )
+        const following = config.roughness === null || config.roughness === undefined
+        const roughnessValue = following
+          ? Number.isFinite(material?.roughness)
+            ? material.roughness
+            : 0.3
+          : config.roughness
         for (const [param, [rangeId, numberId]] of Object.entries(METAL_PARAMS)) {
           const range = byId(rangeId)
           const number = byId(numberId)
           if (!range || !number) continue
           const field = document.querySelector(`[data-metal-param="${param}"]`)
           if (field) field.hidden = !visible.has(param)
+          const value = param === 'roughness' ? roughnessValue : config[param]
           // Never fight a slider the person is currently dragging.
           if (document.activeElement !== range && document.activeElement !== number) {
-            range.value = String(config[param])
-            number.value = String(config[param])
+            range.value = String(value)
+            number.value = String(value)
           }
           updateRangeProgress(range)
+        }
+        const follow = byId('metalRoughnessFollow')
+        if (follow) follow.hidden = following
+        const stateLabel = byId('metalRoughnessState')
+        if (stateLabel) {
+          stateLabel.textContent = following
+            ? `${t('metalRoughnessFollowing')} · ${roughnessValue.toFixed(2)}`
+            : `${t('metalRoughnessManual')} · ${roughnessValue.toFixed(2)}`
         }
       }
 
       function renderMetal(config, visibleParams) {
         if (!config) return
         byId('metalEnabled').checked = config.enabled === true
-        renderMetalMaterialChips()
+        renderMetalMaterialChips(config)
         renderMetalChips(config)
         renderMetalParams(config, visibleParams)
         byId('metalPause').textContent = t(state.metalPaused ? 'metalResume' : 'metalPause')
@@ -11334,6 +11406,11 @@
         byId('metalEnabled').addEventListener('change', (event) => {
           void patchMetal({ enabled: event.target.checked })
         })
+        byId('metalRoughnessFollow')?.addEventListener('click', (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void patchMetal({ roughness: null })
+        })
         // Material chips are generated from `metalMaterials`, so bind by
         // delegation instead of walking the static markup once.
         byId('metalMaterialChips')?.addEventListener('click', (event) => {
@@ -11353,7 +11430,7 @@
         }
         for (const button of document.querySelectorAll('[data-metal-deform]')) {
           button.addEventListener('click', () => {
-            void patchMetal({ deform: button.dataset.metalDeform === 'on' })
+            void patchMetal({ bend: button.dataset.metalDeform === 'on' })
           })
         }
         for (const button of document.querySelectorAll('[data-metal-motion]')) {
@@ -11393,6 +11470,7 @@
           state.metalHandle?.dispose()
           state.metalHandle = null
           state.metalMounted = false
+          disposeMetalThumbs()
           state.caretGlowPreview?.dispose?.()
           state.caretGlowPreview = null
         })

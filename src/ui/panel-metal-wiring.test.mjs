@@ -21,25 +21,23 @@ const css = readFileSync(
 
 const METAL = {
   enabled: true,
-  component: 'text',
-  material: 'liquid-gold',
-  surface: 'border',
-  glow: true,
-  reflection: true,
+  material: 'gold',
+  surface: 'rim',
+  halo: true,
+  environment: true,
   cursorReflection: true,
   neighborReflection: true,
-  deform: true,
+  bend: true,
   motion: 'wave',
   trigger: 'always',
-  reflectionStrength: 0.78,
-  highlightBrightness: 0.9,
+  reflection: 0.78,
+  highlight: 0.9,
   roughness: 0.24,
-  edgeThickness: 1.6,
-  glowRange: 16,
+  edgeWidth: 1.6,
+  haloRange: 16,
   dispersion: 0.22,
-  flowSpeed: 1,
-  deformStrength: 0.45,
-  neighborDistance: 56,
+  speed: 1,
+  bendStrength: 0.45,
   cursorRange: 120
 }
 
@@ -98,7 +96,9 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
     `)
     window.__updates = updates
     window.__metal = METAL
-    window.__metalMaterials = [{ id: 'liquid-gold', base: '#f2cf7a', deep: '#6b4a12' }]
+    window.__metalMaterials = [
+      { id: 'gold', labelKey: 'metalMaterialLiquidGold', roughness: 0.16, base: '#e8bd66' }
+    ]
     window.eval(`
       state.metalMounted = true;
       state.metalHandle = {
@@ -111,7 +111,7 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
       };
       state.ui = {
         config: { metal: window.__metal },
-        metalParams: ['roughness', 'edgeThickness', 'flowSpeed'],
+        metalParams: ['roughness', 'edgeWidth', 'speed'],
         metalMaterials: window.__metalMaterials
       };
       renderUi(state.ui);
@@ -119,21 +119,18 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
 
     assert.equal(updates.length, 1, 'the preview adapter is updated once')
     const next = updates[0].config
-    // The saved component value still reaches the adapter (backward
-    // compatibility), but nothing in the panel selects or edits it.
-    assert.equal(next.component, 'text', 'saved component is passed through')
     assert.equal(window.document.querySelectorAll('[data-metal-component]').length, 0)
     assert.equal(window.document.querySelector('h3[data-i18n="metalComponent"]'), null)
-    assert.equal(next.material, 'liquid-gold', 'material reaches the preview')
+    assert.equal(next.material, 'gold', 'material reaches the preview')
     assert.equal(next.motion, 'wave', 'motion reaches the preview')
-    assert.equal(next.surface, 'border')
+    assert.equal(next.surface, 'rim')
     assert.equal(next.enabled, true)
     assert.equal(
-      window.document.querySelector('[data-metal-material="liquid-gold"]').getAttribute('aria-pressed'),
+      window.document.querySelector('[data-metal-material="gold"]').getAttribute('aria-pressed'),
       'true'
     )
     assert.equal(
-      window.document.querySelector('[data-metal-surface="border"]').getAttribute('aria-pressed'),
+      window.document.querySelector('[data-metal-surface="rim"]').getAttribute('aria-pressed'),
       'true'
     )
     assert.equal(
@@ -148,7 +145,7 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
       window.document.querySelector('[data-metal-deform="on"]').getAttribute('aria-pressed'),
       'true'
     )
-    for (const key of ['glow', 'reflection', 'cursorReflection', 'neighborReflection']) {
+    for (const key of ['halo', 'environment', 'cursorReflection', 'neighborReflection']) {
       assert.equal(
         window.document.querySelector(`[data-metal-light="${key}"]`).getAttribute('aria-pressed'),
         'true',
@@ -162,10 +159,14 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
       window.document.querySelector('[data-metal-param="roughness"]').hidden,
       false
     )
+    // An explicit roughness is clearly reported as a manual override.
+    assert.equal(window.document.getElementById('metalRoughnessFollow').hidden, false)
+    assert.match(window.document.getElementById('metalRoughnessState').textContent, /0\.24/)
     // Params the worker did not list stay hidden, so removing the component
     // group did not disturb the rest of the parameter panel.
-    assert.equal(window.document.querySelector('[data-metal-param="glowRange"]').hidden, true)
-    assert.equal(window.document.querySelector('[data-metal-param="reflectionStrength"]').hidden, true)
+    assert.equal(window.document.querySelector('[data-metal-param="haloRange"]').hidden, true)
+    assert.equal(window.document.querySelector('[data-metal-param="reflection"]').hidden, true)
+    assert.equal(window.document.querySelector('[data-metal-param="edgeWidth"]').hidden, false)
   } finally {
     dom.window.close()
   }
@@ -229,10 +230,11 @@ test('the remaining metal chips still patch their own config field', () => {
       renderSwatches = function () {};
       window.__metalMaterials = [
         {
-          id: 'liquid-gold',
+          id: 'gold',
           labelKey: 'metalMaterialLiquidGold',
+          roughness: 0.16,
           swatch:
-            'radial-gradient(circle at 32% 22%, #fff8df 0%, #f2cf7a 36%, #c9942f 68%, #6b4a12 100%)'
+            'radial-gradient(circle at 32% 20%, #fff7e0 0%, #e8bd66 34%, #b57b1e 68%, #4a2f08 100%)'
         }
       ];
       state.ui = {
@@ -256,19 +258,19 @@ test('the remaining metal chips still patch their own config field', () => {
     }
     const patches = window.__patches
 
-    click('[data-metal-material="liquid-gold"]')
+    click('[data-metal-material="gold"]')
     click('[data-metal-surface="full"]')
-    click('[data-metal-light="glow"]')
+    click('[data-metal-light="halo"]')
     click('[data-metal-deform="off"]')
     click('[data-metal-motion="static"]')
     click('[data-metal-trigger="focus"]')
 
     assert.deepEqual(JSON.parse(JSON.stringify(patches)), [
-      { metal: { material: 'liquid-gold' } },
+      { metal: { material: 'gold' } },
       { metal: { surface: 'full' } },
-      // glow was true in METAL, so the toggle asks for false.
-      { metal: { glow: false } },
-      { metal: { deform: false } },
+      // halo was true in METAL, so the toggle asks for false.
+      { metal: { halo: false } },
+      { metal: { bend: false } },
       { metal: { motion: 'static' } },
       { metal: { trigger: 'focus' } }
     ])
@@ -279,6 +281,12 @@ test('the remaining metal chips still patch their own config field', () => {
     roughness.value = '0.6'
     roughness.dispatchEvent(new window.Event('change', { bubbles: true }))
     assert.deepEqual(JSON.parse(JSON.stringify(patches.at(-1))), { metal: { roughness: 0.6 } })
+
+    // The "follow material" affordance explicitly restores the preset.
+    window.document.getElementById('metalRoughnessFollow').dispatchEvent(
+      new window.MouseEvent('click', { bubbles: true })
+    )
+    assert.deepEqual(JSON.parse(JSON.stringify(patches.at(-1))), { metal: { roughness: null } })
     assert.equal(
       window.document.querySelectorAll('[data-metal-component]').length,
       0,
