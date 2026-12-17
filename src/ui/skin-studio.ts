@@ -2,14 +2,17 @@
  * Procedural skin studio: the typed configuration contract shared by the
  * worker, the panel and the injector.
  *
- * Four skins live behind the existing `composerSkinPreset` gallery id:
+ * Twelve procedural skins live behind the existing `composerSkinPreset` gallery id:
  *   - `frosted-crystal`  (enhanced crystal frost)
  *   - `aurora-glass`     (flowing aurora ribbons in blue-violet glass)
  *   - `liquid-metal-skin`(graphite metal with mercury surfaces)
  *   - `pixel-neon`       (neon border and local pixel matrix)
+ *   - `nebula` / `ripple` / `obsidian` / `dawn` / `cyber` / `jade` / `silk` / `lava`
+ *                        (V3 shared WebGL materials with a detailed Canvas 2D fallback)
  *
- * The drawing lives in `panels/dashboard/frosted-crystal.js`, a classic script
- * shared with the injector and the gallery preview builder. This module owns
+ * The drawing lives in `panels/dashboard/skin-studio.js` and the per-skin V2
+ * renderers under `orca-skins-v2/renderers/`, classic scripts shared with the
+ * injector and the gallery preview builder. This module owns
  * only the configuration contract: defaults, bounded sanitisation, patch
  * merging and the flat UI -> engine mapping.
  *
@@ -26,6 +29,14 @@ export type SkinStudioPreset =
   | 'aurora-glass'
   | 'liquid-metal-skin'
   | 'pixel-neon'
+  | 'nebula'
+  | 'ripple'
+  | 'obsidian'
+  | 'dawn'
+  | 'cyber'
+  | 'jade'
+  | 'silk'
+  | 'lava'
 
 /** Where the material ornaments gather. */
 export type SkinStudioPlacement =
@@ -118,13 +129,55 @@ export type SkinStudioConfig = {
   /** 0–10 Hz; lighting/extinguishing cadence. */
   pixelNeonFlicker: number
   pixelNeonDecoration: PixelNeonDecoration
+
+  /* -- V3 materials ------------------------------------------------------ */
+  nebulaDensity: number
+  nebulaGlow: number
+  nebulaStars: number
+  nebulaBand: number
+  rippleFrequency: number
+  rippleCaustic: number
+  rippleRefraction: number
+  rippleFlow: number
+  obsidianFacet: number
+  obsidianWidth: number
+  obsidianReflection: number
+  obsidianSharpness: number
+  dawnFog: number
+  dawnSunGlow: number
+  dawnHorizon: number
+  dawnSunSize: number
+  cyberCircuit: number
+  cyberMatrix: number
+  cyberFlicker: number
+  cyberEdgeGlow: number
+  jadeVein: number
+  jadeMineral: number
+  jadeGold: number
+  jadeTranslucency: number
+  silkFold: number
+  silkFoldDepth: number
+  silkSheen: number
+  silkFlow: number
+  lavaCrack: number
+  lavaHeat: number
+  lavaCrystal: number
+  lavaGlow: number
 }
 
 export const SKIN_STUDIO_PRESETS: readonly SkinStudioPreset[] = [
   'frosted-crystal',
   'aurora-glass',
   'liquid-metal-skin',
-  'pixel-neon'
+  'pixel-neon',
+  'nebula',
+  'ripple',
+  'obsidian',
+  'dawn',
+  'cyber',
+  'jade',
+  'silk',
+  'lava'
 ]
 
 export const SKIN_STUDIO_PLACEMENTS: readonly SkinStudioPlacement[] = [
@@ -160,6 +213,42 @@ export const PIXEL_NEON_DECORATIONS: readonly PixelNeonDecoration[] = [
   'planet',
   'star'
 ]
+
+/** Numeric sliders owned by the eight V3 materials, all 0–100. */
+export const V3_TUNING_KEYS = [
+  'nebulaDensity',
+  'nebulaGlow',
+  'nebulaStars',
+  'nebulaBand',
+  'rippleFrequency',
+  'rippleCaustic',
+  'rippleRefraction',
+  'rippleFlow',
+  'obsidianFacet',
+  'obsidianWidth',
+  'obsidianReflection',
+  'obsidianSharpness',
+  'dawnFog',
+  'dawnSunGlow',
+  'dawnHorizon',
+  'dawnSunSize',
+  'cyberCircuit',
+  'cyberMatrix',
+  'cyberFlicker',
+  'cyberEdgeGlow',
+  'jadeVein',
+  'jadeMineral',
+  'jadeGold',
+  'jadeTranslucency',
+  'silkFold',
+  'silkFoldDepth',
+  'silkSheen',
+  'silkFlow',
+  'lavaCrack',
+  'lavaHeat',
+  'lavaCrystal',
+  'lavaGlow'
+] as const
 
 export const SKIN_STUDIO_DEFAULTS: SkinStudioConfig = {
   skinPrimaryColor: '#bfe4f2',
@@ -201,7 +290,40 @@ export const SKIN_STUDIO_DEFAULTS: SkinStudioConfig = {
   pixelNeonSize: 8,
   pixelNeonDensity: 55,
   pixelNeonFlicker: 2,
-  pixelNeonDecoration: 'none'
+  pixelNeonDecoration: 'none',
+
+  nebulaDensity: 55,
+  nebulaGlow: 60,
+  nebulaStars: 45,
+  nebulaBand: 55,
+  rippleFrequency: 50,
+  rippleCaustic: 55,
+  rippleRefraction: 50,
+  rippleFlow: 45,
+  obsidianFacet: 55,
+  obsidianWidth: 45,
+  obsidianReflection: 60,
+  obsidianSharpness: 55,
+  dawnFog: 55,
+  dawnSunGlow: 50,
+  dawnHorizon: 50,
+  dawnSunSize: 40,
+  cyberCircuit: 50,
+  cyberMatrix: 55,
+  cyberFlicker: 35,
+  cyberEdgeGlow: 50,
+  jadeVein: 50,
+  jadeMineral: 55,
+  jadeGold: 45,
+  jadeTranslucency: 55,
+  silkFold: 55,
+  silkFoldDepth: 50,
+  silkSheen: 55,
+  silkFlow: 45,
+  lavaCrack: 55,
+  lavaHeat: 55,
+  lavaCrystal: 50,
+  lavaGlow: 55
 }
 
 export const SKIN_STUDIO_KEYS = Object.keys(SKIN_STUDIO_DEFAULTS) as (keyof SkinStudioConfig)[]
@@ -243,7 +365,39 @@ export const SKIN_STUDIO_EXPORT_KEYS: readonly string[] = [
   'pixelNeonSize',
   'pixelNeonDensity',
   'pixelNeonFlicker',
-  'pixelNeonDecoration'
+  'pixelNeonDecoration',
+  'nebulaDensity',
+  'nebulaGlow',
+  'nebulaStars',
+  'nebulaBand',
+  'rippleFrequency',
+  'rippleCaustic',
+  'rippleRefraction',
+  'rippleFlow',
+  'obsidianFacet',
+  'obsidianWidth',
+  'obsidianReflection',
+  'obsidianSharpness',
+  'dawnFog',
+  'dawnSunGlow',
+  'dawnHorizon',
+  'dawnSunSize',
+  'cyberCircuit',
+  'cyberMatrix',
+  'cyberFlicker',
+  'cyberEdgeGlow',
+  'jadeVein',
+  'jadeMineral',
+  'jadeGold',
+  'jadeTranslucency',
+  'silkFold',
+  'silkFoldDepth',
+  'silkSheen',
+  'silkFlow',
+  'lavaCrack',
+  'lavaHeat',
+  'lavaCrystal',
+  'lavaGlow'
 ]
 
 /** Metadata for the panel gallery and the public `skins.json` entries. */
@@ -277,6 +431,62 @@ export const SKIN_STUDIO_META: Record<
     nameEn: 'Pixel Neon',
     description: '深紫黑底上的霓虹边框与局部像素点阵',
     descriptionEn: 'Neon border and local pixel matrix over deep purple-black',
+    tone: 'dark'
+  },
+  nebula: {
+    name: '星云深空',
+    nameEn: 'Nebula Deep Space',
+    description: '深蓝紫宇宙中向右聚集的星云光带与稀疏星尘',
+    descriptionEn: 'Deep blue-violet space with a nebula band gathering to the right',
+    tone: 'dark'
+  },
+  ripple: {
+    name: '水波玻璃',
+    nameEn: 'Ripple Glass',
+    description: '深蓝玻璃下的水面折射与宽窄不一的焦散光纹',
+    descriptionEn: 'Refracted water and uneven caustic bands beneath deep blue glass',
+    tone: 'dark'
+  },
+  obsidian: {
+    name: '暗曜玻璃',
+    nameEn: 'Obsidian Glass',
+    description: '近黑镜面、宽阔弧形切面与银蓝锐利高光',
+    descriptionEn: 'Near-black mirror with a broad curved facet and sharp silver-blue light',
+    tone: 'dark'
+  },
+  dawn: {
+    name: '薄雾晨光',
+    nameEn: 'Misty Dawn',
+    description: '低饱和蓝紫雾层与地平线旁半露的暖色太阳',
+    descriptionEn: 'Low-saturation blue-violet fog and a half-hidden warm sun at the horizon',
+    tone: 'light'
+  },
+  cyber: {
+    name: '赛博霓虹',
+    nameEn: 'Cyber Neon',
+    description: '青蓝至紫粉的细边缘光带与消散中的数字点阵',
+    descriptionEn: 'Cyan-to-pink edge light with dissolving circuit traces and pixel matrix',
+    tone: 'dark'
+  },
+  jade: {
+    name: '翡翠玉石',
+    nameEn: 'Jade',
+    description: '深翡翠矿物层、温润光泽与纤细金色矿脉',
+    descriptionEn: 'Deep emerald mineral layers, soft translucency and fine gold veins',
+    tone: 'light'
+  },
+  silk: {
+    name: '流光丝绸',
+    nameEn: 'Flowing Silk',
+    description: '银紫丝绸的宽阔褶皱、各向异性光泽与连续流动感',
+    descriptionEn: 'Broad silver-violet silk folds with anisotropic sheen and continuous flow',
+    tone: 'light'
+  },
+  lava: {
+    name: '熔岩晶体',
+    nameEn: 'Lava Crystal',
+    description: '黑色岩石切面、分叉裂纹与橙金熔流高光',
+    descriptionEn: 'Black rock facets, branching fissures and orange-gold molten highlights',
     tone: 'dark'
   }
 }
@@ -500,6 +710,12 @@ export function sanitizeSkinStudioPatch(
     )
   }
 
+  for (const key of V3_TUNING_KEYS) {
+    if (input[key] !== undefined) {
+      out[key] = bounded(input[key], 0, 100, d[key])
+    }
+  }
+
   return out
 }
 
@@ -609,6 +825,9 @@ export function skinStudioSettingsFromUi(
     pixelNeonDensity: raw.pixelNeonDensity ?? SKIN_STUDIO_DEFAULTS.pixelNeonDensity,
     pixelNeonFlicker: raw.pixelNeonFlicker ?? SKIN_STUDIO_DEFAULTS.pixelNeonFlicker,
     pixelNeonDecoration: raw.pixelNeonDecoration ?? SKIN_STUDIO_DEFAULTS.pixelNeonDecoration,
+    ...Object.fromEntries(
+      V3_TUNING_KEYS.map((key) => [key, raw[key] ?? SKIN_STUDIO_DEFAULTS[key]])
+    ),
 
     // Engine-only tuning that the historic crystal default object also uses.
     density: raw.crystalDensity ?? SKIN_STUDIO_DEFAULTS.crystalDensity,
@@ -657,14 +876,22 @@ export function skinPresetDefaults(preset: SkinStudioPreset): Partial<SkinStudio
       skinSecondaryColor: d.skinSecondaryColor
     }
   }
-  return {
-    pixelNeonSize: d.pixelNeonSize,
-    pixelNeonDensity: d.pixelNeonDensity,
-    pixelNeonFlicker: d.pixelNeonFlicker,
-    pixelNeonDecoration: d.pixelNeonDecoration,
+  if (preset === 'pixel-neon') {
+    return {
+      pixelNeonSize: d.pixelNeonSize,
+      pixelNeonDensity: d.pixelNeonDensity,
+      pixelNeonFlicker: d.pixelNeonFlicker,
+      pixelNeonDecoration: d.pixelNeonDecoration,
+      skinPrimaryColor: d.skinPrimaryColor,
+      skinSecondaryColor: d.skinSecondaryColor
+    }
+  }
+  const tuning: Partial<SkinStudioConfig> = {
     skinPrimaryColor: d.skinPrimaryColor,
     skinSecondaryColor: d.skinSecondaryColor
   }
+  for (const key of V3_TUNING_KEYS) tuning[key] = d[key]
+  return tuning
 }
 
 /** Snapshot a preset's tunable keys for the "save custom config" action. */
@@ -690,7 +917,9 @@ export function skinCustomSnapshot(
         ? ['auroraBandCount', 'auroraFlowSpeed', 'auroraColorBlend', 'auroraWaveAmplitude']
         : preset === 'liquid-metal-skin'
           ? ['metalSkinRoughness', 'metalSkinReflection', 'metalSkinDispersion', 'metalSkinDeform']
-          : ['pixelNeonSize', 'pixelNeonDensity', 'pixelNeonFlicker', 'pixelNeonDecoration']
+          : preset === 'pixel-neon'
+            ? ['pixelNeonSize', 'pixelNeonDensity', 'pixelNeonFlicker', 'pixelNeonDecoration']
+            : [...V3_TUNING_KEYS]
   const patch: Partial<Record<keyof SkinStudioConfig, unknown>> = {
     skinPrimaryColor: config.skinPrimaryColor,
     skinSecondaryColor: config.skinSecondaryColor,

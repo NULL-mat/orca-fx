@@ -1,6 +1,6 @@
 # Orca FX Skins V2 Renderer Contract
 
-Four independent material renderers for the Orca composer input box. Each renderer is a classic
+Twelve independent material renderers for the Orca composer input box. Each renderer is a classic
 script (no ES module syntax, no build step, no external dependencies) that registers itself on
 `window.OrcaSkinV2Materials` under its exact skin id:
 
@@ -10,6 +10,19 @@ script (no ES module syntax, no build step, no external dependencies) that regis
 | `renderers/aurora.js` | `aurora-glass` |
 | `renderers/metal.js` | `liquid-metal-skin` |
 | `renderers/pixel.js` | `pixel-neon` |
+| `renderers/nebula.js` | `nebula` |
+| `renderers/ripple.js` | `ripple` |
+| `renderers/obsidian.js` | `obsidian` |
+| `renderers/dawn.js` | `dawn` |
+| `renderers/cyber.js` | `cyber` |
+| `renderers/jade.js` | `jade` |
+| `renderers/silk.js` | `silk` |
+| `renderers/lava.js` | `lava` |
+
+The eight V3 materials share `renderers/shared/v3-materials.js` (one WebGL context, one 30 fps
+scheduler, one Canvas 2D fallback painter). Each per-skin file remains independently registrable;
+the shared module is concatenated before the skin files by `tools/skin-studio-runtime.mjs` and
+loaded before them by the dashboard panel.
 
 Reference image absolute paths (read them with the Read tool and compare against your own
 screenshots repeatedly):
@@ -91,6 +104,17 @@ honor the existing panel controls:
 - metal: `metalSkinRoughness`, `metalSkinReflection`, `metalSkinDispersion`, `metalSkinDeform`
 - pixel: `pixelNeonSize` (4..16 px), `pixelNeonDensity`, `pixelNeonFlicker` (0..10 Hz),
   `pixelNeonDecoration`
+- nebula: `nebulaDensity`, `nebulaGlow`, `nebulaStars`, `nebulaBand`
+- ripple: `rippleFrequency`, `rippleCaustic`, `rippleRefraction`, `rippleFlow`
+- obsidian: `obsidianFacet`, `obsidianWidth`, `obsidianReflection`, `obsidianSharpness`
+- dawn: `dawnFog`, `dawnSunGlow`, `dawnHorizon`, `dawnSunSize`
+- cyber: `cyberCircuit`, `cyberMatrix`, `cyberFlicker`, `cyberEdgeGlow`
+- jade: `jadeVein`, `jadeMineral`, `jadeGold`, `jadeTranslucency`
+- silk: `silkFold`, `silkFoldDepth`, `silkSheen`, `silkFlow`
+- lava: `lavaCrack`, `lavaHeat`, `lavaCrystal`, `lavaGlow`
+
+All V3 tuning controls are 0..100 (integer or continuous); the shared engine clamps and maps them
+to `uTune`/`uDensity`/`uGlow` uniforms.
 
 The reference design look must be the default when options are defaults (the host defaults are
 strength 0.6, speed 0.35, density 0.55, glow 0.45). Map strength so the default 0.6 still looks

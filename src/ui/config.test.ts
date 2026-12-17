@@ -78,16 +78,16 @@ test('drops an oversized image and clamps the veil', () => {
 })
 
 test('accepts library skin ids and rejects malformed ones', () => {
-  const good = withConfig({ composerSkinPreset: 'aurora' })
+  const good = withConfig({ composerSkinPreset: 'nebula' })
   try {
-    assert.equal(good.read().composerSkinPreset, 'aurora')
+    assert.equal(good.read().composerSkinPreset, 'nebula')
   } finally {
     rmSync(good.root, { recursive: true, force: true })
   }
 
   const bad = withConfig({ composerSkinPreset: 'Bad Id!' })
   try {
-    assert.equal(bad.read().composerSkinPreset, 'frost')
+    assert.equal(bad.read().composerSkinPreset, 'frosted-crystal')
   } finally {
     rmSync(bad.root, { recursive: true, force: true })
   }
@@ -96,7 +96,7 @@ test('accepts library skin ids and rejects malformed ones', () => {
   // of leaving an orphan gallery card with no image.
   const missing = withConfig({ composerSkinPreset: 'missing-skin' })
   try {
-    assert.equal(missing.read().composerSkinPreset, 'frost')
+    assert.equal(missing.read().composerSkinPreset, 'frosted-crystal')
   } finally {
     rmSync(missing.root, { recursive: true, force: true })
   }
@@ -379,13 +379,13 @@ test('defaults the status bar effect to sweep and accepts the known styles', () 
   }
 })
 
-test('Orca background defaults to off with the aurora preset and a 55% veil', () => {
+test('Orca background defaults to off with the nebula preset and a 55% veil', () => {
   const fixture = withConfig({})
   try {
     const config = fixture.read()
     assert.equal(config.appBackground, false)
     assert.equal(config.appBackgroundScope, 'both')
-    assert.equal(config.appBackgroundPreset, 'aurora')
+    assert.equal(config.appBackgroundPreset, 'nebula')
     assert.equal(config.appBackgroundImage, '')
     assert.equal(config.appBackgroundVeil, 55)
   } finally {
@@ -412,7 +412,7 @@ test('accepts every background scope and falls back for an unknown one', () => {
 })
 
 test('accepts library, none and custom background presets', () => {
-  for (const preset of ['aurora', 'frost', 'none', 'custom']) {
+  for (const preset of ['nebula', 'dawn', 'none', 'custom']) {
     const fixture = withConfig({ appBackgroundPreset: preset })
     try {
       assert.equal(fixture.read().appBackgroundPreset, preset)
@@ -424,7 +424,7 @@ test('accepts library, none and custom background presets', () => {
   for (const preset of ['missing-skin', 'Bad Id!', 42]) {
     const fixture = withConfig({ appBackgroundPreset: preset })
     try {
-      assert.equal(fixture.read().appBackgroundPreset, 'aurora')
+      assert.equal(fixture.read().appBackgroundPreset, 'nebula')
     } finally {
       rmSync(fixture.root, { recursive: true, force: true })
     }

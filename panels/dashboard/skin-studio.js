@@ -7,7 +7,7 @@
  * `window.OrcaSkinStudio` and, for compatibility with the existing injector
  * and bootstrap, `window.OrcaFrostedCrystal`.
  *
- * Four skins share one controller, one canvas and one lifecycle:
+ * Twelve skins share one controller, one canvas and one lifecycle:
  *
  *   frosted-crystal   translucent ice glass + dendrite frost + faceted shards
  *   aurora-glass      deep blue-violet glass + silk aurora ribbons
@@ -26,9 +26,22 @@
   var VERSION = 1
   // The injector compares this revision with the live controller and recreates
   // it when the engine changed, so a UI apply never keeps a stale renderer.
-  var REVISION = 5
+  var REVISION = 6
 
-  var SKINS = ['frosted-crystal', 'aurora-glass', 'liquid-metal-skin', 'pixel-neon']
+  var SKINS = [
+    'frosted-crystal',
+    'aurora-glass',
+    'liquid-metal-skin',
+    'pixel-neon',
+    'nebula',
+    'ripple',
+    'obsidian',
+    'dawn',
+    'cyber',
+    'jade',
+    'silk',
+    'lava'
+  ]
   var PLACEMENTS = [
     'diagonal',
     'bottom-left',
@@ -89,7 +102,41 @@
     pixelNeonSize: 8,
     pixelNeonDensity: 55,
     pixelNeonFlicker: 2,
-    pixelNeonDecoration: 'none'
+    pixelNeonDecoration: 'none',
+
+    // V3 materials
+    nebulaDensity: 55,
+    nebulaGlow: 60,
+    nebulaStars: 45,
+    nebulaBand: 55,
+    rippleFrequency: 50,
+    rippleCaustic: 55,
+    rippleRefraction: 50,
+    rippleFlow: 45,
+    obsidianFacet: 55,
+    obsidianWidth: 45,
+    obsidianReflection: 60,
+    obsidianSharpness: 55,
+    dawnFog: 55,
+    dawnSunGlow: 50,
+    dawnHorizon: 50,
+    dawnSunSize: 40,
+    cyberCircuit: 50,
+    cyberMatrix: 55,
+    cyberFlicker: 35,
+    cyberEdgeGlow: 50,
+    jadeVein: 50,
+    jadeMineral: 55,
+    jadeGold: 45,
+    jadeTranslucency: 55,
+    silkFold: 55,
+    silkFoldDepth: 50,
+    silkSheen: 55,
+    silkFlow: 45,
+    lavaCrack: 55,
+    lavaHeat: 55,
+    lavaCrystal: 50,
+    lavaGlow: 55
   }
 
   var MAX_BRANCH_DEPTH = 3
@@ -184,7 +231,40 @@
       pixelNeonSize: Math.round(clamp(input.pixelNeonSize, DEFAULTS.pixelNeonSize, 4, 16)),
       pixelNeonDensity: clamp(input.pixelNeonDensity, DEFAULTS.pixelNeonDensity, 0, 100),
       pixelNeonFlicker: clamp(input.pixelNeonFlicker, DEFAULTS.pixelNeonFlicker, 0, 10),
-      pixelNeonDecoration: decoration
+      pixelNeonDecoration: decoration,
+
+      nebulaDensity: clamp(input.nebulaDensity, DEFAULTS.nebulaDensity, 0, 100),
+      nebulaGlow: clamp(input.nebulaGlow, DEFAULTS.nebulaGlow, 0, 100),
+      nebulaStars: clamp(input.nebulaStars, DEFAULTS.nebulaStars, 0, 100),
+      nebulaBand: clamp(input.nebulaBand, DEFAULTS.nebulaBand, 0, 100),
+      rippleFrequency: clamp(input.rippleFrequency, DEFAULTS.rippleFrequency, 0, 100),
+      rippleCaustic: clamp(input.rippleCaustic, DEFAULTS.rippleCaustic, 0, 100),
+      rippleRefraction: clamp(input.rippleRefraction, DEFAULTS.rippleRefraction, 0, 100),
+      rippleFlow: clamp(input.rippleFlow, DEFAULTS.rippleFlow, 0, 100),
+      obsidianFacet: clamp(input.obsidianFacet, DEFAULTS.obsidianFacet, 0, 100),
+      obsidianWidth: clamp(input.obsidianWidth, DEFAULTS.obsidianWidth, 0, 100),
+      obsidianReflection: clamp(input.obsidianReflection, DEFAULTS.obsidianReflection, 0, 100),
+      obsidianSharpness: clamp(input.obsidianSharpness, DEFAULTS.obsidianSharpness, 0, 100),
+      dawnFog: clamp(input.dawnFog, DEFAULTS.dawnFog, 0, 100),
+      dawnSunGlow: clamp(input.dawnSunGlow, DEFAULTS.dawnSunGlow, 0, 100),
+      dawnHorizon: clamp(input.dawnHorizon, DEFAULTS.dawnHorizon, 0, 100),
+      dawnSunSize: clamp(input.dawnSunSize, DEFAULTS.dawnSunSize, 0, 100),
+      cyberCircuit: clamp(input.cyberCircuit, DEFAULTS.cyberCircuit, 0, 100),
+      cyberMatrix: clamp(input.cyberMatrix, DEFAULTS.cyberMatrix, 0, 100),
+      cyberFlicker: clamp(input.cyberFlicker, DEFAULTS.cyberFlicker, 0, 100),
+      cyberEdgeGlow: clamp(input.cyberEdgeGlow, DEFAULTS.cyberEdgeGlow, 0, 100),
+      jadeVein: clamp(input.jadeVein, DEFAULTS.jadeVein, 0, 100),
+      jadeMineral: clamp(input.jadeMineral, DEFAULTS.jadeMineral, 0, 100),
+      jadeGold: clamp(input.jadeGold, DEFAULTS.jadeGold, 0, 100),
+      jadeTranslucency: clamp(input.jadeTranslucency, DEFAULTS.jadeTranslucency, 0, 100),
+      silkFold: clamp(input.silkFold, DEFAULTS.silkFold, 0, 100),
+      silkFoldDepth: clamp(input.silkFoldDepth, DEFAULTS.silkFoldDepth, 0, 100),
+      silkSheen: clamp(input.silkSheen, DEFAULTS.silkSheen, 0, 100),
+      silkFlow: clamp(input.silkFlow, DEFAULTS.silkFlow, 0, 100),
+      lavaCrack: clamp(input.lavaCrack, DEFAULTS.lavaCrack, 0, 100),
+      lavaHeat: clamp(input.lavaHeat, DEFAULTS.lavaHeat, 0, 100),
+      lavaCrystal: clamp(input.lavaCrystal, DEFAULTS.lavaCrystal, 0, 100),
+      lavaGlow: clamp(input.lavaGlow, DEFAULTS.lavaGlow, 0, 100)
     }
   }
 
@@ -2026,8 +2106,298 @@
       paintLiquidFrame(ctx, model, theme, time, pointer)
     } else if (skin === 'pixel-neon') {
       paintPixelFrame(ctx, model, theme, time, pointer)
+    } else if (V3_PREVIEW[skin]) {
+      paintMaterialFrame(ctx, model, theme, time, pointer)
     } else {
       paintCrystalFrame(ctx, model, theme, time, animateSparkles === true)
+    }
+  }
+
+  /* -- V3 material previews (fallback only) ------------------------------- */
+  /*
+   * The live V2 materials paint the composer and the gallery. These preview
+   * builders are the static fallback used when the renderer scripts are absent
+   * (marketplace thumbnail, test harness). They share the V3 palettes and a
+   * compact procedural language for each material.
+   */
+
+  var V3_PREVIEW = {
+    nebula: {
+      dark: ['#14172f', '#211a42', '#0d1024'], light: ['#f3f1ff', '#e8e4fb', '#f7f4ff'],
+      edge: ['#a79aff', '#565dc0', '#d1a9ff'], accent: '#dedaff', freq: '.008 .06',
+      motif: 'stars'
+    },
+    ripple: {
+      dark: ['#0a1e30', '#0d2940', '#123a56'], light: ['#eef8fd', '#e2f1fa', '#f4fbff'],
+      edge: ['#c3edff', '#4a87b6', '#7bd3ff'], accent: '#d2edff', freq: '.01 .08',
+      motif: 'waves'
+    },
+    obsidian: {
+      dark: ['#090d16', '#0b101c', '#101726'], light: ['#f1f3f8', '#e8ecf4', '#f7f8fb'],
+      edge: ['#c0cde8', '#353c4f', '#9db0ce'], accent: '#e0e7f8', freq: '.012 .1',
+      motif: 'facet'
+    },
+    dawn: {
+      dark: ['#3a3b55', '#33354f', '#2b2d44'], light: ['#f7f0f3', '#f1e7ec', '#fbf6f4'],
+      edge: ['#d8d4ff', '#8585a8', '#ffd4c0'], accent: '#eee2ff', freq: '.004 .03',
+      motif: 'dawn'
+    },
+    cyber: {
+      dark: ['#0a0e1d', '#11162b', '#161029'], light: ['#eef3fb', '#e7edfa', '#f5f0fb'],
+      edge: ['#29e9ff', '#766af0', '#ff89e0'], accent: '#ffd2f3', freq: '.02 .12',
+      motif: 'circuit'
+    },
+    jade: {
+      dark: ['#0d2f2b', '#124039', '#16483e'], light: ['#eef7f2', '#e4f2ea', '#f6fbf7'],
+      edge: ['#e8dba8', '#6eb9a6', '#f2e0af'], accent: '#fff0cd', freq: '.008 .05',
+      motif: 'veins'
+    },
+    silk: {
+      dark: ['#292c49', '#3d3f63', '#47486b'], light: ['#f5f3fa', '#eceaf6', '#faf8fd'],
+      edge: ['#dfdbff', '#7779b6', '#e0d1f4'], accent: '#e6e1ff', freq: '.006 .03',
+      motif: 'folds'
+    },
+    lava: {
+      dark: ['#1b1417', '#251a1b', '#2a1b1b'], light: ['#f7f0ec', '#f0e6e0', '#fbf5f0'],
+      edge: ['#ffca7b', '#ad573a', '#ff984c'], accent: '#ffddc4', freq: '.012 .09',
+      motif: 'cracks'
+    }
+  }
+
+  function paintMaterialFrame(ctx, model, theme, time, pointer) {
+    var cfg = model.config
+    var spec = V3_PREVIEW[cfg.skin]
+    if (!spec || typeof ctx.fillRect !== 'function') return
+    var w = model.width
+    var h = model.height
+    var light = theme === 'light'
+    var base = light ? spec.light : spec.dark
+    if (typeof ctx.createLinearGradient === 'function') {
+      var slab = ctx.createLinearGradient(0, 0, w, h)
+      slab.addColorStop(0, base[0])
+      slab.addColorStop(0.55, base[1])
+      slab.addColorStop(1, base[2])
+      ctx.fillStyle = slab
+    } else {
+      ctx.fillStyle = base[0]
+    }
+    ctx.fillRect(0, 0, w, h)
+
+    function glow(cx, cy, radius, color) {
+      if (typeof ctx.createRadialGradient !== 'function') return
+      var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius)
+      grad.addColorStop(0, color)
+      grad.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = grad
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
+    }
+
+    var index
+    if (spec.motif === 'stars') {
+      glow(w * 0.74, h * 0.46, w * 0.24, 'rgba(220,110,210,0.30)')
+      glow(w * 0.88, h * 0.28, w * 0.16, 'rgba(130,120,255,0.26)')
+      for (index = 0; index < 54; index += 1) {
+        var sx = w * (0.34 + 0.64 * hashAt(cfg.seed, index))
+        var sy = h * hashAt(cfg.seed + 9, index)
+        ctx.fillStyle = 'rgba(235,236,255,' + (0.2 + 0.6 * hashAt(cfg.seed + 3, index)).toFixed(2) + ')'
+        ctx.fillRect(sx, sy, 1.4, 1.4)
+      }
+      for (index = 0; index < 4; index += 1) {
+        ctx.beginPath()
+        for (var x = 0; x <= w; x += Math.max(4, w / 60)) {
+          var y = h * (0.32 + index * 0.11) + Math.sin(x / w * 8 + index * 1.6 + time * 0.1) * h * 0.06
+          if (x === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = index % 2 ? 'rgba(210,110,210,0.24)' : 'rgba(120,120,240,0.26)'
+        ctx.lineWidth = Math.max(1, h * 0.012)
+        ctx.stroke()
+      }
+    } else if (spec.motif === 'waves') {
+      glow(w * 0.78, h * 0.3, w * 0.3, 'rgba(120,200,255,0.22)')
+      for (index = 0; index < 9; index += 1) {
+        ctx.beginPath()
+        for (var wx = 0; wx <= w; wx += Math.max(4, w / 70)) {
+          var wy = h * (0.16 + 0.72 * (wx / w)) + Math.sin(wx / w * 9 + index * 1.4 + time * 0.2) * h * 0.09 + Math.sin(wx / w * 20 + index) * h * 0.02
+          if (wx === 0) ctx.moveTo(wx, wy)
+          else ctx.lineTo(wx, wy)
+        }
+        ctx.strokeStyle = index % 3 === 0 ? 'rgba(225,247,255,0.30)' : 'rgba(120,200,255,0.16)'
+        ctx.lineWidth = Math.max(1, h * (index % 3 === 0 ? 0.008 : 0.022))
+        ctx.stroke()
+      }
+    } else if (spec.motif === 'facet') {
+      var pathY = function (x) {
+        return h * (0.92 - 0.86 * Math.pow(x / w, 2.58) - 0.06 * Math.sin((x / w) * 6.4 + 0.5))
+      }
+      ctx.beginPath()
+      ctx.moveTo(0, h)
+      for (var fx = 0; fx <= w; fx += Math.max(4, w / 70)) ctx.lineTo(fx, pathY(fx))
+      ctx.lineTo(w, 0)
+      ctx.lineTo(w, h)
+      ctx.closePath()
+      if (typeof ctx.createLinearGradient === 'function') {
+        var facet = ctx.createLinearGradient(w, 0, 0, h)
+        facet.addColorStop(0, light ? 'rgba(180,195,225,0.45)' : 'rgba(70,90,130,0.34)')
+        facet.addColorStop(0.6, light ? 'rgba(220,228,242,0.20)' : 'rgba(28,38,58,0.20)')
+        facet.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = facet
+      } else {
+        ctx.fillStyle = 'rgba(60,80,120,0.2)'
+      }
+      ctx.fill()
+      ctx.beginPath()
+      for (var rx = 0; rx <= w; rx += Math.max(4, w / 80)) {
+        var ry = pathY(rx)
+        if (rx === 0) ctx.moveTo(rx, ry)
+        else ctx.lineTo(rx, ry)
+      }
+      ctx.strokeStyle = light ? 'rgba(120,145,190,0.55)' : 'rgba(200,220,255,0.55)'
+      ctx.lineWidth = Math.max(1, h * 0.01)
+      ctx.stroke()
+      ctx.strokeStyle = light ? 'rgba(90,115,165,0.18)' : 'rgba(90,120,185,0.22)'
+      ctx.lineWidth = Math.max(2, h * 0.04)
+      ctx.stroke()
+      glow(w * 0.9, h * 0.1, w * 0.12, light ? 'rgba(255,255,255,0.4)' : 'rgba(220,235,255,0.25)')
+    } else if (spec.motif === 'dawn') {
+      glow(w * 0.89, h * 0.34, w * 0.36, light ? 'rgba(255,205,170,0.55)' : 'rgba(255,185,140,0.30)')
+      ctx.beginPath()
+      ctx.moveTo(0, h)
+      for (var hx = 0; hx <= w; hx += Math.max(4, w / 70)) {
+        var hy = h * (0.74 - 0.30 * Math.pow(hx / w, 4) - 0.11 * Math.sin((hx / w) * 5.2 - 0.7) - 0.06 * Math.sin((hx / w) * 10.3 + 0.8))
+        ctx.lineTo(hx, hy)
+      }
+      ctx.lineTo(w, h)
+      ctx.closePath()
+      if (typeof ctx.createLinearGradient === 'function') {
+        var fog = ctx.createLinearGradient(0, 0, 0, h)
+        fog.addColorStop(0, light ? 'rgba(240,230,245,0.10)' : 'rgba(200,190,230,0.08)')
+        fog.addColorStop(1, light ? 'rgba(245,220,210,0.45)' : 'rgba(210,160,150,0.24)')
+        ctx.fillStyle = fog
+      } else {
+        ctx.fillStyle = 'rgba(220,180,170,0.18)'
+      }
+      ctx.fill()
+      ctx.save()
+      ctx.clip()
+      glow(w * 0.89, h * 0.27, h * 0.2, light ? 'rgba(255,245,220,1)' : 'rgba(255,232,190,0.95)')
+      ctx.restore()
+      for (index = 0; index < 4; index += 1) {
+        ctx.beginPath()
+        for (var dfx = 0; dfx <= w; dfx += Math.max(4, w / 50)) {
+          var dfy = h * (0.56 + index * 0.09) + Math.sin((dfx / w) * (5 + index * 2) + index) * h * 0.03
+          if (dfx === 0) ctx.moveTo(dfx, dfy)
+          else ctx.lineTo(dfx, dfy)
+        }
+        ctx.strokeStyle = 'rgba(230,225,240,0.10)'
+        ctx.lineWidth = h * 0.06
+        ctx.stroke()
+      }
+    } else if (spec.motif === 'circuit') {
+      glow(w * 0.88, h * 0.62, w * 0.3, 'rgba(110,90,240,0.26)')
+      var cell = Math.max(5, h * 0.11)
+      for (var gy = cell * 0.5; gy < h; gy += cell) {
+        for (var gx = w * 0.32; gx < w; gx += cell) {
+          if (hashAt(cfg.seed, Math.floor(gx / cell) * 31 + Math.floor(gy / cell)) < 0.34) continue
+          ctx.fillStyle = 'rgba(90,200,255,0.28)'
+          ctx.fillRect(gx, gy, cell * 0.4, cell * 0.4)
+        }
+      }
+      for (index = 0; index < 3; index += 1) {
+        ctx.beginPath()
+        var c0 = w * (0.48 + index * 0.11)
+        var c1 = h * (0.16 + index * 0.28)
+        ctx.moveTo(c0, c1)
+        ctx.lineTo(c0 + w * 0.1, c1)
+        ctx.lineTo(c0 + w * 0.1, c1 + h * 0.1)
+        ctx.lineTo(c0 + w * 0.18, c1 + h * 0.1)
+        ctx.strokeStyle = index % 2 ? 'rgba(255,120,220,0.45)' : 'rgba(80,200,255,0.5)'
+        ctx.lineWidth = Math.max(1, h * 0.012)
+        ctx.stroke()
+      }
+    } else if (spec.motif === 'veins') {
+      glow(w * 0.76, h * 0.3, w * 0.32, light ? 'rgba(150,210,180,0.30)' : 'rgba(120,200,170,0.18)')
+      for (index = 0; index < 8; index += 1) {
+        var vx = w * (0.35 + 0.6 * hashAt(cfg.seed, index))
+        var vy = h * (0.1 + 0.8 * hashAt(cfg.seed + 2, index))
+        ctx.beginPath()
+        ctx.moveTo(vx, vy)
+        for (var step = 0; step < 5; step += 1) {
+          vx += (hashAt(cfg.seed + 11, index * 7 + step) - 0.4) * w * 0.06
+          vy += (hashAt(cfg.seed + 17, index * 5 + step) - 0.5) * h * 0.12
+          ctx.lineTo(vx, vy)
+        }
+        ctx.strokeStyle = 'rgba(238,206,140,0.35)'
+        ctx.lineWidth = Math.max(0.7, h * (index % 3 === 0 ? 0.006 : 0.003))
+        ctx.stroke()
+      }
+      for (index = 0; index < 4; index += 1) {
+        ctx.beginPath()
+        for (var jx = 0; jx <= w; jx += Math.max(4, w / 60)) {
+          var jy = h * (0.16 + index * 0.2) + Math.sin((jx / w) * 4 + index * 1.2) * h * 0.06
+          if (jx === 0) ctx.moveTo(jx, jy)
+          else ctx.lineTo(jx, jy)
+        }
+        ctx.strokeStyle = 'rgba(160,220,195,0.12)'
+        ctx.lineWidth = h * 0.04
+        ctx.stroke()
+      }
+    } else if (spec.motif === 'folds') {
+      glow(w * 0.7, h * 0.3, w * 0.3, 'rgba(220,214,255,0.16)')
+      for (index = 0; index < 7; index += 1) {
+        ctx.beginPath()
+        for (var sxx = 0; sxx <= w; sxx += Math.max(4, w / 60)) {
+          var syy = h * (0.08 + index * 0.13) + Math.sin((sxx / w) * (4.2 + index * 0.35) + index * 1.35) * h * 0.09
+          if (sxx === 0) ctx.moveTo(sxx, syy)
+          else ctx.lineTo(sxx, syy)
+        }
+        ctx.strokeStyle = index % 2 ? 'rgba(220,216,250,0.16)' : 'rgba(120,120,170,0.14)'
+        ctx.lineWidth = h * (0.05 + (index % 3) * 0.015)
+        ctx.stroke()
+        ctx.strokeStyle = 'rgba(238,234,255,0.20)'
+        ctx.lineWidth = Math.max(1, h * 0.005)
+        ctx.stroke()
+      }
+    } else if (spec.motif === 'cracks') {
+      glow(w * 0.7, h * 0.62, w * 0.28, light ? 'rgba(255,160,80,0.28)' : 'rgba(255,110,30,0.22)')
+      for (index = 0; index < 11; index += 1) {
+        var lx = w * (0.08 + 0.9 * hashAt(cfg.seed, index))
+        var ly = h * (0.1 + 0.8 * hashAt(cfg.seed + 1, index))
+        ctx.beginPath()
+        ctx.moveTo(lx, ly)
+        for (var cs = 0; cs < 4; cs += 1) {
+          lx += (hashAt(cfg.seed + 5, index * 7 + cs) - 0.35) * w * 0.07
+          ly += (hashAt(cfg.seed + 9, index * 5 + cs) - 0.5) * h * 0.12
+          ctx.lineTo(lx, ly)
+        }
+        ctx.strokeStyle = 'rgba(255,150,60,0.40)'
+        ctx.lineWidth = Math.max(2, h * 0.02)
+        ctx.stroke()
+        ctx.strokeStyle = 'rgba(255,235,190,0.55)'
+        ctx.lineWidth = Math.max(0.7, h * 0.004)
+        ctx.stroke()
+      }
+    }
+    // Rim highlight and left-side readability shade.
+    if (typeof ctx.createLinearGradient === 'function') {
+      var shade = ctx.createLinearGradient(0, 0, w * 0.3, 0)
+      shade.addColorStop(0, light ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.18)')
+      shade.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = shade
+      ctx.fillRect(0, 0, w * 0.3, h)
+    }
+    ctx.strokeStyle = spec.edge[0]
+    ctx.lineWidth = Math.max(1, cfg.borderWidth)
+    if (typeof ctx.strokeRect === 'function') {
+      ctx.strokeRect(0.6, 0.6, w - 1.2, h - 1.2)
+    } else if (typeof ctx.stroke === 'function') {
+      ctx.beginPath()
+      ctx.moveTo(0.6, 0.6)
+      ctx.lineTo(w - 0.6, 0.6)
+      ctx.lineTo(w - 0.6, h - 0.6)
+      ctx.lineTo(0.6, h - 0.6)
+      ctx.closePath()
+      ctx.stroke()
     }
   }
 
@@ -2286,8 +2656,159 @@
    * One static SVG from the same seeded model as the live overlay. Used for the
    * public `skins.json` entries and the gallery; the composer never paints it.
    */
+  /**
+   * Static fallback preview for the eight V3 materials. The gallery normally
+   * mounts the live renderer, so this only paints when the renderer scripts
+   * are unavailable (marketplace thumbnail / no-WebGL host).
+   */
+  function materialPreviewSvg(config, width, height, theme) {
+    var cfg = normalizeConfig(config)
+    var w = Math.max(32, Math.round(Number(width) || 960))
+    var h = Math.max(32, Math.round(Number(height) || 240))
+    var kind = theme === 'dark' ? 'dark' : 'light'
+    var spec = V3_PREVIEW[cfg.skin] || V3_PREVIEW.nebula
+    var radius = cfg.cornerRadius > 0 ? cfg.cornerRadius : 14
+    var base = kind === 'dark' ? spec.dark : spec.light
+    var id = 'ptv' + (cfg.skin || 'nebula')
+    var parts = []
+    parts.push(svgHeader(w, h))
+    parts.push('<defs>')
+    parts.push('<linearGradient id="v' + id + '" x1="0" y1="0" x2="1" y2="1">')
+    parts.push('<stop offset="0" stop-color="' + base[0] + '"/><stop offset="0.55" stop-color="' + base[1] + '"/><stop offset="1" stop-color="' + base[2] + '"/>')
+    parts.push('</linearGradient>')
+    parts.push('<radialGradient id="vg' + id + '" cx="78%" cy="36%" r="55%"><stop offset="0" stop-color="' + spec.accent + '" stop-opacity="0.38"/><stop offset="1" stop-color="' + spec.accent + '" stop-opacity="0"/></radialGradient>')
+    parts.push('<filter id="vt' + id + '" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="' + spec.freq + '" numOctaves="4" seed="' + (Math.abs(cfg.seed) % 97) + '" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0.25"/><feComponentTransfer><feFuncA type="linear" slope="0.42"/></feComponentTransfer></filter>')
+    parts.push('<clipPath id="vc' + id + '"><rect width="100%" height="100%" rx="' + radius + '"/></clipPath>')
+    parts.push('</defs>')
+    parts.push('<g clip-path="url(#vc' + id + ')">')
+    parts.push('<rect width="100%" height="100%" fill="url(#v' + id + ')"/>')
+    parts.push('<rect width="100%" height="100%" fill="url(#vg' + id + ')"/>')
+    parts.push('<rect width="100%" height="100%" filter="url(#vt' + id + ')" opacity="0.32" style="mix-blend-mode:overlay"/>')
+
+    var dot = function (x, y, r, color, alpha) {
+      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' + color + '" opacity="' + alpha.toFixed(2) + '"/>'
+    }
+    var line = function (x1, y1, x2, y2, color, width, alpha) {
+      return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + color + '" stroke-width="' + width.toFixed(2) + '" stroke-opacity="' + alpha.toFixed(2) + '"/>'
+    }
+    var index
+    if (spec.motif === 'stars') {
+      for (index = 0; index < 34; index += 1) {
+        var sx = w * (0.34 + 0.64 * hashAt(cfg.seed, index))
+        var sy = h * hashAt(cfg.seed + 5, index)
+        parts.push(dot(sx, sy, 0.55 + hashAt(cfg.seed + 9, index) * 0.75, '#eceeff', 0.25 + hashAt(cfg.seed + 3, index) * 0.6))
+      }
+      for (index = 0; index < 4; index += 1) {
+        var d = ''
+        for (var x = 0; x <= w; x += Math.max(5, w / 50)) {
+          var y = h * (0.30 + index * 0.12) + Math.sin((x / w) * 8 + index * 1.6) * h * 0.06
+          d += (x === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' '
+        }
+        parts.push('<path d="' + d + '" fill="none" stroke="' + (index % 2 ? '#d46ed2' : '#7878f0') + '" stroke-opacity="0.34" stroke-width="' + (h * 0.012).toFixed(2) + '"/>')
+      }
+    } else if (spec.motif === 'waves') {
+      for (index = 0; index < 8; index += 1) {
+        var wd = ''
+        for (var wx = 0; wx <= w; wx += Math.max(5, w / 45)) {
+          var wy = h * (0.16 + 0.72 * (wx / w)) + Math.sin((wx / w) * 9 + index * 1.4) * h * 0.09 + Math.sin((wx / w) * 20 + index) * h * 0.02
+          wd += (wx === 0 ? 'M' : 'L') + wx.toFixed(1) + ' ' + wy.toFixed(1) + ' '
+        }
+        parts.push('<path d="' + wd + '" fill="none" stroke="' + (index % 3 === 0 ? '#e1f7ff' : '#78c8ff') + '" stroke-opacity="' + (index % 3 === 0 ? 0.34 : 0.18) + '" stroke-width="' + (h * (index % 3 === 0 ? 0.008 : 0.022)).toFixed(2) + '"/>')
+      }
+    } else if (spec.motif === 'facet') {
+      var fd = 'M0 ' + h + ' '
+      for (var fx = 0; fx <= w; fx += Math.max(5, w / 45)) {
+        fd += 'L' + fx.toFixed(1) + ' ' + (h * (0.92 - 0.86 * Math.pow(fx / w, 2.58) - 0.06 * Math.sin((fx / w) * 6.4 + 0.5))).toFixed(1) + ' '
+      }
+      fd += 'L' + w + ' 0 L' + w + ' ' + h + ' Z'
+      parts.push('<path d="' + fd + '" fill="' + (kind === 'light' ? '#c3cee2' : '#3a4a68') + '" fill-opacity="0.32"/>')
+      parts.push('<path d="' + fd.replace('Z', '') + '" fill="none" stroke="' + spec.edge[0] + '" stroke-opacity="0.55" stroke-width="' + Math.max(1, h * 0.01).toFixed(2) + '"/>')
+      for (index = 0; index < 3; index += 1) {
+        var rd = ''
+        for (var rx = 0; rx <= w; rx += Math.max(5, w / 45)) {
+          var ry = h * (0.92 - 0.86 * Math.pow(rx / w, 2.58) - 0.06 * Math.sin((rx / w) * 6.4 + 0.5)) - index * h * 0.055
+          rd += (rx === 0 ? 'M' : 'L') + rx.toFixed(1) + ' ' + ry.toFixed(1) + ' '
+        }
+        parts.push('<path d="' + rd + '" fill="none" stroke="' + spec.edge[0] + '" stroke-opacity="' + (0.10 + index * 0.03) + '" stroke-width="' + (h * 0.03).toFixed(2) + '"/>')
+      }
+    } else if (spec.motif === 'dawn') {
+      var horizon = function (x) {
+        var n = x / w
+        return h * (0.74 - 0.30 * Math.pow(n, 4) - 0.11 * Math.sin(n * 5.2 - 0.7) - 0.06 * Math.sin(n * 10.3 + 0.8))
+      }
+      var ld = 'M0 ' + h + ' '
+      for (var hx = 0; hx <= w; hx += Math.max(5, w / 45)) ld += 'L' + hx.toFixed(1) + ' ' + horizon(hx).toFixed(1) + ' '
+      ld += 'L' + w + ' ' + h + ' Z'
+      parts.push('<path d="' + ld + '" fill="' + spec.edge[2] + '" fill-opacity="0.16"/>')
+      parts.push('<circle cx="' + (w * 0.89).toFixed(1) + '" cy="' + (h * 0.27).toFixed(1) + '" r="' + (h * 0.14).toFixed(1) + '" fill="#ffe8c4" opacity="0.9"/>')
+      parts.push('<circle cx="' + (w * 0.89).toFixed(1) + '" cy="' + (h * 0.27).toFixed(1) + '" r="' + (h * 0.2).toFixed(1) + '" fill="#ffd0a0" opacity="0.18"/>')
+      for (index = 0; index < 3; index += 1) {
+        var dd = ''
+        for (var dx = w * 0.55; dx <= w; dx += Math.max(5, w / 30)) {
+          var dy = horizon(dx)
+          dd += (dx === w * 0.55 ? 'M' : 'L') + dx.toFixed(1) + ' ' + dy.toFixed(1) + ' '
+        }
+        parts.push('<path d="' + dd + '" fill="none" stroke="#ffd6b0" stroke-opacity="' + (0.24 - index * 0.05) + '" stroke-width="' + (h * 0.02).toFixed(2) + '"/>')
+      }
+    } else if (spec.motif === 'circuit') {
+      var cell = h * 0.13
+      for (var gy = cell * 0.5; gy < h; gy += cell) {
+        for (var gx = w * 0.34; gx < w * 0.96; gx += cell) {
+          if (hashAt(cfg.seed, Math.floor(gx / cell) * 31 + Math.floor(gy / cell)) < 0.3) continue
+          parts.push('<rect x="' + gx.toFixed(1) + '" y="' + gy.toFixed(1) + '" width="' + (cell * 0.38).toFixed(1) + '" height="' + (cell * 0.38).toFixed(1) + '" fill="#5ce6ff" opacity="0.30"/>')
+        }
+      }
+      for (index = 0; index < 3; index += 1) {
+        var cx0 = w * (0.48 + index * 0.11)
+        var cy0 = h * (0.16 + index * 0.28)
+        var cd = 'M' + cx0.toFixed(1) + ' ' + cy0.toFixed(1) + 'h' + (w * 0.1).toFixed(1) + 'v' + (h * 0.1).toFixed(1) + 'h' + (w * 0.08).toFixed(1)
+        parts.push('<path d="' + cd + '" fill="none" stroke="' + (index % 2 ? '#ff78dc' : '#50c8ff') + '" stroke-opacity="0.55" stroke-width="' + Math.max(1, h * 0.012).toFixed(2) + '"/>')
+      }
+    } else if (spec.motif === 'veins') {
+      for (index = 0; index < 7; index += 1) {
+        var vx = w * (0.35 + 0.6 * hashAt(cfg.seed, index))
+        var vy = h * (0.1 + 0.8 * hashAt(cfg.seed + 2, index))
+        var vd = 'M' + vx.toFixed(1) + ' ' + vy.toFixed(1) + ' '
+        for (var step = 0; step < 5; step += 1) {
+          vx += (hashAt(cfg.seed + 11, index * 7 + step) - 0.4) * w * 0.06
+          vy += (hashAt(cfg.seed + 17, index * 5 + step) - 0.5) * h * 0.12
+          vd += 'L' + vx.toFixed(1) + ' ' + vy.toFixed(1) + ' '
+        }
+        parts.push('<path d="' + vd + '" fill="none" stroke="#eece8c" stroke-opacity="0.38" stroke-width="' + Math.max(0.7, h * (index % 3 === 0 ? 0.006 : 0.003)).toFixed(2) + '"/>')
+      }
+    } else if (spec.motif === 'folds') {
+      for (index = 0; index < 7; index += 1) {
+        var sd = ''
+        for (var sxx = 0; sxx <= w; sxx += Math.max(5, w / 40)) {
+          var syy = h * (0.08 + index * 0.13) + Math.sin((sxx / w) * (4.2 + index * 0.35) + index * 1.35) * h * 0.09
+          sd += (sxx === 0 ? 'M' : 'L') + sxx.toFixed(1) + ' ' + syy.toFixed(1) + ' '
+        }
+        parts.push('<path d="' + sd + '" fill="none" stroke="' + (index % 2 ? '#dcd8fa' : '#8c8cc0') + '" stroke-opacity="' + (index % 2 ? 0.20 : 0.16) + '" stroke-width="' + (h * 0.05).toFixed(2) + '"/>')
+        parts.push('<path d="' + sd + '" fill="none" stroke="#eeebff" stroke-opacity="0.18" stroke-width="' + Math.max(1, h * 0.005).toFixed(2) + '"/>')
+      }
+    } else if (spec.motif === 'cracks') {
+      for (index = 0; index < 10; index += 1) {
+        var lx = w * (0.08 + 0.9 * hashAt(cfg.seed, index))
+        var ly = h * (0.1 + 0.8 * hashAt(cfg.seed + 1, index))
+        var cd2 = 'M' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ' '
+        for (var cs = 0; cs < 4; cs += 1) {
+          lx += (hashAt(cfg.seed + 5, index * 7 + cs) - 0.35) * w * 0.07
+          ly += (hashAt(cfg.seed + 9, index * 5 + cs) - 0.5) * h * 0.12
+          cd2 += 'L' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ' '
+        }
+        parts.push('<path d="' + cd2 + '" fill="none" stroke="#ff963c" stroke-opacity="0.42" stroke-width="' + Math.max(2, h * 0.02).toFixed(2) + '"/>')
+        parts.push('<path d="' + cd2 + '" fill="none" stroke="#ffebbe" stroke-opacity="0.6" stroke-width="' + Math.max(0.7, h * 0.004).toFixed(2) + '"/>')
+      }
+    }
+    parts.push('<rect width="100%" height="100%" fill="none" stroke="' + spec.edge[0] + '" stroke-opacity="0.48" stroke-width="' + Math.max(1, cfg.borderWidth).toFixed(2) + '"/>')
+    parts.push('</g></svg>')
+    return parts.join('')
+  }
+
+
   function buildSkinPreviewSvg(config, width, height, theme) {
     var cfg = normalizeConfig(config)
+    if (V3_PREVIEW[cfg.skin]) return materialPreviewSvg(config, width, height, theme)
     if (cfg.skin === 'aurora-glass') return auroraPreviewSvg(config, width, height, theme)
     if (cfg.skin === 'liquid-metal-skin') return liquidPreviewSvg(config, width, height, theme)
     if (cfg.skin === 'pixel-neon') return pixelPreviewSvg(config, width, height, theme)
@@ -2412,6 +2933,54 @@
       pixelNeonDensity: 'pixelNeonDensity',
       pixelNeonFlicker: 'pixelNeonFlicker',
       pixelNeonDecoration: 'pixelNeonDecoration'
+    },
+    nebula: {
+      nebulaDensity: 'nebulaDensity',
+      nebulaGlow: 'nebulaGlow',
+      nebulaStars: 'nebulaStars',
+      nebulaBand: 'nebulaBand'
+    },
+    ripple: {
+      rippleFrequency: 'rippleFrequency',
+      rippleCaustic: 'rippleCaustic',
+      rippleRefraction: 'rippleRefraction',
+      rippleFlow: 'rippleFlow'
+    },
+    obsidian: {
+      obsidianFacet: 'obsidianFacet',
+      obsidianWidth: 'obsidianWidth',
+      obsidianReflection: 'obsidianReflection',
+      obsidianSharpness: 'obsidianSharpness'
+    },
+    dawn: {
+      dawnFog: 'dawnFog',
+      dawnSunGlow: 'dawnSunGlow',
+      dawnHorizon: 'dawnHorizon',
+      dawnSunSize: 'dawnSunSize'
+    },
+    cyber: {
+      cyberCircuit: 'cyberCircuit',
+      cyberMatrix: 'cyberMatrix',
+      cyberFlicker: 'cyberFlicker',
+      cyberEdgeGlow: 'cyberEdgeGlow'
+    },
+    jade: {
+      jadeVein: 'jadeVein',
+      jadeMineral: 'jadeMineral',
+      jadeGold: 'jadeGold',
+      jadeTranslucency: 'jadeTranslucency'
+    },
+    silk: {
+      silkFold: 'silkFold',
+      silkFoldDepth: 'silkFoldDepth',
+      silkSheen: 'silkSheen',
+      silkFlow: 'silkFlow'
+    },
+    lava: {
+      lavaCrack: 'lavaCrack',
+      lavaHeat: 'lavaHeat',
+      lavaCrystal: 'lavaCrystal',
+      lavaGlow: 'lavaGlow'
     }
   }
 

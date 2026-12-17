@@ -235,7 +235,7 @@ function mount(options = {}) {
   return { api: sandbox.OrcaSkinStudio, sandbox, card, document, listeners, state, aurora, pixel }
 }
 
-test('combined runtime source registers all four V2 materials', () => {
+test('combined runtime source registers every V2 material', () => {
   const source = readSkinStudioEngine()
   const sandbox = {
     Math,
@@ -255,9 +255,17 @@ test('combined runtime source registers all four V2 materials', () => {
   vm.runInContext(source, sandbox)
   assert.deepEqual(Object.keys(sandbox.OrcaSkinV2Materials).sort(), [
     'aurora-glass',
+    'cyber',
+    'dawn',
     'frosted-crystal',
+    'jade',
+    'lava',
     'liquid-metal-skin',
-    'pixel-neon'
+    'nebula',
+    'obsidian',
+    'pixel-neon',
+    'ripple',
+    'silk'
   ])
   assert.ok(sandbox.OrcaSkinStudio)
 })

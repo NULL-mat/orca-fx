@@ -4,10 +4,23 @@ import { readSkinLibrary } from './skins'
 
 test('loads the editable built-in skin library', () => {
   const skins = readSkinLibrary()
-  assert.ok(skins.length >= 6, `expected at least 6 skins, got ${skins.length}`)
+  assert.equal(skins.length, 12, `expected the twelve procedural skins, got ${skins.length}`)
 
   const ids = new Set(skins.map((skin) => skin.id))
-  for (const id of ['frost', 'paper', 'aurora', 'graphite', 'ocean', 'sunset']) {
+  for (const id of [
+    'frosted-crystal',
+    'aurora-glass',
+    'liquid-metal-skin',
+    'pixel-neon',
+    'nebula',
+    'ripple',
+    'obsidian',
+    'dawn',
+    'cyber',
+    'jade',
+    'silk',
+    'lava'
+  ]) {
     assert.ok(ids.has(id), `missing skin: ${id}`)
   }
 
@@ -17,7 +30,7 @@ test('loads the editable built-in skin library', () => {
   assert.equal(crystal.name, '冰晶霜华')
   assert.equal(crystal.nameEn, 'Frosted Crystal')
   assert.match(crystal.image, /^data:image\/svg\+xml/)
-  for (const id of ['aurora-glass', 'liquid-metal-skin', 'pixel-neon']) {
+  for (const id of ['aurora-glass', 'liquid-metal-skin', 'pixel-neon', 'nebula', 'ripple', 'obsidian', 'dawn', 'cyber', 'jade', 'silk', 'lava']) {
     const entry = skins.find((skin) => skin.id === id)
     assert.ok(entry, `missing skin: ${id}`)
     assert.ok(entry.name.length > 0)

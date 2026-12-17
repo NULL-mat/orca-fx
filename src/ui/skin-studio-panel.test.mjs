@@ -68,7 +68,7 @@ function baseConfig() {
     bubbleOpacity: 35,
     bubbleBorder: true,
     composerSkin: false,
-    composerSkinPreset: 'frost',
+    composerSkinPreset: 'frosted-crystal',
     composerSkinImage: '',
     composerSkinVeil: 35,
     crystalColor: '#bfe4f2',
@@ -109,7 +109,7 @@ function baseConfig() {
     pixelNeonDecoration: 'none',
     appBackground: false,
     appBackgroundScope: 'both',
-    appBackgroundPreset: 'aurora',
+    appBackgroundPreset: 'nebula',
     appBackgroundImage: '',
     appBackgroundVeil: 55,
     orbEnabled: true,
@@ -229,7 +229,7 @@ function lastUiSet(harness) {
 }
 
 test('the gallery renders procedural previews from the engine', async (t) => {
-  const harness = mount()
+  const harness = mount(uiState({ config: { composerSkinPreset: 'none' } }))
   t.after(() => harness.dom.window.close())
   const { window } = harness.dom
   const doc = window.document
@@ -487,6 +487,28 @@ test('none and custom image options still work', async (t) => {
   )
   assert.equal(lastUiSet(harness).composerSkin, false)
   assert.ok(doc.querySelector('#uiSkinGallery [data-skin-id="custom"]'))
+})
+
+test('the V3 materials reveal their dynamic per-skin controls', async (t) => {
+  const harness = mount(
+    uiState({ config: { composerSkin: true, composerSkinPreset: 'nebula' } })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('uiSkinMaterialPanel')?.hidden === false,
+    'the V3 material panel'
+  )
+  const inputs = [...doc.querySelectorAll('#uiSkinMaterialOptions input')]
+  assert.equal(inputs.length, 8, 'four ranges plus four number inputs')
+  assert.equal(inputs[0].id, 'uiSkinParamNebulaDensity')
+  assert.equal(doc.querySelector('#uiSkinMaterialOptions label').textContent, '星云密度')
+  assert.equal(doc.getElementById('uiSkinSharedOptions').hidden, false)
+  assert.ok(
+    doc.querySelector('#uiSkinMaterialSummary')?.textContent.includes('星云'),
+    'the panel names the active material'
+  )
 })
 
 test('the studio gallery is responsive and details stay collapsed', () => {

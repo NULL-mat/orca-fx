@@ -28,7 +28,7 @@ test('skin studio defaults ship with every procedural key', () => {
     for (const [key, value] of Object.entries(SKIN_STUDIO_DEFAULTS)) {
       assert.deepEqual(config[key], value, `default ${key}`)
     }
-    assert.equal(config.composerSkinPreset, 'frost')
+    assert.equal(config.composerSkinPreset, 'frosted-crystal')
     assert.equal(config.composerSkin, false)
   } finally {
     rmSync(fixture.root, { recursive: true, force: true })
