@@ -1416,17 +1416,6 @@ td.empty {
 
 /* ---- settings ----------------------------------------------------------- */
 
-.settings-searchbar {
-  display: flex;
-  align-items: end;
-  gap: var(--ptv-space-3);
-  margin-bottom: var(--ptv-space-4);
-}
-
-.settings-searchbar .filter-field {
-  flex: 1;
-}
-
 .settings-grid {
   display: grid;
   gap: 10px;
@@ -1975,7 +1964,10 @@ td.empty {
       )
       360deg
   );
-  opacity: var(--ptv-beam-opacity, 0.8);
+  opacity: calc(
+    var(--ptv-beam-opacity, 0.8) * var(--ptv-beam-quality-scale, 1) *
+      var(--ptv-beam-idle-scale, 1)
+  );
   filter: brightness(var(--ptv-beam-brightness, 1))
     drop-shadow(
       0 0 calc(var(--ptv-beam-glow, 45) * 0.12px) var(--ptv-beam-a)
@@ -2079,11 +2071,11 @@ td.empty {
 }
 
 .beam-preview[data-quality="particle"] .beam-preview__ring {
-  opacity: calc(var(--ptv-beam-opacity, 0.8) * 0.42);
+  --ptv-beam-quality-scale: 0.42;
 }
 
 .beam-preview[data-quality="mixed"] .beam-preview__ring {
-  opacity: calc(var(--ptv-beam-opacity, 0.8) * 0.9);
+  --ptv-beam-quality-scale: 0.9;
 }
 
 .beam-preview__pixels {
@@ -2146,6 +2138,47 @@ td.empty {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* Trigger, end and idle-fade are gating behaviour, not colour: the preview
+   spells them out so the selected state is visible without guessing. */
+.beam-preview__meta {
+  display: block;
+  margin-top: 6px;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  line-height: 1.5;
+}
+
+/* A non-always trigger waits for an event; the dashed ring says "armed". */
+.beam-preview[data-trigger="content"] .beam-preview__card,
+.beam-preview[data-trigger="focus"] .beam-preview__card,
+.beam-preview[data-trigger="working"] .beam-preview__card {
+  outline: 1px dashed color-mix(in srgb, var(--ptv-beam-a) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* Idle-fade rests the ring at a lower opacity, matching the composer. It
+   composes with the quality scale instead of replacing it. */
+.beam-preview[data-idle-fade="on"] {
+  --ptv-beam-idle-scale: 0.72;
+}
+
+/* End effect changes how quickly the ring exits. */
+.beam-preview[data-end="off"] .beam-preview__ring {
+  transition: none;
+}
+
+.beam-preview[data-end="fade"] .beam-preview__ring {
+  transition: opacity 420ms ease;
+}
+
+.beam-preview[data-end="dissipate"] .beam-preview__ring {
+  transition: opacity 620ms ease, filter 620ms ease;
+}
+
+.beam-preview[data-end="sweep"] .beam-preview__ring {
+  transition: opacity 900ms ease;
 }
 
 .pill-group {

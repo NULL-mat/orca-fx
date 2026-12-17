@@ -1,6 +1,21 @@
 // Runs src/worker.ts's activate(orca) with the orca object Orca passes, over a mock host.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import * as main from './worker'
+
+/** Point the worker's config file at a throwaway data dir for one test. */
+function withTempDataDir<T>(fn: (root: string) => Promise<T>): Promise<T> {
+  const root = mkdtempSync(join(tmpdir(), 'orca-fx-worker-'))
+  const previous = process.env.ORCA_USER_DATA_PATH
+  process.env.ORCA_USER_DATA_PATH = root
+  return fn(root).finally(() => {
+    if (previous === undefined) delete process.env.ORCA_USER_DATA_PATH
+    else process.env.ORCA_USER_DATA_PATH = previous
+    rmSync(root, { recursive: true, force: true })
+  })
+}
 
 test('answers a dashboard snapshot from the local Orca database', async () => {
   const host = mockHost({ settings: { refreshSeconds: 5, language: 'en' } })
@@ -57,4 +72,54 @@ test('answers a dashboard snapshot from the local Orca database', async () => {
   assert.equal(journal.sessions.length, 0)
 
   await worker.deactivate()
+})
+
+test('status bar items hide when their config switches are off', async () => {
+  await withTempDataDir(async () => {
+    const host = mockHost({ settings: { refreshSeconds: 5, language: 'en' } })
+    const worker = await mountWorker(main, { host })
+    try {
+      const state = await worker.request('ui.set', {
+        statusBarToken: false,
+        statusBarUi: false
+      })
+      assert.equal(state.config.statusBarToken, false)
+      assert.equal(state.config.statusBarUi, false)
+
+      const updates = host.callsOf('statusBar.update') as Array<{
+        id: string
+        visible?: boolean
+      }>
+      const last = (id: string) => updates.filter((call) => call.id === id).at(-1)
+      assert.equal(last('quota')?.visible, false, 'the token item hides')
+      assert.equal(last('ui')?.visible, false, 'the UI item hides')
+    } finally {
+      await worker.deactivate()
+    }
+  })
+})
+
+test('ui.toggleCompact flips compact and pushes ui.changed', async () => {
+  await withTempDataDir(async () => {
+    const host = mockHost({ settings: { refreshSeconds: 5, language: 'en' } })
+    const worker = await mountWorker(main, { host })
+    try {
+      const before = await worker.request('ui.get')
+      const postsBefore = worker.posts.filter((post) => post.event === 'ui.changed').length
+
+      const toggled = await worker.request('ui.toggleCompact')
+      assert.equal(toggled.config.compact, !before.config.compact)
+      assert.equal(
+        worker.posts.filter((post) => post.event === 'ui.changed').length,
+        postsBefore + 1,
+        'the panel hears about the new compact state'
+      )
+
+      // The command toggles, not merely sets: a second call returns.
+      const again = await worker.request('ui.toggleCompact')
+      assert.equal(again.config.compact, before.config.compact)
+    } finally {
+      await worker.deactivate()
+    }
+  })
 })

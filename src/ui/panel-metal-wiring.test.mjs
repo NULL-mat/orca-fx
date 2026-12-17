@@ -95,7 +95,6 @@ test('renderUi forwards the metal config and selects the saved chips', () => {
       renderBackgroundGallery = function () {};
       renderOrbPreview = function () {};
       renderSwatches = function () {};
-      filterSettings = function () {};
     `)
     window.__updates = updates
     window.__metal = METAL
@@ -228,8 +227,20 @@ test('the remaining metal chips still patch their own config field', () => {
       renderBackgroundGallery = function () {};
       renderOrbPreview = function () {};
       renderSwatches = function () {};
-      filterSettings = function () {};
-      state.ui = { config: { metal: window.__metal }, metalParams: [], metalMaterials: [] };
+      window.__metalMaterials = [
+        {
+          id: 'liquid-gold',
+          labelKey: 'metalMaterialLiquidGold',
+          swatch:
+            'radial-gradient(circle at 32% 22%, #fff8df 0%, #f2cf7a 36%, #c9942f 68%, #6b4a12 100%)'
+        }
+      ];
+      state.ui = {
+        config: { metal: window.__metal },
+        metalParams: [],
+        metalMaterials: window.__metalMaterials
+      };
+      renderMetalMaterialChips();
       window.__patches = [];
       // The real saveUi would round-trip to the worker; record patches instead.
       saveUi = function (patch) {

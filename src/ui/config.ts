@@ -278,6 +278,19 @@ function backgroundPreset(value: unknown): string {
   return ids.has(preset) ? preset : DEFAULTS.appBackgroundPreset
 }
 
+/**
+ * Composer skins use the same editable library as the Orca background. An id
+ * that is no longer in `skins.json` falls back to the default preset instead
+ * of leaving an orphan gallery card that the injector cannot paint.
+ */
+function composerSkinPreset(value: unknown): string {
+  const preset = typeof value === 'string' ? value.trim() : ''
+  if (!SKIN_ID.test(preset)) return DEFAULTS.composerSkinPreset
+  if (preset === 'none' || preset === 'custom') return preset
+  const ids = new Set(readSkinLibrary().map((skin) => skin.id))
+  return ids.has(preset) ? preset : DEFAULTS.composerSkinPreset
+}
+
 function sanitizePatch(
   patch: UiPatch | null | undefined,
   metalFallback: UiConfig['metal'] = METAL_DEFAULTS
@@ -465,11 +478,7 @@ function sanitizePatch(
     clean.composerSkin = patch.composerSkin
   }
   if (patch.composerSkinPreset !== undefined) {
-    const value =
-      typeof patch.composerSkinPreset === 'string' ? patch.composerSkinPreset.trim() : ''
-    clean.composerSkinPreset = SKIN_ID.test(value)
-      ? (value as ComposerSkinPreset)
-      : DEFAULTS.composerSkinPreset
+    clean.composerSkinPreset = composerSkinPreset(patch.composerSkinPreset) as ComposerSkinPreset
   }
   if (typeof patch.composerSkinImage === 'string') {
     const image = imageDataUrl(patch.composerSkinImage)
@@ -542,10 +551,12 @@ function sanitizePatch(
   if (typeof patch.orbReplaceSpinner === 'boolean') {
     clean.orbReplaceSpinner = patch.orbReplaceSpinner
   }
-  // `null` restores the defaults; an object merges key by key with the
-  // current configuration so the panel can patch one slider at a time.
+  // `null` restores the appearance defaults; an object merges key by key with
+  // the current configuration so the panel can patch one slider at a time.
+  // "Restore defaults" must not re-enable the effect: the master switch stays
+  // whatever the person set it to.
   if (patch.metal === null) {
-    clean.metal = { ...METAL_DEFAULTS }
+    clean.metal = { ...METAL_DEFAULTS, enabled: metalFallback.enabled }
   } else if (patch.metal && typeof patch.metal === 'object') {
     clean.metal = sanitizeMetalConfig(patch.metal, metalFallback)
   }

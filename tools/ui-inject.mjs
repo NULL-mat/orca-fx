@@ -1028,11 +1028,12 @@ const BUBBLE_PRESETS = {
 
 /**
  * The beam colour ramps. A theme is only colour: motion, form, quality, end
- * and trigger are resolved separately, so every combination is valid.
- * `rainbow` keeps six stops; the other themes keep three for a clean trail.
+ * and trigger are resolved separately, so every combination is valid. The
+ * renderer (CSS ring + canvas overlay) only consumes three stops, so every
+ * theme publishes exactly three; extra stops used to be dead data.
  */
 const BEAM_THEMES = {
-  rainbow: ['#ff3d8b', '#ffb800', '#5cff9d', '#22d3ee', '#8b7cff', '#ff5cf0'],
+  rainbow: ['#ff3d8b', '#ffb800', '#5cff9d'],
   aurora: ['#22d3ee', '#a78bfa', '#34d399'],
   ocean: ['#38bdf8', '#2563eb', '#14b8a6'],
   sunset: ['#fb7185', '#f59e0b', '#f472b6'],

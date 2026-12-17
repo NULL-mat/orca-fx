@@ -45,15 +45,24 @@ test('maps every theme to a colour ramp', () => {
   ]) {
     const beam = resolveBeamOptions({ beamTheme: theme })
     assert.equal(beam.theme, theme, `theme ${theme} is kept`)
-    assert.ok(beam.colors.length >= 3, `theme ${theme} has a ramp`)
+    // Only three stops are rendered (a/b/c), so every theme publishes exactly
+    // three; extra stops used to be dead data.
+    assert.equal(beam.colors.length, 3, `theme ${theme} has exactly three stops`)
     assert.ok(
       beam.colors.every((color) => /^#[0-9a-f]{6}$/i.test(color)),
       `theme ${theme} uses hex colours`
     )
     assert.equal(beam.vars['--pt-beam-a'], beam.colors[0])
+    assert.equal(beam.vars['--pt-beam-b'], beam.colors[1])
+    assert.equal(beam.vars['--pt-beam-c'], beam.colors[2])
     seen.add(beam.colors[0])
   }
   assert.ok(seen.size >= 6, 'themes are visually distinct')
+  assert.deepEqual(resolveBeamOptions({ beamTheme: 'rainbow' }).colors, [
+    '#ff3d8b',
+    '#ffb800',
+    '#5cff9d'
+  ])
 })
 
 test('keeps custom on the legacy palette and maps old palettes to themes', () => {

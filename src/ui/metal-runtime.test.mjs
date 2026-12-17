@@ -783,7 +783,14 @@ test('panel exposes the metal card and inline detail contract', () => {
   // preview always draws the default circle button.
   assert.equal(count(/data-metal-component="/g), 0)
   assert.equal(count(/data-i18n="metalComponent/g), 0)
-  assert.equal(count(/data-metal-material="/g), 8)
+  // Material chips are generated from the worker's `metalMaterials` table so
+  // the panel does not carry a second copy of the ids, labels or gradients.
+  assert.equal(count(/data-metal-material="/g), 0)
+  assert.match(html, /id="metalMaterialChips"/)
+  assert.match(html, /function renderMetalMaterialChips\(\)/)
+  assert.match(html, /state\.ui\?\.metalMaterials/)
+  assert.match(html, /material\.labelKey/)
+  assert.match(html, /material\.swatch/)
   assert.equal(count(/data-metal-surface="/g), 3)
   assert.equal(count(/data-metal-light="/g), 4)
   assert.equal(count(/data-metal-deform="/g), 2)

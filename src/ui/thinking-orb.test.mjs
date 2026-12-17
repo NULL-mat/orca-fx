@@ -813,8 +813,9 @@ test('orb defaults in the panel mirror src/ui/config.ts', () => {
   assert.ok(start > 0 && end > start)
   const source = HTML.slice(start + 'const RESET_DEFAULTS = '.length, end).trim()
   const defaults = new Function(`return (${source})`)()
+  // Resetting restores the appearance only; the master `orbEnabled` switch is
+  // intentionally absent so "reset" cannot turn the effect back on.
   assert.deepEqual(defaults.orb, {
-    orbEnabled: true,
     orbStyle: 'working',
     orbSize: 32,
     orbGravity: false,
@@ -824,6 +825,7 @@ test('orb defaults in the panel mirror src/ui/config.ts', () => {
     orbGlow: 62,
     orbReplaceSpinner: true
   })
+  assert.ok(!('orbEnabled' in defaults.orb), 'reset preserves the master switch')
   // The UI config keys include every orb field so import/export round-trips.
   const keysStart = HTML.indexOf('const UI_CONFIG_KEYS = [')
   const keysEnd = HTML.indexOf(']', keysStart)
