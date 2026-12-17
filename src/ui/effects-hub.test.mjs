@@ -116,8 +116,8 @@ function uiState(overrides = {}) {
       error: null,
       ...overrides.status
     },
-    skins: readSkinLibrary(),
-    metalMaterials: [],
+    skins: overrides.skins ?? readSkinLibrary(),
+    metalMaterials: overrides.metalMaterials ?? [],
     metalParams: [],
     injectorPath: '/tmp/ui-inject.mjs',
     launchCommand: 'node ui-inject.mjs --watch'
@@ -591,4 +591,301 @@ test('tune links expand the inline detail without leaving the effects tab', asyn
   doc.getElementById('effectDetailClose').click()
   assert.equal(doc.getElementById('effectDetail').hidden, true)
   assert.equal(doc.getElementById('groupCompact').hidden, true)
+})
+
+test('the beam preview reflects trigger, end and idle-fade and toggles its pause label', async (t) => {
+  const harness = mount(
+    uiState({
+      config: { beamTrigger: 'working', beamEnd: 'dissipate', beamIdleFade: false }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+
+  const preview = doc.getElementById('uiBeamPreview')
+  assert.equal(preview.dataset.trigger, 'working')
+  assert.equal(preview.dataset.end, 'dissipate')
+  assert.equal(preview.dataset.idleFade, 'off')
+  const meta = doc.getElementById('uiBeamPreviewMeta').textContent
+  assert.match(meta, /触发方式：Agent 工作时/)
+  assert.match(meta, /结束效果：消散/)
+  assert.match(meta, /空闲淡出：已关闭/)
+
+  const pause = doc.getElementById('uiBeamPreviewPause')
+  assert.equal(pause.textContent, '暂停预览')
+  pause.click()
+  assert.equal(pause.textContent, '继续预览')
+  assert.equal(pause.getAttribute('aria-pressed'), 'true')
+  assert.equal(preview.classList.contains('is-paused'), true)
+  pause.click()
+  assert.equal(pause.textContent, '暂停预览')
+  assert.equal(pause.getAttribute('aria-pressed'), 'false')
+  assert.equal(preview.classList.contains('is-paused'), false)
+})
+
+test('the frost colour input only shows for the custom theme', async (t) => {
+  const harness = mount(uiState({ config: { frostSnowTheme: 'silver' } }))
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+  assert.equal(doc.getElementById('uiFrostSnowColorField').hidden, true)
+
+  harness.handlers['ui.changed'](uiState({ config: { frostSnowTheme: 'custom' } }))
+  assert.equal(doc.getElementById('uiFrostSnowColorField').hidden, false)
+})
+
+test('the status bar items card counts the switches that are on', async (t) => {
+  const harness = mount(uiState({ config: { statusBarToken: true, statusBarUi: false } }))
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+  const stateNode = doc.getElementById('statusBarItemsState')
+  assert.equal(stateNode.textContent, '1 项')
+
+  harness.handlers['ui.changed'](uiState({ config: { statusBarToken: false, statusBarUi: false } }))
+  assert.equal(stateNode.textContent, '0 项')
+
+  harness.handlers['ui.changed'](uiState({ config: { statusBarToken: true, statusBarUi: true } }))
+  assert.equal(stateNode.textContent, '2 项')
+})
+
+test('every tune button opens its own group and Escape closes the detail', async (t) => {
+  const harness = mount()
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+
+  const mappings = {
+    groupComposerBeam: ['groupComposerBeam'],
+    groupSendEffect: ['groupSendEffect'],
+    groupApproval: ['groupApproval'],
+    groupStatus: ['groupStatus'],
+    groupOrb: ['groupOrb'],
+    metal: ['effectDetailMetal'],
+    groupBackground: ['groupBackground'],
+    groupSidebar: ['groupSidebar'],
+    groupSkin: ['groupSkin'],
+    groupFrostSnow: ['groupFrostSnow'],
+    groupCaretGlow: ['groupCaretGlow'],
+    groupCompact: ['groupCompact'],
+    groupUserBubble: ['groupUserBubble'],
+    groupStatusBarItems: ['groupStatusBarItems'],
+    general: ['groupCustomCss', 'groupConfigIo', 'groupHowTo']
+  }
+  const allGroups = [...doc.querySelectorAll('#effectDetailBody .settings-group')]
+
+  for (const [target, ids] of Object.entries(mappings)) {
+    const button = doc.querySelector(`[data-effect-detail="${target}"]`)
+    assert.ok(button, `${target} has a tune button`)
+    assert.equal(button.getAttribute('aria-controls'), 'effectDetail')
+    button.click()
+    assert.equal(button.getAttribute('aria-expanded'), 'true', `${target} expands`)
+    for (const id of ids) {
+      assert.equal(doc.getElementById(id).hidden, false, `${id} is open for ${target}`)
+    }
+    for (const group of allGroups) {
+      if (!ids.includes(group.id)) {
+        assert.equal(group.hidden, true, `${group.id} stays closed for ${target}`)
+      }
+    }
+  }
+
+  const button = doc.querySelector('[data-effect-detail="groupCompact"]')
+  button.click()
+  doc.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  assert.equal(doc.getElementById('effectDetail').hidden, true, 'Escape closes the detail')
+  assert.equal(button.getAttribute('aria-expanded'), 'false')
+  assert.equal(doc.activeElement, button, 'focus returns to the tune button')
+})
+
+test('selecting a skin keeps the current veil', async (t) => {
+  const harness = mount(
+    uiState({
+      config: { composerSkin: false, composerSkinVeil: 68 },
+      skins: [
+        {
+          id: 'aurora',
+          name: 'Aurora',
+          image:
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII=',
+          veil: 20
+        }
+      ]
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.querySelector('#uiSkinGallery [data-skin-id="aurora"]'),
+    'the skin gallery'
+  )
+
+  doc.querySelector('#uiSkinGallery [data-skin-id="aurora"]').click()
+  await waitFor(
+    () => lastUiSet(harness) !== undefined,
+    'the skin selection patch'
+  )
+  // The preset's recommended veil is not written over the person's value.
+  assert.equal(
+    lastUiSet(harness),
+    JSON.stringify({ composerSkinPreset: 'aurora', composerSkin: true })
+  )
+})
+
+test('custom CSS, import/export and remove behave like their payloads', async (t) => {
+  const harness = mount()
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+
+  // Apply custom CSS.
+  doc.getElementById('uiCustomCss').value = 'body { color: red; }'
+  doc.getElementById('uiApply').click()
+  await waitFor(
+    () => (lastUiSet(harness) ?? '').includes('body { color: red; }'),
+    'the custom CSS save'
+  )
+  assert.equal(lastUiSet(harness), JSON.stringify({ customCss: 'body { color: red; }' }))
+
+  // Export writes the whitelist, never internal fields.
+  doc.getElementById('uiExportJson').click()
+  await waitFor(() => doc.getElementById('uiConfigJson').value.length > 0, 'the export')
+  const exported = JSON.parse(doc.getElementById('uiConfigJson').value)
+  assert.equal(exported.compact, true)
+  assert.equal(exported.metal.enabled, true)
+  assert.ok(!('version' in exported), 'internal version is not exported')
+  assert.ok(!('updatedAt' in exported), 'timestamps are not exported')
+
+  // Copy uses the same JSON.
+  const copied = []
+  Object.defineProperty(window.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async (text) => copied.push(text) }
+  })
+  doc.getElementById('uiCopyJson').click()
+  await waitFor(() => copied.length > 0, 'the copied JSON')
+  assert.deepEqual(JSON.parse(copied[0]), exported)
+
+  // Import accepts the `{ config: ... }` shape and drops unknown keys.
+  doc.getElementById('uiConfigJson').value = JSON.stringify({
+    config: { compact: false, bogusField: 'nope' }
+  })
+  doc.getElementById('uiImportJson').click()
+  await waitFor(
+    () => lastUiSet(harness) === JSON.stringify({ compact: false }),
+    'the import patch'
+  )
+
+  // "Remove interface changes" disables every effect and clears the CSS.
+  doc.getElementById('uiRemove').click()
+  await waitFor(
+    () => (lastUiSet(harness) ?? '').includes('"composerBeam":false'),
+    'the remove patch'
+  )
+  const remove = JSON.parse(lastUiSet(harness))
+  assert.equal(remove.compact, false)
+  assert.equal(remove.composerBeam, false)
+  assert.equal(remove.appBackground, false)
+  assert.equal(remove.composerSkin, false)
+  assert.equal(remove.frostSnow, false)
+  assert.equal(remove.sidebarBeam, false)
+  assert.equal(remove.statusBarToken, false)
+  assert.equal(remove.statusBarUi, false)
+  assert.equal(remove.approvalEffect, 'off')
+  assert.equal(remove.statusEffect, 'off')
+  assert.equal(remove.customCss, '')
+  assert.deepEqual(remove.metal, { enabled: false })
+})
+
+test('imageDataUrl downsamples large images and reports unreadable or oversized files', async (t) => {
+  const harness = mount()
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  await waitFor(
+    () => window.document.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+
+  const canvasProto = window.HTMLCanvasElement.prototype
+  const originalGetContext = canvasProto.getContext
+  const originalToDataURL = canvasProto.toDataURL
+  const originalCreateBitmap = window.createImageBitmap
+  try {
+    const sizes = []
+    canvasProto.getContext = () => ({ drawImage() {} })
+    canvasProto.toDataURL = function toDataURL() {
+      sizes.push(this.width)
+      return 'data:image/webp;base64,AAAA'
+    }
+    window.createImageBitmap = async () => ({ width: 2800, height: 1400, close() {} })
+
+    const downsampled = await window.imageDataUrl({ name: 'photo.png' })
+    assert.equal(downsampled.url, 'data:image/webp;base64,AAAA')
+    assert.equal(sizes[0], 1400, 'the first pass caps the width at 1400px')
+
+    // Every attempt is above the worker limit.
+    canvasProto.toDataURL = () => `data:image/webp;base64,${'A'.repeat(200000)}`
+    assert.equal((await window.imageDataUrl({ name: 'huge.png' })).reason, 'large')
+
+    // A file the browser cannot decode is reported as a read failure.
+    window.createImageBitmap = async () => {
+      throw new Error('decode failed')
+    }
+    assert.equal((await window.imageDataUrl({ name: 'bad.png' })).reason, 'read')
+  } finally {
+    canvasProto.getContext = originalGetContext
+    canvasProto.toDataURL = originalToDataURL
+    window.createImageBitmap = originalCreateBitmap
+  }
+})
+
+test('the send effect group explains that colours follow the beam theme', async (t) => {
+  const harness = mount()
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+  const hint = doc.querySelector('#groupSendEffect [data-i18n="sendEffectCouplingHint"]')
+  assert.ok(hint, 'the coupling hint exists')
+  assert.match(hint.textContent, /输入框流光/)
+})
+
+test('the bubble custom colour only shows for the custom preset', async (t) => {
+  const harness = mount(uiState({ config: { bubblePreset: 'ocean' } }))
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+  assert.equal(doc.getElementById('uiBubbleColorField').hidden, true)
+
+  harness.handlers['ui.changed'](uiState({ config: { bubblePreset: 'custom' } }))
+  assert.equal(doc.getElementById('uiBubbleColorField').hidden, false)
 })

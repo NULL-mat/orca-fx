@@ -313,7 +313,7 @@
               </div>
             </div>
             <div class="effect-card__foot">
-              <span class="effect-card__state is-utility" data-i18n="effectStatusItemsState">2 项</span>
+              <span class="effect-card__state is-utility" id="statusBarItemsState" data-i18n="effectStatusItemsState">2 项</span>
               <button type="button" class="effect-card__tune" data-effect-detail="groupStatusBarItems" data-i18n="effectTune">调整</button>
             </div>
           </article>
@@ -672,16 +672,7 @@
 
             <div class="metal-group">
               <h3 class="metal-group__title" data-i18n="metalMaterial">材质</h3>
-              <div class="metal-chips" role="group" aria-label="材质" data-i18n-aria="metalMaterial">
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="liquid-silver" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 30% 24%, #ffffff 0%, #d9e2ec 38%, #8b98a8 70%, #46525f 100%);"></span><span data-i18n="metalMaterialLiquidSilver">液态银</span></button>
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="mirror-chrome" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 28% 20%, #ffffff 0%, #eef2f7 30%, #7f8b9c 62%, #2b3442 100%);"></span><span data-i18n="metalMaterialMirrorChrome">镜面铬</span></button>
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="color-chrome" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: linear-gradient(135deg, #7db9ff 0%, #dfe7f5 38%, #ff9ad5 66%, #3b2a5a 100%);"></span><span data-i18n="metalMaterialColorChrome">彩色铬</span></button>
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="titanium" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: linear-gradient(145deg, #d9c7a8 0%, #b8b2a8 40%, #6f6a63 72%, #4b4640 100%);"></span><span data-i18n="metalMaterialTitanium">钛金属</span></button>
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="liquid-gold" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 32% 22%, #fff8df 0%, #f2cf7a 36%, #c9942f 68%, #6b4a12 100%);"></span><span data-i18n="metalMaterialLiquidGold">液态金</span></button>
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="dark-metal" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: radial-gradient(circle at 30% 24%, #b8c0cc 0%, #6f7784 40%, #2a303a 72%, #14181f 100%);"></span><span data-i18n="metalMaterialDarkMetal">深色金属</span></button>
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="brushed-metal" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: repeating-linear-gradient(115deg, #dfe6ee 0 2px, #c3c8cf 2px 5px, #9aa3ae 5px 6px, #c3c8cf 6px 9px);"></span><span data-i18n="metalMaterialBrushed">磨砂金属</span></button>
-                <button type="button" class="metal-chip metal-chip--material" data-metal-material="aurora-metal" aria-pressed="false"><span class="metal-chip__dot" style="--metal-dot: linear-gradient(125deg, #7cf0d0 0%, #cfe3ee 36%, #b18cff 68%, #24424f 100%);"></span><span data-i18n="metalMaterialAurora">极光金属</span></button>
-              </div>
+              <div class="metal-chips" id="metalMaterialChips" role="group" aria-label="材质" data-i18n-aria="metalMaterial"></div>
             </div>
 
             <div class="metal-group">
@@ -811,15 +802,6 @@
       </div>
 
       <div id="view-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
-        <div class="settings-searchbar">
-          <label class="filter-field">
-            <span data-i18n="settingsSearch">搜索设置</span>
-            <input id="settingsSearch" type="search" data-i18n-placeholder="settingsSearchPlaceholder" />
-          </label>
-          <button id="settingsSearchClear" type="button" data-i18n="clear" hidden>清空</button>
-        </div>
-        <p id="settingsNoMatch" class="empty" data-i18n="noSettingsMatch" hidden>没有匹配的设置项</p>
-
         <div class="settings-grid">
           <header class="settings-section-head">
             <h2 class="settings-section-title" id="settingsSectionEffects" data-i18n="settingsSectionEffects">界面特效</h2>
@@ -954,6 +936,8 @@
                   data-end="fade"
                   data-theme="aurora"
                   data-direction="cw"
+                  data-trigger="focus"
+                  data-idle-fade="on"
                 >
                   <div class="beam-preview__card">
                     <span class="beam-preview__ring" aria-hidden="true"></span>
@@ -984,6 +968,7 @@
                     data-i18n="beamDisable"
                   >关闭特效</button>
                 </div>
+                <small class="group-hint beam-preview__meta" id="uiBeamPreviewMeta" aria-live="polite"></small>
                 <small class="group-hint" id="uiBeamSummary"></small>
               </div>
               <div class="ui-field ui-field-wide setting-item" data-setting>
@@ -1139,6 +1124,7 @@
                   <input id="uiSendEffectDurationValue" type="number" min="280" max="900" step="20" aria-label="时长数值" />
                 </div>
               </div>
+              <small class="group-hint ui-field-wide" data-i18n="sendEffectCouplingHint">颜色跟随“输入框流光”的颜色主题</small>
             </div>
           </section>
 
@@ -1455,7 +1441,7 @@
                 <label for="uiFrostSnowTheme" data-i18n="frostSnowTheme">色彩主题</label>
                 <select id="uiFrostSnowTheme"></select>
               </div>
-              <div class="ui-field setting-item" data-setting>
+              <div class="ui-field setting-item" id="uiFrostSnowColorField" data-setting>
                 <label for="uiFrostSnowColor" data-i18n="frostSnowColor">自定义颜色</label>
                 <input id="uiFrostSnowColor" type="color" />
               </div>
@@ -2069,6 +2055,9 @@
           effectStatusItemsTitle: '状态栏项目',
           effectStatusItemsDesc: 'Token 与界面状态栏项的显示开关',
           effectStatusItemsState: '2 项',
+          effectStatusItemsCount0: '0 项',
+          effectStatusItemsCount1: '1 项',
+          effectStatusItemsCount2: '2 项',
           effectGeneralTitle: '高级与注入',
           effectGeneralDesc: '自定义 CSS、配置导入导出与后台注入',
           effectGeneralState: '高级',
@@ -2161,10 +2150,6 @@
           modelCacheNote: '缓存命中基于完整筛选集，不只是当前页。',
           workspacesTitle: '工作区统计',
           share: '占比',
-          settingsSearch: '搜索设置',
-          settingsSearchPlaceholder: '搜索设置项…',
-          clear: '清空',
-          noSettingsMatch: '没有匹配的设置项',
           compact: '紧凑排版',
           compactHint: '收紧消息间距与行高',
           userBubble: '用户气泡',
@@ -2173,6 +2158,7 @@
           composerBeamHint: '按触发方式显示流光',
           sendEffect: '发送特效',
           sendEffectHint: '发送消息时播放一次短动画',
+          sendEffectCouplingHint: '颜色跟随“输入框流光”的颜色主题',
           sendEffectStyle: '样式',
           sendEffectStylePulse: '涟漪脉冲',
           sendEffectStyleSweep: '边框扫光',
@@ -2297,6 +2283,7 @@
           beamCustomPaletteHint: '为自定义颜色主题选择一套预设配色方案',
           beamPreview: '实时预览',
           beamPreviewPause: '暂停预览',
+          beamPreviewResume: '继续预览',
           beamSweepDemo: '演示一次扫光',
           beamSweepHint: '开启后绿色扫光持续循环；它不是发送成功事件',
           beamDisable: '关闭特效',
@@ -2835,6 +2822,9 @@
           effectStatusItemsTitle: 'Status bar items',
           effectStatusItemsDesc: 'Show or hide the Token and UI status items',
           effectStatusItemsState: '2 items',
+          effectStatusItemsCount0: '0 items',
+          effectStatusItemsCount1: '1 item',
+          effectStatusItemsCount2: '2 items',
           effectGeneralTitle: 'Advanced & injection',
           effectGeneralDesc: 'Custom CSS, config import/export and background injector',
           effectGeneralState: 'Advanced',
@@ -2928,10 +2918,6 @@
           modelCacheNote: 'Cache hit uses the full filtered set, not just this page.',
           workspacesTitle: 'Workspace breakdown',
           share: 'Share',
-          settingsSearch: 'Search settings',
-          settingsSearchPlaceholder: 'Search settings…',
-          clear: 'Clear',
-          noSettingsMatch: 'No matching settings',
           compact: 'Compact layout',
           compactHint: 'Tighten message spacing and line height',
           userBubble: 'User bubble',
@@ -2940,6 +2926,7 @@
           composerBeamHint: 'Show the beam according to the trigger',
           sendEffect: 'Send effect',
           sendEffectHint: 'Play a short animation when a message is sent',
+          sendEffectCouplingHint: 'Colours follow the Composer beam theme',
           sendEffectStyle: 'Style',
           sendEffectStylePulse: 'Ripple pulse',
           sendEffectStyleSweep: 'Border sweep',
@@ -3064,6 +3051,7 @@
           beamCustomPaletteHint: 'Choose a preset palette for the custom colour theme',
           beamPreview: 'Live preview',
           beamPreviewPause: 'Pause preview',
+          beamPreviewResume: 'Resume preview',
           beamSweepDemo: 'Play sweep once',
           beamSweepHint: 'The green sweep loops while enabled; it is not a send-success event',
           beamDisable: 'Disable effect',
@@ -3879,8 +3867,7 @@
       /* Theme dots for the colour-theme pills. These mirror BEAM_THEMES in
        * tools/ui-inject.mjs; `custom` falls back to the editable palette. */
       const BEAM_THEME_SWATCHES = {
-        rainbow:
-          'conic-gradient(#ff3d8b, #ffb800, #5cff9d, #22d3ee, #8b7cff, #ff5cf0, #ff3d8b)',
+        rainbow: 'linear-gradient(135deg, #ff3d8b, #ffb800, #5cff9d)',
         aurora: 'linear-gradient(135deg, #22d3ee, #a78bfa, #34d399)',
         ocean: 'linear-gradient(135deg, #38bdf8, #2563eb, #14b8a6)',
         sunset: 'linear-gradient(135deg, #fb7185, #f59e0b, #f472b6)',
@@ -3969,7 +3956,8 @@
           statusBarUi: true
         },
         orb: {
-          orbEnabled: true,
+          // No `orbEnabled`: "reset" restores the appearance, it must not turn
+          // the effect back on behind the person's back.
           orbStyle: 'working',
           orbSize: 32,
           orbGravity: false,
@@ -4282,12 +4270,13 @@
         // Raw `agents.list` rows for the focused workspace, newest first. Only
         // used to resolve a session id to an agent label for identity colours.
         activeAgents: [],
-        settingsQuery: '',
         // The approval/status switch is UI-only: `off` in the config means the
         // switch is off, so keep the last real style to restore on re-enable.
         lastApprovalEffect: 'pulse',
         lastStatusEffect: 'sweep',
         beamPreviewPaused: false,
+        // Focus returns here when the inline effects detail closes.
+        effectDetailReturnFocus: null,
         viewVersion: 0,
         renderedVersion: { overview: -1, requests: -1 },
         orbPreview: {
@@ -5820,9 +5809,11 @@
           void saveUi({ composerSkinPreset: 'custom', composerSkin: true })
           return
         }
-        const patch = { composerSkinPreset: item.id, composerSkin: true }
-        if (Number.isFinite(item.veil)) patch.composerSkinVeil = item.veil
-        void saveUi(patch)
+        // Keep the person's veil, like the Orca background picker does: a
+        // preset image must be able to look right at the current strength
+        // instead of resetting it. The gallery still shows each preset's
+        // recommended value as its preview.
+        void saveUi({ composerSkinPreset: item.id, composerSkin: true })
       }
 
       function selectAppBackground(item) {
@@ -5973,6 +5964,37 @@
         status.textContent = `${metalModeLabel(mode)} · ${nodes} ${t('metalNodes')}`
       }
 
+      /**
+       * The material chips come from the worker's `MetalMaterial` table, so the
+       * panel never carries a second copy of the ids, labels or gradients.
+       */
+      function renderMetalMaterialChips() {
+        const container = byId('metalMaterialChips')
+        if (!container) return
+        const materials = Array.isArray(state.ui?.metalMaterials) ? state.ui.metalMaterials : []
+        container.replaceChildren(
+          ...materials.map((material) => {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'metal-chip metal-chip--material'
+            button.dataset.metalMaterial = material.id
+            button.setAttribute('aria-pressed', 'false')
+            const dot = document.createElement('span')
+            dot.className = 'metal-chip__dot'
+            if (material.swatch) {
+              dot.style.setProperty('--metal-dot', material.swatch)
+            } else if (material.base) {
+              dot.style.setProperty('--metal-dot', material.base)
+            }
+            const label = document.createElement('span')
+            if (material.labelKey) label.dataset.i18n = material.labelKey
+            label.textContent = material.labelKey ? t(material.labelKey) : material.id
+            button.append(dot, label)
+            return button
+          })
+        )
+      }
+
       function renderMetalChips(config) {
         const select = (selector, attribute, value) => {
           for (const button of document.querySelectorAll(selector)) {
@@ -6012,6 +6034,7 @@
       function renderMetal(config, visibleParams) {
         if (!config) return
         byId('metalEnabled').checked = config.enabled === true
+        renderMetalMaterialChips()
         renderMetalChips(config)
         renderMetalParams(config, visibleParams)
         byId('metalPause').textContent = t(state.metalPaused ? 'metalResume' : 'metalPause')
@@ -6202,6 +6225,13 @@
         return { text: t('effectsStatusDisconnected'), tone: 'off' }
       }
 
+      // The "状态栏项目" card shows how many of its two switches are on.
+      const STATUS_BAR_ITEM_COUNT_LABELS = [
+        'effectStatusItemsCount0',
+        'effectStatusItemsCount1',
+        'effectStatusItemsCount2'
+      ]
+
       function renderEffectsHub(config, uiStatus) {
         if (!config) return
         let enabled = 0
@@ -6224,6 +6254,14 @@
             '{count}',
             String(enabled)
           )
+        }
+        // The "状态栏项目" card counts the two switches that are actually on,
+        // not the static number of items it defines.
+        const statusBarState = byId('statusBarItemsState')
+        if (statusBarState) {
+          const shown =
+            (config.statusBarToken === true ? 1 : 0) + (config.statusBarUi === true ? 1 : 0)
+          statusBarState.textContent = t(STATUS_BAR_ITEM_COUNT_LABELS[shown])
         }
         const status = effectsStatusInfo(uiStatus)
         const statusText = byId('effectsStatus')
@@ -6275,6 +6313,19 @@
           metal.remove()
         }
         for (const group of body.querySelectorAll('.settings-group')) group.hidden = true
+        // The tune buttons control the single inline detail region.
+        for (const button of document.querySelectorAll('[data-effect-detail]')) {
+          button.setAttribute('aria-controls', 'effectDetail')
+          button.setAttribute('aria-expanded', 'false')
+        }
+      }
+
+      function effectDetailFocusTarget(detail, first) {
+        const scope = first ?? detail
+        const focusable = scope?.querySelector?.(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )
+        return focusable ?? byId('effectDetailClose') ?? detail
       }
 
       function openEffectDetail(target) {
@@ -6296,6 +6347,11 @@
         for (const open of document.querySelectorAll('.effect-card.is-open')) {
           open.classList.remove('is-open')
         }
+        for (const other of document.querySelectorAll('[data-effect-detail]')) {
+          other.setAttribute('aria-expanded', String(other === button))
+        }
+        state.effectDetailReturnFocus =
+          button instanceof HTMLElement ? button : document.activeElement
         card?.classList.add('is-open')
         byId('effectDetailTitle').textContent =
           card?.querySelector('.effect-card__title')?.textContent?.trim() ?? ''
@@ -6325,6 +6381,9 @@
             behavior: reduced ? 'auto' : 'smooth'
           })
         }
+        // Keep keyboard focus inside the region that just opened.
+        const focusTarget = effectDetailFocusTarget(detail, first)
+        if (typeof focusTarget?.focus === 'function') focusTarget.focus({ preventScroll: true })
       }
 
       function closeEffectDetail() {
@@ -6338,8 +6397,22 @@
         for (const open of document.querySelectorAll('.effect-card.is-open')) {
           open.classList.remove('is-open')
         }
+        for (const button of document.querySelectorAll('[data-effect-detail]')) {
+          button.setAttribute('aria-expanded', 'false')
+        }
         state.metalHandle?.pause()
         disposeFrostSnowPreview()
+        const returnFocus = state.effectDetailReturnFocus
+        state.effectDetailReturnFocus = null
+        if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus()
+      }
+
+      function onEffectDetailKeydown(event) {
+        if (event.key !== 'Escape') return
+        const detail = byId('effectDetail')
+        if (!detail || detail.hidden) return
+        event.preventDefault()
+        closeEffectDetail()
       }
 
       function renderUi(stateData) {
@@ -6475,6 +6548,10 @@
         byId('uiFrostSnowPlacement').value = config.frostSnowPlacement
         byId('uiFrostSnowTheme').value = config.frostSnowTheme
         byId('uiFrostSnowColor').value = config.frostSnowColor
+        // The custom colour is only consumed by the `custom` theme (like the
+        // bubble and orb custom colours), so hide it rather than writing an
+        // ignored value.
+        byId('uiFrostSnowColorField').hidden = config.frostSnowTheme !== 'custom'
         byId('uiFrostSnowTrigger').value = config.frostSnowTrigger
         setRange('uiFrostSnowCount', 'uiFrostSnowCountValue', config.frostSnowCount)
         setRange('uiFrostSnowSize', 'uiFrostSnowSizeValue', config.frostSnowSize)
@@ -6710,8 +6787,7 @@
 
       /**
        * Parameters that only apply to one quality are hidden, not disabled, so
-       * the group stays short. `filterSettings` re-applies the same visibility
-       * while a search query is active.
+       * the group stays short.
        */
       function beamRowVisible(key, config) {
         if (!config) return true
@@ -6747,6 +6823,8 @@
         preview.dataset.theme = config.beamTheme
         preview.dataset.end = config.beamEnd
         preview.dataset.direction = config.beamDirection
+        preview.dataset.trigger = config.beamTrigger
+        preview.dataset.idleFade = config.beamIdleFade === true ? 'on' : 'off'
         preview.dataset.success = config.beamSuccess === true ? 'on' : 'off'
         const colors =
           config.beamTheme === 'custom'
@@ -6782,7 +6860,21 @@
           String(config.beamFlickerRate ?? 2)
         )
         preview.classList.toggle('is-paused', state.beamPreviewPaused)
+        const pauseButton = byId('uiBeamPreviewPause')
+        if (pauseButton) {
+          pauseButton.textContent = t(state.beamPreviewPaused ? 'beamPreviewResume' : 'beamPreviewPause')
+          pauseButton.setAttribute('aria-pressed', String(state.beamPreviewPaused))
+        }
         window.__beamPreviewCanvas?.update(preview)
+        const meta = byId('uiBeamPreviewMeta')
+        if (meta) {
+          const colon = state.language === 'zh-CN' ? '：' : ': '
+          meta.textContent = [
+            `${t('beamTrigger')}${colon}${t(optionKey(BEAM_TRIGGER_OPTIONS, config.beamTrigger))}`,
+            `${t('beamEnd')}${colon}${t(optionKey(BEAM_END_OPTIONS, config.beamEnd))}`,
+            `${t('beamIdleFade')}${colon}${config.beamIdleFade === true ? t('effectOn') : t('effectOff')}`
+          ].join(' · ')
+        }
         const summary = byId('uiBeamSummary')
         if (summary) {
           summary.textContent = [
@@ -7192,53 +7284,6 @@
         })
 
         updateRangeProgress(range)
-      }
-
-      function filterSettings() {
-        const query = byId('settingsSearch').value.trim().toLowerCase()
-        state.settingsQuery = query
-        byId('settingsSearchClear').hidden = !query
-        let anyVisible = false
-
-        for (const group of document.querySelectorAll('.settings-group')) {
-          const title = (group.querySelector('.group-title')?.textContent ?? '').toLowerCase()
-          // The group switch is a searchable label too, so its wording can
-          // differ from the group title (e.g. "启用皮肤" under "输入框皮肤").
-          const toggleLabel = (
-            group.querySelector('.group-toggle')?.textContent ?? ''
-          ).toLowerCase()
-          const items = group.querySelectorAll('[data-setting]')
-          let visible = 0
-          for (const item of items) {
-            const available =
-              (item.id !== 'uiBubbleColorField' || state.ui?.config.bubblePreset === 'custom') &&
-              (!item.dataset.beamRow ||
-                beamRowVisible(item.dataset.beamRow, state.ui?.config))
-            const haystack = `${title} ${toggleLabel} ${item.textContent ?? ''}`.toLowerCase()
-            const show = available && (!query || haystack.includes(query))
-            item.hidden = !show
-            if (show) visible += 1
-          }
-          const showGroup = !query || (items.length > 0 ? visible > 0 : title.includes(query))
-          group.hidden = !showGroup
-          if (showGroup) anyVisible = true
-        }
-
-        // Section headings only make sense while their section has a match.
-        for (const head of document.querySelectorAll('.settings-section-head')) {
-          let next = head.nextElementSibling
-          let sectionVisible = false
-          while (next && !next.classList.contains('settings-section-head')) {
-            if (next.classList.contains('settings-group') && !next.hidden) {
-              sectionVisible = true
-              break
-            }
-            next = next.nextElementSibling
-          }
-          head.hidden = Boolean(query) && !sectionVisible
-        }
-
-        byId('settingsNoMatch').hidden = anyVisible
       }
 
       function configJson() {
@@ -8914,6 +8959,7 @@
           link.addEventListener('click', () => openEffectDetail(link.dataset.effectDetail))
         }
         byId('effectDetailClose')?.addEventListener('click', closeEffectDetail)
+        document.addEventListener('keydown', onEffectDetailKeydown)
 
         byId('refresh').addEventListener('click', () => {
           if (DATA_TABS.includes(state.tab)) void load(true)
@@ -9046,6 +9092,9 @@
             'aria-pressed',
             String(state.beamPreviewPaused)
           )
+          event.currentTarget.textContent = t(
+            state.beamPreviewPaused ? 'beamPreviewResume' : 'beamPreviewPause'
+          )
           byId('uiBeamPreview').classList.toggle('is-paused', state.beamPreviewPaused)
           window.__beamPreviewCanvas?.update(byId('uiBeamPreview'))
         })
@@ -9172,11 +9221,12 @@
         byId('metalEnabled').addEventListener('change', (event) => {
           void patchMetal({ enabled: event.target.checked })
         })
-        for (const button of document.querySelectorAll('[data-metal-material]')) {
-          button.addEventListener('click', () => {
-            void patchMetal({ material: button.dataset.metalMaterial })
-          })
-        }
+        // Material chips are generated from `metalMaterials`, so bind by
+        // delegation instead of walking the static markup once.
+        byId('metalMaterialChips')?.addEventListener('click', (event) => {
+          const button = event.target.closest?.('[data-metal-material]')
+          if (button) void patchMetal({ material: button.dataset.metalMaterial })
+        })
         for (const button of document.querySelectorAll('[data-metal-surface]')) {
           button.addEventListener('click', () => {
             void patchMetal({ surface: button.dataset.metalSurface })

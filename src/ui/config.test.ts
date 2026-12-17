@@ -91,6 +91,61 @@ test('accepts library skin ids and rejects malformed ones', () => {
   } finally {
     rmSync(bad.root, { recursive: true, force: true })
   }
+
+  // A valid-looking id that is not in the editable library falls back instead
+  // of leaving an orphan gallery card with no image.
+  const missing = withConfig({ composerSkinPreset: 'missing-skin' })
+  try {
+    assert.equal(missing.read().composerSkinPreset, 'frost')
+  } finally {
+    rmSync(missing.root, { recursive: true, force: true })
+  }
+})
+
+test('clamps compact and bubble numeric options', () => {
+  const low = withConfig({
+    compactFontSize: 1,
+    compactLineHeight: 0,
+    compactFontWeight: 10,
+    compactCodeFontSize: 1,
+    compactGap: -4,
+    compactParagraphGap: -1,
+    bubbleOpacity: -10
+  })
+  try {
+    const config = low.read()
+    assert.equal(config.compactFontSize, 12)
+    assert.equal(config.compactLineHeight, 1.2)
+    assert.equal(config.compactFontWeight, 300)
+    assert.equal(config.compactCodeFontSize, 10)
+    assert.equal(config.compactGap, 0)
+    assert.equal(config.compactParagraphGap, 0)
+    assert.equal(config.bubbleOpacity, 0)
+  } finally {
+    rmSync(low.root, { recursive: true, force: true })
+  }
+
+  const high = withConfig({
+    compactFontSize: 99,
+    compactLineHeight: 9,
+    compactFontWeight: 9000,
+    compactCodeFontSize: 99,
+    compactGap: 99,
+    compactParagraphGap: 9,
+    bubbleOpacity: 999
+  })
+  try {
+    const config = high.read()
+    assert.equal(config.compactFontSize, 18)
+    assert.equal(config.compactLineHeight, 1.8)
+    assert.equal(config.compactFontWeight, 700)
+    assert.equal(config.compactCodeFontSize, 16)
+    assert.equal(config.compactGap, 12)
+    assert.equal(config.compactParagraphGap, 0.6)
+    assert.equal(config.bubbleOpacity, 100)
+  } finally {
+    rmSync(high.root, { recursive: true, force: true })
+  }
 })
 
 test('keeps a known beam trigger and falls back for an unknown one', () => {
@@ -532,6 +587,13 @@ test('metal patches merge key by key and null restores defaults', () => {
     assert.equal(reset.metal.component, 'circle')
     assert.equal(reset.metal.material, 'liquid-silver')
     assert.equal(reset.metal.roughness, 0.28)
+
+    // "Restore defaults" keeps the master switch: a person who turned the
+    // effect off must not have it turned back on by a reset.
+    writeUiConfig({ metal: { enabled: false } }, env)
+    const disabledReset = writeUiConfig({ metal: null }, env)
+    assert.equal(disabledReset.metal.enabled, false)
+    assert.equal(disabledReset.metal.material, 'liquid-silver')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
