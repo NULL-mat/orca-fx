@@ -456,7 +456,7 @@ export type UiConfig = {
   beamPixelDensity: number
   /** 0–10 Hz; sparkle/pixel flicker speed. */
   beamFlickerRate: number
-  /** Standalone green/teal success sweep, not tied to any app state. */
+  /** Standalone green/teal sweep that loops while enabled; not tied to any app state. */
   beamSuccess: boolean
   sidebarStyle: SidebarBeamStyle
   sidebarPalette: SidebarBeamPalette

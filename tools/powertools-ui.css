@@ -335,7 +335,7 @@ html[data-powertools-bubble="on"]
  *   data-powertools-beam-end       off | fade | sweep | dissipate
  *   data-powertools-beam-direction cw | ccw
  *   data-powertools-beam-trigger   content | focus | always | working
- *   data-powertools-beam-success   standalone green/teal success sweep
+ *   data-powertools-beam-success   standalone green/teal sweep (loops while on)
  *
  * Colour never depends on motion, form or quality: any combination is valid.
  * Pixel, particle and mixed add a canvas overlay from ui-inject.mjs, while the
@@ -717,7 +717,7 @@ html[data-powertools-composer="on"][data-powertools-composer-typing="on"][data-p
     cubic-bezier(0.6, 0, 0.2, 1) forwards;
 }
 
-/* ---- success sweep (standalone style, not tied to app state) ------------- */
+/* ---- green sweep (always on; not tied to app state) ---------------------- */
 
 html[data-powertools-composer="on"][data-powertools-beam-success="on"]
   .native-chat-composer-card::after {

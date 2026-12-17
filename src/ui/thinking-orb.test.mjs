@@ -740,7 +740,8 @@ test('buildSource toggles the orb with the rest of the UI config', () => {
 
   const off = buildSource({ ...base, orbEnabled: false })
   assert.match(off, /__powertoolsOrb\?\.dispose/)
-  assert.doesNotMatch(off, /window\.ThinkingOrb = api/)
+  assert.doesNotMatch(off, /window\.ThinkingOrb\s*=\s*api/)
+  assert.doesNotMatch(off, /ThinkingOrb\.attach\(/)
   assert.match(buildOrbDisposeSource(), /querySelectorAll\('\.pt-orb-host'\)/)
 })
 

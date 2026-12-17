@@ -170,6 +170,28 @@ test('buildSource publishes the background attrs and variables', () => {
   })
   assert.match(none, /"powertoolsBackground":"off"/)
   assert.match(none, /"--pt-bg-image":"none"/)
+
+  // The panel falls back to these presets when the switch is turned on with
+  // nothing to paint; they must produce real images in the injector.
+  assert.match(
+    resolveBackgroundImage({ appBackground: true, appBackgroundPreset: 'aurora' }),
+    /^data:image\/svg\+xml/
+  )
+  assert.match(
+    resolveSkinImage({ composerSkin: true, composerSkinPreset: 'frost' }),
+    /^data:image\/svg\+xml/
+  )
+  const fallback = buildSource({
+    ...base,
+    appBackground: true,
+    appBackgroundPreset: 'aurora',
+    composerSkin: true,
+    composerSkinPreset: 'frost'
+  })
+  assert.match(fallback, /"powertoolsBackground":"on"/)
+  assert.match(fallback, /"powertoolsSkin":"on"/)
+  assert.match(fallback, /"--pt-bg-image":"url\(/)
+  assert.match(fallback, /"--pt-skin-image":"url\(/)
 })
 
 test('buildSource removes background attrs and variables when disabled', () => {

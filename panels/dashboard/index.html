@@ -974,9 +974,9 @@
                   <button
                     type="button"
                     class="ui-reset"
-                    id="uiBeamSuccessPlay"
-                    data-i18n="beamSuccessPlay"
-                  >播放成功扫光</button>
+                    id="uiBeamSweepDemo"
+                    data-i18n="beamSweepDemo"
+                  >演示一次扫光</button>
                   <button
                     type="button"
                     class="ui-reset"
@@ -1105,8 +1105,9 @@
               <div class="ui-field ui-field-wide setting-item" data-setting>
                 <label class="ui-check">
                   <input id="uiBeamSuccess" type="checkbox" />
-                  <span data-i18n="beamSuccess">成功扫光</span>
+                  <span data-i18n="beamSuccess">绿色扫光（常驻）</span>
                 </label>
+                <small class="group-hint" data-i18n="beamSweepHint">开启后绿色扫光持续循环；它不是发送成功事件</small>
               </div>
             </div>
           </section>
@@ -1397,6 +1398,44 @@
                   <span class="sr-only" data-i18n="frostSnow">冰霜飘雪</span>
                 </label>
                 <button type="button" class="ui-reset" data-reset="frostSnow" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="frost-snow-preview" id="uiFrostSnowPreview" data-setting>
+              <div
+                class="frost-snow-preview__stage"
+                id="uiFrostSnowPreviewStage"
+                data-frost-preview="off"
+              >
+                <canvas
+                  id="uiFrostSnowPreviewCanvas"
+                  class="frost-snow-preview__canvas"
+                  aria-hidden="true"
+                ></canvas>
+                <div
+                  class="frost-snow-preview__card"
+                  id="uiFrostSnowPreviewCard"
+                  data-frost-preview-card
+                >
+                  <span class="frost-snow-preview__title" data-i18n="frostSnowPreview">实时预览</span>
+                </div>
+              </div>
+              <div class="frost-snow-preview__bar">
+                <button
+                  type="button"
+                  class="ui-reset"
+                  id="uiFrostSnowPreviewPause"
+                  aria-pressed="false"
+                  data-i18n="frostSnowPreviewPause"
+                >暂停预览</button>
+                <button
+                  type="button"
+                  class="ui-reset"
+                  id="uiFrostSnowPreviewWorking"
+                  aria-pressed="false"
+                  data-i18n="frostSnowPreviewWorking"
+                  hidden
+                >模拟 Agent 工作</button>
+                <span class="frost-snow-preview__hint" data-i18n="frostSnowPreviewHint">预览使用独立输入框舞台，不影响真实输入框</span>
               </div>
             </div>
             <div class="group-options ui-grid frost-snow-options">
@@ -1846,6 +1885,8 @@
     </aside>
 
     <script src="beam-preview-canvas.js"></script>
+    <script src="frost-snow.js"></script>
+    <script src="frost-snow-preview.js"></script>
     <script src="thinking-orb.js"></script>
     <script src="caret-glow.js"></script>
     <script src="liquid-metal.js"></script>
@@ -2256,9 +2297,10 @@
           beamCustomPaletteHint: '为自定义颜色主题选择一套预设配色方案',
           beamPreview: '实时预览',
           beamPreviewPause: '暂停预览',
-          beamSuccessPlay: '播放成功扫光',
+          beamSweepDemo: '演示一次扫光',
+          beamSweepHint: '开启后绿色扫光持续循环；它不是发送成功事件',
           beamDisable: '关闭特效',
-          beamSuccess: '成功扫光',
+          beamSuccess: '绿色扫光（常驻）',
           composerSkin: '启用皮肤',
           composerSkinHint: '从皮肤库给输入框铺一层纹理或自定义图片',
           skinOptions: '输入框皮肤',
@@ -2297,6 +2339,11 @@
           crystalHint: '冰晶由运行时按配置程序化生成，不依赖固定图片；中心区域保持干净',
           frostSnow: '冰霜飘雪',
           frostSnowHint: '输入框边缘自然凝结的霜层与上方微雪',
+          frostSnowPreview: '实时预览',
+          frostSnowPreviewHint: '预览使用独立输入框舞台，不影响真实输入框',
+          frostSnowPreviewPause: '暂停预览',
+          frostSnowPreviewResume: '继续预览',
+          frostSnowPreviewWorking: '模拟 Agent 工作',
           effectFrostSnowDesc: '边缘霜层与上方缓慢飘落的微雪',
           frostSnowMotion: '粒子运动',
           frostSnowMotionFall: '飘落',
@@ -3017,9 +3064,10 @@
           beamCustomPaletteHint: 'Choose a preset palette for the custom colour theme',
           beamPreview: 'Live preview',
           beamPreviewPause: 'Pause preview',
-          beamSuccessPlay: 'Play success sweep',
+          beamSweepDemo: 'Play sweep once',
+          beamSweepHint: 'The green sweep loops while enabled; it is not a send-success event',
           beamDisable: 'Disable effect',
-          beamSuccess: 'Success sweep',
+          beamSuccess: 'Green sweep (always on)',
           composerSkin: 'Enable skin',
           composerSkinHint: 'Choose a texture or your own image from the skin library for the composer',
           skinOptions: 'Composer skins',
@@ -3058,6 +3106,11 @@
           crystalHint: 'The frost is generated from these settings at runtime, not a fixed image; the centre stays clean',
           frostSnow: 'Frost & Snow',
           frostSnowHint: 'Natural frost along the composer edge with micro-snow above',
+          frostSnowPreview: 'Live preview',
+          frostSnowPreviewHint: 'Uses an isolated composer stage and never touches the real editor',
+          frostSnowPreviewPause: 'Pause preview',
+          frostSnowPreviewResume: 'Resume preview',
+          frostSnowPreviewWorking: 'Simulate agent working',
           effectFrostSnowDesc: 'Edge frost and slowly drifting micro-snow above',
           frostSnowMotion: 'Particle motion',
           frostSnowMotionFall: 'Falling',
@@ -4243,6 +4296,8 @@
           mode: 'orb'
         },
         caretGlowPreview: null,
+        frostSnowPreview: null,
+        frostSnowPreviewWorking: false,
         guard: {
           rendered: false,
           loading: false,
@@ -5992,6 +6047,58 @@
       }
 
       /*
+       * The injector only paints a background/skin when it can resolve an
+       * image. Keep that resolution rule in one place so the hub switch, the
+       * group switch and the rendered state agree with `powertoolsBackground`
+       * / `powertoolsSkin` instead of claiming an effect that draws nothing.
+       * The frosted-crystal preset is the exception: it is procedural, so it
+       * is renderable without an image.
+       */
+      function skinPresetPaints(preset, image) {
+        if (!preset || preset === 'none') return false
+        if (preset === 'frosted-crystal') return true
+        if (preset === 'custom') return Boolean(image)
+        return (state.skins ?? []).some((entry) => entry.id === preset && entry.image)
+      }
+
+      function backgroundPresetPaints(preset, image) {
+        if (!preset || preset === 'none') return false
+        if (preset === 'custom') return Boolean(image)
+        return (state.skins ?? []).some((entry) => entry.id === preset && entry.image)
+      }
+
+      function skinIsOn(config) {
+        return (
+          config?.composerSkin === true &&
+          skinPresetPaints(config.composerSkinPreset, config.composerSkinImage)
+        )
+      }
+
+      function backgroundIsOn(config) {
+        return (
+          config?.appBackground === true &&
+          backgroundPresetPaints(config.appBackgroundPreset, config.appBackgroundImage)
+        )
+      }
+
+      /** Turning an effect on must also select a preset that actually paints. */
+      function enableBackgroundPatch(config) {
+        if (
+          backgroundPresetPaints(config?.appBackgroundPreset, config?.appBackgroundImage)
+        ) {
+          return { appBackground: true }
+        }
+        return { appBackground: true, appBackgroundPreset: 'aurora' }
+      }
+
+      function enableSkinPatch(config) {
+        if (skinPresetPaints(config?.composerSkinPreset, config?.composerSkinImage)) {
+          return { composerSkin: true }
+        }
+        return { composerSkin: true, composerSkinPreset: 'frost' }
+      }
+
+      /*
        * The effects hub is the panel's front page. Each card maps onto one
        * existing config key so the quick switch and the settings group keep a
        * single source of truth: saving goes through saveUi/patchMetal and the
@@ -6034,8 +6141,11 @@
         },
         {
           key: 'appBackground',
-          on: (config) => config.appBackground === true,
-          patch: (enabled) => ({ appBackground: enabled })
+          on: (config) => backgroundIsOn(config),
+          patch: (enabled) =>
+            enabled
+              ? enableBackgroundPatch(state.ui?.config)
+              : { appBackground: false }
         },
         {
           key: 'sidebarBeam',
@@ -6044,8 +6154,9 @@
         },
         {
           key: 'composerSkin',
-          on: (config) => config.composerSkin === true,
-          patch: (enabled) => ({ composerSkin: enabled })
+          on: (config) => skinIsOn(config),
+          patch: (enabled) =>
+            enabled ? enableSkinPatch(state.ui?.config) : { composerSkin: false }
         },
         {
           key: 'frostSnow',
@@ -6201,6 +6312,11 @@
           state.metalHandle?.pause()
         }
         if (target === 'groupCaretGlow') updateCaretGlowPreview(state.ui?.config ?? {})
+        if (target === 'groupFrostSnow') {
+          updateFrostSnowPreview(state.ui?.config ?? {})
+        } else {
+          disposeFrostSnowPreview()
+        }
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
         const scrollTarget = first ?? detail
         if (typeof scrollTarget.scrollIntoView === 'function') {
@@ -6223,6 +6339,7 @@
           open.classList.remove('is-open')
         }
         state.metalHandle?.pause()
+        disposeFrostSnowPreview()
       }
 
       function renderUi(stateData) {
@@ -6334,7 +6451,7 @@
         setRange('uiBubbleOpacity', 'uiBubbleOpacityValue', config.bubbleOpacity)
         byId('uiBubbleBorder').checked = config.bubbleBorder === true
         byId('uiBubbleColorField').hidden = config.bubblePreset !== 'custom'
-        byId('uiComposerSkin').checked = config.composerSkin === true
+        byId('uiComposerSkin').checked = skinIsOn(config)
         setRange('uiSkinVeil', 'uiSkinVeilValue', config.composerSkinVeil)
         byId('uiSkinFileState').textContent = config.composerSkinImage
           ? t('skinImageStored')
@@ -6378,6 +6495,8 @@
           'uiFrostSnowDepositSpeedValue',
           config.frostSnowDepositSpeed
         )
+        renderFrostSnowPreviewControls(config)
+        if (state.frostSnowPreview) updateFrostSnowPreview(config)
         const caretGlowDefaults = RESET_DEFAULTS.caretGlow
         byId('uiCaretGlow').checked = config.caretGlow === true
         if (document.activeElement !== byId('uiCaretGlowColor')) {
@@ -6436,7 +6555,7 @@
         )
         updateCaretGlowPreview(config)
         renderSkinGallery()
-        byId('uiAppBackground').checked = config.appBackground === true
+        byId('uiAppBackground').checked = backgroundIsOn(config)
         byId('uiAppBackgroundScope').value = config.appBackgroundScope
         setRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', config.appBackgroundVeil)
         byId('uiAppBackgroundFileState').textContent = config.appBackgroundImage
@@ -6676,14 +6795,14 @@
         }
       }
 
-      function playBeamSuccessPreview() {
+      function playBeamSweepDemo() {
         const preview = byId('uiBeamPreview')
         if (!preview) return
-        preview.classList.remove('is-success')
+        preview.classList.remove('is-sweep-demo')
         // Force a reflow so the one-shot animation can restart.
         void preview.offsetWidth
-        preview.classList.add('is-success')
-        window.setTimeout(() => preview.classList.remove('is-success'), 1400)
+        preview.classList.add('is-sweep-demo')
+        window.setTimeout(() => preview.classList.remove('is-sweep-demo'), 1400)
       }
 
       /*
@@ -6750,6 +6869,104 @@
       function previewCaretGlowPatch(patch) {
         const merged = { ...(state.ui?.config ?? {}), ...patch }
         updateCaretGlowPreview(merged)
+      }
+
+      /*
+       * Frost & Snow live preview. It drives the same engine's pure model and
+       * paint functions (`panels/dashboard/frost-snow.js`) against the small
+       * stage inside the group. The injected composer instance lives in a
+       * different document and is never shared or touched.
+       */
+      function frostSnowPreviewConfig(config) {
+        const defaults = RESET_DEFAULTS.frostSnow
+        return {
+          enabled: true,
+          motion: config.frostSnowMotion ?? defaults.frostSnowMotion,
+          form: config.frostSnowForm ?? defaults.frostSnowForm,
+          placement: config.frostSnowPlacement ?? defaults.frostSnowPlacement,
+          theme: config.frostSnowTheme ?? defaults.frostSnowTheme,
+          color: config.frostSnowColor ?? defaults.frostSnowColor,
+          count: config.frostSnowCount ?? defaults.frostSnowCount,
+          size: config.frostSnowSize ?? defaults.frostSnowSize,
+          speed: config.frostSnowSpeed ?? defaults.frostSnowSpeed,
+          particleOpacity:
+            config.frostSnowParticleOpacity ?? defaults.frostSnowParticleOpacity,
+          thickness: config.frostSnowThickness ?? defaults.frostSnowThickness,
+          relief: config.frostSnowRelief ?? defaults.frostSnowRelief,
+          depositSpeed:
+            config.frostSnowDepositSpeed ?? defaults.frostSnowDepositSpeed,
+          trigger: config.frostSnowTrigger ?? defaults.frostSnowTrigger,
+          radius: 12
+        }
+      }
+
+      function ensureFrostSnowPreview(config) {
+        const stage = byId('uiFrostSnowPreviewStage')
+        const canvas = byId('uiFrostSnowPreviewCanvas')
+        const card = byId('uiFrostSnowPreviewCard')
+        const api = window.OrcaFrostSnowPreview
+        if (!stage || !canvas || !card || !api || typeof api.mount !== 'function') {
+          return null
+        }
+        if (state.frostSnowPreview?.disposed) state.frostSnowPreview = null
+        if (state.frostSnowPreview) return state.frostSnowPreview
+        try {
+          state.frostSnowPreview = api.mount({
+            stage,
+            canvas,
+            card,
+            config: frostSnowPreviewConfig(config),
+            paused: false,
+            reducedMotion:
+              window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
+          })
+          state.frostSnowPreview?.setWorking(state.frostSnowPreviewWorking)
+        } catch {
+          state.frostSnowPreview = null
+        }
+        return state.frostSnowPreview
+      }
+
+      function updateFrostSnowPreview(config) {
+        if (!config) return
+        const merged = { ...(state.ui?.config ?? {}), ...config }
+        const handle = ensureFrostSnowPreview(merged)
+        if (!handle) return
+        try {
+          handle.setWorking(state.frostSnowPreviewWorking)
+          handle.update(frostSnowPreviewConfig(merged))
+        } catch {
+          /* The preview is optional; the injector remains the source of truth. */
+        }
+        renderFrostSnowPreviewControls(merged)
+      }
+
+      function renderFrostSnowPreviewControls(config) {
+        const working = byId('uiFrostSnowPreviewWorking')
+        if (working) {
+          working.hidden = config.frostSnowTrigger !== 'working'
+          working.setAttribute(
+            'aria-pressed',
+            String(state.frostSnowPreviewWorking === true)
+          )
+        }
+        const pause = byId('uiFrostSnowPreviewPause')
+        if (pause) {
+          const paused = state.frostSnowPreview?.diagnostics?.().paused === true
+          pause.textContent = t(paused ? 'frostSnowPreviewResume' : 'frostSnowPreviewPause')
+          pause.setAttribute('aria-pressed', String(paused))
+        }
+      }
+
+      function disposeFrostSnowPreview() {
+        const handle = state.frostSnowPreview
+        state.frostSnowPreview = null
+        if (!handle || typeof handle.dispose !== 'function') return
+        try {
+          handle.dispose()
+        } catch {
+          /* already disposed */
+        }
       }
 
       function swatchLabel(value) {
@@ -6892,6 +7109,14 @@
         ) {
           const merged = { ...state.ui.config, ...pendingUiPatch }
           updateCaretGlowPreview(merged)
+        }
+        if (
+          state.frostSnowPreview &&
+          state.ui?.config &&
+          Object.keys(patch).some((key) => key.startsWith('frostSnow'))
+        ) {
+          const merged = { ...state.ui.config, ...pendingUiPatch }
+          updateFrostSnowPreview(merged)
         }
         clearTimeout(uiSaveTimer)
         uiSaveTimer = setTimeout(flushUiSave, 180)
@@ -8795,15 +9020,15 @@
         }
         for (const [key, id] of Object.entries(toggles)) {
           byId(id).addEventListener('change', (event) => {
-            if (
-              key === 'appBackground' &&
-              event.target.checked &&
-              (!state.ui?.config?.appBackgroundPreset ||
-                state.ui.config.appBackgroundPreset === 'none')
-            ) {
-              // Turning the background on with no chosen image should show a
-              // real default instead of silently doing nothing.
-              void saveUi({ appBackground: true, appBackgroundPreset: 'aurora' })
+            // Enabling one of these with a preset that paints nothing would
+            // show an "on" switch over an empty injector. Fall back to the
+            // shared default preset so switch, summary and render agree.
+            if (event.target.checked && key === 'appBackground') {
+              void saveUi(enableBackgroundPatch(state.ui?.config))
+              return
+            }
+            if (event.target.checked && key === 'composerSkin') {
+              void saveUi(enableSkinPatch(state.ui?.config))
               return
             }
             void saveUi({ [key]: event.target.checked })
@@ -8824,7 +9049,7 @@
           byId('uiBeamPreview').classList.toggle('is-paused', state.beamPreviewPaused)
           window.__beamPreviewCanvas?.update(byId('uiBeamPreview'))
         })
-        byId('uiBeamSuccessPlay').addEventListener('click', playBeamSuccessPreview)
+        byId('uiBeamSweepDemo').addEventListener('click', playBeamSweepDemo)
         byId('uiBeamDisable').addEventListener('click', () => {
           void saveUi({ composerBeam: false })
         })
@@ -9123,6 +9348,20 @@
         byId('uiFrostSnowColor').addEventListener('input', (event) => {
           scheduleUiSave({ frostSnowColor: event.target.value })
         })
+        byId('uiFrostSnowPreviewPause').addEventListener('click', () => {
+          const handle = state.frostSnowPreview
+          if (!handle) return
+          const paused = handle.diagnostics?.().paused === true
+          if (paused) handle.resume()
+          else handle.pause()
+          renderFrostSnowPreviewControls(state.ui?.config ?? {})
+        })
+        byId('uiFrostSnowPreviewWorking').addEventListener('click', () => {
+          state.frostSnowPreviewWorking = !state.frostSnowPreviewWorking
+          const handle = state.frostSnowPreview
+          if (handle) handle.setWorking(state.frostSnowPreviewWorking)
+          renderFrostSnowPreviewControls(state.ui?.config ?? {})
+        })
         for (const [id, key] of [
           ['uiFrostSnowMotion', 'frostSnowMotion'],
           ['uiFrostSnowForm', 'frostSnowForm'],
@@ -9131,6 +9370,12 @@
           ['uiFrostSnowTrigger', 'frostSnowTrigger']
         ]) {
           byId(id).addEventListener('change', (event) => {
+            if (state.frostSnowPreview && state.ui?.config) {
+              updateFrostSnowPreview({
+                ...state.ui.config,
+                [key]: event.target.value
+              })
+            }
             void saveUi({ [key]: event.target.value })
           })
         }
@@ -9271,6 +9516,7 @@
               caretGlow: false,
               appBackground: false,
               sidebarBeam: false,
+              orbEnabled: false,
               metal: { enabled: false },
               customCss: ''
             },

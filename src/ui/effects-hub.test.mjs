@@ -5,9 +5,20 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
+import { readSkinLibrary } from './skins.ts'
 
 const html = readFileSync(
   new URL('../../panels/dashboard/index.html', import.meta.url),
+  'utf8'
+)
+// jsdom does not fetch <script src> without `resources: 'usable'`, so the
+// preview engines are evaluated by hand before the inline panel script runs.
+const frostSnowEngine = readFileSync(
+  new URL('../../panels/dashboard/frost-snow.js', import.meta.url),
+  'utf8'
+)
+const frostSnowPreview = readFileSync(
+  new URL('../../panels/dashboard/frost-snow-preview.js', import.meta.url),
   'utf8'
 )
 
@@ -105,7 +116,7 @@ function uiState(overrides = {}) {
       error: null,
       ...overrides.status
     },
-    skins: [],
+    skins: readSkinLibrary(),
     metalMaterials: [],
     metalParams: [],
     injectorPath: '/tmp/ui-inject.mjs',
@@ -131,6 +142,11 @@ function mount(initial = uiState()) {
         addListener() {},
         removeListener() {}
       })
+      // jsdom has no 2D canvas. The preview adapters already cope with a null
+      // context; returning it explicitly avoids the "not implemented" noise.
+      window.HTMLCanvasElement.prototype.getContext = () => null
+      window.eval(frostSnowEngine)
+      window.eval(frostSnowPreview)
       window.orca = {
         locale: 'zh-CN',
         on() {},
@@ -269,6 +285,278 @@ test('the effects hub follows config and injector status without a reload', asyn
   })
   assert.equal(doc.getElementById('effectsStatus').textContent, '注入异常：debug port closed')
   assert.equal(doc.getElementById('effectsStatusDot').dataset.tone, 'error')
+})
+
+test('enabling a background or skin with no renderable image picks a default preset', async (t) => {
+  const harness = mount(
+    uiState({
+      config: {
+        appBackground: false,
+        appBackgroundPreset: 'none',
+        composerSkin: false,
+        composerSkinPreset: 'none',
+        composerSkinImage: ''
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    'the first ui.get render'
+  )
+
+  // Hub: no image means the injector would render nothing, so the quick
+  // switch also selects the safe default preset.
+  const backgroundToggle = doc.querySelector('[data-effect-toggle="appBackground"]')
+  backgroundToggle.checked = true
+  backgroundToggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => doc.querySelector('[data-effect-state="appBackground"]').textContent === '已开启',
+    'the background fallback save'
+  )
+  assert.equal(
+    lastUiSet(harness),
+    JSON.stringify({ appBackground: true, appBackgroundPreset: 'aurora' })
+  )
+
+  const skinToggle = doc.querySelector('[data-effect-toggle="composerSkin"]')
+  skinToggle.checked = true
+  skinToggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => doc.querySelector('[data-effect-state="composerSkin"]').textContent === '已开启',
+    'the skin fallback save'
+  )
+  assert.equal(
+    lastUiSet(harness),
+    JSON.stringify({ composerSkin: true, composerSkinPreset: 'frost' })
+  )
+  assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 11 项界面特效')
+})
+
+test('the group switches use the same no-image fallback as the hub', async (t) => {
+  const harness = mount(
+    uiState({
+      config: {
+        appBackground: false,
+        appBackgroundPreset: 'custom',
+        appBackgroundImage: '',
+        composerSkin: false,
+        composerSkinPreset: 'custom',
+        composerSkinImage: ''
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    'the first ui.get render'
+  )
+
+  const background = doc.getElementById('uiAppBackground')
+  background.checked = true
+  background.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => harness.getState().config.appBackgroundPreset === 'aurora',
+    'the background group fallback'
+  )
+  assert.equal(
+    lastUiSet(harness),
+    JSON.stringify({ appBackground: true, appBackgroundPreset: 'aurora' })
+  )
+
+  const skin = doc.getElementById('uiComposerSkin')
+  skin.checked = true
+  skin.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => harness.getState().config.composerSkinPreset === 'frost',
+    'the skin group fallback'
+  )
+  assert.equal(
+    lastUiSet(harness),
+    JSON.stringify({ composerSkin: true, composerSkinPreset: 'frost' })
+  )
+})
+
+test('a stored on flag without a renderable image is shown as off', async (t) => {
+  const harness = mount(
+    uiState({
+      config: {
+        appBackground: true,
+        appBackgroundPreset: 'none',
+        composerSkin: true,
+        composerSkinPreset: 'custom',
+        composerSkinImage: ''
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    'the first ui.get render'
+  )
+
+  // The card, the group switch and the summary all agree with the injector:
+  // a true flag with nothing to paint is not "on".
+  for (const key of ['appBackground', 'composerSkin']) {
+    assert.equal(
+      doc.querySelector(`[data-effect-state="${key}"]`).textContent,
+      '已关闭',
+      `${key} card state is honest`
+    )
+    assert.equal(
+      doc.querySelector(`[data-effect-card="${key}"]`).classList.contains('is-on'),
+      false
+    )
+    assert.equal(doc.querySelector(`[data-effect-toggle="${key}"]`).checked, false)
+  }
+  assert.equal(doc.getElementById('uiAppBackground').checked, false)
+  assert.equal(doc.getElementById('uiComposerSkin').checked, false)
+
+  // Enabling it from that state still falls back to a renderable preset.
+  const backgroundToggle = doc.querySelector('[data-effect-toggle="appBackground"]')
+  backgroundToggle.checked = true
+  backgroundToggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => doc.querySelector('[data-effect-state="appBackground"]').textContent === '已开启',
+    'the fallback enable'
+  )
+  assert.equal(
+    lastUiSet(harness),
+    JSON.stringify({ appBackground: true, appBackgroundPreset: 'aurora' })
+  )
+})
+
+test('the procedural crystal preset counts as renderable', async (t) => {
+  const harness = mount(
+    uiState({
+      config: { composerSkin: false, composerSkinPreset: 'frosted-crystal' }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    'the first ui.get render'
+  )
+
+  const toggle = doc.querySelector('[data-effect-toggle="composerSkin"]')
+  toggle.checked = true
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => doc.querySelector('[data-effect-state="composerSkin"]').textContent === '已开启',
+    'the crystal skin enable'
+  )
+  // Crystal draws a canvas, so the preset must not be replaced with an image
+  // preset just because resolveSkinImage returns an empty string.
+  assert.equal(lastUiSet(harness), JSON.stringify({ composerSkin: true }))
+})
+
+test('removing the interface changes also disables the thinking orb', async (t) => {
+  const harness = mount()
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    'the first ui.get render'
+  )
+
+  doc.getElementById('uiRemove').click()
+  await waitFor(
+    () => harness.calls.some((call) => call.name === 'ui.set' && call.payload.orbEnabled === false),
+    'the remove patch'
+  )
+  const payload = JSON.parse(lastUiSet(harness))
+  assert.equal(payload.orbEnabled, false)
+  assert.equal(payload.composerBeam, false)
+  assert.equal(payload.composerSkin, false)
+  assert.equal(payload.appBackground, false)
+  assert.equal(payload.metal.enabled, false)
+})
+
+test('the beam sweep setting is renamed and previewed as an always-on sweep', async (t) => {
+  const harness = mount(uiState({ config: { beamSuccess: true } }))
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    'the first ui.get render'
+  )
+
+  assert.equal(doc.getElementById('uiBeamSuccess').checked, true)
+  assert.equal(doc.getElementById('uiBeamPreview').dataset.success, 'on')
+
+  const toggle = doc.getElementById('uiBeamSuccess')
+  toggle.checked = false
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => doc.getElementById('uiBeamPreview').dataset.success === 'off',
+    'the sweep toggle off'
+  )
+  assert.equal(lastUiSet(harness), JSON.stringify({ beamSuccess: false }))
+})
+
+test('the frost & snow detail mounts a live preview and disposes on close', async (t) => {
+  const harness = mount()
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    'the first ui.get render'
+  )
+
+  doc.querySelector('[data-effect-detail="groupFrostSnow"]').click()
+  const stage = doc.getElementById('uiFrostSnowPreviewStage')
+  assert.equal(stage.dataset.frostPreview, 'on')
+  assert.equal(stage.dataset.frostPreviewMotion, 'fall')
+  assert.equal(stage.dataset.frostPreviewForm, 'thin')
+  assert.equal(stage.dataset.frostPreviewState, 'live')
+
+  // A configuration change updates the mounted preview immediately.
+  const motion = doc.getElementById('uiFrostSnowMotion')
+  motion.value = 'float'
+  motion.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => stage.dataset.frostPreviewMotion === 'float',
+    'the preview motion update'
+  )
+
+  // Pause/resume stays in the preview only.
+  const pause = doc.getElementById('uiFrostSnowPreviewPause')
+  pause.click()
+  assert.equal(stage.dataset.frostPreviewState, 'paused')
+  assert.equal(pause.textContent, '继续预览')
+  pause.click()
+  assert.equal(stage.dataset.frostPreviewState, 'live')
+  assert.equal(pause.textContent, '暂停预览')
+
+  // The working-trigger demo button only appears for that trigger.
+  const trigger = doc.getElementById('uiFrostSnowTrigger')
+  const working = doc.getElementById('uiFrostSnowPreviewWorking')
+  assert.equal(working.hidden, true)
+  trigger.value = 'working'
+  trigger.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => stage.dataset.frostPreviewTrigger === 'working',
+    'the preview trigger update'
+  )
+  assert.equal(working.hidden, false)
+  working.click()
+  assert.equal(working.getAttribute('aria-pressed'), 'true')
+
+  // Closing the detail disposes the instance and clears its stage state.
+  doc.getElementById('effectDetailClose').click()
+  assert.equal(stage.dataset.frostPreview, 'off')
+  assert.equal(stage.dataset.frostPreviewMotion, undefined)
 })
 
 test('tune links expand the inline detail without leaving the effects tab', async (t) => {
