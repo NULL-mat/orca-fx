@@ -21,8 +21,6 @@ import type {
   SelectorDiagnostics,
   SendEffectStyle,
   SidebarBeamPalette,
-  SidebarBeamStyle,
-  StatusEffectStyle,
   UiConfig,
   UiPatch,
   UiStatus,
@@ -42,6 +40,12 @@ import {
   sanitizeAmbientPatch
 } from './ambient-fx'
 import { CARET_GLOW_DEFAULTS, sanitizeCaretGlowPatch } from './caret-glow'
+import {
+  STATUS_FX_DEFAULTS,
+  cloneStatusFxMapping,
+  migrateStatusFxMode,
+  sanitizeStatusFxPatch
+} from './status-fx'
 import { resolveOrcaDataDir } from '../data/orca-db'
 import { readSkinLibrary } from './skins'
 import {
@@ -89,7 +93,6 @@ const PALETTE_TO_THEME: Record<BeamPalette, BeamTheme> = {
 }
 const SEND_EFFECT_STYLES: SendEffectStyle[] = ['pulse', 'sweep', 'burst']
 const APPROVAL_EFFECT_STYLES: ApprovalEffectStyle[] = ['pulse', 'sweep', 'glow', 'off']
-const STATUS_EFFECT_STYLES: StatusEffectStyle[] = ['sweep', 'pulse', 'glow', 'off']
 const SIDEBAR_PALETTES: SidebarBeamPalette[] = [
   'sync',
   'gemini',
@@ -98,7 +101,6 @@ const SIDEBAR_PALETTES: SidebarBeamPalette[] = [
   'neon',
   'accent'
 ]
-const SIDEBAR_STYLES: SidebarBeamStyle[] = ['sweep', 'pulse-inner', 'pulse-outside']
 const APP_BACKGROUND_SCOPES: AppBackgroundScope[] = ['both', 'chat', 'sidebar']
 const BUBBLE_PRESETS: BubblePreset[] = [
   'accent',
@@ -137,7 +139,19 @@ const DEFAULTS: UiConfig = {
   sendEffectStyle: 'pulse',
   sendEffectDuration: 460,
   approvalEffect: 'pulse',
-  statusEffect: 'sweep',
+  statusEffect: 'particle',
+  statusFxMode: STATUS_FX_DEFAULTS.mode,
+  statusFxMapping: cloneStatusFxMapping(),
+  statusFxPosition: STATUS_FX_DEFAULTS.position,
+  statusFxThickness: STATUS_FX_DEFAULTS.thickness,
+  statusFxBrightness: STATUS_FX_DEFAULTS.brightness,
+  statusFxSpeed: STATUS_FX_DEFAULTS.speed,
+  statusFxDensity: STATUS_FX_DEFAULTS.density,
+  statusFxTrail: STATUS_FX_DEFAULTS.trail,
+  statusFxGlow: STATUS_FX_DEFAULTS.glow,
+  statusFxColor: STATUS_FX_DEFAULTS.color,
+  statusFxFps: STATUS_FX_DEFAULTS.fps,
+  statusFxAnimated: STATUS_FX_DEFAULTS.animated,
   statusBarToken: true,
   statusBarUi: true,
   sidebarBeam: true,
@@ -164,7 +178,8 @@ const DEFAULTS: UiConfig = {
   beamPixelDensity: 50,
   beamFlickerRate: 2,
   beamSuccess: false,
-  sidebarStyle: 'sweep',
+  sidebarStyle: 'particle',
+  sidebarPosition: STATUS_FX_DEFAULTS.sidebarPosition,
   sidebarPalette: 'sync',
   compactFontSize: 13,
   compactLineHeight: 1.3,
@@ -438,16 +453,9 @@ function sanitizePatch(
       DEFAULTS.approvalEffect
     )
   }
-  if (patch.statusEffect !== undefined) {
-    clean.statusEffect = oneOf(
-      patch.statusEffect,
-      STATUS_EFFECT_STYLES,
-      DEFAULTS.statusEffect
-    )
-  }
-  if (patch.sidebarStyle !== undefined) {
-    clean.sidebarStyle = oneOf(patch.sidebarStyle, SIDEBAR_STYLES, DEFAULTS.sidebarStyle)
-  }
+  // Status Signal FX owns the effect vocabulary, the per-state mapping and the
+  // legacy sweep/glow migration. Only fields the patch named are touched.
+  Object.assign(clean, sanitizeStatusFxPatch(patch))
   if (patch.sidebarPalette !== undefined) {
     clean.sidebarPalette = oneOf(
       patch.sidebarPalette,
@@ -754,6 +762,12 @@ export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
     config.skinFavorites = [...config.skinFavorites]
     config.skinCustomProfiles = { ...config.skinCustomProfiles }
     config.ambientProfiles = { ...config.ambientProfiles }
+    config.statusFxMapping = { ...config.statusFxMapping }
+    // A pre-upgrade file only has `statusEffect` (sweep/pulse/glow/off). It
+    // keeps one uniform drawing instead of jumping to the per-state defaults;
+    // the mapped style and every other saved field stay intact.
+    const migratedMode = migrateStatusFxMode(raw)
+    if (migratedMode) config.statusFxMode = migratedMode
     // Backward compatibility: old configs only stored the crystal keys. Map
     // them onto the shared studio controls without changing the crystal look.
     const studio = migrateSkinStudioConfig(

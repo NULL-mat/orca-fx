@@ -397,7 +397,12 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     phases: phaseTracker,
     settings: () => currentGuard,
     log: (message) => orca.log(message),
-    onStatus: () => livePublisher?.schedule()
+    onStatus: (event) =>
+      livePublisher?.schedule({
+        state: event.state,
+        at: Number.isFinite(event.receivedAt) ? event.receivedAt : Date.now()
+      }),
+    onActivity: (_kind, at) => livePublisher?.noteActivity(at)
   })
 
   orca.panels.handle('dashboard.snapshot', (input) => readSnapshot(input ?? {}))

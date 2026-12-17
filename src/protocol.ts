@@ -277,9 +277,53 @@ export type BeamDirection = 'cw' | 'ccw'
 export type SendEffectStyle = 'pulse' | 'sweep' | 'burst'
 /** How the approval and question cards ask for attention. */
 export type ApprovalEffectStyle = 'pulse' | 'sweep' | 'glow' | 'off'
-/** How the status bar draws the agent activity line. */
-export type StatusEffectStyle = 'sweep' | 'pulse' | 'glow' | 'off'
-export type SidebarBeamStyle = 'sweep' | 'pulse-inner' | 'pulse-outside'
+/**
+ * How the status bar draws the agent activity signal. The first twelve are the
+ * independent Canvas motifs; `static`, `activity` and `history` are the three
+ * data modes. `sweep`/`glow` are legacy values migrated on read, and `off`
+ * keeps the status bar native.
+ */
+export type StatusFxMotif =
+  | 'fiber'
+  | 'pulse'
+  | 'soft'
+  | 'digital'
+  | 'spectrum'
+  | 'pixel'
+  | 'gather'
+  | 'particle'
+  | 'aurora'
+  | 'neural'
+  | 'lattice'
+  | 'comet'
+export type StatusFxExtra = 'static' | 'activity' | 'history'
+export type StatusFxStateKey =
+  | 'working'
+  | 'thinking'
+  | 'tool'
+  | 'waiting'
+  | 'approval'
+  | 'completed'
+  | 'failed'
+  | 'idle'
+export type StatusFxMode = 'uniform' | 'perState'
+export type StatusFxPosition = 'top' | 'bottom' | 'both' | 'local' | 'dots' | 'wave'
+export type StatusEffectStyle =
+  | StatusFxMotif
+  | StatusFxExtra
+  | 'sweep'
+  | 'glow'
+  | 'off'
+/** A mapping entry is either a style id or `{style,color}`. */
+export type StatusFxBinding = string | { style?: StatusEffectStyle; color?: string }
+export type StatusFxMapping = Record<StatusFxStateKey, StatusFxBinding>
+/** The sidebar uses the same twelve motifs; legacy values migrate on read. */
+export type SidebarBeamStyle =
+  | StatusFxMotif
+  | StatusFxExtra
+  | 'sweep'
+  | 'pulse-inner'
+  | 'pulse-outside'
 export type SidebarBeamPalette = 'sync' | 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent'
 export type BubblePreset = 'accent' | 'slate' | 'ocean' | 'sage' | 'sand' | 'plum' | 'custom'
 /** How an advanced decorative bubble skin resolves its light/dark material. */
@@ -437,11 +481,35 @@ export type UiConfig = {
   approvalEffect: ApprovalEffectStyle
   /** Drawing used by the status bar workflow line; `off` draws nothing. */
   statusEffect: StatusEffectStyle
+  /** Uniform style versus the per-state mapping below. Neither overwrites the other. */
+  statusFxMode: StatusFxMode
+  /** Per-state style/colour bindings, merged over the shipped defaults on read. */
+  statusFxMapping: StatusFxMapping
+  statusFxPosition: StatusFxPosition
+  /** 1–8 px canvas band; never changes the host's layout box. */
+  statusFxThickness: number
+  /** 0–100; canvas brightness. */
+  statusFxBrightness: number
+  /** 0–100; maps to the engine's 0–2× clock. */
+  statusFxSpeed: number
+  /** 20–200; particle/segment density. */
+  statusFxDensity: number
+  /** 25–200; moving trail length. */
+  statusFxTrail: number
+  /** 0–100; halo intensity. */
+  statusFxGlow: number
+  /** Empty uses the state colour; otherwise a `#RRGGBB` override. */
+  statusFxColor: string
+  /** 10–60; shared RAF cap for every status canvas. */
+  statusFxFps: number
+  statusFxAnimated: boolean
   /** Show the `Token <total>` native status bar item. */
   statusBarToken: boolean
   /** Show the `界面` native status bar item. */
   statusBarUi: boolean
   sidebarBeam: boolean
+  /** Position of the sidebar track inside each session surface. */
+  sidebarPosition: StatusFxPosition
   customCss: string
   /** Legacy colour palette, kept so existing `ui-config.json` files keep working. */
   beamPalette: BeamPalette

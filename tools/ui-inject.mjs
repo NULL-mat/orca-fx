@@ -72,6 +72,14 @@ import {
 } from './frost-snow-runtime.mjs'
 import { buildBeamCanvasSource } from './beam-fx-runtime.mjs'
 import {
+  buildStatusFxDisposeSource,
+  buildStatusFxSource
+} from './status-fx-runtime.mjs'
+import {
+  statusFxLive,
+  statusFxSettings
+} from './status-fx-options.mjs'
+import {
   buildCaretGlowDisposeSource,
   buildCaretGlowSource,
   caretGlowConfigFromUi,
@@ -544,6 +552,38 @@ function readLive() {
     typeof raw.activeAgent === 'string' && raw.activeAgent.trim()
       ? raw.activeAgent.trim()
       : null
+  // Real status-event history and measured hook frequency travel with the
+  // live file. Nothing is synthesised when the worker has no data.
+  const states = ['working', 'thinking', 'tool', 'waiting', 'approval', 'completed', 'failed', 'idle']
+  const status =
+    typeof raw.status === 'string' && states.includes(raw.status) ? raw.status : null
+  const statusAt = typeof raw.statusAt === 'number' && Number.isFinite(raw.statusAt) ? raw.statusAt : null
+  const sessions = Array.isArray(raw.sessions)
+    ? raw.sessions
+        .filter((row) => row && typeof row === 'object' && typeof row.sessionId === 'string')
+        .slice(0, 64)
+        .map((row) => ({
+          sessionId: row.sessionId,
+          state: typeof row.state === 'string' ? row.state : null,
+          at: typeof row.at === 'number' && Number.isFinite(row.at) ? row.at : null,
+          agent: typeof row.agent === 'string' ? row.agent : null
+        }))
+    : []
+  const history = Array.isArray(raw.history)
+    ? raw.history
+        .filter(
+          (row) =>
+            row && states.includes(row.state) && typeof row.at === 'number' && Number.isFinite(row.at)
+        )
+        .slice(-500)
+        .map((row) => ({ state: row.state, at: row.at }))
+    : []
+  const activity = Array.isArray(raw.activity)
+    ? raw.activity
+        .filter((value) => typeof value === 'number' && Number.isFinite(value))
+        .slice(-100)
+        .map((value) => Math.min(1, Math.max(0, value)))
+    : []
   if (!label) {
     return {
       agent: null,
@@ -553,7 +593,12 @@ function readLive() {
       soft: null,
       softLight: null,
       reason: typeof raw.reason === 'string' ? raw.reason : null,
-      updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null
+      updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null,
+      status,
+      statusAt,
+      sessions,
+      history,
+      activity
     }
   }
 
@@ -594,7 +639,12 @@ function readLive() {
         ? raw.activeAccentLightSoft
         : softFromPalette('light') || softFromPalette('dark'),
     reason: typeof raw.reason === 'string' ? raw.reason : null,
-    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null,
+    status,
+    statusAt,
+    sessions,
+    history,
+    activity
   }
 }
 
@@ -1764,6 +1814,25 @@ export const SEND_EFFECT_SOURCE = `(() => {
  * no DOM behind. The stylesheet keeps the conic ring as the fallback when a
  * canvas cannot be created.
  */
+/**
+ * Replays the last stored status payload on a new document. The direct apply
+ * writes `powertools-status-fx`; removal clears it, so this becomes a no-op.
+ */
+const STATUS_FX_BOOTSTRAP_SOURCE = `${buildStatusFxSource(
+  statusFxSettings({ statusEffect: 'off', sidebarBeam: false }),
+  statusFxLive({})
+)}
+;(() => {
+  try {
+    const raw = localStorage.getItem('powertools-status-fx');
+    if (!raw) return;
+    const payload = JSON.parse(raw);
+    if (payload && payload.settings) {
+      window.__powertoolsStatusFx?.apply(payload.settings, payload.live || {});
+    }
+  } catch {}
+})()`
+
 export const BEAM_CANVAS_SOURCE = buildBeamCanvasSource()
 
 /**
@@ -1899,6 +1968,7 @@ const BOOTSTRAP_SOURCE = `(() => {
 ;${SEND_EFFECT_SOURCE}
 ;${BEAM_CANVAS_SOURCE}
 ;${METAL_FX_RUNTIME_SOURCE}
+;${STATUS_FX_BOOTSTRAP_SOURCE}
 ;${METAL_RUNTIME_SOURCE}
 ;${SKIN_STUDIO_RUNTIME_SOURCE}
 ;${FROST_SNOW_RUNTIME_SOURCE}
@@ -1957,6 +2027,10 @@ export function buildDiagnosticsSource() {
     const style = Boolean(document.getElementById('powertools-ui-style'));
     const observer = window.__powertoolsComposerObserver;
     const orb = window.__powertoolsOrb;
+    const statusFx =
+      window.__powertoolsStatusFx && typeof window.__powertoolsStatusFx.diagnostics === 'function'
+        ? window.__powertoolsStatusFx.diagnostics()
+        : null;
     const metal =
       window.OrcaLiquidMetal && typeof window.OrcaLiquidMetal.diagnostics === 'function'
         ? window.OrcaLiquidMetal.diagnostics()
@@ -1979,6 +2053,7 @@ export function buildDiagnosticsSource() {
       style,
       observer: observer && typeof observer.diagnostics === 'function' ? observer.diagnostics() : null,
       orb: orb && typeof orb.diagnostics === 'function' ? orb.diagnostics() : null,
+      statusFx,
       orbHost: has('.pt-orb-host'),
       metal,
       missing
@@ -1998,6 +2073,7 @@ export function buildSource(config, live = readLive()) {
         localStorage.removeItem('powertools-frost-snow');
         localStorage.removeItem('powertools-ambient-fx');
         localStorage.removeItem('powertools-caret-glow');
+        localStorage.removeItem('powertools-status-fx');
         localStorage.removeItem('powertools-agent');
       } catch {}
       document.getElementById('powertools-ui-style')?.remove();
@@ -2010,14 +2086,15 @@ export function buildSource(config, live = readLive()) {
       window.__powertoolsFrostSnow?.dispose?.();
       window.__powertoolsAmbientFx?.dispose?.();
       window.__powertoolsCaretGlow?.dispose?.();
-      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas, .pt-caret-glow-canvas, .pt-ambient-canvas').forEach((el) => el.remove());
+      ${buildStatusFxDisposeSource()};
+      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas, .pt-caret-glow-canvas, .pt-ambient-canvas, .orca-status-signal-layer').forEach((el) => el.remove());
       document.querySelectorAll('.pt-skin-studio-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
       ${buildBubbleAdvancedDisposeSource()};
       document.querySelectorAll('.ptb-art').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger','powertoolsAmbientFx','powertoolsAmbientEffect','powertoolsAmbientPlacement','powertoolsAmbientTrigger','powertoolsCaretGlow','powertoolsCaretGlowStyle','powertoolsCaretGlowTheme','powertoolsCaretGlowForm','powertoolsCaretGlowTrigger','powertoolsBubbleSkin']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsStatusFxCanvas','powertoolsSidebarCanvas','powertoolsSidebarPosition','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger','powertoolsAmbientFx','powertoolsAmbientEffect','powertoolsAmbientPlacement','powertoolsAmbientTrigger','powertoolsCaretGlow','powertoolsCaretGlowStyle','powertoolsCaretGlowTheme','powertoolsCaretGlowForm','powertoolsCaretGlowTrigger','powertoolsBubbleSkin']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify([...CSS_VARS, ...AGENT_VARS])}) root.style.removeProperty(key);
@@ -2081,9 +2158,12 @@ export function buildSource(config, live = readLive()) {
   const approvalEffect = ['pulse', 'sweep', 'glow', 'off'].includes(config.approvalEffect)
     ? config.approvalEffect
     : 'pulse'
-  const statusEffect = ['sweep', 'pulse', 'glow', 'off'].includes(config.statusEffect)
-    ? config.statusEffect
-    : 'sweep'
+  const statusFx = statusFxSettings(config)
+  const statusFxActive = statusFx.statusEnabled || statusFx.sidebarEnabled
+  const statusFxSource = statusFxActive
+    ? buildStatusFxSource(statusFx, statusFxLive(live))
+    : buildStatusFxDisposeSource()
+  const statusEffect = statusFx.statusEnabled ? statusFx.effect : 'off'
   const metalConfig = metalRuntimeApi.normalizeConfig(config.metal)
   const metalMaterial = metalRuntimeApi.getMaterial(metalConfig.material)
   const metalRuntime = METAL_RUNTIME_SOURCE
@@ -2149,7 +2229,8 @@ export function buildSource(config, live = readLive()) {
     powertoolsBackground: on(Boolean(backgroundImage)),
     powertoolsBackgroundScope: backgroundScope,
     powertoolsSidebar: on(config.sidebarBeam),
-    powertoolsSidebarStyle: config.sidebarStyle,
+    powertoolsSidebarStyle: statusFx.sidebarStyle,
+    powertoolsSidebarPosition: statusFx.sidebarPosition,
     ...beamOptions.attrs,
     powertoolsBeamPalette: config.beamPalette,
     powertoolsBubblePreset: config.bubblePreset,
@@ -2193,6 +2274,19 @@ export function buildSource(config, live = readLive()) {
   ;${COMPOSER_OBSERVER_SOURCE}
   ;${SEND_EFFECT_SOURCE}
   ;${BEAM_CANVAS_SOURCE}
+  ;(() => {
+    try {
+      if (${statusFxActive ? 'true' : 'false'}) {
+        localStorage.setItem('powertools-status-fx', JSON.stringify({
+          settings: ${JSON.stringify(statusFx)},
+          live: ${JSON.stringify(statusFxLive(live))}
+        }));
+      } else {
+        localStorage.removeItem('powertools-status-fx');
+      }
+    } catch {}
+  })()
+  ;${statusFxSource}
   ;${orbSource}
   ;${metalFxRuntime}
   ;${metalRuntime}

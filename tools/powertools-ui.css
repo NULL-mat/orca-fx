@@ -2166,3 +2166,32 @@ html[data-powertools-agent] .pt-orb-canvas {
     0 0 6px color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 32%, transparent)
   );
 }
+
+/* ---- status signal canvas owns the drawing ------------------------------- */
+
+/*
+ * When the Canvas 2D status engine mounted successfully, its canvas is the
+ * only decoration. The legacy pseudo-element fallback stays available for a
+ * host without Canvas, and is hidden here so the two never draw twice.
+ */
+html[data-powertools-status-fx-canvas="on"]
+  [data-orca-status-bar]::before {
+  content: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+html[data-powertools-sidebar-canvas="on"]
+  [data-testid="sortable-tab"]::after,
+html[data-powertools-sidebar-canvas="on"]
+  [data-worktree-card-surface][data-worktree-card-active]::after {
+  content: none !important;
+  animation: none !important;
+}
+
+/* The overlay canvas must never change the host's layout or hit testing. */
+.orca-status-signal-layer {
+  overflow: hidden;
+  contain: layout style paint;
+  pointer-events: none !important;
+}
