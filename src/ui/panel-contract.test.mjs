@@ -1107,6 +1107,78 @@ test('effects hub labels exist in both languages', () => {
   }
 })
 
+test('effects hub uses the audited naming in both languages', () => {
+  const all = messages()
+  const pairs = {
+    effectStatusTitle: ['状态栏提示', 'Status bar cue'],
+    statusOptions: ['状态栏提示', 'Status bar cue'],
+    statusEffect: ['动效', 'Motion'],
+    approvalOptions: ['审批与提问提示', 'Approval & question cue'],
+    sidebarBeam: ['侧栏活动流光', 'Sidebar activity beam'],
+    skinOptions: ['输入框皮肤', 'Composer skins'],
+    effectGeneralTitle: ['高级与注入', 'Advanced & injection'],
+    settingsSectionGeneral: ['高级与注入', 'Advanced & injection'],
+    beamQualitySmooth: ['平滑', 'Smooth'],
+    paletteSync: ['默认', 'Default'],
+    beamCustomPalette: ['配色方案', 'Palette'],
+    copyCommand: ['复制 Orca 启动命令', 'Copy Orca launch command']
+  }
+  for (const [key, [zh, en]] of Object.entries(pairs)) {
+    assert.equal(all['zh-CN'][key], zh, `zh-CN ${key}`)
+    assert.equal(all.en[key], en, `en ${key}`)
+  }
+  for (const key of [
+    'effectStatusDesc',
+    'effectSidebarDesc',
+    'effectApprovalDesc',
+    'effectBackgroundDesc',
+    'effectBubbleDesc',
+    'effectMetalDesc',
+    'userBubbleHint',
+    'sidebarBeamHint',
+    'statusEffectHint',
+    'approvalEffectHint',
+    'appBackgroundHint',
+    'composerSkinHint',
+    'beamCustomPaletteHint',
+    'copyCommandHint'
+  ]) {
+    assert.ok(all['zh-CN'][key], `zh-CN defines ${key}`)
+    assert.ok(all.en[key], `en defines ${key}`)
+  }
+  // Descriptions mention the real scope and state coverage.
+  assert.match(all['zh-CN'].effectStatusDesc, /等待.*审批.*失败/)
+  assert.match(all.en.effectStatusDesc, /working.*waiting.*permission.*failed/)
+  assert.match(all['zh-CN'].effectApprovalDesc, /提问/)
+  assert.match(all.en.effectApprovalDesc, /question/)
+  assert.match(all['zh-CN'].effectBubbleDesc, /自动/)
+  assert.match(all.en.effectBubbleDesc, /automatic/)
+  // Markup fallbacks stay aligned with the translations and drop old names.
+  for (const label of [
+    '状态栏提示',
+    '审批与提问提示',
+    '侧栏活动流光',
+    '输入框皮肤',
+    '高级与注入',
+    '配色方案',
+    '动效',
+    '复制 Orca 启动命令'
+  ]) {
+    assert.ok(html.includes(label), `markup uses ${label}`)
+  }
+  for (const old of [
+    '状态栏特效',
+    '底部状态栏',
+    '侧栏运行流光',
+    '通用设置',
+    '自定义配色',
+    '复制启动命令',
+    '审批提示'
+  ]) {
+    assert.ok(!html.includes(old), `markup no longer uses ${old}`)
+  }
+})
+
 test('guard view exposes the audit, phase and status ids', () => {
   for (const id of [
     'guardRefresh',

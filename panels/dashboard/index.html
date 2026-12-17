@@ -117,11 +117,11 @@
           <article class="effect-card" data-effect-card="approvalEffect">
             <div class="effect-card__head">
               <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="approvalOptions">审批提示</h3>
+                <h3 class="effect-card__title" data-i18n="approvalOptions">审批与提问提示</h3>
                 <p class="effect-card__desc" data-i18n="effectApprovalDesc">审批与提问卡片的注意力提示</p>
               </div>
               <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="approvalEffect" data-i18n-aria="approvalOptions" aria-label="审批提示" />
+                <input type="checkbox" data-effect-toggle="approvalEffect" data-i18n-aria="approvalOptions" aria-label="审批与提问提示" />
                 <span class="group-toggle-track" aria-hidden="true"></span>
               </label>
             </div>
@@ -152,11 +152,11 @@
           <article class="effect-card" data-effect-card="statusEffect">
             <div class="effect-card__head">
               <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="effectStatusTitle">状态栏特效</h3>
-                <p class="effect-card__desc" data-i18n="effectStatusDesc">Agent 工作时状态栏的扫光</p>
+                <h3 class="effect-card__title" data-i18n="effectStatusTitle">状态栏提示</h3>
+                <p class="effect-card__desc" data-i18n="effectStatusDesc">状态栏顶部的动效线条，按工作、等待、审批、失败等活动状态变色</p>
               </div>
               <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="statusEffect" data-i18n-aria="effectStatusTitle" aria-label="状态栏特效" />
+                <input type="checkbox" data-effect-toggle="statusEffect" data-i18n-aria="effectStatusTitle" aria-label="状态栏提示" />
                 <span class="group-toggle-track" aria-hidden="true"></span>
               </label>
             </div>
@@ -188,7 +188,7 @@
             <div class="effect-card__head">
               <div class="effect-card__text">
                 <h3 class="effect-card__title" data-i18n="tabMetal">液态金属</h3>
-                <p class="effect-card__desc" data-i18n="effectMetalDesc">液态金属按钮、边框与高光</p>
+                <p class="effect-card__desc" data-i18n="effectMetalDesc">输入框发送/停止按钮的液态金属渲染</p>
               </div>
               <label class="group-toggle effect-card__switch">
                 <input type="checkbox" data-effect-toggle="metal" data-i18n-aria="metalEnabled" aria-label="启用液态金属" />
@@ -205,7 +205,7 @@
             <div class="effect-card__head">
               <div class="effect-card__text">
                 <h3 class="effect-card__title" data-i18n="appBackgroundOptions">Orca 背景</h3>
-                <p class="effect-card__desc" data-i18n="effectBackgroundDesc">为画布与侧栏铺背景图</p>
+                <p class="effect-card__desc" data-i18n="effectBackgroundDesc">为整个 Orca 或指定区域铺背景图</p>
               </div>
               <label class="group-toggle effect-card__switch">
                 <input type="checkbox" data-effect-toggle="appBackground" data-i18n-aria="appBackground" aria-label="启用背景" />
@@ -221,11 +221,11 @@
           <article class="effect-card" data-effect-card="sidebarBeam">
             <div class="effect-card__head">
               <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="sidebarBeam">侧栏运行流光</h3>
-                <p class="effect-card__desc" data-i18n="effectSidebarDesc">运行中会话的侧栏扫光</p>
+                <h3 class="effect-card__title" data-i18n="sidebarBeam">侧栏活动流光</h3>
+                <p class="effect-card__desc" data-i18n="effectSidebarDesc">侧栏标签与活动工作区的活动状态流光</p>
               </div>
               <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="sidebarBeam" data-i18n-aria="sidebarBeam" aria-label="侧栏运行流光" />
+                <input type="checkbox" data-effect-toggle="sidebarBeam" data-i18n-aria="sidebarBeam" aria-label="侧栏活动流光" />
                 <span class="group-toggle-track" aria-hidden="true"></span>
               </label>
             </div>
@@ -238,7 +238,7 @@
           <article class="effect-card" data-effect-card="composerSkin">
             <div class="effect-card__head">
               <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="skinOptions">皮肤库</h3>
+                <h3 class="effect-card__title" data-i18n="skinOptions">输入框皮肤</h3>
                 <p class="effect-card__desc" data-i18n="effectSkinsDesc">输入框纹理与自定义图片</p>
               </div>
               <label class="group-toggle effect-card__switch">
@@ -291,7 +291,7 @@
             <div class="effect-card__head">
               <div class="effect-card__text">
                 <h3 class="effect-card__title" data-i18n="userBubble">用户气泡</h3>
-                <p class="effect-card__desc" data-i18n="effectBubbleDesc">用户消息底色、圆角与描边</p>
+                <p class="effect-card__desc" data-i18n="effectBubbleDesc">用户消息底色、不透明度与描边（圆角、阴影与对比色自动适配）</p>
               </div>
               <label class="group-toggle effect-card__switch">
                 <input type="checkbox" data-effect-toggle="userBubble" data-i18n-aria="userBubble" aria-label="用户气泡" />
@@ -321,7 +321,7 @@
           <article class="effect-card effect-card--utility" data-effect-card="general">
             <div class="effect-card__head">
               <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="effectGeneralTitle">通用设置</h3>
+                <h3 class="effect-card__title" data-i18n="effectGeneralTitle">高级与注入</h3>
                 <p class="effect-card__desc" data-i18n="effectGeneralDesc">自定义 CSS、配置导入导出与后台注入</p>
               </div>
             </div>
@@ -891,7 +891,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="userBubble">用户气泡</h2>
-                <small class="group-hint" data-i18n="userBubbleHint">为用户消息添加底色、圆角与阴影</small>
+                <small class="group-hint" data-i18n="userBubbleHint">为用户消息添加底色、不透明度与描边；圆角、阴影与对比色自动适配</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -1092,8 +1092,9 @@
                 </div>
               </div>
               <div class="ui-field ui-field-wide setting-item" data-setting data-beam-row="custom">
-                <label data-i18n="beamCustomPalette">自定义配色</label>
+                <label data-i18n="beamCustomPalette">配色方案</label>
                 <div id="uiBeamSwatches" class="ui-swatches"></div>
+                <small class="ui-hint" data-i18n="beamCustomPaletteHint">为自定义颜色主题选择一套预设配色方案</small>
               </div>
               <div class="ui-field ui-field-wide setting-item" data-setting>
                 <label class="ui-check">
@@ -1143,14 +1144,14 @@
           <section class="settings-group" id="groupApproval">
             <div class="group-head">
               <div class="group-label">
-                <h2 class="group-title" data-i18n="approvalOptions">审批提示</h2>
-                <small class="group-hint" data-i18n="approvalEffectHint">审批等待时如何提示</small>
+                <h2 class="group-title" data-i18n="approvalOptions">审批与提问提示</h2>
+                <small class="group-hint" data-i18n="approvalEffectHint">审批或提问等待时如何提示</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
                   <input id="uiApprovalEffectEnabled" type="checkbox" checked />
                   <span class="group-toggle-track" aria-hidden="true"></span>
-                  <span class="sr-only" data-i18n="approvalOptions">审批提示</span>
+                  <span class="sr-only" data-i18n="approvalOptions">审批与提问提示</span>
                 </label>
                 <button type="button" class="ui-reset" data-reset="approval" data-i18n="resetGroup">重置本组</button>
               </div>
@@ -1166,21 +1167,21 @@
           <section class="settings-group" id="groupStatus">
             <div class="group-head">
               <div class="group-label">
-                <h2 class="group-title" data-i18n="statusOptions">底部状态栏</h2>
-                <small class="group-hint" data-i18n="statusEffectHint">Agent 工作时状态栏如何提示</small>
+                <h2 class="group-title" data-i18n="statusOptions">状态栏提示</h2>
+                <small class="group-hint" data-i18n="statusEffectHint">状态栏如何按工作、等待、审批、失败等活动状态提示</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
                   <input id="uiStatusEffectEnabled" type="checkbox" checked />
                   <span class="group-toggle-track" aria-hidden="true"></span>
-                  <span class="sr-only" data-i18n="statusOptions">底部状态栏</span>
+                  <span class="sr-only" data-i18n="statusOptions">状态栏提示</span>
                 </label>
                 <button type="button" class="ui-reset" data-reset="status" data-i18n="resetGroup">重置本组</button>
               </div>
             </div>
             <div class="group-options ui-grid">
               <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label for="uiStatusEffect" data-i18n="statusEffect">提示样式</label>
+                <label for="uiStatusEffect" data-i18n="statusEffect">动效</label>
                 <select id="uiStatusEffect"></select>
               </div>
             </div>
@@ -1190,7 +1191,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="statusBarItems">状态栏项目</h2>
-                <small class="group-hint" data-i18n="statusBarItemsHint">选择底部状态栏显示哪些插件项</small>
+                <small class="group-hint" data-i18n="statusBarItemsHint">选择状态栏中显示哪些插件项</small>
               </div>
               <div class="group-actions">
                 <button type="button" class="ui-reset" data-reset="statusBarItems" data-i18n="resetGroup">重置本组</button>
@@ -1298,8 +1299,8 @@
           <section class="settings-group" id="groupSkin">
             <div class="group-head">
               <div class="group-label">
-                <h2 class="group-title" data-i18n="skinOptions">皮肤库</h2>
-                <small class="group-hint" data-i18n="composerSkinHint">给输入框铺一层纹理或自定义图片</small>
+                <h2 class="group-title" data-i18n="skinOptions">输入框皮肤</h2>
+                <small class="group-hint" data-i18n="composerSkinHint">从皮肤库给输入框铺一层纹理或自定义图片</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -1313,7 +1314,7 @@
             <div class="group-options ui-grid">
               <div class="ui-field ui-field-wide setting-item" data-setting>
                 <span data-i18n="skinPreset">皮肤</span>
-                <div id="uiSkinGallery" class="skin-gallery" role="group" aria-label="皮肤库" data-i18n-aria="skinOptions"></div>
+                <div id="uiSkinGallery" class="skin-gallery" role="group" aria-label="输入框皮肤" data-i18n-aria="skinOptions"></div>
               </div>
               <div class="ui-field setting-item" data-setting>
                 <label for="uiSkinVeil" data-i18n="skinVeil">遮罩强度</label>
@@ -1609,7 +1610,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="appBackgroundOptions">Orca 背景</h2>
-                <small class="group-hint" data-i18n="appBackgroundHint">为聊天画布与侧栏铺一层背景图</small>
+                <small class="group-hint" data-i18n="appBackgroundHint">为整个 Orca（含标题栏、侧栏、聊天画布和状态栏）或指定区域铺一层背景图</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -1650,14 +1651,14 @@
           <section class="settings-group" id="groupSidebar">
             <div class="group-head">
               <div class="group-label">
-                <h2 class="group-title" data-i18n="sidebarBeam">侧栏运行流光</h2>
-                <small class="group-hint" data-i18n="sidebarBeamHint">正在运行的会话显示扫光边框</small>
+                <h2 class="group-title" data-i18n="sidebarBeam">侧栏活动流光</h2>
+                <small class="group-hint" data-i18n="sidebarBeamHint">按活动状态（工作、等待、审批、失败、未读等）为侧栏标签与活动工作区显示流光</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
                   <input id="uiSidebarBeam" type="checkbox" checked />
                   <span class="group-toggle-track" aria-hidden="true"></span>
-                  <span class="sr-only" data-i18n="sidebarBeam">侧栏运行流光</span>
+                  <span class="sr-only" data-i18n="sidebarBeam">侧栏活动流光</span>
                 </label>
                 <button type="button" class="ui-reset" data-reset="sidebar" data-i18n="resetGroup">重置本组</button>
               </div>
@@ -1690,7 +1691,7 @@
           </section>
 
           <header class="settings-section-head">
-            <h2 class="settings-section-title" id="settingsSectionGeneral" data-i18n="settingsSectionGeneral">通用</h2>
+            <h2 class="settings-section-title" id="settingsSectionGeneral" data-i18n="settingsSectionGeneral">高级与注入</h2>
             <p class="settings-section-hint" data-i18n="settingsSectionGeneralHint">配置导入导出与后台注入；语言、币种与刷新间隔在 Orca 的插件设置中调整。</p>
           </header>
 
@@ -1713,12 +1714,13 @@
           <section class="settings-group" id="groupHowTo">
             <div class="group-head">
               <h2 class="group-title" data-i18n="howTo">后台注入</h2>
-              <button id="uiCopy" type="button" data-i18n="copyCommand">复制启动命令</button>
+              <button id="uiCopy" type="button" data-i18n="copyCommand">复制 Orca 启动命令</button>
             </div>
             <p class="ui-hint" data-i18n="howToHint" data-setting>
               注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。
             </p>
             <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
+            <small class="ui-hint" data-i18n="copyCommandHint">复制 Orca 的调试端口启动命令；不可用时回退为注入器脚本命令</small>
             <p class="hint" data-i18n="statusBarHint">注入器由插件后台线程自动维护，无需手动启动。</p>
           </section>
         </div>
@@ -2026,7 +2028,7 @@
           effectStatusItemsTitle: '状态栏项目',
           effectStatusItemsDesc: 'Token 与界面状态栏项的显示开关',
           effectStatusItemsState: '2 项',
-          effectGeneralTitle: '通用设置',
+          effectGeneralTitle: '高级与注入',
           effectGeneralDesc: '自定义 CSS、配置导入导出与后台注入',
           effectGeneralState: '高级',
           effectDetailHint: '在当前特效页面调整，修改即时保存',
@@ -2041,21 +2043,21 @@
           effectOn: '已开启',
           effectOff: '已关闭',
           effectTune: '调整',
-          effectStatusTitle: '状态栏特效',
+          effectStatusTitle: '状态栏提示',
           effectComposerBeamDesc: '输入框边缘的流光与配色',
           effectSendDesc: '发送消息时的一次性动画',
           effectApprovalDesc: '审批与提问卡片的注意力提示',
-          effectStatusDesc: 'Agent 工作时状态栏的扫光',
+          effectStatusDesc: '状态栏顶部的动效线条，按工作、等待、审批、失败等活动状态变色',
           effectOrbDesc: '聊天中的动态思维球',
-          effectMetalDesc: '液态金属按钮、边框与高光',
-          effectBackgroundDesc: '为画布与侧栏铺背景图',
-          effectSidebarDesc: '运行中会话的侧栏扫光',
+          effectMetalDesc: '输入框发送/停止按钮的液态金属渲染',
+          effectBackgroundDesc: '为整个 Orca 或指定区域铺背景图',
+          effectSidebarDesc: '侧栏标签与活动工作区的活动状态流光',
           effectSkinsDesc: '输入框纹理与自定义图片',
           effectCompactDesc: '收紧消息间距与行高',
-          effectBubbleDesc: '用户消息底色、圆角与描边',
+          effectBubbleDesc: '用户消息底色、不透明度与描边（圆角、阴影与对比色自动适配）',
           settingsSectionEffects: '界面特效',
           settingsSectionEffectsHint: '选择要启用的组件特效，并调整细节。',
-          settingsSectionGeneral: '通用',
+          settingsSectionGeneral: '高级与注入',
           settingsSectionGeneralHint:
             '配置导入导出与后台注入；语言、币种与刷新间隔在 Orca 的插件设置中调整。',
           range: '范围',
@@ -2125,7 +2127,7 @@
           compact: '紧凑排版',
           compactHint: '收紧消息间距与行高',
           userBubble: '用户气泡',
-          userBubbleHint: '为用户消息添加底色、圆角与阴影',
+          userBubbleHint: '为用户消息添加底色、不透明度与描边；圆角、阴影与对比色自动适配',
           composerBeam: '输入框流光',
           composerBeamHint: '按触发方式显示流光',
           sendEffect: '发送特效',
@@ -2136,15 +2138,15 @@
           sendEffectStyleBurst: '粒子爆发',
           sendEffectDuration: '时长',
           sendEffectDurationValue: '时长数值',
-          approvalOptions: '审批提示',
+          approvalOptions: '审批与提问提示',
           approvalEffect: '提示样式',
-          approvalEffectHint: '审批等待时如何提示',
+          approvalEffectHint: '审批或提问等待时如何提示',
           approvalEffectPulse: '脉冲环',
           approvalEffectSweep: '扫光',
           approvalEffectGlow: '呼吸光',
-          statusOptions: '底部状态栏',
-          statusEffect: '提示样式',
-          statusEffectHint: 'Agent 工作时状态栏如何提示',
+          statusOptions: '状态栏提示',
+          statusEffect: '动效',
+          statusEffectHint: '状态栏如何按工作、等待、审批、失败等活动状态提示',
           statusEffectSweep: '扫光',
           statusEffectPulse: '呼吸',
           statusEffectGlow: '柔光',
@@ -2209,7 +2211,7 @@
           beamFormShort: '短光束',
           beamFormMulti: '多段',
           beamQuality: '渲染风格',
-          beamQualitySmooth: '流光',
+          beamQualitySmooth: '平滑',
           beamQualityGlow: '光晕',
           beamQualityParticle: '粒子',
           beamQualityPixel: '像素',
@@ -2250,15 +2252,16 @@
           beamPixelDensityValue: '像素密度数值',
           beamFlickerRate: '闪烁频率',
           beamFlickerRateValue: '闪烁频率数值',
-          beamCustomPalette: '自定义配色',
+          beamCustomPalette: '配色方案',
+          beamCustomPaletteHint: '为自定义颜色主题选择一套预设配色方案',
           beamPreview: '实时预览',
           beamPreviewPause: '暂停预览',
           beamSuccessPlay: '播放成功扫光',
           beamDisable: '关闭特效',
           beamSuccess: '成功扫光',
           composerSkin: '启用皮肤',
-          composerSkinHint: '给输入框铺一层纹理或自定义图片',
-          skinOptions: '皮肤库',
+          composerSkinHint: '从皮肤库给输入框铺一层纹理或自定义图片',
+          skinOptions: '输入框皮肤',
           skinPreset: '皮肤',
           skinPresetNone: '无皮肤',
           skinPresetCustom: '自定义图片',
@@ -2388,7 +2391,7 @@
           caretGlowSmoothingValue: '动画平滑程度数值',
           appBackground: '启用背景',
           appBackgroundOptions: 'Orca 背景',
-          appBackgroundHint: '为聊天画布与侧栏铺一层背景图',
+          appBackgroundHint: '为整个 Orca（含标题栏、侧栏、聊天画布和状态栏）或指定区域铺一层背景图',
           appBackgroundScope: '作用范围',
           appBackgroundScopeBoth: '整个 Orca',
           appBackgroundScopeChat: '仅聊天',
@@ -2403,8 +2406,8 @@
           appBackgroundImageStored: '已保存自定义图片',
           appBackgroundImageEmpty: '未选择图片',
           appBackgroundNeedsImage: '自定义预设需要先选择图片',
-          sidebarBeam: '侧栏运行流光',
-          sidebarBeamHint: '正在运行的会话显示扫光边框',
+          sidebarBeam: '侧栏活动流光',
+          sidebarBeamHint: '按活动状态（工作、等待、审批、失败、未读等）为侧栏标签与活动工作区显示流光',
           palette: '配色',
           beamWidth: '粗细',
           beamWidthValue: '粗细数值',
@@ -2439,10 +2442,11 @@
             '注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。',
           statusBarHint: '注入器由插件后台线程自动维护，无需手动启动。',
           statusBarItems: '状态栏项目',
-          statusBarItemsHint: '选择底部状态栏显示哪些插件项',
+          statusBarItemsHint: '选择状态栏中显示哪些插件项',
           statusBarToken: 'Token 用量',
           statusBarUi: '界面状态',
-          copyCommand: '复制启动命令',
+          copyCommand: '复制 Orca 启动命令',
+          copyCommandHint: '复制 Orca 的调试端口启动命令；不可用时回退为注入器脚本命令',
           disconnected: '注入器未连接',
           injectorMissing: '未找到注入器脚本',
           configIo: '配置导入导出',
@@ -2481,7 +2485,7 @@
           paletteNeon: '霓虹',
           paletteAccent: '强调色',
           paletteQuota: '额度',
-          paletteSync: '同步',
+          paletteSync: '默认',
           styleSweep: '底部扫光',
           stylePulseInner: '内发光脉冲',
           stylePulseOutside: '外发光脉冲',
@@ -2784,7 +2788,7 @@
           effectStatusItemsTitle: 'Status bar items',
           effectStatusItemsDesc: 'Show or hide the Token and UI status items',
           effectStatusItemsState: '2 items',
-          effectGeneralTitle: 'General',
+          effectGeneralTitle: 'Advanced & injection',
           effectGeneralDesc: 'Custom CSS, config import/export and background injector',
           effectGeneralState: 'Advanced',
           effectDetailHint: 'Adjust here; changes save immediately',
@@ -2799,21 +2803,21 @@
           effectOn: 'On',
           effectOff: 'Off',
           effectTune: 'Tune',
-          effectStatusTitle: 'Status bar effects',
+          effectStatusTitle: 'Status bar cue',
           effectComposerBeamDesc: 'Glowing beam around the composer',
           effectSendDesc: 'One-shot animation when a message is sent',
           effectApprovalDesc: 'Attention cue for approval and question cards',
-          effectStatusDesc: 'Status bar sweep while the agent works',
+          effectStatusDesc: 'Animated line along the status bar, coloured by activity state: working, waiting, permission, failed and more',
           effectOrbDesc: 'Animated thinking orb inside the chat',
-          effectMetalDesc: 'Liquid metal buttons, borders and highlights',
-          effectBackgroundDesc: 'Background image for canvas and sidebar',
-          effectSidebarDesc: 'Sidebar sweep for running sessions',
+          effectMetalDesc: 'Liquid metal rendering on the composer send/stop button',
+          effectBackgroundDesc: 'Background image for the whole Orca window or a chosen region',
+          effectSidebarDesc: 'Activity-state beam on sidebar tabs and the active workspace card',
           effectSkinsDesc: 'Composer textures and custom images',
           effectCompactDesc: 'Tighter message spacing and line height',
-          effectBubbleDesc: 'Tint, radius and border for user messages',
+          effectBubbleDesc: 'Tint, opacity and border for user messages (radius, shadow and contrast are automatic)',
           settingsSectionEffects: 'Interface effects',
           settingsSectionEffectsHint: 'Choose which component effects run and tune the details.',
-          settingsSectionGeneral: 'General',
+          settingsSectionGeneral: 'Advanced & injection',
           settingsSectionGeneralHint:
             'Config import/export and background injection; language, currency and refresh live in Orca plugin settings.',
           range: 'Range',
@@ -2884,7 +2888,7 @@
           compact: 'Compact layout',
           compactHint: 'Tighten message spacing and line height',
           userBubble: 'User bubble',
-          userBubbleHint: 'Add a surface, radius and shadow to your messages',
+          userBubbleHint: 'Add a surface, opacity and border to your messages; radius, shadow and contrast adapt automatically',
           composerBeam: 'Composer beam',
           composerBeamHint: 'Show the beam according to the trigger',
           sendEffect: 'Send effect',
@@ -2895,15 +2899,15 @@
           sendEffectStyleBurst: 'Particle burst',
           sendEffectDuration: 'Duration',
           sendEffectDurationValue: 'Duration value',
-          approvalOptions: 'Approval alert',
-          approvalEffect: 'Alert style',
-          approvalEffectHint: 'How the approval card asks for attention',
+          approvalOptions: 'Approval & question cue',
+          approvalEffect: 'Cue style',
+          approvalEffectHint: 'How approval and question cards ask for attention',
           approvalEffectPulse: 'Pulse ring',
           approvalEffectSweep: 'Sweep',
           approvalEffectGlow: 'Glow',
-          statusOptions: 'Status bar',
-          statusEffect: 'Effect',
-          statusEffectHint: 'How the status bar signals agent activity',
+          statusOptions: 'Status bar cue',
+          statusEffect: 'Motion',
+          statusEffectHint: 'How the status bar cues working, waiting, permission, failed and other activity states',
           statusEffectSweep: 'Sweep',
           statusEffectPulse: 'Pulse',
           statusEffectGlow: 'Glow',
@@ -3009,15 +3013,16 @@
           beamPixelDensityValue: 'Pixel density value',
           beamFlickerRate: 'Flicker rate',
           beamFlickerRateValue: 'Flicker rate value',
-          beamCustomPalette: 'Custom palette',
+          beamCustomPalette: 'Palette',
+          beamCustomPaletteHint: 'Choose a preset palette for the custom colour theme',
           beamPreview: 'Live preview',
           beamPreviewPause: 'Pause preview',
           beamSuccessPlay: 'Play success sweep',
           beamDisable: 'Disable effect',
           beamSuccess: 'Success sweep',
           composerSkin: 'Enable skin',
-          composerSkinHint: 'Paint a texture or your own image behind the composer',
-          skinOptions: 'Skin library',
+          composerSkinHint: 'Choose a texture or your own image from the skin library for the composer',
+          skinOptions: 'Composer skins',
           skinPreset: 'Skin',
           skinPresetNone: 'None',
           skinPresetCustom: 'Custom image',
@@ -3147,7 +3152,7 @@
           caretGlowSmoothingValue: 'Motion smoothing value',
           appBackground: 'Enable background',
           appBackgroundOptions: 'Orca background',
-          appBackgroundHint: 'Paint a background behind the chat canvas and sidebar',
+          appBackgroundHint: 'Paint a background across the whole Orca window (titlebar, sidebar, canvas and status bar) or a chosen region',
           appBackgroundScope: 'Scope',
           appBackgroundScopeBoth: 'Whole Orca',
           appBackgroundScopeChat: 'Chat only',
@@ -3162,8 +3167,8 @@
           appBackgroundImageStored: 'Custom image saved',
           appBackgroundImageEmpty: 'No image selected',
           appBackgroundNeedsImage: 'Choose an image for the custom preset',
-          sidebarBeam: 'Running session beam',
-          sidebarBeamHint: 'Sweep a border around running sessions',
+          sidebarBeam: 'Sidebar activity beam',
+          sidebarBeamHint: 'Show a beam on sidebar tabs and the active workspace card for active states such as working, waiting, permission, failed and unread',
           palette: 'Palette',
           beamWidth: 'Width',
           beamWidthValue: 'Width value',
@@ -3202,7 +3207,8 @@
           statusBarItemsHint: 'Choose which plugin items appear in the status bar',
           statusBarToken: 'Token usage',
           statusBarUi: 'UI status',
-          copyCommand: 'Copy launch command',
+          copyCommand: 'Copy Orca launch command',
+          copyCommandHint: 'Copies the Orca debug-port launch command; falls back to the injector script command when unavailable',
           disconnected: 'Injector not connected',
           injectorMissing: 'Injector script not found',
           configIo: 'Config import & export',
@@ -3242,7 +3248,7 @@
           paletteNeon: 'Neon',
           paletteAccent: 'Accent',
           paletteQuota: 'Quota',
-          paletteSync: 'Sync',
+          paletteSync: 'Default',
           styleSweep: 'Bottom sweep',
           stylePulseInner: 'Inner pulse',
           stylePulseOutside: 'Outer pulse',
@@ -6972,7 +6978,7 @@
         for (const group of document.querySelectorAll('.settings-group')) {
           const title = (group.querySelector('.group-title')?.textContent ?? '').toLowerCase()
           // The group switch is a searchable label too, so its wording can
-          // differ from the group title (e.g. "启用皮肤" under "皮肤库").
+          // differ from the group title (e.g. "启用皮肤" under "输入框皮肤").
           const toggleLabel = (
             group.querySelector('.group-toggle')?.textContent ?? ''
           ).toLowerCase()
