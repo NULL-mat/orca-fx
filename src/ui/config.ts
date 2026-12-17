@@ -36,6 +36,11 @@ import {
   type SkinStudioConfig
 } from './skin-studio'
 import { FROST_SNOW_DEFAULTS, sanitizeFrostSnowPatch } from './frost-snow'
+import {
+  AMBIENT_DEFAULTS,
+  migrateAmbientFromFrostSnow,
+  sanitizeAmbientPatch
+} from './ambient-fx'
 import { CARET_GLOW_DEFAULTS, sanitizeCaretGlowPatch } from './caret-glow'
 import { resolveOrcaDataDir } from '../data/orca-db'
 import { readSkinLibrary } from './skins'
@@ -170,6 +175,7 @@ const DEFAULTS: UiConfig = {
   composerSkinVeil: 35,
   ...SKIN_STUDIO_DEFAULTS,
   ...FROST_SNOW_DEFAULTS,
+  ...AMBIENT_DEFAULTS,
   ...CARET_GLOW_DEFAULTS,
   appBackground: false,
   appBackgroundScope: 'both',
@@ -522,6 +528,8 @@ function sanitizePatch(
   // Frost & Snow is a standalone effect with flat config keys, like the
   // crystal controls; the sanitiser only touches the fields a patch named.
   Object.assign(clean, sanitizeFrostSnowPatch(patch))
+  // Ambient FX owns one shared control set plus a per-effect profile map.
+  Object.assign(clean, sanitizeAmbientPatch(patch))
   // Caret Glow uses the same flat-key pattern and one shared sanitiser.
   Object.assign(clean, sanitizeCaretGlowPatch(patch))
   if (patch.appBackgroundScope !== undefined) {
@@ -688,12 +696,16 @@ export function readUiConfig(env: NodeJS.ProcessEnv = process.env): UiConfig {
     // returned config must not change every later read.
     config.skinFavorites = [...config.skinFavorites]
     config.skinCustomProfiles = { ...config.skinCustomProfiles }
+    config.ambientProfiles = { ...config.ambientProfiles }
     // Backward compatibility: old configs only stored the crystal keys. Map
     // them onto the shared studio controls without changing the crystal look.
-    return migrateSkinStudioConfig(
+    const studio = migrateSkinStudioConfig(
       raw as Record<string, unknown>,
       config as unknown as SkinStudioConfig
     ) as unknown as UiConfig
+    // The old `frostSnow*` block opens as the snow ambient preset. Original
+    // values remain in the file; only the derived ambient view changes.
+    return migrateAmbientFromFrostSnow(raw as Record<string, unknown>, studio) as unknown as UiConfig
   } catch {
     return { ...DEFAULTS, metal: { ...METAL_DEFAULTS } }
   }

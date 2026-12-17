@@ -720,89 +720,101 @@ function apiMetalDefaults() {
   }
 }
 
-test('the panel exposes the card, detail group and controls', () => {
-  assert.match(html, /data-effect-card="frostSnow"/)
-  assert.match(html, /data-effect-detail="groupFrostSnow"/)
-  assert.match(html, /id="groupFrostSnow"/)
-  assert.match(html, /id="uiFrostSnow"[^>]*type="checkbox"/)
-  assert.match(html, /data-reset="frostSnow"/)
+test('the panel exposes the ambient card, detail group and controls', () => {
+  assert.match(html, /data-effect-card="ambientFx"/)
+  assert.match(html, /data-effect-detail="groupAmbient"/)
+  assert.match(html, /id="groupAmbient"/)
+  assert.match(html, /id="uiAmbientFx"[^>]*type="checkbox"/)
+  assert.match(html, /data-reset="ambientFx"/)
   for (const id of [
-    'uiFrostSnowMotion',
-    'uiFrostSnowForm',
-    'uiFrostSnowPlacement',
-    'uiFrostSnowTheme',
-    'uiFrostSnowColor',
-    'uiFrostSnowTrigger',
-    'uiFrostSnowCount',
-    'uiFrostSnowCountValue',
-    'uiFrostSnowSize',
-    'uiFrostSnowSizeValue',
-    'uiFrostSnowSpeed',
-    'uiFrostSnowSpeedValue',
-    'uiFrostSnowParticleOpacity',
-    'uiFrostSnowParticleOpacityValue',
-    'uiFrostSnowThickness',
-    'uiFrostSnowThicknessValue',
-    'uiFrostSnowRelief',
-    'uiFrostSnowReliefValue',
-    'uiFrostSnowDepositSpeed',
-    'uiFrostSnowDepositSpeedValue'
+    'uiAmbientPreview',
+    'uiAmbientPreviewStage',
+    'uiAmbientPreviewCanvas',
+    'uiAmbientPreviewCard',
+    'uiAmbientPreviewPause',
+    'uiAmbientPreviewWorking',
+    'uiAmbientPicker',
+    'uiAmbientPlacement',
+    'uiAmbientTrigger',
+    'uiAmbientColorMode',
+    'uiAmbientColor',
+    'uiAmbientDensity',
+    'uiAmbientDensityValue',
+    'uiAmbientSize',
+    'uiAmbientSizeValue',
+    'uiAmbientSpeed',
+    'uiAmbientSpeedValue',
+    'uiAmbientOpacity',
+    'uiAmbientOpacityValue',
+    'uiAmbientGlow',
+    'uiAmbientGlowValue',
+    'uiAmbientWind',
+    'uiAmbientWindValue',
+    'uiAmbientExtent',
+    'uiAmbientExtentValue',
+    'uiAmbientInteraction',
+    'uiAmbientCaretGravity',
+    'uiAmbientAnimated',
+    'uiAmbientParams'
   ]) {
     assert.equal(html.split(`id="${id}"`).length - 1, 1, `exactly one #${id}`)
   }
+  for (const group of ['nature', 'energy', 'tech', 'fluid']) {
+    assert.match(html, new RegExp(`data-ambient-pills="${group}"`))
+  }
   for (const key of [
-    'frostSnow',
-    'frostSnowHint',
-    'effectFrostSnowDesc',
-    'frostSnowMotion',
-    'frostSnowMotionFall',
-    'frostSnowMotionRise',
-    'frostSnowMotionFloat',
-    'frostSnowMotionTwinkle',
-    'frostSnowForm',
-    'frostSnowFormThin',
-    'frostSnowFormSnow',
-    'frostSnowFormCrystal',
-    'frostSnowPlacement',
-    'frostSnowPlacementTop',
-    'frostSnowPlacementBottom',
-    'frostSnowPlacementAll',
-    'frostSnowPlacementCorners',
-    'frostSnowTheme',
-    'frostSnowThemeIce',
-    'frostSnowThemeSilver',
-    'frostSnowThemeLilac',
-    'frostSnowThemeCustom',
-    'frostSnowColor',
-    'frostSnowTrigger',
-    'frostSnowTriggerContent',
-    'frostSnowTriggerFocus',
-    'frostSnowTriggerAlways',
-    'frostSnowTriggerWorking'
+    'ambientFx',
+    'ambientFxHint',
+    'effectAmbientDesc',
+    'ambientPlacement',
+    'ambientPlacementTop',
+    'ambientPlacementBottom',
+    'ambientPlacementLeft',
+    'ambientPlacementRight',
+    'ambientPlacementAround',
+    'ambientTrigger',
+    'ambientTriggerContent',
+    'ambientTriggerFocus',
+    'ambientTriggerAlways',
+    'ambientTriggerWorking',
+    'ambientDensity',
+    'ambientSize',
+    'ambientSpeed',
+    'ambientOpacity',
+    'ambientGlow',
+    'ambientWind',
+    'ambientExtent',
+    'ambientInteraction',
+    'ambientCaretGravity',
+    'ambientAnimated',
+    'ambientParamsTitle'
   ]) {
     assert.ok(html.includes(key), `${key} is defined`)
   }
-  assert.match(html, /key: 'frostSnow'/)
-  assert.match(html, /groupFrostSnow: \['groupFrostSnow'\]/)
+  assert.match(html, /key: 'ambientFx'/)
+  assert.match(html, /groupAmbient: \['groupAmbient'\]/)
   assert.match(html, /void saveUi\(card\.patch\(toggle\.checked\)\)/)
-  assert.match(html, /bindRange\('uiFrostSnowCount', 'uiFrostSnowCountValue', 'frostSnowCount'/)
-  assert.match(html, /scheduleUiSave\(\{ frostSnowColor: event\.target\.value \}\)/)
+  assert.match(html, /bindRange\(\s*'uiAmbientDensity'/)
+  assert.match(html, /ambientColor: event\.target\.value/)
   const keys = html.slice(html.indexOf('const UI_CONFIG_KEYS'), html.indexOf('const ARIA_LABELS'))
   for (const key of [
-    'frostSnow',
-    'frostSnowMotion',
-    'frostSnowForm',
-    'frostSnowPlacement',
-    'frostSnowTheme',
-    'frostSnowColor',
-    'frostSnowCount',
-    'frostSnowSize',
-    'frostSnowSpeed',
-    'frostSnowParticleOpacity',
-    'frostSnowThickness',
-    'frostSnowRelief',
-    'frostSnowDepositSpeed',
-    'frostSnowTrigger'
+    'ambientFx',
+    'ambientEffect',
+    'ambientPlacement',
+    'ambientDensity',
+    'ambientSize',
+    'ambientSpeed',
+    'ambientOpacity',
+    'ambientGlow',
+    'ambientWind',
+    'ambientColorMode',
+    'ambientColor',
+    'ambientExtent',
+    'ambientInteraction',
+    'ambientCaretGravity',
+    'ambientAnimated',
+    'ambientTrigger',
+    'ambientProfiles'
   ]) {
     assert.ok(keys.includes(`'${key}'`), `UI_CONFIG_KEYS includes ${key}`)
   }

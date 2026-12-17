@@ -300,7 +300,8 @@ test('buildSource removes the beam canvas and attributes when disabled', () => {
     assert.ok(source.includes(`'${key}'`), `cleanup deletes ${key}`)
   }
   assert.match(source, /__powertoolsBeamCanvas\?\.dispose\?\.\(\)/)
-  assert.match(source, /\.pt-beam-canvas[\s\S]{0,80}\.forEach/)
+  assert.match(source, /\.pt-beam-canvas[\s\S]{0,220}\.forEach/)
+  assert.match(source, /\.pt-ambient-canvas/)
 })
 
 test('injects the frosted crystal runtime only for its preset', () => {
