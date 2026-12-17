@@ -8005,9 +8005,16 @@ input[type="color"] {
 /* ---- procedural skin studio -------------------------------------------- */
 
 .skin-gallery--studio {
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   max-height: 430px;
   align-items: stretch;
+}
+
+/* Narrow sidebars collapse to a single readable column. */
+@media (max-width: 300px) {
+  .skin-gallery--studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .skin-card--studio {

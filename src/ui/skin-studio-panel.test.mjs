@@ -491,7 +491,8 @@ test('none and custom image options still work', async (t) => {
 
 test('the studio gallery is responsive and details stay collapsed', () => {
   const rule = css.match(/\.skin-gallery--studio\s*\{([^}]*)\}/)?.[1] ?? ''
-  assert.match(rule, /grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(132px/)
+  assert.match(rule, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
+  assert.match(css, /@media \(max-width: 300px\)[\s\S]{0,120}grid-template-columns:\s*minmax\(0,\s*1fr\)/)
   assert.match(css, /\.skin-detail\[hidden\][\s\S]{0,160}display:\s*none/)
   assert.match(html, /<details id="uiSkinCrystalPanel"/)
   assert.match(html, /<details id="uiSkinAuroraPanel"/)
