@@ -1021,7 +1021,7 @@ test('the effects hub exposes one working card per UI effect', () => {
   }
   assert.match(html, /id="effectDetail"/)
   assert.match(html, /id="effectDetailBody"/)
-  assert.match(html, /id="effectDetailClose"/)
+  assert.doesNotMatch(html, /id="effectDetailClose"/)
   assert.match(html, /function prepareEffectDetails\(/)
   assert.match(html, /function openEffectDetail\(/)
   assert.match(html, /function closeEffectDetail\(/)
@@ -1132,7 +1132,6 @@ test('effects hub labels exist in both languages', () => {
     'effectGeneralTitle',
     'effectGeneralDesc',
     'effectGeneralState',
-    'effectDetailHint',
     'effectDetailClose',
     'settingsSectionEffects',
     'settingsSectionEffectsHint',

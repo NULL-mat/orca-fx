@@ -26,7 +26,7 @@
   var VERSION = 1
   // The injector compares this revision with the live controller and recreates
   // it when the engine changed, so a UI apply never keeps a stale renderer.
-  var REVISION = 3
+  var REVISION = 5
 
   var SKINS = ['frosted-crystal', 'aurora-glass', 'liquid-metal-skin', 'pixel-neon']
   var PLACEMENTS = [
@@ -2375,8 +2375,557 @@
     return model
   }
 
+  /* -- V2 renderer bridge ------------------------------------------------- */
+  /*
+   * When the injector evaluates the four V2 material renderers they register
+   * on `window.OrcaSkinV2Materials`. Each one owns its own layer, shaders and
+   * animation loop, so the bridge only maps the plugin config onto the V2
+   * options, finds the composer card, forwards pointer coordinates and keeps
+   * the lifecycle (discovery/theme/motion/dispose) in sync.
+   */
+  var V2_TUNING = {
+    'frosted-crystal': {
+      density: 'crystalDensity',
+      opacity: 'crystalOpacity',
+      reach: 'crystalReach',
+      grain: 'crystalGrain',
+      complexity: 'crystalComplexity',
+      placement: 'crystalPlacement',
+      mode: 'crystalMode',
+      size: 'crystalSize',
+      refraction: 'crystalRefraction'
+    },
+    'aurora-glass': {
+      auroraBandCount: 'auroraBandCount',
+      auroraFlowSpeed: 'auroraFlowSpeed',
+      auroraColorBlend: 'auroraColorBlend',
+      auroraWaveAmplitude: 'auroraWaveAmplitude'
+    },
+    'liquid-metal-skin': {
+      metalSkinRoughness: 'metalSkinRoughness',
+      metalSkinReflection: 'metalSkinReflection',
+      metalSkinDispersion: 'metalSkinDispersion',
+      metalSkinDeform: 'metalSkinDeform'
+    },
+    'pixel-neon': {
+      pixelNeonSize: 'pixelNeonSize',
+      pixelNeonDensity: 'pixelNeonDensity',
+      pixelNeonFlicker: 'pixelNeonFlicker',
+      pixelNeonDecoration: 'pixelNeonDecoration'
+    }
+  }
+
+  function v2TuningFor(material, config) {
+    var map = V2_TUNING[config.skin]
+    var defaults = material && material.defaults && material.defaults.tuning
+    var tuning = {}
+    if (!map || !defaults) return tuning
+    for (var key in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, key)) continue
+      var target = map[key]
+      var value = config[key]
+      var base = defaults[target]
+      if (base === undefined) continue
+      if (typeof base === 'string') {
+        if (value !== DEFAULTS[key]) tuning[target] = value
+        continue
+      }
+      if (typeof value !== 'number' || !isFinite(value)) continue
+      var legacy = DEFAULTS[key]
+      if (typeof legacy !== 'number' || !isFinite(legacy)) legacy = value
+      // The legacy panel sliders were calibrated for the V1 engine: keep the
+      // user's offset from the old default around the V2 reference default so
+      // the untouched config renders exactly like the V2 design target.
+      var mapped = base + (value - legacy)
+      if (target === 'auroraBandCount') mapped = Math.min(10, Math.max(1, Math.round(mapped)))
+      else if (target === 'pixelNeonSize') mapped = Math.min(16, Math.max(4, Math.round(mapped)))
+      else mapped = Math.min(100, Math.max(0, mapped))
+      tuning[target] = mapped
+    }
+    return tuning
+  }
+
+  /**
+   * Map the flat UI config onto the V2 material options. Shared by the composer
+   * bridge and the panel's live gallery previews so both render the same
+   * material; `overrides` carries the preview box, theme and motion state.
+   */
+  function buildV2Options(rawConfig, overrides) {
+    var cfg = normalizeConfig(rawConfig)
+    var o = overrides || {}
+    var material = root.OrcaSkinV2Materials && root.OrcaSkinV2Materials[cfg.skin]
+    var width = Number(o.width)
+    var height = Number(o.height)
+    if (!isFinite(width) || width <= 0) width = 736
+    if (!isFinite(height) || height <= 0) height = 95
+    var radius = Number(o.radius)
+    if (!isFinite(radius) || radius < 0) radius = cfg.cornerRadius
+    var options = {
+      skin: cfg.skin,
+      theme: o.theme === 'light' ? 'light' : 'dark',
+      motion: o.motion !== false,
+      reducedMotion: Boolean(o.reducedMotion),
+      strength: cfg.materialStrength / 100,
+      speed: 0.35,
+      density: cfg.textureDensity / 100,
+      glow: cfg.glow / 100,
+      width: width,
+      height: height,
+      radius: Math.max(0, Math.min(radius, Math.min(width, height) / 2)),
+      tuning: v2TuningFor(material, cfg)
+    }
+    if (cfg.color !== DEFAULTS.color || cfg.secondary !== DEFAULTS.secondary) {
+      options.colors = { primary: cfg.color, secondary: cfg.secondary }
+    }
+    return options
+  }
+
+  function attachV2(material, initialConfig) {
+    var state = {
+      config: initialConfig,
+      material: material,
+      card: null,
+      controller: null,
+      layer: null,
+      theme: 'dark',
+      reduce: false,
+      visible: document.visibilityState !== 'hidden',
+      paused: false,
+      triggerActive: true,
+      pointerActive: false,
+      pointerTimer: 0,
+      discoveryTimer: 0,
+      discoveryInterval: 0,
+      themeObserver: null,
+      borderKey: '',
+      disposed: false
+    }
+
+    var motionQuery = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null
+    if (motionQuery) state.reduce = motionQuery.matches
+
+    function motionOn() {
+      if (state.reduce || state.paused) return false
+      if (state.config.motion === 'static') return false
+      return true
+    }
+
+    function editorNode() {
+      return (
+        document.querySelector('[data-native-chat-prompt-editor="true"]') ||
+        document.querySelector('[data-native-chat-prompt-editor]')
+      )
+    }
+
+    function editorHasContent() {
+      var editor = editorNode()
+      if (!editor) return false
+      if (typeof editor.value === 'string') return editor.value.trim().length > 0
+      return String(editor.textContent || '').trim().length > 0
+    }
+
+    function isTriggerActive() {
+      var trigger = state.config.trigger
+      if (trigger === 'content') return editorHasContent()
+      if (trigger === 'focus') {
+        var editor = editorNode()
+        var active = document.activeElement
+        if (!active) return false
+        return Boolean(
+          (state.card && state.card.contains(active)) ||
+            (editor && (editor === active || editor.contains(active)))
+        )
+      }
+      if (trigger === 'working') {
+        return Boolean(document.querySelector('[data-native-chat-working="true"]'))
+      }
+      return true
+    }
+
+    function buildOptions() {
+      var cfg = state.config
+      var card = state.card
+      var rect = card && card.getBoundingClientRect ? card.getBoundingClientRect() : null
+      var width = rect && rect.width > 0 ? rect.width : 736
+      var height = rect && rect.height > 0 ? rect.height : 95
+      var radius = card ? radiusOf(card) : 14
+      radius = Math.max(0, Math.min(radius, Math.min(width, height) / 2))
+      var options = {
+        skin: cfg.skin,
+        theme: state.theme,
+        motion: motionOn() && state.visible,
+        reducedMotion: state.reduce,
+        strength: cfg.materialStrength / 100,
+        speed: 0.35,
+        density: cfg.textureDensity / 100,
+        glow: cfg.glow / 100,
+        width: width,
+        height: height,
+        radius: radius,
+        tuning: v2TuningFor(state.material, cfg)
+      }
+      if (cfg.color !== DEFAULTS.color || cfg.secondary !== DEFAULTS.secondary) {
+        options.colors = { primary: cfg.color, secondary: cfg.secondary }
+      }
+      return options
+    }
+
+    function findLayer() {
+      if (!state.card) return null
+      return state.card.querySelector('.orac-v2-layer[data-material="' + state.config.skin + '"]')
+    }
+
+    function applyTriggerVisibility() {
+      if (!state.layer) return
+      state.layer.style.visibility = state.triggerActive ? '' : 'hidden'
+    }
+
+    function removeRenderer() {
+      if (state.controller) {
+        try {
+          state.controller.dispose()
+        } catch (error) {
+          /* already gone */
+        }
+      }
+      state.controller = null
+      state.layer = null
+      state.borderKey = ''
+      if (state.card) {
+        var stray = state.card.querySelectorAll('.orac-v2-layer')
+        for (var i = 0; i < stray.length; i += 1) {
+          if (stray[i].parentNode) stray[i].parentNode.removeChild(stray[i])
+        }
+      }
+    }
+
+    function createRenderer() {
+      if (!state.card || !state.material || typeof state.material.create !== 'function') return
+      state.triggerActive = isTriggerActive()
+      try {
+        state.controller = state.material.create(state.card, buildOptions())
+      } catch (error) {
+        state.controller = null
+        try {
+          console.warn('[powertools-skin]', error)
+        } catch (ignored) {}
+        return
+      }
+      state.layer = findLayer()
+      if (state.layer) {
+        // Reuse the proven stacking of the V1 canvas: isolation on the card
+        // lifts a negative-z child above the card background and below text.
+        state.layer.style.zIndex = '-1'
+      }
+      coverCardBorder()
+      applyTriggerVisibility()
+    }
+
+    /**
+     * Absolutely positioned children are laid out against the card's padding
+     * box, so an `inset: 0` layer stops at the card border and leaves a
+     * hairline of the card background around the material. The compositor card
+     * keeps `overflow: visible` and no paint containment, so offsetting the
+     * layer by the border widths makes the material cover the whole input box
+     * and lets it render at the card's exact size (no downscaled bitmap).
+     */
+    function coverCardBorder() {
+      var layer = state.layer
+      var card = state.card
+      if (!layer || !card || typeof root.getComputedStyle !== 'function') return
+      var style = null
+      try {
+        style = root.getComputedStyle(card)
+      } catch (error) {
+        style = null
+      }
+      if (!style) return
+      var widths = [
+        parseFloat(style.borderTopWidth),
+        parseFloat(style.borderRightWidth),
+        parseFloat(style.borderBottomWidth),
+        parseFloat(style.borderLeftWidth)
+      ]
+      for (var i = 0; i < widths.length; i += 1) {
+        if (!isFinite(widths[i]) || widths[i] < 0) widths[i] = 0
+      }
+      var key = widths.join(',')
+      if (state.borderKey === key) return
+      state.borderKey = key
+      layer.style.top = widths[0] ? -widths[0] + 'px' : '0px'
+      layer.style.right = widths[1] ? -widths[1] + 'px' : '0px'
+      layer.style.bottom = widths[2] ? -widths[2] + 'px' : '0px'
+      layer.style.left = widths[3] ? -widths[3] + 'px' : '0px'
+    }
+
+
+    function bindCard(card) {
+      removeRenderer()
+      state.card = card
+      if (!card) return
+      state.theme = readTheme(card)
+      createRenderer()
+    }
+
+    function discover() {
+      if (state.disposed) return
+      if (!state.visible) return
+      var card = document.querySelector('.native-chat-composer-card')
+      if (!card) {
+        if (state.controller) removeRenderer()
+        state.card = null
+        return
+      }
+      if (card !== state.card) {
+        bindCard(card)
+        return
+      }
+      if (!state.controller || (state.layer && !state.layer.isConnected)) {
+        removeRenderer()
+        state.theme = readTheme(card)
+        createRenderer()
+        return
+      }
+      coverCardBorder()
+      var active = isTriggerActive()
+      if (active !== state.triggerActive) {
+        state.triggerActive = active
+        if (state.controller) state.controller.update(buildOptions())
+        applyTriggerVisibility()
+      }
+    }
+
+    function scheduleDiscover() {
+      if (state.discoveryTimer) return
+      state.discoveryTimer = root.setTimeout(function () {
+        state.discoveryTimer = 0
+        discover()
+      }, 60)
+    }
+
+    function onPointerMove(event) {
+      if (!state.card || state.disposed || !state.controller) return
+      var rect = state.card.getBoundingClientRect()
+      if (!rect || rect.width <= 0 || rect.height <= 0) return
+      var nx = (Number(event.clientX) - rect.left) / rect.width
+      var ny = (Number(event.clientY) - rect.top) / rect.height
+      if (!isFinite(nx) || !isFinite(ny)) return
+      var inside = nx > -0.15 && nx < 1.15 && ny > -0.15 && ny < 1.15
+      if (inside) {
+        if (state.pointerTimer) {
+          root.clearTimeout(state.pointerTimer)
+          state.pointerTimer = 0
+        }
+        state.pointerActive = true
+        try {
+          state.controller.setPointer(Math.min(1, Math.max(0, nx)), Math.min(1, Math.max(0, ny)))
+        } catch (error) {}
+      } else if (state.pointerActive) {
+        state.pointerActive = false
+        if (!state.pointerTimer) {
+          state.pointerTimer = root.setTimeout(function () {
+            state.pointerTimer = 0
+            if (state.controller) {
+              try {
+                state.controller.clearPointer()
+              } catch (error) {}
+            }
+          }, 900)
+        }
+      }
+    }
+
+    function onVisibility() {
+      state.visible = document.visibilityState !== 'hidden'
+      discover()
+      if (state.controller) state.controller.update(buildOptions())
+    }
+
+    function onMotionChange() {
+      state.reduce = motionQuery ? motionQuery.matches : false
+      if (state.controller) state.controller.update(buildOptions())
+    }
+
+    function onThemeChange() {
+      if (!state.card) return
+      var theme = readTheme(state.card)
+      if (theme === state.theme) return
+      state.theme = theme
+      if (state.controller) state.controller.update(buildOptions())
+    }
+
+    state.discoveryInterval = root.setInterval(discover, 1200)
+    document.addEventListener('focusin', scheduleDiscover, true)
+    document.addEventListener('focusout', scheduleDiscover, true)
+    document.addEventListener('input', scheduleDiscover, true)
+    document.addEventListener('keyup', scheduleDiscover, true)
+    document.addEventListener('visibilitychange', onVisibility)
+    document.addEventListener('pointermove', onPointerMove, true)
+    root.addEventListener('resize', scheduleDiscover)
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', onMotionChange)
+    }
+    if (typeof MutationObserver === 'function') {
+      state.themeObserver = new MutationObserver(onThemeChange)
+      try {
+        state.themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class', 'data-theme', 'data-variant', 'data-mode', 'style']
+        })
+        if (document.body) {
+          state.themeObserver.observe(document.body, {
+            attributes: true,
+            attributeFilter: ['class', 'data-theme', 'data-variant', 'data-mode', 'style']
+          })
+        }
+      } catch (error) {
+        state.themeObserver = null
+      }
+    }
+
+    discover()
+
+    var controller = {
+      __engine: api,
+      __v2: true,
+      version: VERSION,
+      revision: REVISION,
+      get disposed() {
+        return state.disposed
+      },
+      update: function (next) {
+        if (state.disposed) return
+        var cfg = normalizeConfig(next)
+        var nextMaterial = root.OrcaSkinV2Materials && root.OrcaSkinV2Materials[cfg.skin]
+        var materialChanged = Boolean(
+          nextMaterial && typeof nextMaterial.create === 'function' && nextMaterial !== state.material
+        )
+        state.config = cfg
+        if (materialChanged) {
+          state.material = nextMaterial
+          if (state.card) {
+            removeRenderer()
+            state.theme = readTheme(state.card)
+            createRenderer()
+          } else {
+            discover()
+          }
+          return
+        }
+        if (!state.card) discover()
+        if (!state.controller && state.card) {
+          state.theme = readTheme(state.card)
+          createRenderer()
+        } else if (state.controller) {
+          coverCardBorder()
+          state.controller.update(buildOptions())
+        }
+        state.triggerActive = isTriggerActive()
+        applyTriggerVisibility()
+      },
+      refresh: function () {
+        discover()
+        if (state.card && state.controller) state.controller.update(buildOptions())
+      },
+      resume: function () {
+        if (state.disposed) return
+        state.paused = false
+        if (state.controller) state.controller.update(buildOptions())
+      },
+      pause: function () {
+        state.paused = true
+        if (state.controller) state.controller.update(buildOptions())
+      },
+      diagnostics: function () {
+        var inner = state.controller && typeof state.controller.diagnostics === 'function'
+          ? state.controller.diagnostics()
+          : null
+        var report = {
+          version: VERSION,
+          revision: REVISION,
+          engine: 'v2',
+          skin: state.config.skin,
+          attached: Boolean(state.card),
+          layer: Boolean(state.layer),
+          theme: state.theme,
+          mode: isCrystalConfig(state.config) ? state.config.mode : state.config.motion,
+          motion: motionOn(),
+          trigger: state.config.trigger,
+          triggerActive: state.triggerActive,
+          reducedMotion: state.reduce,
+          paused: !motionOn(),
+          webgl: Boolean(inner && inner.webgl),
+          animated: Boolean(inner && inner.animated),
+          layers: inner && inner.layers ? inner.layers : []
+        }
+        if (inner) {
+          for (var key in inner) {
+            if (!Object.prototype.hasOwnProperty.call(inner, key)) continue
+            if (report[key] === undefined) report[key] = inner[key]
+          }
+        }
+        return report
+      },
+      dispose: function () {
+        if (state.disposed) return
+        state.disposed = true
+        if (state.discoveryTimer) root.clearTimeout(state.discoveryTimer)
+        state.discoveryTimer = 0
+        if (state.pointerTimer) root.clearTimeout(state.pointerTimer)
+        state.pointerTimer = 0
+        if (state.discoveryInterval) root.clearInterval(state.discoveryInterval)
+        state.discoveryInterval = 0
+        document.removeEventListener('focusin', scheduleDiscover, true)
+        document.removeEventListener('focusout', scheduleDiscover, true)
+        document.removeEventListener('input', scheduleDiscover, true)
+        document.removeEventListener('keyup', scheduleDiscover, true)
+        document.removeEventListener('visibilitychange', onVisibility)
+        document.removeEventListener('pointermove', onPointerMove, true)
+        root.removeEventListener('resize', scheduleDiscover)
+        if (motionQuery && motionQuery.removeEventListener) {
+          motionQuery.removeEventListener('change', onMotionChange)
+        }
+        if (state.themeObserver) state.themeObserver.disconnect()
+        state.themeObserver = null
+        removeRenderer()
+        state.card = null
+        if (root.__powertoolsCrystal === controller) delete root.__powertoolsCrystal
+      }
+    }
+    root.__powertoolsCrystal = controller
+    return controller
+  }
+
+  function isCrystalConfig(config) {
+    return config && config.skin === 'frosted-crystal'
+  }
+
   function attach(options) {
     if (typeof document === 'undefined') return null
+    var normalized = normalizeConfig(options)
+    var v2 = root.OrcaSkinV2Materials && root.OrcaSkinV2Materials[normalized.skin]
+    if (v2 && typeof v2.create === 'function') {
+      var existingV2 = root.__powertoolsCrystal
+      if (
+        existingV2 &&
+        existingV2.__v2 === true &&
+        existingV2.version === VERSION &&
+        existingV2.revision === REVISION &&
+        typeof existingV2.update === 'function' &&
+        !existingV2.disposed
+      ) {
+        existingV2.update(options)
+        return existingV2
+      }
+      if (existingV2 && existingV2.dispose) {
+        try {
+          existingV2.dispose()
+        } catch (error) {
+          /* already gone */
+        }
+      }
+      return attachV2(v2, normalized)
+    }
     var existing = root.__powertoolsCrystal
     if (
       existing &&
@@ -3032,6 +3581,7 @@
     drawPreview: drawPreview,
     buildSkinPreviewSvg: buildSkinPreviewSvg,
     buildPreviewSvg: buildSkinPreviewSvg,
+    buildV2Options: buildV2Options,
     svgDataUrl: svgDataUrl,
     attach: attach
   }

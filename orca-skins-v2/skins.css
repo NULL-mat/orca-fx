@@ -1,0 +1,25 @@
+/* The artwork is independent of editor layout and interaction. */
+.orca-skin{--radius:24px;--ink:#f3f5ff;--muted:#b5bed0;--rim:linear-gradient(125deg,#dce8fb,#879dbd 22%,#f2f7ff 55%,#8aa8cf 75%,#fff);--base:#172133;--shadow:rgba(133,183,255,.25);--accent:#a9d6ff;--strength:1;position:relative;isolation:isolate;border-radius:var(--radius);color:var(--ink);background:var(--base);box-shadow:0 14px 42px #0008,0 0 30px var(--shadow);box-sizing:border-box;}
+.orca-skin .skin-art{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;opacity:var(--strength);}
+.orca-skin .skin-art svg{width:100%;height:100%;display:block;position:absolute;inset:0;overflow:hidden;}
+.orca-skin .skin-art:after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;background:var(--rim);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;}
+.orca-skin .skin-content{position:relative;z-index:1;}
+.orca-skin[data-skin=frost]{--base:linear-gradient(125deg,#526784,#293b54 45%,#485c78);--rim:linear-gradient(135deg,#effaff 0%,#9ac7ed 13%,#e1f2ff 32%,#a0bbd78c 52%,#f5fcff 71%,#a9d3ff 84%,#fff 100%);--accent:#a3d7ff;box-shadow:inset 0 0 19px #cbe7ff30,0 15px 34px #05091499,0 0 22px #7caeff35;}
+.orca-skin[data-skin=aurora]{--base:linear-gradient(125deg,#191b39,#111b32 55%,#142d3d);--rim:linear-gradient(125deg,#b37aff,#7e85ff 24%,#8de8fc 49%,#6bf8db 76%,#7ea4ff 91%,#dd9dff);--accent:#bd95ff;box-shadow:inset 0 0 23px #8e7aff20,0 13px 40px #0007,-5px 5px 24px #9e44ff36,5px -3px 24px #28d8e02b;}
+.orca-skin[data-skin=metal]{--base:linear-gradient(145deg,#383943,#18191f 35%,#101116 70%,#2e3038);--rim:linear-gradient(130deg,#f8f9ff,#484951 13%,#c8cbd5 22%,#f9faff 32%,#44454c 48%,#b4b5c2 60%,#fff 75%,#41424b 87%,#e7e8f1);--accent:#dbdafa;box-shadow:inset 0 0 0 3px #e5e5fa33,inset 0 0 0 5px #111219,0 12px 30px #000a,0 0 8px #e1e1f324;}
+.orca-skin[data-skin=metal] .skin-art:after{padding:2.4px;}
+.orca-skin[data-skin=pixel]{--base:linear-gradient(115deg,#102631,#15172e 40%,#211831);--rim:linear-gradient(105deg,#49efff,#4b9bff 32%,#9570ff 60%,#f083ff 100%);--accent:#68d9ff;box-shadow:inset 0 0 24px #7864e924,0 12px 30px #0008,-3px 0 20px #23dffa3c,3px 0 20px #e65bff40;}
+.orca-skin[data-skin=pixel] .skin-art:after{padding:2px;}
+.orca-skin[data-motion=off] .skin-art *, .orca-skin[data-motion=off] .skin-art{animation-play-state:paused!important;}
+.skin-art .crystal-glint{animation:crystal-glint 7s ease-in-out infinite alternate;}
+.skin-art .ribbon-a{transform-origin:center;animation:ribbon-drift 12s ease-in-out infinite alternate;}
+.skin-art .ribbon-b{transform-origin:center;animation:ribbon-drift 15s ease-in-out infinite alternate-reverse;}
+.skin-art .metal-lobe{transform-origin:850px 0;animation:metal-lobe 12s ease-in-out infinite alternate;}
+.skin-art .metal-sweep{animation:metal-sweep 8s ease-in-out infinite alternate;}
+.skin-art .pixel-twinkle{animation:pixel-twinkle 3s steps(5,end) infinite alternate;}
+@keyframes crystal-glint{from{opacity:.55}to{opacity:.9}}
+@keyframes ribbon-drift{from{transform:translate(-12px,-5px) scale(1)}to{transform:translate(18px,12px) scale(1.035)}}
+@keyframes metal-lobe{from{transform:scale(1)}to{transform:scale(1.035,.96)}}
+@keyframes metal-sweep{from{transform:translateX(-150px);opacity:.25}to{transform:translateX(160px);opacity:.85}}
+@keyframes pixel-twinkle{from{opacity:.28}to{opacity:.95}}
+@media(prefers-reduced-motion:reduce){.orca-skin .skin-art *{animation:none!important;}}

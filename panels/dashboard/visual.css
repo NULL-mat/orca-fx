@@ -8006,8 +8006,12 @@ input[type="color"] {
 
 .skin-gallery--studio {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Keep every card at its natural height (preview + label) and scroll the
+     gallery instead of squeezing the previews into the max-height. */
+  align-content: start;
+  align-items: start;
+  grid-auto-rows: max-content;
   max-height: 430px;
-  align-items: stretch;
 }
 
 /* Narrow sidebars collapse to a single readable column. */
@@ -8040,6 +8044,7 @@ input[type="color"] {
 .skin-card__preview {
   display: block;
   position: relative;
+  width: 100%;
   aspect-ratio: 15 / 6;
   overflow: hidden;
   background: var(--ptv-surface-sunken);

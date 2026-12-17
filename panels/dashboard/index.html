@@ -333,13 +333,6 @@
         </section>
 
         <section class="effect-detail" id="effectDetail" hidden>
-          <header class="effect-detail__head">
-            <div class="effect-detail__heading">
-              <h3 class="effect-detail__title" id="effectDetailTitle"></h3>
-              <p class="effect-detail__hint" data-i18n="effectDetailHint">在当前特效页面调整，修改即时保存</p>
-            </div>
-            <button type="button" class="effect-detail__close" id="effectDetailClose" data-i18n="effectDetailClose">收起</button>
-          </header>
           <div class="effect-detail__body" id="effectDetailBody"></div>
         </section>
       </div>
@@ -2074,6 +2067,12 @@
     <script src="frost-snow-preview.js"></script>
     <script src="thinking-orb.js"></script>
     <script src="caret-glow.js"></script>
+    <!-- Procedural materials register on window.OrcaSkinV2Materials so the skin
+         gallery can render live previews with the same engine as the composer. -->
+    <script src="../../orca-skins-v2/renderers/frost.js"></script>
+    <script src="../../orca-skins-v2/renderers/aurora.js"></script>
+    <script src="../../orca-skins-v2/renderers/metal.js"></script>
+    <script src="../../orca-skins-v2/renderers/pixel.js"></script>
     <script src="skin-studio.js"></script>
     <script src="liquid-metal.js"></script>
     <script src="metal-preview.js"></script>
@@ -2261,7 +2260,6 @@
           effectGeneralTitle: '高级与注入',
           effectGeneralDesc: '自定义 CSS、配置导入导出与后台注入',
           effectGeneralState: '高级',
-          effectDetailHint: '在当前特效页面调整，修改即时保存',
           effectDetailClose: '收起',
           effectsSummaryLoading: '正在读取特效状态…',
           effectsEnabledSummary: '已启用 {count} 项界面特效',
@@ -3110,7 +3108,6 @@
           effectGeneralTitle: 'Advanced & injection',
           effectGeneralDesc: 'Custom CSS, config import/export and background injector',
           effectGeneralState: 'Advanced',
-          effectDetailHint: 'Adjust here; changes save immediately',
           effectDetailClose: 'Collapse',
           effectsSummaryLoading: 'Reading effect state…',
           effectsEnabledSummary: '{count} UI effects enabled',
@@ -6351,6 +6348,131 @@
        * for its preset; clicking applies it immediately, the star is persisted
        * in `skinFavorites`, and favourites sort before the rest.
        */
+      let skinGallerySignature = ''
+      const skinLivePreviews = []
+      const skinLivePreviewObserver =
+        typeof IntersectionObserver === 'function'
+          ? new IntersectionObserver(
+              (entries) => {
+                for (const entry of entries) {
+                  const live = skinLivePreviews.find((item) => item.wrap === entry.target)
+                  if (!live) continue
+                  try {
+                    live.controller.update({
+                      ...live.options,
+                      motion: entry.isIntersecting && !document.hidden && !live.options.reducedMotion
+                    })
+                  } catch {
+                    /* preview was disposed */
+                  }
+                }
+              },
+              { threshold: 0.01 }
+            )
+          : null
+
+      function disposeSkinLivePreviews() {
+        while (skinLivePreviews.length) {
+          const live = skinLivePreviews.pop()
+          try {
+            skinLivePreviewObserver?.unobserve(live.wrap)
+          } catch {
+            /* already detached */
+          }
+          try {
+            live.controller.dispose()
+          } catch {
+            /* already gone */
+          }
+        }
+      }
+
+      /** Mount the real V2 material into a gallery card. The renderer owns the
+       * layer and animation loop, so the card shows exactly what the composer
+       * paints instead of a static mock image. */
+      function mountSkinLivePreview(wrap, preset, config) {
+        const material = window.OrcaSkinV2Materials?.[preset]
+        const engine = window.OrcaSkinStudio
+        if (!material || typeof material.create !== 'function') return false
+        if (!engine || typeof engine.buildV2Options !== 'function') return false
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+        const theme =
+          SKIN_PREVIEW_THEME[preset] ??
+          (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        const options = engine.buildV2Options(skinEngineSettings(config, preset), {
+          theme,
+          motion: !reduce,
+          reducedMotion: reduce,
+          width: wrap.clientWidth || 384,
+          height: wrap.clientHeight || 154,
+          radius: 8
+        })
+        let controller = null
+        try {
+          controller = material.create(wrap, options)
+        } catch {
+          return false
+        }
+        if (!controller) return false
+        skinLivePreviews.push({ wrap, controller, options })
+        try {
+          skinLivePreviewObserver?.observe(wrap)
+        } catch {
+          /* observer unavailable */
+        }
+        return true
+      }
+
+      // Only the values the cards render from; the panel re-renders on every
+      // state poll and rebuilding the cards resets the gallery scroll and
+      // restarts the live previews.
+      const SKIN_GALLERY_FIELDS = [
+        'composerSkinPreset',
+        'composerSkinImage',
+        'skinFavorites',
+        'skinCustomProfiles',
+        'skinPrimaryColor',
+        'skinSecondaryColor',
+        'crystalColor',
+        'skinMaterialStrength',
+        'skinTextureDensity',
+        'skinGlow',
+        'skinPlacement',
+        'skinMotion',
+        'composerSkinVeil',
+        'skinBorderWidth',
+        'skinCornerRadius',
+        'skinDecorationCoverage',
+        'skinBackgroundOpacity',
+        'crystalDensity',
+        'crystalOpacity',
+        'crystalReach',
+        'crystalGrain',
+        'crystalComplexity',
+        'crystalMode',
+        'crystalSize',
+        'crystalRefraction',
+        'crystalPlacement',
+        'auroraBandCount',
+        'auroraFlowSpeed',
+        'auroraColorBlend',
+        'auroraWaveAmplitude',
+        'metalSkinRoughness',
+        'metalSkinReflection',
+        'metalSkinDispersion',
+        'metalSkinDeform',
+        'pixelNeonSize',
+        'pixelNeonDensity',
+        'pixelNeonFlicker',
+        'pixelNeonDecoration'
+      ]
+
+      function skinGallerySignatureFor(config, library) {
+        const snapshot = SKIN_GALLERY_FIELDS.map((key) => config[key])
+        snapshot.push(library.map((entry) => entry.id))
+        return JSON.stringify(snapshot)
+      }
+
       function renderSkinGallery() {
         const gallery = byId('uiSkinGallery')
         if (!gallery) return
@@ -6359,6 +6481,12 @@
         const favorites = Array.isArray(config.skinFavorites) ? config.skinFavorites : []
         const profiles = config.skinCustomProfiles ?? {}
         const library = Array.isArray(state.skins) ? state.skins : []
+        // The panel re-renders on every state poll, and replacing the cards
+        // restarts each preview <img> load. Skip the rebuild when nothing the
+        // gallery depends on changed so the previews get a chance to finish.
+        const signature = skinGallerySignatureFor(config, library)
+        if (signature === skinGallerySignature) return
+        skinGallerySignature = signature
         const items = [
           { id: 'none', name: t('skinPresetNone'), description: '', image: '' },
           ...library.map((entry) => ({
@@ -6380,8 +6508,8 @@
         }
         items.sort((left, right) => rank(left) - rank(right))
 
-        gallery.replaceChildren(
-          ...items.map((item) => {
+        const liveMounts = []
+        const cards = items.map((item) => {
             const card = document.createElement('article')
             card.className = 'skin-card skin-card--studio'
             card.dataset.skinCard = item.id
@@ -6397,24 +6525,39 @@
 
             const previewWrap = document.createElement('span')
             previewWrap.className = 'skin-card__preview'
+            const liveMaterial =
+              item.procedural && window.OrcaSkinV2Materials
+                ? window.OrcaSkinV2Materials[item.id]
+                : null
             let image = item.image
-            if (item.procedural) {
-              // Generated by the same engine that paints the composer; the
-              // skins.json image is only the fallback when the engine is absent.
-              image = skinPreviewDataUrl(config, item.id) || item.image
-            }
-            if (image) {
-              const preview = document.createElement('img')
-              preview.className = 'skin-preview skin-preview-img'
-              preview.alt = ''
-              preview.loading = 'lazy'
-              preview.src = image
-              previewWrap.append(preview)
+            if (liveMaterial) {
+              // The four procedural presets render the real material live;
+              // static SVG previews are only the fallback when the renderer
+              // failed to load. The layer is mounted after insertion so the
+              // renderer can measure the card.
+              previewWrap.classList.add('skin-card__preview--live')
+              liveMounts.push({ wrap: previewWrap, id: item.id })
             } else {
-              const empty = element('span', 'skin-preview skin-preview-empty')
-              if (item.id === 'none') empty.classList.add('skin-preview-none')
-              if (item.id === 'custom') empty.textContent = '+'
-              previewWrap.append(empty)
+              if (item.procedural) {
+                // Generated by the same engine that paints the composer; the
+                // skins.json image is only the fallback when the engine is absent.
+                image = skinPreviewDataUrl(config, item.id) || item.image
+              }
+              if (image) {
+                const preview = document.createElement('img')
+                preview.className = 'skin-preview skin-preview-img'
+                preview.alt = ''
+                preview.loading = 'eager'
+                preview.decoding = 'async'
+                preview.draggable = false
+                preview.src = image
+                previewWrap.append(preview)
+              } else {
+                const empty = element('span', 'skin-preview skin-preview-empty')
+                if (item.id === 'none') empty.classList.add('skin-preview-none')
+                if (item.id === 'custom') empty.textContent = '+'
+                previewWrap.append(empty)
+              }
             }
 
             const name = element('span', 'skin-card__name', item.name)
@@ -6446,8 +6589,12 @@
               card.append(element('span', 'skin-card__badge', t('skinCustomBadge')))
             }
             return card
-          })
-        )
+        })
+        disposeSkinLivePreviews()
+        gallery.replaceChildren(...cards)
+        for (const mount of liveMounts) {
+          mountSkinLivePreview(mount.wrap, mount.id, config)
+        }
         renderSkinStudioControls(config)
       }
 
@@ -7191,7 +7338,7 @@
         const focusable = scope?.querySelector?.(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         )
-        return focusable ?? byId('effectDetailClose') ?? detail
+        return focusable ?? detail
       }
 
       function openEffectDetail(target) {
@@ -7214,13 +7361,13 @@
           open.classList.remove('is-open')
         }
         for (const other of document.querySelectorAll('[data-effect-detail]')) {
-          other.setAttribute('aria-expanded', String(other === button))
+          const active = other === button
+          other.setAttribute('aria-expanded', String(active))
+          other.textContent = t(active ? 'effectDetailClose' : 'effectTune')
         }
         state.effectDetailReturnFocus =
           button instanceof HTMLElement ? button : document.activeElement
         card?.classList.add('is-open')
-        byId('effectDetailTitle').textContent =
-          card?.querySelector('.effect-card__title')?.textContent?.trim() ?? ''
         const grid = byId('effectCards')
         if (grid) {
           if (card?.parentElement === grid) card.after(detail)
@@ -7265,6 +7412,7 @@
         }
         for (const button of document.querySelectorAll('[data-effect-detail]')) {
           button.setAttribute('aria-expanded', 'false')
+          button.textContent = t('effectTune')
         }
         state.metalHandle?.pause()
         disposeFrostSnowPreview()
@@ -9872,9 +10020,14 @@
           })
         }
         for (const link of document.querySelectorAll('[data-effect-detail]')) {
-          link.addEventListener('click', () => openEffectDetail(link.dataset.effectDetail))
+          link.addEventListener('click', () => {
+            if (link.getAttribute('aria-expanded') === 'true') {
+              closeEffectDetail()
+              return
+            }
+            openEffectDetail(link.dataset.effectDetail)
+          })
         }
-        byId('effectDetailClose')?.addEventListener('click', closeEffectDetail)
         document.addEventListener('keydown', onEffectDetailKeydown)
 
         byId('refresh').addEventListener('click', () => {

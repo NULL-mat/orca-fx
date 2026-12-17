@@ -1,0 +1,146 @@
+/* Shared mock composer for visual comparison with the four reference designs. */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #090a11;
+  color: #eef2ff;
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.preview-title {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: #cfd5ea;
+  opacity: 0.85;
+}
+.preview-title em { font-style: italic; opacity: 0.75; margin-left: 6px; }
+.mock-composer {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+  background: #121522;
+  color: #f4f6ff;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+.mock-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 26px 16px;
+  pointer-events: none;
+  user-select: none;
+}
+.mock-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(226, 235, 255, 0.72);
+  text-transform: none;
+}
+.mock-label i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9fd8ff;
+  box-shadow: 0 0 8px 2px rgba(140, 210, 255, 0.85);
+}
+.mock-prompt {
+  font-size: 44px;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  white-space: nowrap;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.mock-prompt .caret-ice {
+  display: inline-block;
+  width: 3px;
+  height: 1.05em;
+  margin: 0 4px;
+  vertical-align: -0.14em;
+  background: #eaf8ff;
+  box-shadow: 0 0 8px 2px rgba(160, 220, 255, 0.95), 0 0 20px 6px rgba(120, 190, 255, 0.55);
+}
+.mock-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(214, 228, 255, 0.2);
+  font-size: 12px;
+  color: rgba(240, 245, 255, 0.9);
+}
+.mock-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d9c7b8, #8b6f5f 55%, #2f3c55);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.mock-tool {
+  border: 1px solid rgba(217, 228, 255, 0.24);
+  border-radius: 100px;
+  padding: 5px 11px;
+  background: rgba(220, 232, 255, 0.07);
+  white-space: nowrap;
+}
+.mock-tool.plus { font-size: 15px; padding: 4px 9px; }
+.mock-tool.send {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #f3f7ff;
+  color: #1a2238;
+  font-size: 16px;
+  box-shadow: 0 0 14px rgba(170, 220, 255, 0.75);
+}
+.mock-composer.compact .mock-content {
+  padding: 7px 12px 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.mock-composer.compact .mock-label { display: none; }
+.mock-composer.compact .mock-prompt {
+  font-size: 13px;
+  font-weight: 400;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mock-composer.compact .mock-toolbar {
+  border-top: 0;
+  padding-top: 0;
+  gap: 4px;
+  font-size: 0;
+}
+.mock-composer.compact .mock-avatar { width: 18px; height: 18px; }
+.mock-composer.compact .mock-tool { padding: 2px 6px; font-size: 9px; }
+.mock-composer.compact .mock-tool.plus { font-size: 11px; padding: 1px 5px; }
+.mock-composer.compact .mock-tool.send { width: 20px; height: 20px; font-size: 11px; }

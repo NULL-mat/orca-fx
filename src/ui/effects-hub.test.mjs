@@ -554,7 +554,7 @@ test('the frost & snow detail mounts a live preview and disposes on close', asyn
   assert.equal(working.getAttribute('aria-pressed'), 'true')
 
   // Closing the detail disposes the instance and clears its stage state.
-  doc.getElementById('effectDetailClose').click()
+  doc.querySelector('[data-effect-detail="groupFrostSnow"]').click()
   assert.equal(stage.dataset.frostPreview, 'off')
   assert.equal(stage.dataset.frostPreviewMotion, undefined)
 })
@@ -581,16 +581,21 @@ test('tune links expand the inline detail without leaving the effects tab', asyn
     true
   )
 
-  doc.querySelector('[data-effect-detail="groupCompact"]').click()
+  const compactButton = doc.querySelector('[data-effect-detail="groupCompact"]')
+  compactButton.click()
   assert.equal(doc.getElementById('effectDetail').hidden, false)
   assert.equal(doc.getElementById('groupCompact').hidden, false)
   assert.equal(doc.getElementById('effectDetailMetal').hidden, true)
-  assert.equal(doc.getElementById('effectDetailTitle').textContent.trim(), '紧凑排版')
+  assert.equal(compactButton.textContent, '收起')
+  assert.equal(compactButton.getAttribute('aria-expanded'), 'true')
   assert.ok(!doc.getElementById('tab-settings'))
+  assert.equal(doc.getElementById('effectDetailTitle'), null)
 
-  doc.getElementById('effectDetailClose').click()
+  compactButton.click()
   assert.equal(doc.getElementById('effectDetail').hidden, true)
   assert.equal(doc.getElementById('groupCompact').hidden, true)
+  assert.equal(compactButton.textContent, '调整')
+  assert.equal(compactButton.getAttribute('aria-expanded'), 'false')
 })
 
 test('the beam preview reflects trigger, end and idle-fade and toggles its pause label', async (t) => {

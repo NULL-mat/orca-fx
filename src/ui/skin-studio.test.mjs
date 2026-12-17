@@ -85,7 +85,7 @@ test('engine is a classic script exposing the four skin APIs', () => {
   assert.ok(!/^\s*(?:import|export)\s/m.test(runtime), 'no module syntax')
   const api = loadRuntime()
   assert.equal(api.version, 1)
-  assert.equal(api.revision, 3)
+  assert.equal(api.revision, 5)
   assert.deepEqual(Array.from(api.SKINS), [
     'frosted-crystal',
     'aurora-glass',

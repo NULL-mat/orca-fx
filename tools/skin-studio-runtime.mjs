@@ -9,11 +9,18 @@
  *   frosted-crystal, aurora-glass, liquid-metal-skin, pixel-neon
  */
 import { readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const SKIN_STUDIO_ENGINE_PATH = fileURLToPath(
   new URL('../panels/dashboard/skin-studio.js', import.meta.url)
 )
+
+export const SKIN_STUDIO_RENDERER_DIR = fileURLToPath(
+  new URL('../orca-skins-v2/renderers/', import.meta.url)
+)
+
+const SKIN_STUDIO_RENDERER_FILES = ['frost.js', 'aurora.js', 'metal.js', 'pixel.js']
 
 export const PROCEDURAL_SKINS = [
   'frosted-crystal',
@@ -24,12 +31,40 @@ export const PROCEDURAL_SKINS = [
 
 let cached = null
 
+/**
+ * The V2 material renderers register themselves on `window.OrcaSkinV2Materials`
+ * when evaluated. They are injected before the engine so `attach()` can pick
+ * the matching renderer for the active preset.
+ */
+export function readSkinV2RenderersSource() {
+  const parts = []
+  try {
+    for (const file of SKIN_STUDIO_RENDERER_FILES) {
+      const source = readFileSync(join(SKIN_STUDIO_RENDERER_DIR, file), 'utf8')
+      if (source.trim()) parts.push(source)
+    }
+  } catch {
+    return parts.join('\n')
+  }
+  return parts.join('\n')
+}
+
 export function readSkinStudioEngine() {
   try {
-    const stat = statSync(SKIN_STUDIO_ENGINE_PATH)
-    const stamp = `${stat.mtimeMs}:${stat.size}`
+    const paths = [
+      ...SKIN_STUDIO_RENDERER_FILES.map((file) => join(SKIN_STUDIO_RENDERER_DIR, file)),
+      SKIN_STUDIO_ENGINE_PATH
+    ]
+    const stamp = paths
+      .map((path) => {
+        const stat = statSync(path)
+        return `${stat.mtimeMs}:${stat.size}`
+      })
+      .join('|')
     if (cached && cached.stamp === stamp) return cached.source
-    const source = readFileSync(SKIN_STUDIO_ENGINE_PATH, 'utf8')
+    const engine = readFileSync(SKIN_STUDIO_ENGINE_PATH, 'utf8')
+    const renderers = readSkinV2RenderersSource()
+    const source = renderers.trim() ? `${renderers}\n;${engine}` : engine
     cached = { stamp, source }
     return source
   } catch {
@@ -159,6 +194,6 @@ export function buildSkinStudioDisposeSource() {
   try {
     delete window.__powertoolsCrystal;
   } catch {}
-  document.querySelectorAll('.pt-crystal-canvas, .pt-skin-studio-canvas').forEach((el) => el.remove());
+  document.querySelectorAll('.pt-crystal-canvas, .pt-skin-studio-canvas, .orac-v2-layer').forEach((el) => el.remove());
 })()`
 }
