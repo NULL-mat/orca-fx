@@ -346,8 +346,8 @@
         body: '#0a0c10',
         deep: '#05060a',
         graphite: '#161b21',
-        silver: mixHex(primary, '#ffffff', 0.62),
-        silverAlt: mixHex(secondary, '#dbe4ec', 0.36),
+        silver: mixHex(primary, '#ffffff', 0.68),
+        silverAlt: mixHex('#dbe4ec', primary, 0.32),
         dark: '#232a32',
         rim: mixHex(primary, '#ffffff', 0.8)
       }
@@ -356,8 +356,8 @@
       body: '#e9edf1',
       deep: '#c8d0d8',
       graphite: '#b7c0c9',
-      silver: mixHex(primary, '#ffffff', 0.78),
-      silverAlt: mixHex(secondary, '#ffffff', 0.64),
+      silver: mixHex(primary, '#ffffff', 0.8),
+      silverAlt: mixHex('#ffffff', primary, 0.42),
       dark: '#7b8792',
       rim: mixHex(primary, '#ffffff', 0.9)
     }
