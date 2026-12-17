@@ -183,18 +183,87 @@ html[data-ptv-app-background="on"] body {
   background-attachment: fixed, fixed;
 }
 
-html[data-ptv-app-background="on"] .topbar {
+html:is([data-ptv-app-background="on"], [data-ptv-app-background="quiet"]) .topbar {
   background: color-mix(in srgb, var(--ptv-bg) 58%, transparent) !important;
 }
 
 /* The panel's cards and settings groups are large opaque surfaces; tint them
    just enough that the window background remains visible behind the data. */
-html[data-ptv-app-background="on"] .settings-group {
+html:is([data-ptv-app-background="on"], [data-ptv-app-background="quiet"]) .settings-group {
   background: color-mix(in srgb, var(--ptv-bg) 72%, transparent);
 }
 
-html[data-ptv-app-background="on"] :is(.card, .block, .table-wrap, .context-card, .skin-card) {
+html:is([data-ptv-app-background="on"], [data-ptv-app-background="quiet"])
+  :is(.card, .block, .table-wrap, .context-card, .skin-card) {
   background: color-mix(in srgb, var(--ptv-card) 70%, transparent);
+}
+
+/* Quiet background preview inside the panel: the same owned layer the
+   injector mounts in Orca, scoped to the panel body. */
+.orca-quiet-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  contain: paint;
+  background-color: var(--oq-base, #1d1e20);
+  background-image: var(--oq-image, none);
+  background-size: cover;
+  background-position: var(--oq-position, center);
+  background-repeat: no-repeat;
+}
+
+.orca-quiet-bg-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 5%), transparent 58%);
+}
+
+.orca-quiet-bg-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--oq-mask-color, #0f1113);
+  opacity: var(--oq-mask, 0.35);
+}
+
+.orca-quiet-bg-layer[data-motion="true"]::before {
+  opacity: 0.12;
+  animation: oq-quiet-breathe 26s ease-in-out infinite alternate;
+}
+
+.orca-quiet-bg-layer[data-tone="light"][data-motion="true"]::before {
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 42%), transparent 58%);
+}
+
+.orca-quiet-bg-layer[data-visible="false"]::before {
+  animation-play-state: paused;
+}
+
+.orca-quiet-bg-layer[hidden] {
+  display: none !important;
+}
+
+@keyframes oq-quiet-breathe {
+  from {
+    opacity: 0.12;
+  }
+
+  to {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orca-quiet-bg-layer::before {
+    animation: none !important;
+  }
 }
 
 [hidden] {
@@ -2338,6 +2407,34 @@ td.empty {
   background: var(--ptv-card);
   cursor: pointer;
   text-align: left;
+}
+
+/* The background gallery groups the six quiet materials above the existing
+   library; both groups share the same card styling. */
+.skin-gallery .skin-category {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.skin-category__title {
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.skin-category__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--ptv-space-3);
+}
+
+.skin-card--quiet .skin-preview {
+  height: 62px;
 }
 
 .skin-card.is-selected {

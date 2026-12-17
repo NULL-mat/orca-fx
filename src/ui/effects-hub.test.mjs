@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import { readSkinLibrary } from './skins.ts'
+import { readQuietBackgrounds } from './quiet-bg.ts'
 
 const html = readFileSync(
   new URL('../../panels/dashboard/index.html', import.meta.url),
@@ -80,6 +81,8 @@ function baseConfig() {
     appBackgroundPreset: 'nebula',
     appBackgroundImage: '',
     appBackgroundVeil: 55,
+    appBackgroundTexture: 100,
+    appBackgroundMotion: false,
     orbEnabled: true,
     orbStyle: 'working',
     orbSize: 32,
@@ -134,6 +137,7 @@ function uiState(overrides = {}) {
       ...overrides.status
     },
     skins: overrides.skins ?? readSkinLibrary(),
+    quietBackgrounds: overrides.quietBackgrounds ?? readQuietBackgrounds(),
     metalMaterials: overrides.metalMaterials ?? [],
     metalParams: [],
     injectorPath: '/tmp/ui-inject.mjs',
@@ -447,6 +451,203 @@ test('a stored on flag without a renderable image is shown as off', async (t) =>
     lastUiSet(harness),
     JSON.stringify({ appBackground: true, appBackgroundPreset: 'nebula' })
   )
+})
+
+test('the quiet background category shows all six real textures and keeps the existing library', async (t) => {
+  const harness = mount()
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+
+  const quietGroup = doc.querySelector('#uiAppBackgroundGallery [data-background-group="quiet"]')
+  const libraryGroup = doc.querySelector('#uiAppBackgroundGallery [data-background-group="library"]')
+  assert.ok(quietGroup, 'quiet category is rendered')
+  assert.ok(libraryGroup, 'library category is kept')
+  assert.equal(quietGroup.querySelector('.skin-category__title').textContent, '静谧')
+  assert.equal(libraryGroup.querySelector('.skin-category__title').textContent, '图库')
+  const quietCards = [...quietGroup.querySelectorAll('.skin-card')]
+  assert.equal(quietCards.length, 6)
+  assert.deepEqual(
+    quietCards.map((card) => card.dataset.skinId),
+    ['quiet-graphite', 'quiet-sage', 'quiet-moon', 'quiet-coffee', 'quiet-ink', 'quiet-silk']
+  )
+  for (const card of quietCards) {
+    const img = card.querySelector('img.skin-preview-img')
+    assert.ok(img, `${card.dataset.skinId} has a real thumbnail`)
+    assert.match(img.src, /^data:image\/webp;base64,/)
+    assert.ok(img.src.length > 4000, 'thumbnail is the actual texture, not a placeholder')
+  }
+  // Existing backgrounds and the custom image slot are still offered.
+  const libraryIds = [...libraryGroup.querySelectorAll('.skin-card')].map(
+    (card) => card.dataset.skinId
+  )
+  assert.ok(libraryIds.includes('none'))
+  assert.ok(libraryIds.includes('nebula'))
+  assert.ok(libraryIds.includes('silk'))
+  assert.ok(libraryIds.includes('custom'))
+})
+
+test('quiet thumbnails follow the panel light/dark theme with the matching texture', async (t) => {
+  const entries = readQuietBackgrounds()
+  const graphite = entries.find((entry) => entry.id === 'quiet-graphite')
+  const harness = mount(uiState({ config: { appBackgroundPreset: 'quiet-graphite' } }))
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+  const cardSrc = () =>
+    doc.querySelector('#uiAppBackgroundGallery [data-skin-id="quiet-graphite"] img').src
+  assert.equal(cardSrc(), graphite.image)
+  doc.documentElement.classList.add('light')
+  await waitFor(() => cardSrc() === graphite.lightImage, 'light thumbnail re-render')
+  doc.documentElement.classList.remove('light')
+  doc.documentElement.classList.add('dark')
+  await waitFor(() => cardSrc() === graphite.image, 'dark thumbnail re-render')
+})
+
+test('selecting a quiet preset keeps the other background controls intact', async (t) => {
+  const harness = mount(
+    uiState({
+      config: {
+        appBackground: false,
+        appBackgroundPreset: 'nebula',
+        appBackgroundScope: 'chat',
+        appBackgroundVeil: 62,
+        appBackgroundTexture: 73,
+        appBackgroundMotion: true,
+        appBackgroundImage: ''
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+
+  const card = doc.querySelector('#uiAppBackgroundGallery [data-skin-id="quiet-ink"]')
+  card.click()
+  await waitFor(
+    () =>
+      harness.getState().config.appBackgroundPreset === 'quiet-ink' &&
+      doc.querySelector('[data-effect-state="appBackground"]').textContent === '已开启',
+    'quiet selection rendered'
+  )
+  assert.equal(
+    lastUiSet(harness),
+    JSON.stringify({ appBackgroundPreset: 'quiet-ink', appBackground: true })
+  )
+  const saved = harness.getState().config
+  assert.equal(saved.appBackgroundScope, 'chat')
+  assert.equal(saved.appBackgroundVeil, 62)
+  assert.equal(saved.appBackgroundTexture, 73)
+  assert.equal(saved.appBackgroundMotion, true)
+  assert.equal(doc.querySelector('[data-effect-state="appBackground"]').textContent, '已开启')
+  assert.equal(doc.getElementById('uiAppBackgroundTexture').value, '73')
+  assert.equal(doc.getElementById('uiAppBackgroundMotion').checked, true)
+})
+
+test('texture strength and slow motion save independently and reset with the group', async (t) => {
+  const harness = mount(
+    uiState({
+      config: {
+        appBackground: true,
+        appBackgroundPreset: 'quiet-sage',
+        appBackgroundVeil: 40,
+        appBackgroundTexture: 100,
+        appBackgroundMotion: false
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+
+  const motion = doc.getElementById('uiAppBackgroundMotion')
+  motion.checked = true
+  motion.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => harness.getState().config.appBackgroundMotion === true,
+    'the motion save'
+  )
+  assert.equal(lastUiSet(harness), JSON.stringify({ appBackgroundMotion: true }))
+  assert.equal(harness.getState().config.appBackgroundPreset, 'quiet-sage')
+  assert.equal(harness.getState().config.appBackgroundTexture, 100)
+
+  const texture = doc.getElementById('uiAppBackgroundTexture')
+  texture.value = '35'
+  texture.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await waitFor(
+    () => harness.getState().config.appBackgroundTexture === 35,
+    'the texture save'
+  )
+  assert.equal(harness.getState().config.appBackgroundMotion, true)
+  assert.equal(harness.getState().config.appBackgroundPreset, 'quiet-sage')
+
+  doc.querySelector('[data-reset="background"]').click()
+  await waitFor(
+    () => harness.getState().config.appBackgroundPreset === 'nebula',
+    'the background reset'
+  )
+  const reset = JSON.parse(lastUiSet(harness))
+  assert.equal(reset.appBackground, false)
+  assert.equal(reset.appBackgroundScope, 'both')
+  assert.equal(reset.appBackgroundPreset, 'nebula')
+  assert.equal(reset.appBackgroundImage, '')
+  assert.equal(reset.appBackgroundVeil, 55)
+  assert.equal(reset.appBackgroundTexture, 100)
+  assert.equal(reset.appBackgroundMotion, false)
+})
+
+test('a quiet preset counts as renderable without a library image', async (t) => {
+  const harness = mount(
+    uiState({
+      config: {
+        appBackground: true,
+        appBackgroundPreset: 'quiet-moon',
+        appBackgroundImage: '',
+        appBackgroundTexture: 60,
+        appBackgroundMotion: false
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用'),
+    'the first ui.get render'
+  )
+  assert.equal(doc.querySelector('[data-effect-state="appBackground"]').textContent, '已开启')
+  assert.equal(doc.getElementById('uiAppBackground').checked, true)
+  assert.equal(doc.querySelector('#uiAppBackgroundGallery [data-skin-id="quiet-moon"]').classList.contains('is-selected'), true)
+
+  // Toggling the hub off and on keeps the chosen quiet preset instead of
+  // falling back to the legacy nebula image.
+  const toggle = doc.querySelector('[data-effect-toggle="appBackground"]')
+  toggle.checked = false
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(() => harness.getState().config.appBackground === false, 'toggle off')
+  toggle.checked = true
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => JSON.parse(lastUiSet(harness)).appBackground === true,
+    'toggle on'
+  )
+  assert.equal(harness.getState().config.appBackgroundPreset, 'quiet-moon')
 })
 
 test('the procedural crystal preset counts as renderable', async (t) => {

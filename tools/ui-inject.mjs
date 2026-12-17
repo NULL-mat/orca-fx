@@ -101,6 +101,13 @@ import {
   normalizeBubbleSkinParams,
   readBubbleSkinCss
 } from './bubble-advanced-runtime.mjs'
+import {
+  buildQuietBgBootstrapSource,
+  buildQuietBgDisposeSource,
+  buildQuietBgEngineSource,
+  buildQuietBgSource,
+  quietBgEnabled
+} from './quiet-bg-runtime.mjs'
 // The runtime is self-contained (materials, defaults, shader). Importing it
 // for its side effect gives this Node script the same normalisation the page
 // uses, without depending on TypeScript type stripping.
@@ -124,6 +131,7 @@ const SKIN_STUDIO_RUNTIME_SOURCE = readSkinStudioEngine()
 const FROST_SNOW_RUNTIME_SOURCE = readFrostSnowEngine()
 const AMBIENT_RUNTIME_SOURCE = readAmbientEngine()
 const CARET_GLOW_RUNTIME_SOURCE = readCaretGlowEngine()
+const QUIET_BG_RUNTIME_SOURCE = buildQuietBgEngineSource()
 const IS_WORKER = workerData?.mode === 'worker'
 const DEFAULT_CONFIG = {
   version: 1,
@@ -273,6 +281,8 @@ const DEFAULT_CONFIG = {
   appBackgroundPreset: 'nebula',
   appBackgroundImage: '',
   appBackgroundVeil: 55,
+  appBackgroundTexture: 100,
+  appBackgroundMotion: false,
   orbEnabled: true,
   orbStyle: 'working',
   orbSize: 32,
@@ -2006,7 +2016,9 @@ ${buildAmbientRestoreSource()}
     const settings = JSON.parse(raw);
     window.OrcaCaretGlow?.attach(settings);
   } catch {}
-})()`
+})()
+;${QUIET_BG_RUNTIME_SOURCE}
+${buildQuietBgBootstrapSource()}`
 
 /**
  * Feature detection for the renderer selectors the injector relies on. The
@@ -2074,6 +2086,7 @@ export function buildSource(config, live = readLive()) {
         localStorage.removeItem('powertools-ambient-fx');
         localStorage.removeItem('powertools-caret-glow');
         localStorage.removeItem('powertools-status-fx');
+        localStorage.removeItem('powertools-quiet-bg');
         localStorage.removeItem('powertools-agent');
       } catch {}
       document.getElementById('powertools-ui-style')?.remove();
@@ -2087,6 +2100,7 @@ export function buildSource(config, live = readLive()) {
       window.__powertoolsAmbientFx?.dispose?.();
       window.__powertoolsCaretGlow?.dispose?.();
       ${buildStatusFxDisposeSource()};
+      ${buildQuietBgDisposeSource()};
       document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas, .pt-caret-glow-canvas, .pt-ambient-canvas, .orca-status-signal-layer').forEach((el) => el.remove());
       document.querySelectorAll('.pt-skin-studio-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
@@ -2094,7 +2108,7 @@ export function buildSource(config, live = readLive()) {
       ${buildBubbleAdvancedDisposeSource()};
       document.querySelectorAll('.ptb-art').forEach((el) => el.remove());
       const root = document.documentElement;
-      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsStatusFxCanvas','powertoolsSidebarCanvas','powertoolsSidebarPosition','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger','powertoolsAmbientFx','powertoolsAmbientEffect','powertoolsAmbientPlacement','powertoolsAmbientTrigger','powertoolsCaretGlow','powertoolsCaretGlowStyle','powertoolsCaretGlowTheme','powertoolsCaretGlowForm','powertoolsCaretGlowTrigger','powertoolsBubbleSkin']) {
+      for (const key of ['powertoolsUi','powertoolsCompact','powertoolsBubble','powertoolsComposer','powertoolsSendEffect','powertoolsSendEffectStyle','powertoolsApprovalEffect','powertoolsStatusEffect','powertoolsStatusFxCanvas','powertoolsSidebarCanvas','powertoolsSidebarPosition','powertoolsSkin','powertoolsCrystal','powertoolsBackground','powertoolsBackgroundScope','powertoolsBackgroundMode','powertoolsSidebar','powertoolsSidebarStyle','powertoolsBeamPalette','powertoolsBeamTrigger','powertoolsBeamMotion','powertoolsBeamForm','powertoolsBeamQuality','powertoolsBeamTheme','powertoolsBeamEnd','powertoolsBeamDirection','powertoolsBeamSuccess','powertoolsBeamCanvas','powertoolsBubblePreset','powertoolsComposerTyping','powertoolsComposerIdle','powertoolsBeamIdleFade','powertoolsOrb','powertoolsOrbStyle','powertoolsOrbSpinner','powertoolsMetal','powertoolsAgent','powertoolsAgentTone','powertoolsFrostSnow','powertoolsFrostSnowMotion','powertoolsFrostSnowForm','powertoolsFrostSnowPlacement','powertoolsFrostSnowTheme','powertoolsFrostSnowTrigger','powertoolsAmbientFx','powertoolsAmbientEffect','powertoolsAmbientPlacement','powertoolsAmbientTrigger','powertoolsCaretGlow','powertoolsCaretGlowStyle','powertoolsCaretGlowTheme','powertoolsCaretGlowForm','powertoolsCaretGlowTrigger','powertoolsBubbleSkin']) {
         delete root.dataset[key];
       }
       for (const key of ${JSON.stringify([...CSS_VARS, ...AGENT_VARS])}) root.style.removeProperty(key);
@@ -2144,10 +2158,12 @@ export function buildSource(config, live = readLive()) {
     ? buildCaretGlowSource(config)
     : buildCaretGlowDisposeSource()
   const backgroundImage = resolveBackgroundImage(config)
+  const quietBackground = quietBgEnabled(config)
   const backgroundVeil = Math.min(90, Math.max(0, Number(config.appBackgroundVeil) || 0))
   const backgroundScope = APP_BACKGROUND_SCOPES.includes(config.appBackgroundScope)
     ? config.appBackgroundScope
     : 'both'
+  const quietBackgroundSource = buildQuietBgSource(config)
   const sendEffectDuration = Math.min(
     900,
     Math.max(280, Number(config.sendEffectDuration) || 460)
@@ -2226,8 +2242,9 @@ export function buildSource(config, live = readLive()) {
     powertoolsCaretGlowTheme: caretGlowSettings.theme,
     powertoolsCaretGlowForm: caretGlowSettings.form,
     powertoolsCaretGlowTrigger: caretGlowSettings.trigger,
-    powertoolsBackground: on(Boolean(backgroundImage)),
+    powertoolsBackground: on(Boolean(backgroundImage) || quietBackground),
     powertoolsBackgroundScope: backgroundScope,
+    powertoolsBackgroundMode: quietBackground ? 'layer' : 'image',
     powertoolsSidebar: on(config.sidebarBeam),
     powertoolsSidebarStyle: statusFx.sidebarStyle,
     powertoolsSidebarPosition: statusFx.sidebarPosition,
@@ -2345,7 +2362,8 @@ export function buildSource(config, live = readLive()) {
       }
     } catch {}
   })()
-  ;${bubbleAdvancedSource}`
+  ;${bubbleAdvancedSource}
+  ${quietBackgroundSource}`
 }
 
 function evaluateValue(response) {

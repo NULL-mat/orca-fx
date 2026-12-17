@@ -49,6 +49,10 @@ import {
 import { resolveOrcaDataDir } from '../data/orca-db'
 import { readSkinLibrary } from './skins'
 import {
+  QUIET_BACKGROUND_DEFAULTS,
+  isQuietBackgroundPreset
+} from './quiet-bg'
+import {
   defaultBubbleSkinParams,
   isBubbleSkinId,
   sanitizeBubbleSkinParams
@@ -214,6 +218,7 @@ const DEFAULTS: UiConfig = {
   appBackgroundPreset: 'nebula',
   appBackgroundImage: '',
   appBackgroundVeil: 55,
+  ...QUIET_BACKGROUND_DEFAULTS,
   orbEnabled: true,
   orbStyle: 'working',
   orbSize: 32,
@@ -317,6 +322,7 @@ function imageDataUrl(value: unknown): string | undefined {
 function backgroundPreset(value: unknown): string {
   const preset = typeof value === 'string' ? value.trim() : ''
   if (preset === 'none' || preset === 'custom') return preset
+  if (isQuietBackgroundPreset(preset)) return preset
   const ids = new Set(readSkinLibrary().map((skin) => skin.id))
   return ids.has(preset) ? preset : DEFAULTS.appBackgroundPreset
 }
@@ -341,7 +347,7 @@ function sanitizePatch(
   const clean: UiPatch = {}
   if (!patch || typeof patch !== 'object') return clean
 
-  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'appBackground', 'sidebarBeam', 'statusBarToken', 'statusBarUi', 'bubbleBorder', 'beamIdleFade', 'beamSuccess', 'bubbleSkinOverflow', 'bubbleSkinAnimated', 'bubbleSkinBorder'] as const) {
+  for (const key of ['compact', 'userBubble', 'composerBeam', 'sendEffect', 'appBackground', 'appBackgroundMotion', 'sidebarBeam', 'statusBarToken', 'statusBarUi', 'bubbleBorder', 'beamIdleFade', 'beamSuccess', 'bubbleSkinOverflow', 'bubbleSkinAnimated', 'bubbleSkinBorder'] as const) {
     if (typeof patch[key] === 'boolean') clean[key] = patch[key]
   }
   if (typeof patch.customCss === 'string') {
@@ -618,6 +624,17 @@ function sanitizePatch(
       90,
       DEFAULTS.appBackgroundVeil
     )
+  }
+  if (patch.appBackgroundTexture !== undefined) {
+    clean.appBackgroundTexture = clamp(
+      patch.appBackgroundTexture,
+      0,
+      100,
+      DEFAULTS.appBackgroundTexture
+    )
+  }
+  if (typeof patch.appBackgroundMotion === 'boolean') {
+    clean.appBackgroundMotion = patch.appBackgroundMotion
   }
   if (typeof patch.orbEnabled === 'boolean') clean.orbEnabled = patch.orbEnabled
   if (patch.orbStyle !== undefined) {
