@@ -403,3 +403,17 @@ test('CSS keeps the quiet layer static unless motion is enabled and respects red
   )
   assert.ok(!/requestAnimationFrame|getContext\(|new Worker/.test(engineSource))
 })
+
+test('dark tone lifts the reference material off the near-black host without clipping light textures', () => {
+  const darkRule = quietCss.match(
+    /\.orca-quiet-bg-layer\[data-tone="dark"\]\s*\{([^}]*)\}/
+  )
+  assert.ok(darkRule, 'dark-tone presentation rule exists')
+  assert.match(darkRule[1], /filter:\s*brightness\(1\.4\)\s*saturate\(1\.2\)/)
+  // Light textures already sit near 255; a brightness lift would clip them to white.
+  assert.ok(
+    !/\.orca-quiet-bg-layer\[data-tone="light"\][^{]*\{[^}]*filter:\s*brightness/.test(
+      quietCss
+    )
+  )
+})

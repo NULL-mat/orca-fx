@@ -983,6 +983,10 @@ test('quiet background layer is pointer-free, static by default and motion-gated
   assert.match(css, /\.skin-preview-tint\s*\{/)
   assert.match(css, /--quiet-preview-mask/)
   assert.match(css, /--quiet-preview-base/)
+  // Dark-tone materials get the same visibility lift in both sheets; the
+  // light tone is deliberately left unfiltered so it never clips to white.
+  assert.match(block, /\[data-tone="dark"\]\s*\{[^}]*filter:\s*brightness\(1\.4\)\s*saturate\(1\.2\)/)
+  assert.match(css, /\[data-tone="dark"\]\s*\{[^}]*filter:\s*brightness\(1\.4\)\s*saturate\(1\.2\)/)
 })
 
 test('checked switches use a contrasting knob in monochrome themes', () => {

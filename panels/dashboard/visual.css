@@ -250,6 +250,16 @@ html:is([data-ptv-app-background="on"], [data-ptv-app-background="quiet"])
   display: none !important;
 }
 
+/*
+ * The reference textures are authored for their own demo canvas and carry
+ * only 3-10 units of local contrast over a 25-45 mean. On Orca's near-black
+ * shell that reads as a flat black once the veil is applied. Lift the dark
+ * rendition only: light textures already sit at ~230 and would clip to white.
+ */
+.orca-quiet-bg-layer[data-tone="dark"] {
+  filter: brightness(1.4) saturate(1.2);
+}
+
 @keyframes oq-quiet-breathe {
   from {
     opacity: 0.12;
