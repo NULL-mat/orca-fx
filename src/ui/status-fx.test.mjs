@@ -449,6 +449,13 @@ test('the runtime mounts the status bar and one real track per session surface',
   assert.equal(doc.documentElement.dataset.powertoolsSidebarCanvas, 'on')
   assert.equal(doc.querySelectorAll('.orca-status-signal-layer').length, 3)
 
+  // The sidebar keeps its own style even in per-state mode: the mapping only
+  // drives the status bar, so the sidebar group's style control always works.
+  assert.deepEqual(
+    Array.from(runtime.diagnostics().sidebar.states.map((item) => item.style)),
+    ['particle', 'particle']
+  )
+
   // A real attribute change is picked up by sync(); only the known state string
   // is used and the per-session time comes from the live session row.
   tabs[1].setAttribute('data-agent-activity-status', 'failed')
