@@ -189,6 +189,28 @@
     return merged
   }
 
+  /**
+   * Style writes are the only work the runtime does after mount, so skip
+   * them when an update carries the same material settings. Asset objects
+   * are compared by identity: the injector replaces them only when a preset
+   * (or its texture file stamp) actually changes.
+   */
+  function sameConfig(a, b) {
+    return Boolean(
+      a &&
+        b &&
+        a.theme === b.theme &&
+        a.mask === b.mask &&
+        a.texture === b.texture &&
+        a.animated === b.animated &&
+        a.enabled === b.enabled &&
+        a.scope === b.scope &&
+        a.tone === b.tone &&
+        a.maskColor === b.maskColor &&
+        a.assets === b.assets
+    )
+  }
+
   function applyLayer(layer, cfg, tone) {
     var theme = resolveTheme(cfg.theme)
     var active = cfg.enabled !== false && Boolean(theme)
@@ -347,14 +369,53 @@
     var domObserver = null
     var mediaQuery = null
     var syncTimer = 0
+    var applied = null
     var view = (doc && doc.defaultView) || root
 
-    function applyAll() {
+    /**
+     * A whole-window layer always binds to <body>, so React re-renders inside
+     * it cannot change the host; only a document that has no <body> yet needs
+     * the subtree observer. Chat and sidebar hosts can be replaced at any
+     * time, so those scopes keep watching.
+     */
+    function wantsDomObserver() {
+      if (singleHost || !doc) return false
+      if (cfg.scope === 'both') return !doc.body
+      return true
+    }
+
+    function ensureDomObserver() {
+      if (destroyed || !doc) return
+      if (wantsDomObserver()) {
+        if (domObserver) return
+        try {
+          if (typeof MutationObserver === 'function') {
+            domObserver = new MutationObserver(scheduleSync)
+            var rootNode = doc.body || doc.documentElement
+            if (rootNode) domObserver.observe(rootNode, { childList: true, subtree: true })
+          }
+        } catch (_) {
+          domObserver = null
+        }
+        return
+      }
+      if (!domObserver) return
+      try {
+        domObserver.disconnect()
+      } catch (_) {}
+      domObserver = null
+    }
+
+    function applyAll(force) {
       if (destroyed || !doc) return
       var tone = detectTone(doc, cfg.tone)
+      if (!force && applied && applied.tone === tone && sameConfig(applied.cfg, cfg)) {
+        return
+      }
       bindings.forEach(function (binding) {
         binding.update(cfg, tone)
       })
+      applied = { cfg: cfg, tone: tone }
     }
 
     function resolveHosts() {
@@ -364,17 +425,23 @@
 
     function sync() {
       if (destroyed || !doc) return
+      ensureDomObserver()
       var desired = resolveHosts()
+      var changed = false
       bindings.forEach(function (binding, host) {
         if (desired.indexOf(host) === -1 || host.isConnected === false) {
           binding.destroy()
           bindings.delete(host)
+          changed = true
         }
       })
       desired.forEach(function (host) {
-        if (!bindings.has(host)) bindings.set(host, createBinding(host, doc))
+        if (!bindings.has(host)) {
+          bindings.set(host, createBinding(host, doc))
+          changed = true
+        }
       })
-      applyAll()
+      applyAll(changed)
     }
 
     function scheduleSync() {
@@ -387,16 +454,10 @@
     }
 
     function onThemeChange() {
-      applyAll()
+      applyAll(false)
     }
 
-    if (singleHost) {
-      sync()
-    } else if (doc) {
-      sync()
-    } else {
-      sync()
-    }
+    sync()
     if (doc) {
       try {
         if (typeof MutationObserver === 'function') {
@@ -405,19 +466,11 @@
             attributes: true,
             attributeFilter: ['class', 'data-theme', 'data-color-scheme']
           })
-          if (!singleHost) {
-            domObserver = new MutationObserver(scheduleSync)
-            // Observe the document element so an attach that runs before
-            // <body> exists (bootstrap on a new document) still binds once the
-            // app mounts its bodies and scope hosts.
-            const rootNode = doc.body || doc.documentElement
-            if (rootNode) domObserver.observe(rootNode, { childList: true, subtree: true })
-          }
         }
       } catch (_) {
         htmlObserver = null
-        domObserver = null
       }
+      ensureDomObserver()
       try {
         if (view && typeof view.matchMedia === 'function') {
           mediaQuery = view.matchMedia('(prefers-color-scheme: light)')

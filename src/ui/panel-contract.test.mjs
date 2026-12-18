@@ -891,6 +891,10 @@ test('Orca background group exposes scope, gallery, image, veil, texture and mot
   assert.match(html, /createGalleryGroup\('quiet', t\('appBackgroundQuiet'\)/)
   assert.match(html, /createGalleryGroup\('library', t\('appBackgroundLibrary'\)/)
   assert.match(html, /quietBackgroundImage\(/)
+  assert.match(html, /quietPreviewTint\(/)
+  assert.match(html, /previewTint: quietPreviewTint\(entry, config, light\)/)
+  assert.match(html, /skin-preview-frame/)
+  assert.match(html, /skin-preview-tint/)
   assert.match(html, /<script src="quiet-bg\.js"><\/script>/)
   assert.match(html, /appBackgroundScopeBoth/)
   assert.match(html, /appBackgroundScopeChat/)
@@ -975,6 +979,10 @@ test('quiet background layer is pointer-free, static by default and motion-gated
   assert.match(css, /\[data-ptv-app-background="quiet"\]/)
   assert.match(css, /\.skin-category__grid\s*\{/)
   assert.match(css, /\.skin-card--quiet\s+\.skin-preview\s*\{/)
+  // Quiet thumbnails carry the live veil/texture tint over the real texture.
+  assert.match(css, /\.skin-preview-tint\s*\{/)
+  assert.match(css, /--quiet-preview-mask/)
+  assert.match(css, /--quiet-preview-base/)
 })
 
 test('checked switches use a contrasting knob in monochrome themes', () => {

@@ -8023,6 +8023,41 @@
           : entry.image || entry.lightImage || ''
       }
 
+      function quietTintColor(color, alpha) {
+        const value = String(color || '').replace('#', '')
+        if (!/^[0-9a-f]{6}$/i.test(value)) return `rgba(0, 0, 0, ${alpha})`
+        const number = Number.parseInt(value, 16)
+        return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`
+      }
+
+      /**
+       * The quiet card preview already shows the real WebP; this tint layers
+       * the same veil and texture strength the injector will paint, so a
+       * 90% veil cannot preview as the raw, brighter material.
+       */
+      function quietPreviewTint(entry, config, light) {
+        const veilValue = Number(config.appBackgroundVeil)
+        const veil =
+          Math.min(90, Math.max(0, Number.isFinite(veilValue) ? veilValue : 55)) /
+          100
+        const textureValue = Number(config.appBackgroundTexture)
+        const texture =
+          Math.min(
+            100,
+            Math.max(0, Number.isFinite(textureValue) ? textureValue : 100)
+          ) / 100
+        return {
+          mask: quietTintColor(
+            light ? entry.lightMaskColor : entry.maskColor,
+            veil.toFixed(3)
+          ),
+          base: quietTintColor(
+            light ? entry.lightBase : entry.base,
+            (1 - texture).toFixed(3)
+          )
+        }
+      }
+
       function selectAppBackground(item) {
         const config = state.ui?.config ?? {}
         if (item.id === 'none') {
@@ -8073,7 +8108,17 @@
           if (item.id === 'custom') preview.textContent = '+'
         }
         const label = element('span', 'skin-name', item.name)
-        card.append(preview, label)
+        let previewNode = preview
+        if (item.previewTint) {
+          card.style.setProperty('--quiet-preview-mask', item.previewTint.mask)
+          card.style.setProperty('--quiet-preview-base', item.previewTint.base)
+          const frame = element('span', 'skin-preview-frame')
+          const tint = element('span', 'skin-preview-tint')
+          tint.setAttribute('aria-hidden', 'true')
+          frame.append(preview, tint)
+          previewNode = frame
+        }
+        card.append(previewNode, label)
         if (selected) {
           card.append(element('span', 'skin-check', '✓'))
         }
@@ -8139,7 +8184,8 @@
               name: skinDisplayName(entry),
               description: skinDescription(entry),
               image: quietBackgroundImage(entry, light),
-              quiet: true
+              quiet: true,
+              previewTint: quietPreviewTint(entry, config, light)
             },
             current,
             selectAppBackground
@@ -8190,13 +8236,15 @@
           root.dataset.ptvAppBackground = 'quiet'
           const engine = window.OrcaQuietBG
           if (engine && typeof engine.mount === 'function') {
+            const veilValue = Number(config.appBackgroundVeil)
             const veil = Math.min(
               90,
-              Math.max(0, Number(config.appBackgroundVeil) || 0)
+              Math.max(0, Number.isFinite(veilValue) ? veilValue : 55)
             )
+            const textureValue = Number(config.appBackgroundTexture)
             const texture = Math.min(
               100,
-              Math.max(0, Number(config.appBackgroundTexture ?? 100))
+              Math.max(0, Number.isFinite(textureValue) ? textureValue : 100)
             )
             const settings = {
               theme: quietEntry.key,

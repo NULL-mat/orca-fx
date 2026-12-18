@@ -990,7 +990,7 @@ html[data-powertools-background="on"]:is(
 }
 
 .orca-quiet-bg-layer[data-tone="light"][data-motion="true"]::before {
-  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 42%), transparent 58%);
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 22%), transparent 58%);
 }
 
 .orca-quiet-bg-layer[data-visible="false"]::before {

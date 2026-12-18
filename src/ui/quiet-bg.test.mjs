@@ -333,11 +333,73 @@ test('attach follows scope changes, host replacement and cleans up every layer',
   assert.equal(doc.querySelectorAll('.orca-quiet-bg-layer').length, 0)
 })
 
+test('whole-window scope skips subtree observation and redundant style writes', async (t) => {
+  const dom = new JSDOM(
+    '<!doctype html><html class="dark"><body><div class="native-chat-appearance"></div></body></html>',
+    { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }
+  )
+  t.after(() => dom.window.close())
+  const { window } = dom
+  const RealObserver = window.MutationObserver
+  const observed = []
+  const disconnected = []
+  window.MutationObserver = class extends RealObserver {
+    observe(target, options) {
+      observed.push({ target, options, observer: this })
+      return super.observe(target, options)
+    }
+    disconnect() {
+      disconnected.push(this)
+      return super.disconnect()
+    }
+  }
+  window.eval(engineSource)
+  const fx = window.OrcaQuietBG.attach({ theme: 'quiet-sage', scope: 'both', mask: 0.4 })
+  const subtreeObservers = () => observed.filter((entry) => entry.options?.childList)
+  assert.equal(
+    subtreeObservers().length,
+    0,
+    'whole-window has no React-replaceable host to watch'
+  )
+  assert.equal(window.document.querySelectorAll('.orca-quiet-bg-layer').length, 1)
+
+  // Same settings reach a new normalized object; they must not repaint.
+  const layer = window.document.querySelector('.orca-quiet-bg-layer')
+  let writes = 0
+  const setProperty = layer.style.setProperty.bind(layer.style)
+  layer.style.setProperty = (name, value, priority) => {
+    writes += 1
+    return setProperty(name, value, priority)
+  }
+  fx.update({ mask: 0.4 })
+  assert.equal(writes, 0, 'an identical update performs no style writes')
+  fx.update({ mask: 0.5 })
+  assert.ok(writes > 0, 'a changed update paints the layer')
+
+  fx.update({ scope: 'chat' })
+  assert.ok(subtreeObservers().length >= 1, 'chat scope watches host replacement')
+  assert.equal(window.document.querySelectorAll('.orca-quiet-bg-layer').length, 1)
+  const chatObserver = subtreeObservers()[0].observer
+  fx.update({ scope: 'both' })
+  assert.equal(subtreeObservers().length, 1, 'switching back does not stack observers')
+  assert.ok(
+    disconnected.includes(chatObserver),
+    'the chat subtree observer disconnects for whole-window scope'
+  )
+  fx.destroy()
+})
+
 test('CSS keeps the quiet layer static unless motion is enabled and respects reduced motion', () => {
   assert.match(quietCss, /\.orca-quiet-bg-layer\[data-motion="true"\]::before\s*\{[^}]*animation:\s*oq-quiet-breathe\s+26s/)
   assert.match(quietCss, /\.orca-quiet-bg-layer\[data-visible="false"\]::before\s*\{[^}]*animation-play-state:\s*paused/)
   assert.match(quietCss, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.orca-quiet-bg-layer::before\s*\{[^}]*animation:\s*none\s*!important/)
   // Without data-motion=true the light-drift pseudo element stays invisible.
   assert.match(quietCss, /\.orca-quiet-bg-layer::before\s*\{[\s\S]*?opacity:\s*0;/)
+  // Paper themes must not flash a bright corner: the light drift is weaker
+  // than the dark one while keeping the same slow timing.
+  assert.match(
+    quietCss,
+    /\[data-tone="light"\]\[data-motion="true"\]::before\s*\{[^}]*rgb\(255 255 255 \/ 22%\)/
+  )
   assert.ok(!/requestAnimationFrame|getContext\(|new Worker/.test(engineSource))
 })

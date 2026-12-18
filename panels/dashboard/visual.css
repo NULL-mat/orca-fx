@@ -239,7 +239,7 @@ html:is([data-ptv-app-background="on"], [data-ptv-app-background="quiet"])
 }
 
 .orca-quiet-bg-layer[data-tone="light"][data-motion="true"]::before {
-  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 42%), transparent 58%);
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 22%), transparent 58%);
 }
 
 .orca-quiet-bg-layer[data-visible="false"]::before {
@@ -2435,6 +2435,35 @@ td.empty {
 
 .skin-card--quiet .skin-preview {
   height: 62px;
+}
+
+/* Quiet previews carry the current veil and texture strength over the real
+   WebP, so the card matches what the injector paints instead of showing a
+   brighter, unmasked material. */
+.skin-card--quiet .skin-preview-frame {
+  position: relative;
+  display: block;
+  height: 62px;
+  overflow: hidden;
+}
+
+.skin-card--quiet .skin-preview-frame .skin-preview {
+  height: 100%;
+}
+
+.skin-preview-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      var(--quiet-preview-mask, transparent),
+      var(--quiet-preview-mask, transparent)
+    ),
+    linear-gradient(
+      var(--quiet-preview-base, transparent),
+      var(--quiet-preview-base, transparent)
+    );
 }
 
 .skin-card.is-selected {
