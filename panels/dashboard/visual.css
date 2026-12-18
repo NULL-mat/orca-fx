@@ -9573,7 +9573,7 @@ input[type="color"] {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 42px;
+  min-height: 48px;
   padding: 0 14px;
   overflow: hidden;
   border: 1px solid var(--ptv-border-strong);
@@ -9664,7 +9664,7 @@ input[type="color"] {
 .status-thumb__stage {
   position: relative;
   display: block;
-  height: 34px;
+  height: 40px;
   overflow: hidden;
   border-radius: 8px;
   background:

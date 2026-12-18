@@ -48,17 +48,21 @@
       button.append(stage, label)
       container.append(button)
       var fx = mountSafe(canvasHost, {
+        // Mirrors the reference gallery: one top band, 2.8px thick, 85%
+        // brightness. Previewing at the user's live brightness made the
+        // thumbnails dimmer and the "both" position drew a second line that
+        // the reference gallery never shows.
         mode: 'uniform',
         style: key,
         state: 'working',
-        position: 'both',
+        position: 'top',
         brightness: 0.85,
-        speed: 0.6,
-        thickness: 2.5,
+        speed: 0.45,
+        thickness: 2.8,
         density: 1,
         trail: 1,
         glow: 0.6,
-        fps: 30,
+        fps: 45,
         preview: true,
         animated: true
       })
@@ -85,12 +89,11 @@
       var thumb = state.thumbs[i]
       if (!thumb.fx) continue
       try {
+        // The reference gallery only follows the global motion/enabled
+        // switches; the motif keeps its own fixed preview look.
         thumb.fx.update({
-          brightness: Math.max(0.4, Number(state.options.brightness) || 0.65),
-          speed: state.options.speed,
           animated: state.options.animated !== false && !state.paused,
-          enabled: state.options.enabled !== false,
-          state: 'working'
+          enabled: state.options.enabled !== false
         })
       } catch (e) {}
     }

@@ -116,9 +116,9 @@
     return {
       mode: o.mode === 'uniform' ? 'uniform' : 'perState',
       state: STATES[o.state] ? o.state : 'idle',
-      style: STYLES[o.style] && o.style !== 'off' ? o.style : 'particle',
+      style: STYLES[o.style] && o.style !== 'off' ? o.style : 'fiber',
       mapping: mapping,
-      position: POSITIONS.indexOf(o.position) >= 0 ? o.position : 'both',
+      position: POSITIONS.indexOf(o.position) >= 0 ? o.position : 'top',
       brightness: clamp(finite(o.brightness, 0.65)),
       speed: clamp(finite(o.speed, 0.45), 0, 2),
       thickness: clamp(finite(o.thickness, 4), 1, 8),
@@ -548,19 +548,13 @@
     state(o.state, Date.now())
 
     function bandHeight(style) {
+      // Same band geometry as the reference renderer: only the five
+      // full-height motifs get a taller strip. Adding fiber/comet/pulse here
+      // (as an earlier build did) moves the 4px beam to the middle of the
+      // host and inflates every glow radius.
       var tall =
-        [
-          'spectrum',
-          'aurora',
-          'neural',
-          'particle',
-          'activity',
-          'fiber',
-          'comet',
-          'gather',
-          'pulse'
-        ].indexOf(style) >= 0
-      return Math.min(size.h, Math.max(o.thickness + 2, tall ? 14 : 8))
+        ['spectrum', 'aurora', 'neural', 'particle', 'activity'].indexOf(style) >= 0
+      return Math.min(size.h, Math.max(o.thickness + 2, tall ? 12 : 8))
     }
 
     function regionFor() {
@@ -573,11 +567,17 @@
         return { x: (w - ww) / 2, y: (h - band) / 2, w: ww, h: band }
       }
       if (o.position === 'local') {
+        // The reference slot is a 110px strip on the host's top edge. A host
+        // may report the real text/usage box so the slot covers that area;
+        // its top edge and the reference width cap still apply.
+        var maxW = Math.min(w - 12, 110)
         if (localRect) {
-          var rh = Math.min(h, Math.max(localRect.h || 0, band))
-          return { x: localRect.x, y: clamp(localRect.y, 0, Math.max(0, h - rh)), w: localRect.w, h: rh }
+          var lx = Math.max(6, localRect.x)
+          var lw = Math.min(localRect.w, Math.max(2, maxW))
+          lx = clamp(lx, 0, Math.max(0, w - lw))
+          return { x: lx, y: 0, w: lw, h: band }
         }
-        return { x: 6, y: (h - band) / 2, w: Math.min(w - 12, 110), h: band }
+        return { x: 6, y: 0, w: maxW, h: band }
       }
       return null
     }

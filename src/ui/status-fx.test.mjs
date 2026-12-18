@@ -60,7 +60,46 @@ function canvasStub() {
   }
 }
 
-function makeDom(html = '<!doctype html><html><body></body></html>') {
+/** Records the clip region and fills so geometry can be asserted. */
+function recordingCanvas() {
+  const gradient = { addColorStop() {} }
+  const ops = []
+  return {
+    ops,
+    save() {},
+    restore() {},
+    beginPath() {},
+    clip() {},
+    rect(x, y, w, h) {
+      ops.push(['rect', x, y, w, h])
+    },
+    fillRect(x, y, w, h) {
+      ops.push(['fill', x, y, w, h])
+    },
+    arc(x, y, r) {
+      ops.push(['arc', x, y, r])
+    },
+    fill() {},
+    stroke() {},
+    moveTo() {},
+    lineTo() {},
+    setTransform() {},
+    clearRect() {},
+    createLinearGradient() {
+      return gradient
+    },
+    createRadialGradient() {
+      return gradient
+    },
+    set fillStyle(value) {},
+    set strokeStyle(value) {},
+    set lineWidth(value) {},
+    set lineCap(value) {},
+    set globalCompositeOperation(value) {}
+  }
+}
+
+function makeDom(html = '<!doctype html><html><body></body></html>', ctx = canvasStub()) {
   const dom = new JSDOM(html, { pretendToBeVisual: true, runScripts: 'outside-only' })
   const { window } = dom
   window.matchMedia = () => ({
@@ -71,7 +110,6 @@ function makeDom(html = '<!doctype html><html><body></body></html>') {
     addListener() {},
     removeListener() {}
   })
-  const ctx = canvasStub()
   window.HTMLCanvasElement.prototype.getContext = function getContext() {
     return ctx
   }
@@ -256,6 +294,65 @@ test('reduced motion keeps a static frame and reports the flag', () => {
     fx._tick(1000)
     assert.ok(fx.stats().drawn >= 1, 'a static frame is still painted')
     fx.destroy()
+  } finally {
+    dom.window.close()
+  }
+})
+
+test('band geometry follows the reference renderer', () => {
+  const ctx = recordingCanvas()
+  const { dom, window } = makeDom(undefined, ctx)
+  const fx = window.OrcaStatusFX.mount(hostFor(window, 320, 48), {
+    mode: 'uniform',
+    style: 'fiber',
+    state: 'working',
+    position: 'top',
+    thickness: 4,
+    preview: true,
+    animated: false
+  })
+  const firstClip = () => ctx.ops.find((op) => op[0] === 'rect')
+  const tick = (ms) => {
+    ctx.ops.length = 0
+    fx._tick(ms)
+    return firstClip()
+  }
+  try {
+    // A short motif owns an 8px band, so a 4px beam sits on the top edge
+    // (mid 4), not in the middle of the host.
+    assert.deepEqual(tick(1000), ['rect', 5, 0, 310, 8])
+    assert.ok(
+      ctx.ops.some((op) => op[0] === 'fill' && op[1] === 5 && op[2] === 3.5 && op[4] === 1),
+      'baseline row is drawn at mid 4'
+    )
+    fx.update({ position: 'bottom' })
+    assert.deepEqual(tick(2000), ['rect', 5, 40, 310, 8])
+    // The local slot is the reference 110px strip on the top edge.
+    fx.update({ position: 'local' })
+    assert.deepEqual(tick(3000), ['rect', 6, 0, 110, 8])
+    // A measured host rect only narrows and offsets that slot; it never moves
+    // it to the vertical middle or grows past the reference width.
+    fx.setLocalRect({ x: 0, y: 9, w: 200, h: 20 })
+    assert.deepEqual(tick(4000), ['rect', 6, 0, 110, 8])
+    // wave/dots use their own 100px (max) centred strip; the band still comes
+    // from the configured style, exactly like the reference renderer.
+    fx.update({ position: 'wave' })
+    assert.deepEqual(tick(5000), ['rect', 115.19999999999999, 20, 89.60000000000001, 8])
+    fx.destroy()
+
+    const short = window.OrcaStatusFX.mount(hostFor(window, 200, 24), {
+      mode: 'uniform',
+      style: 'pulse',
+      state: 'working',
+      position: 'bottom',
+      thickness: 4,
+      preview: true,
+      animated: false
+    })
+    ctx.ops.length = 0
+    short._tick(6000)
+    assert.deepEqual(firstClip(), ['rect', 5, 16, 190, 8])
+    short.destroy()
   } finally {
     dom.window.close()
   }
