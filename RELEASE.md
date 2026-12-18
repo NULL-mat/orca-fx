@@ -1,13 +1,24 @@
-# FX for Orca 0.2.0 发布说明
+# FX for Orca 0.2.1 发布说明
 
-- 发布日期：2026-12-16
+- 发布日期：2026-12-18
 - 发布渠道：https://github.com/NULL-mat/orca-fx
 - 显示名：`FX for Orca`（产品别名 Orca FX）
-- 版本：`0.2.0`
+- 版本：`0.2.1`
 - Manifest id：`fx`（社区目录 ID：`null-mat.fx`）
 - 适用 Orca：`>= 1.4.310`
 - 运行时：Node.js `>= 22.13`（使用 Orca 自带运行时即可）
-- 发布状态：社区市场上架就绪版
+- 发布状态：社区市场更新版
+
+## 0.2.1 重点
+
+- **参考代码整合**：把运行时真正使用的皮肤渲染器与静谧背景纹理迁入正式结构（`panels/dashboard/skin-renderers/`、`assets/quiet-bg/dark/`），删除其余 `orca-*` 参考目录，新增 `docs/PROVENANCE.md` 记录来源；插件包降至约 22 MiB。
+- **状态栏/侧栏保真度**：还原参考引擎的 band 高度与高带分类、`local` 贴顶几何、面板缩略图的 demo 参数；参考引擎与仓库引擎在同一 clock 下 15 风格 × 6 位置 × 8 状态逐 Canvas 调用 0 差异，并新增几何回归测试。
+- **光标光效流畅度**：移除 30fps 上限、收紧跟随平滑；实机跟随延迟从 137–292ms 降到 60–128ms，同时修复热更新旧控制器、窗口恢复后 `inView` 卡死与孤儿画布叠加。
+- **静谧背景可见性**：深色 tone 增加 `brightness(1.4) saturate(1.2)` 的独立装饰层提亮（浅色 tone 不加滤镜），在保持克制色调的同时不再“看起来全黑”。
+- **修复**：`src/ui/agent-live.ts` 既有 `const` 重赋值崩溃（改 `let`，补回归测试）。
+- **文档**：README 增加 8 张真实面板 GIF（`docs/gifs/`）。
+
+## 0.2.0 重点
 
 ## 概述
 

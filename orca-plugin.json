@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "fx",
   "name": "FX for Orca",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "FX for Orca（Orca FX）：组件 UI 特效、动态光效、背景与本地用量遥测的 Orca 插件。",
   "author": {
     "name": "NULL-mat",

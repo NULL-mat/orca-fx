@@ -1,4 +1,4 @@
-# 社区市场上架说明（FX for Orca 0.2.0）
+# 社区市场上架说明（FX for Orca 0.2.1）
 
 本文记录 Orca 社区插件目录（Orca Community Plugins，`https://github.com/stablyai/orca-community-plugins.git`）的规则证据、选择的插件身份、资产要求、迁移注意事项与上架后步骤。
 
@@ -47,7 +47,7 @@
 | 社区目录 ID | `null-mat.fx` |
 | 本地开发键 | `local.fx` |
 | 仓库名 / URL | `orca-fx` / `https://github.com/NULL-mat/orca-fx` |
-| 版本 | `0.2.0` |
+| 版本 | `0.2.1` |
 | 许可证 | MIT |
 | 图标 | `assets/icon.png`（128×128，PNG，约 18 KB） |
 | 封面 | `assets/cover.png`（1600×1000，PNG，约 430 KB） |
@@ -67,12 +67,12 @@
 
 ## 上架 / 发布步骤（由协调者执行）
 
-1. 在公开仓库 `NULL-mat/orca-fx` 同步并推送 `0.2.0` 提交（仓库根目录平铺布局，保留仓库名与默认分支）。
+1. 在公开仓库 `NULL-mat/orca-fx` 同步并推送 `0.2.1` 提交（仓库根目录平铺布局，保留仓库名与默认分支）。
 2. 确认仓库 About 已有 `orca-plugin` topic（不修改其他 GitHub 设置）。
 3. 给发布提交打标签并推送：
    ```sh
-   git tag -a v0.2.0 -m v0.2.0
-   git push origin v0.2.0
+   git tag -a v0.2.1 -m v0.2.1
+   git push origin v0.2.1
    ```
 4. 等待社区目录索引器自动运行（通常 1 小时内），检查：
    - `https://orca.dev/plugins/NULL-mat/orca-fx`
@@ -84,7 +84,7 @@
 - `orca plugin validate .`：通过（`ok`，`local.fx 0.2.0 (trusted-worker)`）。
 - `orca plugin test .`：35 个测试文件、352 项测试全部通过。
 - `orca plugin inspect . --json`：通过（`ok: true`，100 个文件，约 4.19 MB）。本地开发用的 `node_modules/` 未提交，但 `inspect` 统计工作区全部文件；本地验证时需先暂时移出 `node_modules/`（或使用干净 clone），否则会触发 2000-entry 限制。
-- `orca plugin release-entry . --json`：提交后对 `HEAD` 运行，输出 `0.2.0` 发布条目（`commit`、`contentHash`、`minimumOrca`、`name`、贡献项、能力等）。
+- `orca plugin release-entry . --json`：提交后对 `HEAD` 运行，输出 `0.2.1` 发布条目（`commit`、`contentHash`、`minimumOrca`、`name`、贡献项、能力等）。
 
 > 目录索引器状态只能在推送新 tag 后由 `stablyai/orca-community-plugins` CI 刷新；当前公开 `status.json` 仍记录旧 `v0.1.0` 的 `reserved-name` 拒绝，因此本仓库不会在本地提交/推送前伪造 `listed` 状态。
 

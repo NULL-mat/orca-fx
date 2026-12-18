@@ -3,7 +3,7 @@
 <div align="center">
   <p><strong>面向 Orca 的组件 UI 特效、动态光效与本地用量遥测插件（产品别名 Orca FX）</strong></p>
   <p>
-    <a href="RELEASE.md"><img src="https://img.shields.io/badge/version-0.2.0-2563eb" height="20" alt="Version 0.2.0" /></a>
+    <a href="RELEASE.md"><img src="https://img.shields.io/badge/version-0.2.1-2563eb" height="20" alt="Version 0.2.1" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/NULL-mat/orca-fx?label=License&color=16a34a" height="20" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Orca-%3E%3D1.4.310-0f172a" height="20" alt="Orca >= 1.4.310" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
@@ -42,7 +42,7 @@ FX for Orca（Orca FX）是面向 Orca 的组件 UI 特效与界面增强插件�
 
 ## 发布状态
 
-- 当前版本：`0.2.0`
+- 当前版本：`0.2.1`
 - 发布说明：[RELEASE.md](RELEASE.md)
 - 适用：Orca `>= 1.4.310` / Node.js `>= 22.13`
 - 市场标识：manifest id `fx`，社区目录 ID `null-mat.fx`，显示名 `FX for Orca`
@@ -229,7 +229,7 @@ tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束�
 
 - manifest id 为 `fx`，显示名为 `FX for Orca`，publisher 由安装来源推导：社区目录安装键为 `null-mat.fx`，本地开发文件夹面板显示为 `local.fx`；仓库名仍为 `orca-fx`。
 - **身份变更说明**：从 `orca-fx` 改为 `fx` 会改变 Orca 中已安装/索引的插件身份（旧本地键 `local.orca-fx` → `local.fx`，社区目录键为 `null-mat.fx`），因此 Orca 自身的插件设置、审批与启用状态可能需要重新确认或会重置。插件自定义数据目录仍保留为 `%APPDATA%\orca\orca-fx`，并继续从旧 `agy-powertools` 目录迁移 `ui-config.json` / `ui-status.json` / 审计日志，现有配置与审计不会丢失。
-- 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准（当前 `0.2.0` / `>=1.4.310`）。
+- 版本、插件 id 与最低 Orca 版本以 `orca-plugin.json` 为准（当前 `0.2.1` / `>=1.4.310`）。
 - 市场元数据（`license` / `repository` / `author` / `icon` / `cover`）与仓库资产见 `orca-plugin.json`、`assets/`；上架规则证据与风险说明见 [docs/MARKETPLACE.md](docs/MARKETPLACE.md)。
 - 费用只对已知模型（Gemini 4 系列、Claude Opus/Sonnet 5.5）估算；未知模型显示 `—`，不会猜价。
 - `src/vendor/database.mjs` 与 `protobuf.mjs` 复制自 agy-powertools（MIT），见 `src/vendor/NOTICE.md`。
