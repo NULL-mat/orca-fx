@@ -84,11 +84,11 @@ test('registers exactly six namespaced quiet backgrounds with real dark and ligh
     const dark = assertWebp(entry.image, `${entry.key} dark`)
     const light = assertWebp(entry.lightImage, `${entry.key} light`)
     assert.notEqual(entry.image, entry.lightImage, `${entry.key} has a distinct light texture`)
-    // The dark payload is byte-for-byte the committed reference asset.
+    // The dark payload is byte-for-byte the committed asset.
     const source = readFileSync(
-      new URL(`../../orca-quiet-bg/textures/${entry.key}.webp`, import.meta.url)
+      new URL(`../../assets/quiet-bg/dark/${entry.key}.webp`, import.meta.url)
     )
-    assert.ok(dark.equals(source), `${entry.key} dark matches orca-quiet-bg`)
+    assert.ok(dark.equals(source), `${entry.key} dark matches assets/quiet-bg/dark`)
     assert.ok(light.length >= 5000)
     const assets = readQuietBgAssets()[entry.key]
     assert.equal(assets.dark, entry.image)

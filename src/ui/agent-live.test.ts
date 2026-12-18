@@ -253,6 +253,32 @@ test('writeUiLive writes parseable JSON atomically', () => {
   }
 })
 
+test('publisher trims the status history to the newest 500 entries', async () => {
+  const { root, env } = withRoot()
+  try {
+    const payload = {
+      agents: [{ sessionId: 'a', agent: 'claude', state: 'working', stateStartedAt: 100 }]
+    }
+    const publisher = publisherFor(payload, env, () => 5000)
+    for (let index = 0; index < 505; index += 1) {
+      await publisher.publishNow({
+        state: index % 2 === 0 ? 'working' : 'permission',
+        at: 1000 + index
+      })
+    }
+    const file = readLive(env)
+    assert.equal((file.history as unknown[]).length, 500)
+    assert.deepEqual((file.history as Array<Record<string, unknown>>).at(-1), {
+      state: 'working',
+      at: 1504
+    })
+    assert.equal(file.status, 'working')
+    publisher.dispose()
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('publisher records real status events, sessions and a 500-entry history', async () => {
   const { root, env } = withRoot()
   try {

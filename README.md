@@ -197,6 +197,8 @@ assets/icon.png                 # 128×128 插件图标（清单引用）
 assets/cover.png                # 1600×1000 16:10 封面（清单引用）
 docs/images/                    # 面板截图（文档使用）
 docs/MARKETPLACE.md             # 社区市场上架说明与规则证据
+docs/PROVENANCE.md              # 参考原型来源与归档说明
+assets/quiet-bg/dark/           # 六款深色背景纹理（浅色变体见 assets/quiet-bg/）
 skins.json                      # 可编辑的内置皮肤库（id / 名称 / 推荐遮罩 / data URL）
 src/worker.ts                   # activate: RPC、状态栏、UI 配置
 src/protocol.ts                 # 面板 <-> worker 类型
@@ -210,6 +212,7 @@ src/hooks/                      # 工具/终端审计、守卫规则、阶段时
 src/vendor/                     # 从 agy-powertools 复制的 Antigravity DB 解析器（MIT）
 panels/dashboard/index.html     # FX for Orca 单面板（特效/概览/请求/守卫/关于）
 panels/dashboard/visual.css      # 面板唯一样式源（内联样式已合并到这里）
+panels/dashboard/skin-renderers/ # 12 款程序化材质渲染器（面板预览与注入器共用）
 themes/                         # FX for Orca 石墨 / 纸张 应用主题
 terminal/                       # 同名终端配色
 tools/powertools-ui.css         # 主界面注入的 CSS

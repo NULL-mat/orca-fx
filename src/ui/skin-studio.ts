@@ -11,8 +11,8 @@
  *                        (V3 shared WebGL materials with a detailed Canvas 2D fallback)
  *
  * The drawing lives in `panels/dashboard/skin-studio.js` and the per-skin V2
- * renderers under `orca-skins-v2/renderers/`, classic scripts shared with the
- * injector and the gallery preview builder. This module owns
+ * renderers under `panels/dashboard/skin-renderers/`, classic scripts shared
+ * with the injector and the gallery preview builder. This module owns
  * only the configuration contract: defaults, bounded sanitisation, patch
  * merging and the flat UI -> engine mapping.
  *

@@ -24,14 +24,14 @@ type QuietEngineApi = {
 const engine = (globalThis as unknown as { OrcaQuietBG?: QuietEngineApi }).OrcaQuietBG
 
 export type QuietBackgroundEntry = QuietEngineTheme & {
-  /** Dark-theme WebP as a data URL, read from `orca-quiet-bg/textures`. */
+  /** Dark-theme WebP as a data URL, read from `assets/quiet-bg/dark`. */
   image: string
   /** Light-theme WebP derived from the same texture, as a data URL. */
   lightImage: string
 }
 
 const DARK_TEXTURE_DIR = fileURLToPath(
-  new URL('../../orca-quiet-bg/textures/', import.meta.url)
+  new URL('../../assets/quiet-bg/dark/', import.meta.url)
 )
 const LIGHT_TEXTURE_DIR = fileURLToPath(
   new URL('../../assets/quiet-bg/', import.meta.url)
@@ -75,7 +75,7 @@ function stampOf(file: string): string {
 
 /**
  * The six quiet presets with their real texture thumbnails. Dark textures
- * come from the committed `orca-quiet-bg/textures` library; light variants
+ * come from the committed `assets/quiet-bg/dark` library; light variants
  * are derived from the same pixels so the panel thumbnail always matches the
  * material the injector paints.
  */

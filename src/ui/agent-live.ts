@@ -379,7 +379,7 @@ export class AgentLivePublisher {
     const event = this.nextEvent
     this.nextEvent = null
     const withEvent = (base: UiLiveState): UiLiveState => {
-      const history = [...base.history]
+      let history = [...base.history]
       if (event) {
         const mapped = mapRawStatus(event.state)
         const last = history.at(-1)

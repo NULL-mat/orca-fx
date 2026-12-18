@@ -21,7 +21,7 @@ export const QUIET_BG_CATALOG = Object.freeze(
 export const QUIET_BG_IDS = Object.freeze(QUIET_BG_CATALOG.map((theme) => theme.id))
 
 const DARK_TEXTURE_DIR = fileURLToPath(
-  new URL('../orca-quiet-bg/textures/', import.meta.url)
+  new URL('../assets/quiet-bg/dark/', import.meta.url)
 )
 const LIGHT_TEXTURE_DIR = fileURLToPath(
   new URL('../assets/quiet-bg/', import.meta.url)
