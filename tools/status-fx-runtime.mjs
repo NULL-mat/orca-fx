@@ -55,7 +55,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   }
   const engine = window.OrcaStatusFX
   if (!engine) return
-  const VERSION = 'status-fx:1:${build}'
+  const VERSION = 'status-fx:2:${build}'
   let settings = ${JSON.stringify(settings)}
   const liveIn = ${JSON.stringify(live)}
   const existing = window.__powertoolsStatusFx
@@ -184,13 +184,14 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   })
   const sidebarOptions = () => {
     const base = baseOptions()
-    const uniform = settings.mode === 'uniform'
-    if (uniform) {
-      // The legacy palette keeps tinting uniform sidebar tracks.
-      const palette = Array.isArray(settings.paletteColors) ? settings.paletteColors : []
-      base.style = settings.sidebarStyle || 'particle'
-      base.color = settings.color || palette[0] || null
-    }
+    // The sidebar has its own style and position controls. The per-state
+    // mapping drives the status bar, not the session tracks: every session
+    // row keeps the chosen sidebar style, and the real per-session state only
+    // changes the animation intensity/colour through uniform mode.
+    const palette = Array.isArray(settings.paletteColors) ? settings.paletteColors : []
+    base.mode = 'uniform'
+    base.style = settings.sidebarStyle || 'particle'
+    base.color = settings.color || palette[0] || null
     base.position = settings.sidebarPosition || 'both'
     return base
   }
