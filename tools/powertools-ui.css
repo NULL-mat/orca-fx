@@ -1,0 +1,2359 @@
+/*
+ * Orca FX UI tweaks, injected over local CDP.
+ * Every rule is gated by data-powertools-* attributes on <html>, so removing the
+ * injector leaves Orca exactly as it was.
+ *
+ * Configurable values arrive as CSS custom properties from ui-inject.mjs:
+ *   --pt-compact-font-size / --pt-compact-line-height / --pt-compact-gap /
+ *   --pt-compact-paragraph-gap
+ *   --pt-bubble-color / --pt-bubble-opacity / --pt-bubble-border / --pt-bubble-text
+ *   --pt-beam-a/b/c / --pt-beam-speed / --pt-beam-width
+ *   --pt-sidebar-a/b/c
+ *
+ * Theme contract (verified against the Orca 1.4.310 renderer):
+ *   - --chat-* tokens live on :root / .native-chat-appearance.
+ *   - <html> carries .light / .dark; a chat pane may also pin
+ *     [data-native-chat-scheme="light" | "dark"].
+ *   - --orca-* and plain shadcn-style tokens (--ring, --primary, --background)
+ *     are the panel/main-window fallbacks. If Orca renames a token, the final
+ *     hard-coded value in each var() chain still renders.
+ *
+ * Feature detection: :has() (sidebar card beam) and color-mix() are present in
+ * Orca's Chromium. The tab-level [data-agent-activity-status] ring remains the
+ * fallback when :has() is unavailable. contrast-color() is progressively
+ * enhanced behind @supports; older builds keep the configured bubble ink.
+ */
+
+@property --pt-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* ---- theme tokens ------------------------------------------------------- */
+
+:root {
+  --pt-glow-strength: 70%;
+  --pt-bubble-shadow-alpha: 35%;
+  --pt-composer-glow-alpha: 22%;
+  --pt-sidebar-glow-alpha: 45%;
+  --pt-focus-ring: var(--chat-focus-ring, var(--ring, var(--orca-ring, #7c9cff)));
+  --pt-link: var(--chat-link, var(--text-link, var(--primary, #7c9cff)));
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
+  --pt-radius: var(--radius, var(--orca-radius, 0.625rem));
+}
+
+/* Orca usually omits .light on <html> in the main window (only .dark is
+   added), so "not dark" is the resilient light-theme selector. */
+html:not(.dark) {
+  --pt-glow-strength: 45%;
+  --pt-bubble-shadow-alpha: 18%;
+  --pt-composer-glow-alpha: 14%;
+  --pt-sidebar-glow-alpha: 30%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
+}
+
+html.dark {
+  --pt-glow-strength: 75%;
+  --pt-bubble-shadow-alpha: 42%;
+  --pt-composer-glow-alpha: 26%;
+  --pt-sidebar-glow-alpha: 50%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #0b0d12)));
+}
+
+/* A chat pane can pin its own scheme independently of <html>. Re-declare the
+   tokens on that wrapper so the glassy effects stay readable in both themes. */
+html[data-powertools-ui="on"] [data-native-chat-scheme="light"] {
+  --pt-glow-strength: 45%;
+  --pt-bubble-shadow-alpha: 18%;
+  --pt-composer-glow-alpha: 14%;
+  --pt-sidebar-glow-alpha: 30%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
+}
+
+html[data-powertools-ui="on"] [data-native-chat-scheme="dark"] {
+  --pt-glow-strength: 75%;
+  --pt-bubble-shadow-alpha: 42%;
+  --pt-composer-glow-alpha: 26%;
+  --pt-sidebar-glow-alpha: 50%;
+  --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #0b0d12)));
+}
+
+/* ---- compact transcript ------------------------------------------------- */
+
+html[data-powertools-compact="on"] :is(.native-chat-appearance, [data-native-chat-root]) {
+  --chat-font-size: var(--pt-compact-font-size, 13px) !important;
+  --chat-line-height: var(--pt-compact-line-height, 1.3) !important;
+  --chat-prose-line-height: var(--pt-compact-line-height, 1.3) !important;
+}
+
+html[data-powertools-compact="on"]
+  :is(.native-chat-appearance, [data-native-chat-root])
+  :is(.native-chat-markdown, textarea, [contenteditable="true"]) {
+  font-weight: var(--pt-compact-font-weight, 400) !important;
+}
+
+html[data-powertools-compact="on"]
+  :is(.native-chat-appearance, [data-native-chat-root])
+  :is(code, pre) {
+  font-size: var(--pt-compact-code-font-size, 12px) !important;
+}
+
+html[data-powertools-compact="on"] [data-native-chat-transcript-column] {
+  gap: var(--pt-compact-gap, 4px) !important;
+}
+
+html[data-powertools-compact="on"] [data-native-chat-transcript-column] > * {
+  gap: var(--pt-compact-gap, 4px) !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-transcript-inset {
+  padding-top: 14px !important;
+  padding-bottom: 20px !important;
+}
+
+html[data-powertools-compact="on"] [data-native-chat-message-author] {
+  margin-top: calc(var(--pt-compact-gap, 4px) * -0.5) !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown p {
+  margin-top: var(--pt-compact-paragraph-gap, 0.25em) !important;
+  margin-bottom: var(--pt-compact-paragraph-gap, 0.25em) !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown ul,
+html[data-powertools-compact="on"] .native-chat-markdown ol {
+  margin-top: var(--pt-compact-paragraph-gap, 0.2em) !important;
+  margin-bottom: var(--pt-compact-paragraph-gap, 0.2em) !important;
+}
+
+/* Typography polish inside the opt-in compact mode: headings and tables keep
+   their hierarchy without the default generous block spacing. */
+html[data-powertools-compact="on"] .native-chat-markdown :is(h1, h2, h3, h4) {
+  margin-top: calc(var(--pt-compact-paragraph-gap, 0.25em) * 1.6) !important;
+  margin-bottom: calc(var(--pt-compact-paragraph-gap, 0.25em) * 0.8) !important;
+  line-height: 1.25 !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown table {
+  border-collapse: collapse !important;
+  font-size: var(--pt-compact-code-font-size, 12px) !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown :is(th, td) {
+  padding: 0.2em 0.5em !important;
+}
+
+html[data-powertools-compact="on"] .native-chat-markdown :is(blockquote, pre) {
+  margin-block: var(--pt-compact-paragraph-gap, 0.25em) !important;
+}
+
+/* ---- user message bubble ------------------------------------------------ */
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  /* Estimate the colour actually seen: the configured tint composited over
+     the chat canvas. contrast-color() (below) uses this for readable ink. */
+  --pt-bubble-surface: color-mix(
+    in srgb,
+    var(--pt-bubble-color, var(--chat-link, #2563eb)) var(--pt-bubble-opacity, 35%),
+    var(--pt-canvas)
+  );
+  --pt-bubble-ink: var(--pt-bubble-text, #ffffff);
+  max-width: 88% !important;
+  min-width: 0;
+  overflow-wrap: anywhere !important;
+  border: 1px solid var(--pt-bubble-border, transparent) !important;
+  border-radius: 14px !important;
+  color: var(--pt-bubble-ink) !important;
+  background: linear-gradient(
+      135deg,
+      color-mix(
+        in srgb,
+        var(--pt-bubble-color, var(--chat-link, #2563eb)) var(--pt-bubble-opacity, 35%),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        var(--pt-bubble-color, var(--chat-link, #2563eb))
+          calc(var(--pt-bubble-opacity, 35%) * 0.65),
+        transparent
+      )
+    )
+    !important;
+  box-shadow:
+    0 4px 18px
+      color-mix(
+        in srgb,
+        var(--pt-bubble-color, var(--chat-link, #2563eb))
+          var(--pt-bubble-shadow-alpha, 35%),
+        transparent
+      ),
+    0 0 0 1px var(--pt-bubble-border, transparent) !important;
+}
+
+/* Fallback ink when contrast-color() is unavailable: a translucent bubble over
+   a light canvas is pale, so dark ink is the safe choice; dark canvases keep
+   the injector's luminance-derived --pt-bubble-text. */
+html:not(.dark)[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--chat-source-foreground, var(--foreground, #111827));
+}
+
+html.dark[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--pt-bubble-text, #ffffff);
+}
+
+html[data-powertools-ui="on"][data-powertools-bubble="on"]
+  [data-native-chat-scheme="light"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--chat-source-foreground, var(--foreground, #111827));
+}
+
+html[data-powertools-ui="on"][data-powertools-bubble="on"]
+  [data-native-chat-scheme="dark"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"] {
+  --pt-bubble-ink: var(--pt-bubble-text, #ffffff);
+}
+
+/* Progressive enhancement: pick black or white from the composited surface,
+   so 0-100% opacity and both themes stay legible without JS. */
+@supports (color: contrast-color(red)) {
+  html[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"],
+  html:not(.dark)[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"],
+  html.dark[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"],
+  html[data-powertools-ui="on"][data-powertools-bubble="on"]
+    [data-native-chat-scheme]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"] {
+    --pt-bubble-ink: contrast-color(var(--pt-bubble-surface, #2563eb));
+  }
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  * {
+  color: var(--pt-bubble-ink) !important;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  a {
+  color: inherit !important;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  a:hover {
+  text-decoration-color: currentColor;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  :is(code, pre) {
+  color: inherit !important;
+  border: 1px solid color-mix(in srgb, var(--pt-bubble-ink) 18%, transparent) !important;
+  border-radius: 5px !important;
+  background: color-mix(in srgb, var(--pt-bubble-ink) 14%, transparent) !important;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  code {
+  padding: 0.05em 0.3em;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  pre {
+  max-width: 100%;
+  padding: 6px 8px;
+  overflow-x: auto;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  pre
+  code {
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  ::selection {
+  color: var(--pt-bubble-ink) !important;
+  background: color-mix(
+    in srgb,
+    var(--pt-bubble-color, var(--chat-link, #2563eb)) 38%,
+    transparent
+  );
+}
+
+html[data-powertools-bubble="on"]
+  [data-native-chat-message-author="user"]
+  [class*="bg-chat-user-surface"]
+  a:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--pt-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+/* ---- composer beam while the person types -------------------------------- */
+
+/*
+ * The composer border is a composable system, not one fixed gradient:
+ *   data-powertools-beam-motion    rotate | alternate | breathe | wave | sparkle | static
+ *   data-powertools-beam-form      wide | thin | short | multi
+ *   data-powertools-beam-quality   smooth | glow | particle | pixel | mixed
+ *   data-powertools-beam-theme     colour ramp only (--pt-beam-a/b/c)
+ *   data-powertools-beam-end       off | fade | sweep | dissipate
+ *   data-powertools-beam-direction cw | ccw
+ *   data-powertools-beam-trigger   content | focus | always | working
+ *   data-powertools-beam-success   standalone green/teal sweep (loops while on)
+ *
+ * Colour never depends on motion, form or quality: any combination is valid.
+ * Pixel, particle and mixed add a canvas overlay from ui-inject.mjs, while the
+ * CSS ring stays as the base (and as the reduced-motion fallback).
+ */
+
+html[data-powertools-composer="on"] .native-chat-composer-card {
+  position: relative;
+  /* The card sets [contain:paint], which clips the outer beam. Keep layout and
+     style containment, but let the outer ring paint. */
+  contain: layout style !important;
+  overflow: visible !important;
+  /* Remove Orca's light composer outline/surface shadow so only the typing
+     beam paints; the dark composer surface itself is left alone. */
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transition: box-shadow 160ms ease;
+  /* Base ring alpha; the quality rules below lower or hide it. */
+  --pt-beam-alpha: 1;
+  /* Form resolves the ringing width/length; motion/quality/direction swap the
+     variables the always-present ring consumes. No variant rule has to beat
+     the trigger gate's :has() specificity, which is why these are variables
+     instead of direct declarations on ::before. */
+  --pt-beam-render-width: var(--pt-beam-width, 2px);
+  --pt-beam-render-length: var(--pt-beam-length, 120deg);
+  --pt-beam-filter: brightness(var(--pt-beam-brightness, 1))
+    drop-shadow(
+      0 0 calc(var(--pt-beam-glow, 45) * 0.12px)
+        color-mix(
+          in srgb,
+          var(--pt-beam-a, var(--pt-link, #7c9cff)) 70%,
+          transparent
+        )
+    );
+  --pt-beam-anim-name: pt-beam-rotate;
+  --pt-beam-anim-duration: calc(3.5s / var(--pt-beam-speed, 1));
+  --pt-beam-anim-timing: linear;
+  --pt-beam-anim-direction: normal;
+  /* Resting state once the trigger stops. The end option controls how long the
+     transition takes (0ms for `off`) and, for dissipate, the resting filter. */
+  --pt-beam-rest-opacity: 0;
+  --pt-beam-rest-filter: var(--pt-beam-filter);
+  --pt-beam-end-ms: 0ms;
+  /* Flipped to 1 by the active trigger gate. The idle rules multiply their
+     target opacity by it, so an idle rule cannot keep the beam lit after the
+     trigger stopped matching. */
+  --pt-beam-active: 0;
+}
+
+html[data-powertools-composer="on"] .native-chat-composer-card:focus-visible {
+  outline: none !important;
+}
+
+/* Quality: pixel is drawn on the canvas only; particle/mixed keep a faint base
+   so the effect still reads when the canvas is unavailable. */
+html[data-powertools-composer="on"][data-powertools-beam-quality="smooth"]
+  .native-chat-composer-card {
+  --pt-beam-alpha: 1;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-quality="pixel"]
+  .native-chat-composer-card {
+  --pt-beam-alpha: 0;
+}
+
+/* Canvas unavailable (reduced motion, no 2D context, not discovered yet):
+   keep a visible pixel-ish ring instead of turning the composer border off. */
+html[data-powertools-composer="on"][data-powertools-beam-quality="pixel"]:not(
+    [data-powertools-beam-canvas="on"]
+  )
+  .native-chat-composer-card {
+  --pt-beam-alpha: 0.55;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-quality="particle"]
+  .native-chat-composer-card {
+  --pt-beam-alpha: 0.42;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-quality="mixed"]
+  .native-chat-composer-card {
+  --pt-beam-alpha: 0.9;
+}
+
+/* Form: thin halves the ring, short shortens the highlight, multi adds bands. */
+html[data-powertools-composer="on"][data-powertools-beam-form="thin"]
+  .native-chat-composer-card {
+  --pt-beam-render-width: max(1px, calc(var(--pt-beam-width, 2px) * 0.5));
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-form="short"]
+  .native-chat-composer-card {
+  --pt-beam-render-length: calc(var(--pt-beam-length, 120deg) * 0.45);
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-form="wide"]
+  .native-chat-composer-card {
+  --pt-beam-render-width: var(--pt-beam-width, 2px);
+  --pt-beam-render-length: var(--pt-beam-length, 120deg);
+}
+
+/* Multi: three short bands 120deg apart, so it reads as separate segments
+   instead of the single wide highlight. */
+html[data-powertools-composer="on"][data-powertools-beam-form="multi"]
+  .native-chat-composer-card::before {
+  --pt-beam-render-width: var(--pt-beam-width, 2px);
+  --pt-beam-render-length: var(--pt-beam-length, 120deg);
+  background: conic-gradient(
+    from var(--pt-angle),
+    transparent 0deg,
+    var(--pt-beam-a, var(--pt-link, #7c9cff))
+      calc(var(--pt-beam-length, 120deg) * 0.1),
+    var(--pt-beam-b, var(--chat-unread, var(--pt-link, #c084fc)))
+      calc(var(--pt-beam-length, 120deg) * 0.2),
+    transparent calc(var(--pt-beam-length, 120deg) * 0.3),
+    transparent 120deg,
+    var(--pt-beam-b, var(--chat-unread, var(--pt-link, #c084fc)))
+      calc(120deg + var(--pt-beam-length, 120deg) * 0.1),
+    var(--pt-beam-c, var(--primary, #22d3ee))
+      calc(120deg + var(--pt-beam-length, 120deg) * 0.2),
+    transparent calc(120deg + var(--pt-beam-length, 120deg) * 0.3),
+    transparent 240deg,
+    var(--pt-beam-c, var(--primary, #22d3ee))
+      calc(240deg + var(--pt-beam-length, 120deg) * 0.1),
+    var(--pt-beam-a, var(--pt-link, #7c9cff))
+      calc(240deg + var(--pt-beam-length, 120deg) * 0.2),
+    transparent calc(240deg + var(--pt-beam-length, 120deg) * 0.3),
+    transparent 360deg
+  );
+}
+
+/* Full loop for the non-travel motions: wide/short outlines should read as a
+   complete frame, not as a half-lit arc. */
+html[data-powertools-composer="on"][data-powertools-beam-motion="breathe"][data-powertools-beam-form="wide"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-motion="breathe"][data-powertools-beam-form="short"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-motion="sparkle"][data-powertools-beam-form="wide"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-motion="sparkle"][data-powertools-beam-form="short"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-motion="static"][data-powertools-beam-form="wide"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-motion="static"][data-powertools-beam-form="short"]
+  .native-chat-composer-card::before {
+  background: conic-gradient(
+    from var(--pt-angle),
+    var(--pt-beam-a, var(--pt-link, #7c9cff)) 0deg,
+    var(--pt-beam-b, var(--chat-unread, var(--pt-link, #c084fc))) 120deg,
+    var(--pt-beam-c, var(--primary, #22d3ee)) 240deg,
+    var(--pt-beam-a, var(--pt-link, #7c9cff)) 360deg
+  );
+}
+
+/* Active trigger gate: the soft outer glow ring. */
+html[data-powertools-composer="on"][data-powertools-beam-trigger="always"]
+  .native-chat-composer-card,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="content"][data-powertools-composer-typing="on"]
+  .native-chat-composer-card,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="focus"]
+  .native-chat-composer-card:has(
+    [data-native-chat-prompt-editor="true"]:focus
+  ),
+html[data-powertools-composer="on"][data-powertools-beam-trigger="working"]:has(
+    [data-native-chat-working="true"]
+  )
+  .native-chat-composer-card {
+  box-shadow:
+    0 0 0 1px
+      color-mix(
+        in srgb,
+        var(--pt-beam-a, var(--pt-link, #7c9cff)) 45%,
+        transparent
+      ),
+    0 0 calc(var(--pt-beam-glow, 45) * 0.42px)
+      color-mix(
+        in srgb,
+        var(--pt-beam-b, var(--pt-link, #c084fc))
+          var(--pt-composer-glow-alpha, 22%),
+        transparent
+      )
+    !important;
+}
+
+/* The moving highlight: a local core with a fading tail along the rounded
+   border. --pt-angle is a registered <angle>, so only the gradient rotates.
+   The pseudo-element always exists while the beam feature is on and rests at
+   opacity 0, so the end effect can transition it out when the trigger stops
+   (a CSS-only fade is impossible if removing the trigger also removes the
+   element). Motion is only attached by the active gate, so a resting ring
+   costs no frames and cannot be kept visible by a paused keyframe. */
+html[data-powertools-composer="on"] .native-chat-composer-card::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--pt-beam-render-width, var(--pt-beam-width, 2px)) * -1);
+  z-index: 1;
+  padding: var(--pt-beam-render-width, var(--pt-beam-width, 2px));
+  border-radius: inherit;
+  /* The gradient is built here, not in a card-level variable: custom
+     properties are substituted where they are declared, so a card-level
+     gradient would freeze --pt-angle and stop the rotation. */
+  background: conic-gradient(
+    from var(--pt-angle),
+    transparent 0deg,
+    var(--pt-beam-a, var(--pt-link, #7c9cff))
+      calc(var(--pt-beam-render-length, 120deg) * 0.16),
+    var(--pt-beam-b, var(--chat-unread, var(--pt-link, #c084fc)))
+      calc(var(--pt-beam-render-length, 120deg) * 0.5),
+    var(--pt-beam-c, var(--primary, #22d3ee))
+      var(--pt-beam-render-length, 120deg),
+    transparent
+      calc(
+        var(--pt-beam-render-length, 120deg) + var(--pt-beam-trail, 60) * 0.5deg
+      )
+      360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--pt-beam-rest-opacity, 0);
+  filter: var(--pt-beam-rest-filter, var(--pt-beam-filter));
+  /* Motion is attached only while the trigger is active. Keeping it here
+     would let a paused breathe/sparkle keyframe override the resting opacity,
+     so the beam never actually faded out. */
+  animation: none;
+  transition:
+    opacity var(--pt-beam-end-ms, 0ms) ease,
+    filter var(--pt-beam-end-ms, 0ms) ease;
+  pointer-events: none;
+}
+
+/* Active trigger gate: the ring turns on and the animation resumes. */
+html[data-powertools-composer="on"][data-powertools-beam-trigger="always"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="content"][data-powertools-composer-typing="on"]
+  .native-chat-composer-card::before,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="focus"]
+  .native-chat-composer-card:has(
+    [data-native-chat-prompt-editor="true"]:focus
+  )::before,
+html[data-powertools-composer="on"][data-powertools-beam-trigger="working"]:has(
+    [data-native-chat-working="true"]
+  )
+  .native-chat-composer-card::before {
+  opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity, 0.8));
+  filter: var(--pt-beam-filter);
+  --pt-beam-active: 1;
+  animation: var(--pt-beam-anim-name) var(--pt-beam-anim-duration)
+    var(--pt-beam-anim-timing) var(--pt-beam-anim-direction) infinite;
+  animation-play-state: running;
+}
+
+/* ---- beam motion -------------------------------------------------------- */
+
+/* Motion only swaps the animation variables the ring consumes, so it applies
+   for every trigger (including the :has()-heavy focus/working gates). */
+html[data-powertools-composer="on"][data-powertools-beam-motion="rotate"]
+  .native-chat-composer-card {
+  --pt-beam-anim-name: pt-beam-rotate;
+  --pt-beam-anim-timing: linear;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-motion="static"]
+  .native-chat-composer-card {
+  --pt-beam-anim-name: none;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-motion="alternate"]
+  .native-chat-composer-card {
+  --pt-beam-anim-name: pt-beam-alternate;
+  --pt-beam-anim-duration: calc(6s / var(--pt-beam-speed, 1));
+  --pt-beam-anim-direction: alternate;
+  --pt-beam-anim-timing: ease-in-out;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-motion="breathe"]
+  .native-chat-composer-card {
+  --pt-beam-anim-name: pt-beam-breathe;
+  --pt-beam-anim-duration: calc(2.6s / var(--pt-beam-speed, 1));
+  --pt-beam-anim-timing: ease-in-out;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-motion="wave"]
+  .native-chat-composer-card {
+  --pt-beam-anim-name: pt-beam-wave;
+  --pt-beam-anim-duration: calc(3s / var(--pt-beam-speed, 1));
+  --pt-beam-anim-timing: linear;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-motion="sparkle"]
+  .native-chat-composer-card {
+  --pt-beam-anim-name: pt-beam-sparkle;
+  --pt-beam-anim-duration: calc(1.8s / var(--pt-beam-speed, 1));
+  --pt-beam-anim-timing: steps(6, end);
+}
+
+/* Direction is independent from motion. `alternate` needs its own reverse. */
+html[data-powertools-composer="on"][data-powertools-beam-direction="ccw"][data-powertools-beam-motion="alternate"]
+  .native-chat-composer-card {
+  --pt-beam-anim-direction: alternate-reverse;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-direction="ccw"]
+  .native-chat-composer-card {
+  --pt-beam-anim-direction: reverse;
+}
+
+/* ---- beam quality ------------------------------------------------------- */
+
+html[data-powertools-composer="on"][data-powertools-beam-quality="glow"]
+  .native-chat-composer-card {
+  --pt-beam-filter: brightness(calc(var(--pt-beam-brightness, 1) * 1.12)) blur(0.4px)
+    drop-shadow(
+      0 0 calc(var(--pt-beam-glow, 45) * 0.34px)
+        color-mix(in srgb, var(--pt-beam-b, #c084fc) 76%, transparent)
+    )
+    drop-shadow(
+      0 0 calc(var(--pt-beam-glow, 45) * 0.62px)
+        color-mix(in srgb, var(--pt-beam-c, #22d3ee) 44%, transparent)
+    );
+}
+
+/* ---- beam end ----------------------------------------------------------- */
+
+/*
+ * `beam-end` has two jobs:
+ *   - when the trigger stops, the always-present ring transitions out using
+ *     --pt-beam-end-ms (a real fade/dissipate; `off` removes it instantly);
+ *   - while content is still present but the person stopped typing (idle), the
+ *     idle rules below apply the same style when 空闲淡出 (beamIdleFade) is on.
+ * A sweep cannot be restarted from a selector that stopped matching, so an
+ * exit sweep is a 900ms fade; the actual sweep-out animation runs on idle.
+ */
+html[data-powertools-composer="on"][data-powertools-beam-end="fade"]
+  .native-chat-composer-card {
+  --pt-beam-end-ms: 420ms;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-end="dissipate"]
+  .native-chat-composer-card {
+  --pt-beam-end-ms: 620ms;
+  --pt-beam-rest-filter: blur(2px);
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-end="sweep"]
+  .native-chat-composer-card {
+  --pt-beam-end-ms: 900ms;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-end="off"]
+  .native-chat-composer-card {
+  --pt-beam-end-ms: 0ms;
+}
+
+/* `off` leaves the ring fully lit while idle, so it intentionally has no rule
+   here: the active trigger rule stays in effect. */
+html[data-powertools-composer="on"][data-powertools-composer-typing="on"][data-powertools-composer-idle="on"][data-powertools-beam-idle-fade="on"][data-powertools-beam-end="fade"]
+  .native-chat-composer-card::before {
+  /* Stop breathe/sparkle from animating opacity past the idle level. */
+  animation: none;
+  opacity: calc(
+    var(--pt-beam-alpha) * var(--pt-beam-opacity, 0.8) * 0.22 *
+      var(--pt-beam-active, 0)
+  );
+}
+
+html[data-powertools-composer="on"][data-powertools-composer-typing="on"][data-powertools-composer-idle="on"][data-powertools-beam-idle-fade="on"][data-powertools-beam-end="dissipate"]
+  .native-chat-composer-card::before {
+  animation: none;
+  opacity: 0;
+  filter: blur(2px);
+}
+
+html[data-powertools-composer="on"][data-powertools-composer-typing="on"][data-powertools-composer-idle="on"][data-powertools-beam-idle-fade="on"][data-powertools-beam-end="sweep"]
+  .native-chat-composer-card::before {
+  animation: pt-beam-sweep-out calc(900ms * var(--pt-beam-active, 0))
+    cubic-bezier(0.6, 0, 0.2, 1) forwards;
+}
+
+/* ---- green sweep (always on; not tied to app state) ---------------------- */
+
+html[data-powertools-composer="on"][data-powertools-beam-success="on"]
+  .native-chat-composer-card::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--pt-beam-render-width, var(--pt-beam-width, 2px)) * -1);
+  z-index: 2;
+  padding: var(--pt-beam-render-width, var(--pt-beam-width, 2px));
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    #34d399 46%,
+    #22d3ee 52%,
+    #a7f3d0 58%,
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  animation: pt-beam-success 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+html[data-powertools-composer="on"]
+  [data-native-chat-prompt-editor="true"]:focus-visible {
+  outline: none !important;
+}
+
+/* The canvas overlay for the particle/pixel/mixed qualities. It is created by
+   ui-inject.mjs, never by the stylesheet, and only paints near the border. */
+.pt-beam-canvas {
+  position: fixed;
+  z-index: 2147483000;
+  display: block;
+  pointer-events: none;
+}
+
+/* When the shared canvas engine owns the beam, the conic ring and its card
+   box-shadow are the fallback only. Hide both so one border never shows two
+   independent beams (and so glow follows the canvas head, not a static halo).
+   The canvas toggle is published only after a mount succeeds, so a missing
+   2D context still leaves the CSS ring visible. */
+html[data-powertools-composer="on"][data-powertools-beam-canvas="on"][data-powertools-beam-quality][data-powertools-beam-trigger]
+  .native-chat-composer-card::before {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+html[data-powertools-composer="on"][data-powertools-beam-canvas="on"][data-powertools-beam-quality][data-powertools-beam-trigger]
+  .native-chat-composer-card {
+  box-shadow: none !important;
+}
+
+/* ---- composer skin ------------------------------------------------------ */
+
+html[data-powertools-skin="on"] .native-chat-composer-card {
+  background-color: var(--chat-composer-surface, var(--pt-canvas, #111827)) !important;
+  /* A theme-coloured veil keeps the composer's text readable over the image;
+     the image itself comes from the built-in preset or a custom data URL. */
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-skin-veil, 35%), transparent),
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-skin-veil, 35%), transparent)
+    ),
+    var(--pt-skin-image, none) !important;
+  background-size: cover, cover !important;
+  background-position: center, center !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-origin: border-box !important;
+}
+
+/* ---- procedural skin studio -------------------------------------------- */
+
+/*
+ * Every procedural skin (frosted crystal, aurora glass, liquid metal, pixel
+ * neon) paints into the same canvas child, not a background image.
+ * `isolation: isolate` makes the composer a stacking context so a z-index:-1
+ * child paints above the card's own background and below its text and
+ * buttons. The runtime sets the bitmap size, tracks the card rect and removes
+ * the canvas on dispose.
+ */
+html[data-powertools-crystal="on"] .native-chat-composer-card {
+  position: relative;
+  isolation: isolate;
+}
+
+.pt-crystal-canvas,
+.pt-skin-studio-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* ---- frost & snow ------------------------------------------------------ */
+
+/*
+ * A fixed canvas on <body>, not a child of the composer: the deposit follows
+ * the rounded card, while the micro-snow field extends above it without being
+ * clipped by the card's paint containment. It is decorative only, so it never
+ * changes layout or captures a pointer.
+ */
+.pt-frost-snow-canvas {
+  position: fixed;
+  z-index: 2147483000;
+  display: block;
+  pointer-events: none;
+}
+
+/* ---- app background ----------------------------------------------------- */
+
+/*
+ * Orca paints several opaque shells (app frame, titlebar, sidebar, workspace
+ * content, chat panes and status bar), so painting only body or only the chat
+ * canvas leaves most of the window unchanged. The "both" scope is the
+ * whole-window mode: the image goes on body while those shells become
+ * transparent. "chat" and "sidebar" keep the image on the single surface and
+ * also clear the chat pane's own opaque layer so the image is actually visible.
+ *
+ * Static only: no animation, filter or blur, so scrolling and occlusion stay
+ * unaffected.
+ */
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  body {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-bg-veil, 55%), transparent),
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-bg-veil, 55%), transparent)
+    ),
+    var(--pt-bg-image, none) !important;
+  background-size: cover, cover !important;
+  background-position: center, center !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-attachment: fixed, fixed !important;
+}
+
+html[data-powertools-background="on"][data-powertools-background-scope="chat"]
+  .native-chat-appearance,
+html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
+  [data-sidebar-content-shell],
+html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
+  #workspace-list-region,
+html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
+  [data-right-sidebar-panel-card],
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-shell-card],
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  .titlebar-left,
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  nav.bg-worktree-sidebar,
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-sidebar-content-shell],
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  #workspace-list-region,
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-right-sidebar-panel-card],
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-workspace-shell-content],
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-orca-status-bar] {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-bg-veil, 55%), transparent),
+      color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-bg-veil, 55%), transparent)
+    ),
+    var(--pt-bg-image, none) !important;
+  background-size: cover, cover !important;
+  background-position: center, center !important;
+  background-repeat: no-repeat, no-repeat !important;
+}
+
+/* Native right-sidebar panels (agent history, explorer, board...) paint their
+   own bg-sidebar surface inside the transparent card. Clear it so the window
+   background is visible for those panels too. */
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-right-sidebar-panel-card] :is(.bg-sidebar, .bg-app-canvas),
+html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
+  [data-right-sidebar-panel-card] :is(.bg-sidebar, .bg-app-canvas) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+/* Inner layers stay transparent so the surface image above shows through. */
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  .tab-group-canvas,
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  .native-chat-appearance,
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  .native-chat-appearance .bg-chat-pane,
+html[data-powertools-background="on"][data-powertools-background-scope="chat"]
+  .native-chat-appearance .bg-chat-pane {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Sticky project/settings rows and the active session card paint their own
+   solid worktree-sidebar colour above the sidebar image. Clear those local
+   surfaces too; the sidebar image remains behind the text. */
+html[data-powertools-background="on"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-sidebar-content-shell] :is(.sticky.bg-worktree-sidebar, .sticky.bg-worktree-sidebar .bg-worktree-sidebar),
+html[data-powertools-background="on"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-worktree-card-surface][data-worktree-card-active] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* ---- quiet background layer --------------------------------------------- */
+
+/*
+ * Quiet presets (graphite, sage, moon, coffee, ink, silk) paint through one
+ * owned decoration layer instead of repeating the image on every shell. The
+ * layer is a negative-z child of an isolated host, so it sits above the
+ * host's own background and below every child: no layout, text opacity or
+ * stacking order of interactive content is touched.
+ *
+ * Static by default: the optional slow light drift is a single 26 s CSS
+ * animation (paused off-screen, disabled under reduced motion). No bitmap
+ * surface, GPU shader or JS frame loop runs for the background.
+ */
+.orca-quiet-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  contain: paint;
+  background-color: var(--oq-base, #1d1e20);
+  background-image: var(--oq-image, none);
+  background-size: cover;
+  background-position: var(--oq-position, center);
+  background-repeat: no-repeat;
+}
+
+.orca-quiet-bg-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 5%), transparent 58%);
+}
+
+.orca-quiet-bg-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--oq-mask-color, #0f1113);
+  opacity: var(--oq-mask, 0.35);
+}
+
+.orca-quiet-bg-layer[data-motion="true"]::before {
+  opacity: 0.12;
+  animation: oq-quiet-breathe 26s ease-in-out infinite alternate;
+}
+
+.orca-quiet-bg-layer[data-tone="light"][data-motion="true"]::before {
+  background: radial-gradient(ellipse at 88% 94%, rgb(255 255 255 / 22%), transparent 58%);
+}
+
+.orca-quiet-bg-layer[data-visible="false"]::before {
+  animation-play-state: paused;
+}
+
+.orca-quiet-bg-layer[hidden] {
+  display: none !important;
+}
+
+/*
+ * The reference textures are authored for their own demo canvas and carry
+ * only 3-10 units of local contrast over a 25-45 mean. On Orca's near-black
+ * shell that reads as a flat black once the veil is applied. Lift the dark
+ * rendition only: light textures already sit at ~230 and would clip to white.
+ * The gain is presentation-only; it touches no layout, text or pointer.
+ */
+.orca-quiet-bg-layer[data-tone="dark"] {
+  filter: brightness(1.4) saturate(1.2);
+}
+
+@keyframes oq-quiet-breathe {
+  from {
+    opacity: 0.12;
+  }
+
+  to {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orca-quiet-bg-layer::before {
+    animation: none !important;
+  }
+}
+
+/*
+ * The legacy image mode above paints the image on every shell. In layer mode
+ * those shells instead become transparent so the single layer shows through.
+ * Only backgrounds change; no box model, layout, spacing or text colour is
+ * modified.
+ */
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]
+  body {
+  background-image: none !important;
+}
+
+/* The workspace wrapper paints its own opaque ::before sheet behind the pane
+   grid. Clear it in whole-window mode so the quiet layer shows through. */
+html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
+  [data-workspace-shell-content]::before {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Settings is a separate native route inside the same window; let the layer
+   show behind its sidebar and content while the setting cards stay opaque. */
+html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
+  :is(.settings-view-shell, [data-settings-sidebar], [data-settings-card]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
+  :is(
+    [data-shell-card],
+    .titlebar-left,
+    nav.bg-worktree-sidebar,
+    [data-sidebar-content-shell],
+    #workspace-list-region,
+    [data-right-sidebar-panel-card],
+    [data-workspace-shell-content],
+    [data-orca-status-bar],
+    .tab-group-canvas,
+    [data-shell-top-strip],
+    .native-chat-appearance,
+    .native-chat-appearance .bg-chat-pane,
+    [data-composer-field]
+  ) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="chat"]
+  )
+  .native-chat-appearance .bg-chat-pane,
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-right-sidebar-panel-card] :is(.bg-sidebar, .bg-app-canvas),
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-sidebar-content-shell]
+  :is(.sticky.bg-worktree-sidebar, .sticky.bg-worktree-sidebar .bg-worktree-sidebar),
+html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="sidebar"]
+  )
+  [data-worktree-card-surface][data-worktree-card-active] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+@keyframes pt-spin {
+  to {
+    --pt-angle: 360deg;
+  }
+}
+
+/* Composer beam motion. Only the registered angle, opacity, transform and
+   filter animate, so the browser never re-lays-out the composer. */
+@keyframes pt-beam-rotate {
+  to {
+    --pt-angle: 360deg;
+  }
+}
+
+@keyframes pt-beam-alternate {
+  from {
+    --pt-angle: 0deg;
+  }
+
+  to {
+    --pt-angle: 360deg;
+  }
+}
+
+@keyframes pt-beam-breathe {
+  0%,
+  100% {
+    opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity) * 0.4);
+    transform: scale(0.998);
+  }
+
+  50% {
+    opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity));
+    transform: scale(1.002);
+  }
+}
+
+@keyframes pt-beam-wave {
+  0% {
+    --pt-angle: 0deg;
+    filter: brightness(var(--pt-beam-brightness, 1)) saturate(1);
+  }
+
+  50% {
+    filter: brightness(calc(var(--pt-beam-brightness, 1) * 1.35)) saturate(1.4);
+  }
+
+  100% {
+    --pt-angle: 360deg;
+    filter: brightness(var(--pt-beam-brightness, 1)) saturate(1);
+  }
+}
+
+@keyframes pt-beam-sparkle {
+  0%,
+  100% {
+    opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity) * 0.32);
+  }
+
+  25% {
+    opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity));
+  }
+
+  50% {
+    opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity) * 0.55);
+  }
+
+  75% {
+    opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity));
+  }
+}
+
+@keyframes pt-beam-sweep-out {
+  0% {
+    opacity: calc(var(--pt-beam-alpha) * var(--pt-beam-opacity));
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pt-beam-success {
+  0%,
+  72% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+
+  78% {
+    opacity: 0.95;
+  }
+
+  92% {
+    opacity: 0.25;
+    transform: translateX(120%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+}
+
+/* ---- one-shot send effect ------------------------------------------------ */
+
+/* The runtime creates these elements on submit and removes them afterwards.
+   Rings and dots animate transform/opacity only; the sweep rotor is a static
+   gradient rotated once, never a per-frame custom property. */
+html[data-powertools-send-effect="on"] .native-chat-composer-card {
+  position: relative;
+}
+
+.pt-send-fx {
+  position: fixed;
+  z-index: 2147483000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.pt-send-fx__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--pt-send-size, 32px);
+  height: var(--pt-send-size, 32px);
+  border: 2px solid var(--pt-send-color, var(--pt-beam-b, #c084fc));
+  border-radius: 9999px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  will-change: transform, opacity;
+  animation: pt-send-ring var(--pt-send-duration, 460ms)
+    cubic-bezier(0.2, 0.75, 0.2, 1) forwards;
+  animation-delay: var(--pt-send-delay, 0ms);
+}
+
+.pt-send-fx__core {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    var(--pt-send-color, var(--pt-beam-b, #c084fc)) 58%,
+    transparent 74%
+  );
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.55);
+  will-change: transform, opacity;
+  animation: pt-send-core var(--pt-send-duration, 460ms)
+    cubic-bezier(0.2, 0.75, 0.2, 1) forwards;
+}
+
+.pt-send-fx__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pt-send-color, var(--pt-beam-a, #7c9cff));
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  animation: pt-send-dot var(--pt-send-duration, 460ms)
+    cubic-bezier(0.15, 0.7, 0.2, 1) forwards;
+  animation-delay: var(--pt-send-delay, 0ms);
+}
+
+.pt-send-host {
+  position: absolute;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pt-send-rotor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: 150%;
+  transform: translate(-50%, -50%) rotate(-40deg);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    var(--pt-send-a, var(--pt-beam-a, #7c9cff)) 45deg,
+    var(--pt-send-b, var(--pt-beam-b, #c084fc)) 90deg,
+    var(--pt-send-c, var(--pt-beam-c, #22d3ee)) 130deg,
+    transparent 185deg 360deg
+  );
+  opacity: 0.95;
+  will-change: transform, opacity;
+  animation: pt-send-sweep var(--pt-send-duration, 520ms)
+    cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes pt-send-ring {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.6);
+  }
+}
+
+@keyframes pt-send-core {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
+@keyframes pt-send-dot {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--pt-send-dx, 0px)),
+        calc(-50% + var(--pt-send-dy, 0px))
+      )
+      scale(0.2);
+  }
+}
+
+@keyframes pt-send-sweep {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) rotate(-40deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(150deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-send-fx,
+  .pt-send-host {
+    display: none !important;
+  }
+}
+
+/* ---- chat FX: native chat state (pure CSS) ------------------------------ */
+
+/* Contract (Orca 1.4.310 renderer):
+   - tool-run summary buttons: [data-native-chat-tool-run-state="live"|"settled"]
+   - approval / question cards: [data-native-chat-approval-card] /
+     [data-native-chat-question-card] (inside [data-native-chat-dock-clip])
+   - quote jump: Orca sets [data-native-chat-reply-landed] on the target
+     message for 1500ms and removes it itself.
+   These effects add no JS and no observers; the existing
+   html[data-powertools-ui="on"] gateway is the only switch. */
+
+/* Tool call breathing bar. The button is a flex row, so the bar is absolutely
+   positioned and does not take part in layout or the hit area. */
+html[data-powertools-ui="on"] [data-native-chat-tool-run-state="live"] {
+  position: relative;
+}
+
+html[data-powertools-ui="on"]
+  [data-native-chat-tool-run-state="live"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 0;
+  z-index: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--pt-beam-a, var(--pt-link, #7c9cff)),
+    var(--pt-beam-b, var(--chat-unread, #c084fc))
+  );
+  opacity: 0.35;
+  transform: scaleY(0.65);
+  transform-origin: center;
+  animation: pt-tool-live 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Approval / question attention effect. Approval cards carry
+   [data-native-chat-approval-card] on the rounded card itself. Question cards
+   are different: [data-native-chat-question-card] is a full-width wrapper and
+   the visible rounded surface is the nested [data-native-chat-dock-clip].
+   Target that surface's direct wrapper so the ring matches the card and does
+   not scroll with its content. The chosen variant arrives as
+   data-powertools-approval-effect="pulse|sweep|glow|off"; `off` deliberately
+   has no rule, so it leaves no pseudo-element behind. Buttons stay clickable
+   in every variant. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  ),
+html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  ),
+html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  ) {
+  position: relative;
+}
+
+/* The wrapper has no radius of its own; match the nested rounded-xl card so
+   the pseudo-element's `border-radius: inherit` follows the visible surface. */
+html[data-powertools-ui="on"]
+  [data-native-chat-question-card]
+  div:has(> [data-native-chat-dock-clip]) {
+  border-radius: 0.75rem;
+}
+
+/* pulse: two amber pulses, then a dim resting ring. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 80%,
+      transparent
+    );
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 45%, transparent),
+    inset 0 0 22px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 28%, transparent);
+  opacity: 0;
+  animation: pt-needs-you 1.1s ease-out 2 forwards;
+  pointer-events: none;
+}
+
+/* sweep: faint inset outline plus a 2px light band crossing the top edge
+   twice. Only the 2px strip's background-position moves. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 42%,
+      transparent
+    );
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--chat-warning, #f59e0b) 16%, transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  z-index: 5;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 85%,
+      transparent
+    ),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-size: 45% 100%;
+  /* Parked off-screen, so a finished or disabled animation shows no band. */
+  background-position: -120% 0;
+  animation: pt-approval-sweep 1.2s ease-in-out 2 forwards;
+  pointer-events: none;
+}
+
+/* glow: static inset ring with a slow opacity breath, no movement. */
+html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
+  :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--chat-warning, var(--status-warning, #f59e0b)) 62%,
+      transparent
+    );
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 32%, transparent),
+    inset 0 0 18px
+      color-mix(in srgb, var(--chat-warning, #f59e0b) 20%, transparent);
+  opacity: 0.18;
+  animation: pt-approval-glow 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Quote landing spotlight. Orca already owns [data-native-chat-reply-landed]
+   ::after, so the spotlight paints on the message element with an inset
+   shadow (no layout, no pseudo-element, not clipped by the virtual list). */
+html[data-powertools-ui="on"]
+  [data-native-chat-message-id][data-native-chat-reply-landed] {
+  animation: pt-reply-landed 1.4s ease-out;
+}
+
+@keyframes pt-tool-live {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scaleY(0.65);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pt-needs-you {
+  0% {
+    opacity: 0;
+  }
+
+  22% {
+    opacity: 0.95;
+  }
+
+  55% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0.18;
+  }
+}
+
+@keyframes pt-approval-sweep {
+  0% {
+    background-position: -120% 0;
+  }
+
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+@keyframes pt-approval-glow {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+
+  50% {
+    opacity: 0.38;
+  }
+}
+
+@keyframes pt-reply-landed {
+  0% {
+    box-shadow:
+      inset 0 0 0 2px
+        color-mix(in srgb, var(--pt-beam-a, #7c9cff) 90%, transparent),
+      inset 0 0 0 100px
+        color-mix(in srgb, var(--pt-beam-a, #7c9cff) 18%, transparent);
+  }
+
+  55% {
+    box-shadow:
+      inset 0 0 0 2px
+        color-mix(in srgb, var(--pt-beam-b, #c084fc) 70%, transparent),
+      inset 0 0 28px
+        color-mix(in srgb, var(--pt-beam-b, #c084fc) 22%, transparent);
+  }
+
+  100% {
+    box-shadow:
+      inset 0 0 0 0 transparent,
+      inset 0 0 0 100px transparent;
+  }
+}
+
+/* ---- status bar workflow line ------------------------------------------- */
+
+/* The status bar is [data-orca-status-bar]; its class carries overflow-clip,
+   so the line is an inset pseudo-element. The chosen drawing arrives as
+   data-powertools-status-effect="sweep|pulse|glow"; `off` deliberately has no
+   rule, so it leaves no pseudo-element and no status colour behind. Colours
+   follow the real activity enum: cool while an agent works, amber while it
+   waits for you, red after a failure. */
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  [data-orca-status-bar],
+html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+  [data-orca-status-bar],
+html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+  [data-orca-status-bar] {
+  position: relative;
+}
+
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  [data-orca-status-bar]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--pt-status-a, var(--pt-sidebar-a, var(--pt-link, #7c9cff))),
+    var(--pt-status-b, var(--pt-sidebar-b, var(--chat-unread, #c084fc))),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* sweep: the 2px band crosses the bar left to right. */
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  [data-orca-status-bar]::before {
+  transform: translateX(-100%);
+}
+
+/* pulse: the band stays parked and only its opacity breathes. */
+html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+  [data-orca-status-bar]::before {
+  transform: none;
+}
+
+/* glow: a still 2px band plus a soft wash inside the bar. The shadow is set
+   once on the pseudo-element and never animated, so only opacity breathes. */
+html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+  [data-orca-status-bar]::before {
+  height: 100%;
+  border-radius: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
+  box-shadow: inset 0 8px 18px -8px
+    color-mix(
+      in srgb,
+      var(--pt-status-b, var(--pt-sidebar-b, var(--chat-unread, #c084fc))) 45%,
+      transparent
+    );
+  transform: none;
+}
+
+/* Status colours and resting opacity, shared by all three drawings. */
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"]
+  )
+  [data-orca-status-bar]::before {
+  opacity: 0.9;
+}
+
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  body:has(
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"]
+  )
+  [data-orca-status-bar]::before {
+  --pt-status-a: var(--chat-warning, var(--status-warning, #f59e0b));
+  --pt-status-b: var(--status-warning, var(--chat-warning, #fbbf24));
+  opacity: 0.95;
+}
+
+html[data-powertools-ui="on"]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  body:has(
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  --pt-status-a: var(--orca-destructive, var(--destructive, #ef4444));
+  --pt-status-b: var(--status-danger, var(--destructive, #f87171));
+  opacity: 0.95;
+}
+
+/* sweep keeps the workflow pace: cool is steady, waiting is slower, a failure
+   is the quickest. */
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-line 2.4s linear infinite;
+}
+
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  body:has(
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-line 3.2s ease-in-out infinite;
+}
+
+html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+  body:has(
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-line 2.8s ease-in-out infinite;
+}
+
+/* pulse and glow do not move; only their opacity animates. */
+html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"],
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"],
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-pulse 2.6s ease-in-out infinite;
+}
+
+html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+  body:has(
+    [data-agent-activity-status="working"],
+    [data-agent-activity-status="monitoring"],
+    [data-agent-activity-status="permission"],
+    [data-agent-activity-status="blocked"],
+    [data-agent-activity-status="waiting"],
+    [data-agent-activity-status="failed"],
+    [data-agent-activity-status="interrupted"],
+    [data-agent-activity-status="unconfirmed"]
+  )
+  [data-orca-status-bar]::before {
+  animation: pt-status-glow 6s ease-in-out infinite;
+}
+
+@keyframes pt-status-line {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pt-status-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes pt-status-glow {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+
+  50% {
+    opacity: 0.92;
+  }
+}
+
+/* ---- sidebar running-session beam --------------------------------------- */
+
+html[data-powertools-sidebar="on"] [data-sidebar-content-shell],
+html[data-powertools-sidebar="on"]
+  [data-testid="sortable-tab"][data-agent-activity-status],
+html[data-powertools-sidebar="on"]
+  [data-worktree-card-surface][data-worktree-card-active] {
+  position: relative;
+}
+
+/* The running session card in Orca's left sidebar is the active workspace card
+   ([data-worktree-card-active]); the chat tab is the other session surface.
+   Status colours are assigned below from the real activity enum. */
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="unread"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="working"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="monitoring"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 3;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 5%,
+    var(--pt-sidebar-a, var(--pt-link, #7c9cff)) 35%,
+    var(--pt-sidebar-b, var(--primary, #c084fc)) 52%,
+    var(--pt-sidebar-c, var(--chat-unread, #22d3ee)) 68%,
+    transparent 95%
+  );
+  filter: drop-shadow(
+    0 0 5px
+      color-mix(
+        in srgb,
+        var(--pt-sidebar-a, var(--pt-link, #7c9cff))
+          var(--pt-sidebar-glow-alpha, 45%),
+        transparent
+      )
+  );
+  animation: pt-sweep 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Pulse inner: an inset ring and glow. */
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="unread"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="working"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="monitoring"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px var(--pt-sidebar-a, var(--pt-link, #7c9cff)),
+    inset 0 0 34px
+      color-mix(
+        in srgb,
+        var(--pt-sidebar-b, var(--primary, #c084fc))
+          var(--pt-sidebar-glow-alpha, 45%),
+        transparent
+      );
+  animation: pt-pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Pulse outside: an outer halo plus an inset ring for clipped cards. */
+html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="unread"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="working"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="monitoring"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px var(--pt-sidebar-a, var(--pt-link, #7c9cff)),
+    0 0 26px
+      color-mix(
+        in srgb,
+        var(--pt-sidebar-b, var(--primary, #c084fc))
+          var(--pt-sidebar-glow-alpha, 45%),
+        transparent
+      ),
+    inset 0 0 0 1px var(--pt-sidebar-a, var(--pt-link, #7c9cff));
+  animation: pt-pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Orca 1.4.310 exposes these [data-agent-activity-status] values:
+   working / monitoring (cool), permission / blocked / waiting (amber),
+   failed / interrupted / unconfirmed (red), unread (accent). There is no
+   "attention" value, so the old amber branch never matched. Tokens are set on
+   both the tab and the active card so every beam style inherits them; only
+   colours change, never an animation shape. */
+html[data-powertools-sidebar="on"]
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"]
+    ),
+    body:has(
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  ) {
+  --pt-sidebar-a: var(--chat-warning, var(--status-warning, #f59e0b));
+  --pt-sidebar-b: var(--status-warning, var(--chat-warning, #fbbf24));
+  --pt-sidebar-c: var(--chat-warning, var(--status-warning, #f59e0b));
+}
+
+html[data-powertools-sidebar="on"]
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    ),
+    body:has(
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
+        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
+      )
+      [data-worktree-card-surface][data-worktree-card-active]
+  ) {
+  --pt-sidebar-a: var(--orca-destructive, var(--destructive, #ef4444));
+  --pt-sidebar-b: var(--status-danger, var(--destructive, #f87171));
+  --pt-sidebar-c: var(--orca-destructive, var(--destructive, #b91c1c));
+}
+
+/* Unread is a completion notice, not "needs you": keep the accent hue but
+   halve the glow so it reads as a light edge rather than an alert. */
+html[data-powertools-sidebar="on"]
+  :is(
+    [data-testid="sortable-tab"]:is(
+      [data-agent-activity-status="unread"]
+    ),
+    body:has([data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"])
+      [data-worktree-card-surface][data-worktree-card-active]
+  ) {
+  --pt-sidebar-a: var(--chat-unread, var(--primary, #7c9cff));
+  --pt-sidebar-b: var(--chat-link, var(--primary, #c084fc));
+  --pt-sidebar-c: var(--chat-unread, var(--primary, #22d3ee));
+  --pt-sidebar-glow-alpha: 24%;
+}
+
+@keyframes pt-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+@keyframes pt-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---- focus-visible rings ------------------------------------------------ */
+
+html[data-powertools-ui="on"]
+  :is(.native-chat-appearance, [data-native-chat-root])
+  :is(
+    a,
+    button,
+    [role="button"],
+    [data-native-chat-prompt-editor="true"],
+    [contenteditable="true"],
+    textarea,
+    input,
+    select,
+    summary
+  ):focus-visible {
+  outline: 2px solid var(--pt-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+html[data-powertools-sidebar="on"]
+  [data-worktree-card-surface]:focus-visible {
+  outline: 2px solid var(--pt-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+/* The composer already shows its typing beam; Orca's generic focus ring would
+   paint a light rectangle around the prompt editor while it has focus. */
+html[data-powertools-composer="on"][data-powertools-ui="on"]
+  [data-native-chat-prompt-editor="true"]:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+/* ---- narrow chat panes -------------------------------------------------- */
+
+@media (max-width: 720px) {
+  html[data-powertools-bubble="on"]
+    [data-native-chat-message-author="user"]
+    [class*="bg-chat-user-surface"] {
+    max-width: 94% !important;
+  }
+
+  html[data-powertools-compact="on"] .native-chat-transcript-inset {
+    padding-inline: 14px !important;
+  }
+}
+
+/* ---- reduced motion ----------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* The beam ring is always present now, so stop it unconditionally instead
+     of only inside the active-trigger selectors. */
+  html[data-powertools-composer="on"] .native-chat-composer-card::before,
+  html[data-powertools-composer="on"][data-powertools-beam-success="on"]
+    .native-chat-composer-card::after,
+  .pt-beam-canvas,
+  html[data-powertools-sidebar="on"]
+    [data-testid="sortable-tab"][data-agent-activity-status]::after,
+  html[data-powertools-sidebar="on"]
+    body:has([data-agent-activity-status])
+    [data-worktree-card-surface][data-worktree-card-active]::after {
+    animation: none !important;
+  }
+
+  /* No canvas loop under reduced motion; the static CSS ring remains. */
+  .pt-beam-canvas {
+    display: none !important;
+  }
+
+  /* The ring's end transition is motion too; snap instead of fading. */
+  html[data-powertools-composer="on"] .native-chat-composer-card::before {
+    transition: none !important;
+  }
+
+  html[data-powertools-composer="on"] .native-chat-composer-card {
+    transition: none !important;
+  }
+
+  /* Chat FX keep their meaning without motion: a static side bar, a dim
+     resting ring, a fixed spotlight and a still status line. */
+  html[data-powertools-ui="on"]
+    [data-native-chat-tool-run-state="live"]::before {
+    animation: none !important;
+    opacity: 0.8;
+    transform: none;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-approval-effect="pulse"]
+    :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
+    animation: none !important;
+    opacity: 0.25;
+  }
+
+  /* Sweep keeps the faint outline; its band is parked off-screen. */
+  html[data-powertools-ui="on"][data-powertools-approval-effect="sweep"]
+    :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
+    animation: none !important;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-approval-effect="glow"]
+    :is(
+    [data-native-chat-approval-card],
+    [data-native-chat-question-card] div:has(> [data-native-chat-dock-clip])
+  )::after {
+    animation: none !important;
+    opacity: 0.28;
+  }
+
+  html[data-powertools-ui="on"]
+    [data-native-chat-message-id][data-native-chat-reply-landed] {
+    animation: none !important;
+    box-shadow: inset 0 0 0 2px
+      color-mix(in srgb, var(--pt-beam-a, #7c9cff) 75%, transparent);
+  }
+
+  /* The status line keeps its colour without motion: a still band for sweep
+     and glow, a dim parked band for pulse. `off` still draws nothing. */
+  html[data-powertools-ui="on"][data-powertools-status-effect="sweep"]
+    [data-orca-status-bar]::before {
+    animation: none !important;
+    transform: none;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-status-effect="pulse"]
+    body:has(
+      [data-agent-activity-status="working"],
+      [data-agent-activity-status="monitoring"],
+      [data-agent-activity-status="permission"],
+      [data-agent-activity-status="blocked"],
+      [data-agent-activity-status="waiting"],
+      [data-agent-activity-status="failed"],
+      [data-agent-activity-status="interrupted"],
+      [data-agent-activity-status="unconfirmed"]
+    )
+    [data-orca-status-bar]::before {
+    animation: none !important;
+    opacity: 0.7;
+  }
+
+  html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
+    [data-orca-status-bar]::before {
+    animation: none !important;
+    transform: none;
+  }
+}
+
+/* ---- Thinking Orb -------------------------------------------------------- */
+
+/*
+ * The runtime creates the host and positions the canvas; these rules only
+ * give both a zero-layout footprint. `inline` sits inside Orca's active turn
+ * status row (a zero-sized flex child, so the row keeps its height), `float`
+ * is the fallback anchored above the composer when no active row exists.
+ */
+.pt-orb-host {
+  contain: layout style;
+  pointer-events: none;
+}
+
+.pt-orb-host--inline {
+  position: relative;
+  display: inline-block;
+  inline-size: 0;
+  block-size: 0;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.pt-orb-host--float {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  inline-size: var(--pt-orb-size, 32px);
+  block-size: var(--pt-orb-size, 32px);
+  overflow: visible;
+}
+
+.pt-orb-canvas {
+  display: block;
+  pointer-events: none;
+}
+
+/*
+ * Optional replacement of a chat-local native spinner. It is hidden with
+ * `visibility` rather than `display`, so Orca's layout is unchanged, and the
+ * selector is scoped to the chat pane, never the sidebar worktree card.
+ */
+html[data-powertools-orb-spinner="on"]
+  [data-native-chat-root]
+  [data-native-chat-turn-status]
+  [data-agent-spinner] {
+  visibility: hidden !important;
+}
+
+/* ---- active agent identity tint ----------------------------------------- */
+
+/*
+ * The worker resolves the newest active agent from `agents.list` and writes
+ * `ui-live.json`; the injector publishes `data-powertools-agent`,
+ * `--pt-agent-accent` and `--pt-agent-accent-soft` on <html>. This is identity,
+ * not state, so it never replaces a status colour and never recolours text.
+ *
+ * Every effect keeps the palette the person selected. The agent accent is a
+ * restrained secondary layer: a halo around the composer ring, a hairline on
+ * the status bar, an inset edge on the active session card, and an ambient
+ * shadow around the orb. With no active agent the attributes are removed and
+ * the appearance is exactly what it was before.
+ */
+html[data-powertools-agent][data-powertools-composer="on"]
+  .native-chat-composer-card {
+  box-shadow:
+    0 0 0 1px var(--pt-agent-accent-soft, transparent),
+    0 0 22px -12px
+      color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 42%, transparent) !important;
+}
+
+html[data-powertools-agent]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  [data-orca-status-bar] {
+  position: relative;
+}
+
+html[data-powertools-agent]:is(
+    [data-powertools-status-effect="sweep"],
+    [data-powertools-status-effect="pulse"],
+    [data-powertools-status-effect="glow"]
+  )
+  [data-orca-status-bar]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 38%, transparent),
+    transparent
+  );
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+html[data-powertools-agent][data-powertools-sidebar="on"]
+  [data-worktree-card-surface][data-worktree-card-active] {
+  box-shadow: inset 0 0 0 1px var(--pt-agent-accent-soft, transparent);
+}
+
+html[data-powertools-agent] .pt-orb-canvas {
+  filter: drop-shadow(
+    0 0 6px color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 32%, transparent)
+  );
+}
+
+/* ---- status signal canvas owns the drawing ------------------------------- */
+
+/*
+ * When the Canvas 2D status engine mounted successfully, its canvas is the
+ * only decoration. The legacy pseudo-element fallback stays available for a
+ * host without Canvas, and is hidden here so the two never draw twice.
+ */
+html[data-powertools-status-fx-canvas="on"]
+  [data-orca-status-bar]::before {
+  content: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+html[data-powertools-sidebar-canvas="on"]
+  [data-testid="sortable-tab"]::after,
+html[data-powertools-sidebar-canvas="on"]
+  [data-worktree-card-surface][data-worktree-card-active]::after {
+  content: none !important;
+  animation: none !important;
+}
+
+/* The overlay canvas must never change the host's layout or hit testing. */
+.orca-status-signal-layer {
+  overflow: hidden;
+  contain: layout style paint;
+  pointer-events: none !important;
+}
