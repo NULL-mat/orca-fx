@@ -150,7 +150,7 @@ function makePlainElement(rectValue, extra = {}) {
 test('runtime is a classic script with the documented API', () => {
   assert.ok(!/^\s*(?:import|export)\s/m.test(runtime), 'no module syntax')
   const { api } = loadRuntime()
-  assert.equal(api.version, 1)
+  assert.equal(api.version, 2)
   for (const name of [
     'normalizeConfig',
     'normalizeHex',
@@ -829,7 +829,15 @@ function makeHarness(options = {}) {
         if (selector.includes('prompt-editor')) return harness.editor
         return null
       },
-      querySelectorAll: () => [],
+      querySelectorAll(selector) {
+        if (selector === '.pt-caret-glow-canvas') {
+          const mount = documentEmitter.body
+          return (mount ? mount.children : []).filter(
+            (child) => child.className === 'pt-caret-glow-canvas'
+          )
+        }
+        return []
+      },
       createElement(tag) {
         if (tag === 'canvas') return makeCanvas()
         if (tag === 'div') return makePlainElement(rect(0, 0, 300, 40), { tagName: 'DIV' })
@@ -1199,6 +1207,25 @@ test('attach owns a fixed pointer-transparent canvas and draws the caret layers'
   assert.equal(harness.sandbox.__powertoolsCaretGlow, undefined)
 })
 
+test('a stale overlay from a crashed controller is removed, not stacked', () => {
+  const harness = makeHarness()
+  const { api, body, document } = harness
+  const controller = api.attach({ ...api.DEFAULTS, trigger: 'content' })
+  assert.equal(body.children.length, 1)
+
+  // Simulate an overlay left behind when a previous worker died mid-attach.
+  const stale = document.createElement('canvas')
+  stale.className = 'pt-caret-glow-canvas'
+  body.appendChild(stale)
+  assert.equal(body.children.length, 2)
+
+  controller.update({ ...api.DEFAULTS, trigger: 'content', style: 'pulse' })
+  assert.equal(body.children.length, 1, 'only the owned overlay remains')
+  assert.equal(body.children[0].className, 'pt-caret-glow-canvas')
+  controller.dispose()
+  assert.equal(body.children.length, 0)
+})
+
 test('typing/arrow movement smooths the halo, leaves a trail and settles', () => {
   const harness = makeHarness()
   const { api, document, editor } = harness
@@ -1250,6 +1277,74 @@ test('typing/arrow movement smooths the halo, leaves a trail and settles', () =>
   assert.ok(lineJump.trail <= 1, 'a line jump resets the trail')
 
   // Clicking snaps the rendered position directly.
+  controller.dispose()
+})
+
+test('paints every display frame instead of a fixed 30 fps cap', () => {
+  const harness = makeHarness()
+  const { api } = harness
+  const controller = api.attach({ ...api.DEFAULTS, trigger: 'content' })
+  // Simulate a 60 Hz display: 10 rAF callbacks 16.7 ms apart. A 30 fps cap
+  // (or its skip-two-frames rounding) would paint only about half of them.
+  harness.runFrames(10, 0, 1000 / 60)
+  const diagnostics = controller.diagnostics()
+  assert.equal(diagnostics.frames, 10, 'every animation frame paints')
+  assert.deepEqual(harness.errors, [])
+  controller.dispose()
+})
+
+test('a one-character caret move settles within a few frames', () => {
+  const harness = makeHarness()
+  const { api, document } = harness
+  const controller = api.attach({
+    ...api.DEFAULTS,
+    trigger: 'content',
+    smoothing: 55
+  })
+  let time = harness.runFrames(4, 0, 1000 / 60)
+  assert.equal(controller.diagnostics().display.x, 160)
+
+  harness.setText('hello!')
+  harness.setSelection({ rect: rect(176, 240, 0, 20) })
+  document.fire('selectionchange')
+  assert.equal(controller.diagnostics().caret.x, 176)
+
+  // 16 px in six 60 Hz frames (~100 ms). The previous easing curve retained
+  // ~3 px at this point, which is what read as the halo lagging the caret.
+  time = harness.runFrames(6, time, 1000 / 60)
+  const settled = controller.diagnostics()
+  assert.ok(
+    Math.abs(settled.display.x - 176) < 1,
+    `display caught up (got ${settled.display.x})`
+  )
+  assert.deepEqual(harness.errors, [])
+  controller.dispose()
+})
+
+test('visibility restore resumes even when the intersection observer missed', () => {
+  const harness = makeHarness()
+  const { api } = harness
+  const controller = api.attach({ ...api.DEFAULTS, trigger: 'content' })
+  harness.runFrames(4, 0, 40)
+
+  // Simulate the observer reporting "not intersecting" and then never
+  // delivering a fresh record when the window comes back.
+  const intersection = harness.observerInstances[harness.observerInstances.length - 1]
+  intersection.callback([{ isIntersecting: false }])
+  assert.equal(controller.diagnostics().inView, false)
+  assert.equal(controller.diagnostics().paused, true)
+
+  harness.document.visibilityState = 'hidden'
+  harness.dispatchDocument('visibilitychange')
+  harness.document.visibilityState = 'visible'
+  harness.dispatchDocument('visibilitychange')
+
+  const restored = controller.diagnostics()
+  assert.equal(restored.inView, true, 'visibility restore clears the stale flag')
+  assert.equal(restored.paused, false, 'the animation loop resumes')
+  harness.runFrames(3, 0, 40)
+  assert.ok(controller.diagnostics().frames > 0)
+  assert.deepEqual(harness.errors, [])
   controller.dispose()
 })
 

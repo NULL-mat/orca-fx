@@ -24,7 +24,13 @@
 ;(function (root) {
   'use strict'
 
-  var VERSION = 1
+  /*
+   * Bump whenever this engine's behaviour changes. The injector reuses an
+   * already-attached controller only when its version matches the freshly
+   * evaluated engine, so without a bump a hot re-apply would keep the old
+   * code (and the old frame pacing) running inside Orca.
+   */
+  var VERSION = 2
   var DEFAULTS = {
     enabled: true,
     style: 'soft-glow',
@@ -65,7 +71,13 @@
   var FORMS = ['symmetric', 'directional', 'bidirectional', 'focused']
   var TRIGGERS = ['content', 'focus']
 
-  var FPS_CAP = 30
+  /**
+   * The overlay paints once per animation frame. A fixed low cap (30 fps) made
+   * the halo step in 33 ms increments while the native caret moved at the
+   * display refresh rate, which reads as stutter no matter how cheap a frame
+   * is; a full frame costs ~0.2 ms, so following the display is the right
+   * trade-off while the effect is active.
+   */
   var MAX_DPR = 2
   var TAU = Math.PI * 2
   /** Padding around the editor, room for the halo, band and trail. */
@@ -323,19 +335,30 @@
     )
   }
 
+  /**
+   * `rgba()` runs hundreds of times per frame (trail segments, particle
+   * layers, gradient stops). Parse each colour once and memoise the string for
+   * a quantised opacity so steady-state frames allocate almost nothing.
+   */
+  var COLOR_CACHE = Object.create(null)
+  var COLOR_CACHE_SIZE = 0
+  var COLOR_CACHE_LIMIT = 4096
+
   function rgba(hex, alpha) {
+    var level = Math.round(clamp01(alpha) * 255)
+    var key = hex + '/' + level
+    var cached = COLOR_CACHE[key]
+    if (cached !== undefined) return cached
     var c = parseHex(hex)
-    return (
-      'rgba(' +
-      c.r +
-      ',' +
-      c.g +
-      ',' +
-      c.b +
-      ',' +
-      clamp01(alpha).toFixed(3) +
-      ')'
-    )
+    var value =
+      'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + (level / 255).toFixed(3) + ')'
+    if (COLOR_CACHE_SIZE >= COLOR_CACHE_LIMIT) {
+      COLOR_CACHE = Object.create(null)
+      COLOR_CACHE_SIZE = 0
+    }
+    COLOR_CACHE[key] = value
+    COLOR_CACHE_SIZE += 1
+    return value
   }
 
   function oneOf(value, allowed, fallback) {
@@ -1265,8 +1288,8 @@
     state.blocksDrawn = 0
     state.particlesDrawn = 0
     var config = state.config
-    var profile = styleProfile(config.style)
-    var form = formProfile(config.form)
+    var profile = state.profile
+    var form = state.form
     var palette = state.palette
     var master = state.presence * (config.opacity / 100)
     if (master <= 0.002) return
@@ -1468,6 +1491,8 @@
     var state = {
       config: initial,
       palette: paletteFor(initial.theme, initial.color),
+      profile: styleProfile(initial.style),
+      form: formProfile(initial.form),
       disposed: false,
       preview: previewMode,
       explicitEditor: explicitEditor,
@@ -1601,6 +1626,7 @@
       }
       state.canvas = canvas
       state.context = null
+      removeStaleCanvases()
       return canvas
     }
 
@@ -1619,6 +1645,37 @@
       state.cssWidth = 0
       state.cssHeight = 0
       state.layoutVisible = false
+    }
+
+    /**
+     * A crashed injector, a hot-swap or an old controller can leave a second
+     * overlay behind; two stacked canvases paint the same caret twice and
+     * double the compositing work. The global controller owns every overlay
+     * with this class, so anything that is not our own canvas is stale.
+     * Preview controllers keep to their host and never touch this path.
+     */
+    function removeStaleCanvases() {
+      if (previewMode || !state.canvas) return
+      var doc = getDoc()
+      if (!doc || typeof doc.querySelectorAll !== 'function') return
+      var nodes
+      try {
+        nodes = doc.querySelectorAll('.pt-caret-glow-canvas')
+      } catch (error) {
+        return
+      }
+      if (!nodes || typeof nodes.length !== 'number') return
+      for (var index = 0; index < nodes.length; index += 1) {
+        var node = nodes[index]
+        if (!node || node === state.canvas) continue
+        try {
+          if (node.parentNode && typeof node.parentNode.removeChild === 'function') {
+            node.parentNode.removeChild(node)
+          }
+        } catch (error) {
+          /* Already detached. */
+        }
+      }
     }
 
     function syncCanvasRect(editor) {
@@ -1801,6 +1858,13 @@
         clearCanvas()
         return
       }
+      /*
+       * The IntersectionObserver can miss the re-entry after the window was
+       * hidden (it never delivered a fresh record), which left `inView` stuck
+       * at false and the effect paused despite a focused, visible editor.
+       * Assume visible on restore and let the observer re-assert if needed.
+       */
+      state.inView = true
       syncNow('visibility')
       if (state.active && !state.reduce) startLoop()
     }
@@ -2036,12 +2100,19 @@
 
     function updateSimulation(now, dt) {
       var config = state.config
-      var profile = styleProfile(config.style)
+      var profile = state.profile
       var disp = state.display
       if (state.target && disp) {
         var smoothing = config.smoothing / 100
-        // 0 => near-instant snap; 55 => smooth glide; 100 => long dreamy lag.
-        var rate = 70 * Math.pow(0.075, smoothing)
+        /*
+         * Easing rate towards the real caret. The old curve
+         * (70 * 0.075^smoothing) gave the default 55 a ~60 ms time constant,
+         * so the halo trailed one-character moves by 130-280 ms on screen.
+         * This curve keeps 0 as an (almost) instant snap, makes a default
+         * one-character move settle in a few display frames and still gives
+         * high values a long, liquid glide.
+         */
+        var rate = 3 + 220 * Math.pow(1 - smoothing, 2.2)
         var alpha = 1 - Math.exp(-rate * dt)
         var oldX = disp.x
         var oldY = disp.y
@@ -2130,11 +2201,6 @@
       state.raf = 0
       if (state.disposed || state.reduce || !canRun()) return
       var now = typeof timestamp === 'number' ? timestamp : nowMs()
-      var elapsed = state.lastFrame ? now - state.lastFrame : 1000 / FPS_CAP
-      if (state.lastFrame && elapsed < 1000 / FPS_CAP) {
-        state.raf = root.requestAnimationFrame(animate)
-        return
-      }
       var dt = state.lastFrame
         ? Math.min(0.066, Math.max(0.001, (now - state.lastFrame) / 1000))
         : 0.016
@@ -2283,9 +2349,12 @@
           controller.dispose()
           return
         }
+        removeStaleCanvases()
         var previousSeed = state.config.seed
         state.config = normalized
         state.palette = paletteFor(normalized.theme, normalized.color)
+        state.profile = styleProfile(normalized.style)
+        state.form = formProfile(normalized.form)
         if (normalized.seed !== previousSeed) state.rng = mulberry32(normalized.seed)
         if (state.motionQuery) state.reduce = Boolean(state.motionQuery.matches)
         if (state.reduce) {
