@@ -211,19 +211,19 @@ test('manifest declares the required marketplace metadata and no unknown keys', 
   assert.match(notice, /MIT License/)
 })
 
-test('version 0.2.0 is aligned across manifest, package, lockfile, panel and docs', () => {
-  assert.equal(manifest.version, '0.2.0')
+test('version 0.2.1 is aligned across manifest, package, lockfile, panel and docs', () => {
+  assert.equal(manifest.version, '0.2.1')
   assert.equal(pkg.name, 'orca-fx', 'repository package name stays orca-fx')
   assert.equal(pkg.version, manifest.version)
   assert.equal(lock.version, manifest.version)
   assert.equal(lock.packages?.['']?.version, manifest.version)
-  assert.match(html, /version: '0\.2\.0'/)
+  assert.match(html, /version: '0\.2\.1'/)
   assert.match(html, /id: 'local\.fx'/)
   assert.match(html, /requiredOrca: '>=1\.4\.310'/)
-  assert.match(readme, /version-0\.2\.0/)
-  assert.match(readme, /当前版本：`0\.2\.0`/)
-  assert.match(readme, /当前 `0\.2\.0`/)
-  assert.match(release, /0\.2\.0/)
+  assert.match(readme, /version-0\.2\.1/)
+  assert.match(readme, /当前版本：`0\.2\.1`/)
+  assert.match(readme, /当前 `0\.2\.1`/)
+  assert.match(release, /0\.2\.1/)
   assert.match(release, /FX for Orca/)
 })
 
