@@ -1265,6 +1265,78 @@ test('the runtime skips identical replays and still applies config, live, state 
   }
 })
 
+test('an outer padding change resizes the canvas when the content box stays fixed', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+    pretendToBeVisual: true,
+    runScripts: 'outside-only'
+  })
+  const { window } = dom
+  try {
+    window.matchMedia = () => ({
+      matches: false,
+      media: '',
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {}
+    })
+    window.HTMLCanvasElement.prototype.getContext = () => canvasStub()
+    // A content-box ResizeObserver sees 160px both before and after padding is
+    // added, so its callback never fires for this change.
+    window.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(window, 'devicePixelRatio', { value: 1.5, configurable: true })
+    window.eval(engineSource)
+    const host = window.document.createElement('div')
+    window.document.body.append(host)
+    const box = { client: 160, outer: 160, height: 24 }
+    Object.defineProperty(host, 'clientWidth', {
+      configurable: true,
+      get: () => box.client
+    })
+    Object.defineProperty(host, 'clientHeight', {
+      configurable: true,
+      get: () => box.height
+    })
+    host.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      right: box.outer,
+      bottom: box.height,
+      width: box.outer,
+      height: box.height
+    })
+    const fx = window.OrcaStatusFX.mount(host, {
+      mode: 'uniform',
+      style: 'fiber',
+      state: 'working',
+      preview: true,
+      animated: true,
+      fps: 60
+    })
+    const canvas = host.querySelector('.orca-status-signal-layer')
+    fx._tick(1000)
+    assert.equal(canvas.width, 240, '160px client width at dpr 1.5')
+
+    // padding-inline 0 -> 20px on a content-box host: clientWidth 160 -> 200
+    // and the border box grows, but the observed content box stays 160px.
+    box.client = 200
+    box.outer = 200
+    fx._tick(1200)
+    assert.equal(canvas.width, 300, 'outer growth is re-read despite the observer')
+    assert.equal(canvas.height, 36)
+    fx.destroy()
+  } finally {
+    dom.window.close()
+  }
+})
+
 test('local placement remeasures its text box when only the font size changes', () => {
   const dom = new JSDOM(
     '<!doctype html><html><body><div data-testid="sortable-tab" data-active="true" data-agent-activity-status="working" data-tab-id="structured-agent-session-a">working</div></body></html>',

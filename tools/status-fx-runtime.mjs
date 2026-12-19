@@ -158,7 +158,6 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     stateFeeds: 0,
     stateNoops: 0,
     localRectReads: 0,
-    localRectReuses: 0,
     localRectFeeds: 0,
     localRectNoops: 0,
     pendingRetries: 0,

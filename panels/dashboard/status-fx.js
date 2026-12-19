@@ -495,7 +495,7 @@
     var activity = []
     var history = []
     var lastEvent = null
-    var size = { w: 0, h: 0, dpr: 1 }
+    var size = { w: 0, h: 0, dpr: 1, ow: 0, oh: 0 }
     var dirty = true
     var localRect = null
     var slowFrames = 0
@@ -529,6 +529,12 @@
     }
     var sizeDirty = true
     var canCacheSize = false
+    // The last border-box measurement taken by onScreen(). ResizeObserver
+    // watches the content box: padding-only changes can grow clientWidth
+    // without changing that box. onScreen already reads the outer box every
+    // tick for visibility, so reuse it as an invalidation signal for the
+    // cached client size.
+    var outer = { w: 0, h: 0, measured: false }
     var geometryRev = 0
     var regionCache = null
     function invalidateGeometry() {
@@ -576,16 +582,28 @@
       return media ? media.matches : false
     }
 
+    function measureOuter() {
+      if (outer.measured || typeof el.getBoundingClientRect !== 'function') return
+      try {
+        var rect = el.getBoundingClientRect()
+        outer = { w: rect.width || 0, h: rect.height || 0, measured: true }
+      } catch (e) {}
+    }
+
     function resize(force) {
-      // The element's ResizeObserver reports every content-box change. When it
-      // is available the renderer does not need to read clientWidth/clientHeight
-      // on every frame; a forced read still backs mark/resize/reposition. A dpr
-      // change is not a box change, so keep watching that numeric property.
+      if (force) measureOuter()
+      // The element's ResizeObserver reports content-box changes. Reuse the
+      // border box that onScreen() already measured to catch outer-size
+      // changes (for example padding added to a content-box host) that do not
+      // move the observed content box. A dpr change is not a box change.
       if (
         !force &&
         canCacheSize &&
         !sizeDirty &&
-        Math.min(global.devicePixelRatio || 1, 2) === size.dpr
+        Math.min(global.devicePixelRatio || 1, 2) === size.dpr &&
+        outer.measured &&
+        outer.w === size.ow &&
+        outer.h === size.oh
       ) {
         return
       }
@@ -595,8 +613,15 @@
       var h = el.clientHeight
       var dpr = Math.min(global.devicePixelRatio || 1, 2)
       counts.sizeReads += 1
-      if (size.w === w && size.h === h && size.dpr === dpr) return
-      size = { w: w, h: h, dpr: dpr }
+      var unchanged = size.w === w && size.h === h && size.dpr === dpr
+      size = {
+        w: w,
+        h: h,
+        dpr: dpr,
+        ow: outer.measured ? outer.w : size.ow,
+        oh: outer.measured ? outer.h : size.oh
+      }
+      if (unchanged) return
       canvas.width = Math.max(1, Math.round(w * dpr))
       canvas.height = Math.max(1, Math.round(h * dpr))
       invalidateGeometry()
@@ -626,6 +651,7 @@
       if (typeof el.getBoundingClientRect !== 'function') return true
       counts.rectReads += 1
       var rect = el.getBoundingClientRect()
+      outer = { w: (rect && rect.width) || 0, h: (rect && rect.height) || 0, measured: true }
       if (!rect || rect.width < 1 || rect.height < 1) return false
       var width = global.innerWidth || 0
       var height = global.innerHeight || 0
@@ -1048,6 +1074,7 @@
         // The host box is authoritative for the reference geometry; a forced
         // read backs an explicit host reposition even when an observer is
         // installed.
+        outer.measured = false
         sizeDirty = true
         resize(true)
         dirty = true
