@@ -153,13 +153,68 @@
         : STATES[o.state].color
     return { style: style, color: color }
   }
+  // resolve() is called several times per frame and per region with the same
+  // option object. The option object is replaced on update and its state key
+  // is mutated only by setState, so one entry per live option object is
+  // enough; a per-instance object keeps multi-canvas frames from thrashing a
+  // single cache slot.
+  var resolvedCache = typeof WeakMap === 'function' ? new WeakMap() : null
+  function resolvedOf(o) {
+    if (!resolvedCache) return resolve(o)
+    var hit = resolvedCache.get(o)
+    if (hit && hit.state === o.state) return hit.value
+    var value = resolve(o)
+    resolvedCache.set(o, { state: o.state, value: value })
+    return value
+  }
+  // `update()` is called once per surface per synchronisation. When the
+  // caller re-sends the same options the renderer must not invalidate its
+  // frame. The binding fields below are the only mapping members resolve()
+  // reads, so comparing them is equivalent to comparing the render options.
+  function sameBinding(a, b) {
+    if (a === b) return true
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+    return a.style === b.style && a.color === b.color
+  }
+  function sameMapping(a, b) {
+    if (a === b) return true
+    var keys = Object.keys(a || {})
+    var other = b || {}
+    if (keys.length !== Object.keys(other).length) return false
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i]
+      if (!Object.prototype.hasOwnProperty.call(other, key)) return false
+      if (!sameBinding(a[key], other[key])) return false
+    }
+    return true
+  }
+  function sameOptions(a, b) {
+    return (
+      a.mode === b.mode &&
+      a.style === b.style &&
+      a.position === b.position &&
+      a.brightness === b.brightness &&
+      a.speed === b.speed &&
+      a.thickness === b.thickness &&
+      a.density === b.density &&
+      a.trail === b.trail &&
+      a.glow === b.glow &&
+      a.animated === b.animated &&
+      a.enabled === b.enabled &&
+      a.fps === b.fps &&
+      a.color === b.color &&
+      a.preview === b.preview &&
+      a.activityDynamic === b.activityDynamic &&
+      sameMapping(a.mapping, b.mapping)
+    )
+  }
 
   function paint(c, region, o, t, data) {
     var x = region.x
     var y = region.y
     var w = region.w
     var h = region.h
-    var resolved = resolve(o)
+    var resolved = resolvedOf(o)
     var color = resolved.color
     var energy = data && Number.isFinite(data.energy) ? clamp(data.energy) : 0
     var B = o.brightness * (1 + energy * 0.15)
@@ -448,6 +503,38 @@
     var degraded = false
     var drawCost = 0
     var stats = { drawn: 0, frames: 0 }
+    // Idempotent-sync accounting. Counters are cheap integer increments and
+    // make the regression tests and the isolated harness able to prove that a
+    // no-change update no longer reaches the renderer.
+    var counts = {
+      updateCalls: 0,
+      updateSkips: 0,
+      historyCalls: 0,
+      historySkips: 0,
+      activityCalls: 0,
+      activitySkips: 0,
+      localRectCalls: 0,
+      localRectSkips: 0,
+      stateCalls: 0,
+      stateSkips: 0,
+      ticks: 0,
+      hiddenSkips: 0,
+      draws: 0,
+      idleSkips: 0,
+      sizeReads: 0,
+      rectReads: 0,
+      regionBuilds: 0,
+      regionReuses: 0,
+      invalidations: 0
+    }
+    var sizeDirty = true
+    var canCacheSize = false
+    var geometryRev = 0
+    var regionCache = null
+    function invalidateGeometry() {
+      geometryRev += 1
+      counts.invalidations += 1
+    }
 
     var originalPosition = el.style.position
     var changedPosition = getComputedStyle(el).position === 'static'
@@ -489,32 +576,55 @@
       return media ? media.matches : false
     }
 
-    function resize() {
+    function resize(force) {
+      // The element's ResizeObserver reports every content-box change. When it
+      // is available the renderer does not need to read clientWidth/clientHeight
+      // on every frame; a forced read still backs mark/resize/reposition. A dpr
+      // change is not a box change, so keep watching that numeric property.
+      if (
+        !force &&
+        canCacheSize &&
+        !sizeDirty &&
+        Math.min(global.devicePixelRatio || 1, 2) === size.dpr
+      ) {
+        return
+      }
+      if (dead) return
+      sizeDirty = false
       var w = el.clientWidth
       var h = el.clientHeight
       var dpr = Math.min(global.devicePixelRatio || 1, 2)
+      counts.sizeReads += 1
       if (size.w === w && size.h === h && size.dpr === dpr) return
       size = { w: w, h: h, dpr: dpr }
       canvas.width = Math.max(1, Math.round(w * dpr))
       canvas.height = Math.max(1, Math.round(h * dpr))
+      invalidateGeometry()
       dirty = true
     }
     var ro = null
     try {
       if (global.ResizeObserver) {
-        ro = new ResizeObserver(resize)
+        ro = new ResizeObserver(function () {
+          if (dead) return
+          sizeDirty = true
+          resize()
+        })
         ro.observe(el)
+        canCacheSize = true
       }
     } catch (e) {
       ro = null
+      canCacheSize = false
     }
-    resize()
+    resize(true)
     // Element visibility is computed from the real box rather than trusting a
     // single IntersectionObserver callback: Electron's webviews can report a
     // false entry while the host is visibly on screen.
     function onScreen() {
       if (typeof document !== 'undefined' && document.hidden) return false
       if (typeof el.getBoundingClientRect !== 'function') return true
+      counts.rectReads += 1
       var rect = el.getBoundingClientRect()
       if (!rect || rect.width < 1 || rect.height < 1) return false
       var width = global.innerWidth || 0
@@ -525,6 +635,7 @@
 
     function state(next, at) {
       if (dead || !STATES[next]) return false
+      counts.stateCalls += 1
       var when = Number.isFinite(at) ? at : Date.now()
       if (o.state === next && history.length) {
         // A later report of the same state (for example a live file replay)
@@ -537,11 +648,16 @@
           transitionAt = when
           dirty = true
         }
+        counts.stateSkips += 1
         return false
       }
-      if (lastEvent !== null && when < lastEvent) return false
+      if (lastEvent !== null && when < lastEvent) {
+        counts.stateSkips += 1
+        return false
+      }
       lastEvent = when
       o.state = next
+      invalidateGeometry()
       history.push({ state: next, at: when })
       if (history.length > 500) history.shift()
       // A state that changed long ago must not replay its terminal sweep just
@@ -565,7 +681,7 @@
     function regionFor() {
       var w = size.w
       var h = size.h
-      var style = resolve(o).style
+      var style = resolvedOf(o).style
       var band = bandHeight(style)
       if (o.position === 'dots' || o.position === 'wave') {
         var ww = Math.min(100, w * 0.28)
@@ -588,10 +704,18 @@
     }
 
     function currentRegions() {
+      // A region list only depends on the resolved style, size, position and
+      // the measured local rect. Those changes bump geometryRev, so an idle
+      // frame reuses the same array instead of re-resolving and re-allocating
+      // on every animation frame.
+      if (regionCache && regionCache.rev === geometryRev) {
+        counts.regionReuses += 1
+        return regionCache.list
+      }
       var regions = []
       var w = size.w
       var h = size.h
-      var style = resolve(o).style
+      var style = resolvedOf(o).style
       var band = bandHeight(style)
       var forced = null
       if (o.position === 'dots') forced = 'particle'
@@ -605,10 +729,14 @@
           h: band,
           style: forced
         })
+        regionCache = { rev: geometryRev, list: regions }
+        counts.regionBuilds += 1
         return regions
       }
       if (o.position === 'local') {
         regions.push(regionFor())
+        regionCache = { rev: geometryRev, list: regions }
+        counts.regionBuilds += 1
         return regions
       }
       if (o.position === 'top' || o.position === 'both') {
@@ -617,6 +745,8 @@
       if (o.position === 'bottom' || o.position === 'both') {
         regions.push({ x: 5, y: h - band, w: w - 10, h: band })
       }
+      regionCache = { rev: geometryRev, list: regions }
+      counts.regionBuilds += 1
       return regions
     }
 
@@ -645,11 +775,13 @@
       }
       var dt = last ? Math.min((ms - last) / 1000, 0.1) : 0
       last = ms
+      counts.ticks += 1
       var moving = o.animated && !reduced()
       var energy = o.activityDynamic ? activityLevel() : 0
       if (moving) clock += dt * (1 + energy * 0.45)
-      var style = resolve(o).style
-      var since = (Date.now() - transitionAt) / 1000
+      var style = resolvedOf(o).style
+      var nowMs = Date.now()
+      var since = (nowMs - transitionAt) / 1000
       // Only the static motif settles after its terminal sweep. Every animated
       // motif keeps drawing in completed/failed/idle states; freezing those
       // made a chosen particle/fiber look stuck after a session ended.
@@ -658,6 +790,7 @@
         (!moving || (style === 'static' && !o.preview && since > 1.3)) &&
         style !== 'history'
       ) {
+        counts.idleSkips += 1
         return
       }
       dirty = false
@@ -670,7 +803,7 @@
       var data = {
         activity: activity,
         history: history,
-        now: Date.now(),
+        now: nowMs,
         since: reduced() ? 2 : since,
         energy: energy
       }
@@ -684,6 +817,7 @@
           : opt
         paint(ctx, region, regionOpt, clock, data)
       }
+      counts.draws += 1
       stats.drawn += 1
       stats.frames += 1
       drawCost = (global.performance ? performance.now() : Date.now()) - started
@@ -701,6 +835,7 @@
     var api = {
       update: function (patch) {
         if (dead) return
+        counts.updateCalls += 1
         patch = patch || {}
         var prev = o.state
         var prevFps = o.fps
@@ -711,6 +846,13 @@
               : o.mapping
           })
         )
+        // A synchronisation that carries no effective change must not dirty
+        // the canvas: the next frame would repaint identical pixels. Keep the
+        // current state and, when fps is unchanged, the pacing accumulator.
+        if (next.state === prev && sameOptions(next, o)) {
+          counts.updateSkips += 1
+          return
+        }
         o = Object.assign({}, next, { state: prev })
         if (next.state !== prev) state(next.state, patch.at)
         // Keep an auto-degraded frame cap across ordinary updates; only an
@@ -721,6 +863,7 @@
           last = 0
           due = 0
         }
+        invalidateGeometry()
         dirty = true
       },
       setState: function (next, at) {
@@ -728,22 +871,92 @@
       },
       setHistory: function (entries) {
         if (dead || !Array.isArray(entries)) return
-        var merged = history.slice()
-        for (var i = 0; i < entries.length; i++) {
-          var item = entries[i]
+        counts.historyCalls += 1
+        // Validate once and remember whether the persisted rows are already
+        // ordered. Both the runtime and state() keep history ascending, so the
+        // common path is a two-pointer merge instead of concat + sort, and the
+        // identical replay is a straight element compare with no allocation.
+        var i
+        var item
+        var order = true
+        var prevAt = -Infinity
+        for (i = 0; i < entries.length; i += 1) {
+          item = entries[i]
           if (!item || !STATES[item.state] || !Number.isFinite(item.at)) continue
-          var seen = false
-          for (var j = 0; j < merged.length; j++) {
-            if (merged[j].at === item.at && merged[j].state === item.state) {
-              seen = true
+          if (item.at < prevAt) order = false
+          prevAt = item.at
+        }
+        var list = entries
+        if (!order) {
+          list = []
+          for (i = 0; i < entries.length; i += 1) {
+            item = entries[i]
+            if (!item || !STATES[item.state] || !Number.isFinite(item.at)) continue
+            list.push(item)
+          }
+          list.sort(function (a, b) {
+            return a.at - b.at
+          })
+        }
+        if (list.length === history.length) {
+          var same = true
+          for (i = 0; i < list.length; i += 1) {
+            item = list[i]
+            if (!item || !STATES[item.state] || !Number.isFinite(item.at)) {
+              same = false
+              break
+            }
+            if (history[i].at !== item.at || history[i].state !== item.state) {
+              same = false
               break
             }
           }
-          if (!seen) merged.push({ state: item.state, at: item.at })
+          if (same) {
+            counts.historySkips += 1
+            return
+          }
         }
-        merged.sort(function (a, b) {
-          return a.at - b.at
-        })
+        var cursor = 0
+        var additions = null
+        for (i = 0; i < list.length; i += 1) {
+          item = list[i]
+          if (!item || !STATES[item.state] || !Number.isFinite(item.at)) continue
+          while (cursor < history.length && history[cursor].at < item.at) cursor += 1
+          var found = false
+          for (var j = cursor; j < history.length && history[j].at === item.at; j += 1) {
+            if (history[j].state === item.state) {
+              found = true
+              break
+            }
+          }
+          if (found) continue
+          if (additions) {
+            for (var k = additions.length - 1; k >= 0 && additions[k].at === item.at; k -= 1) {
+              if (additions[k].state === item.state) {
+                found = true
+                break
+              }
+            }
+          }
+          if (found) continue
+          if (!additions) additions = []
+          additions.push({ state: item.state, at: item.at })
+        }
+        if (!additions) {
+          counts.historySkips += 1
+          return
+        }
+        // Both sides are ascending: keep equal timestamps in history-then-new
+        // order, matching the stable sort the previous implementation used.
+        var merged = []
+        var a = 0
+        var b = 0
+        while (a < history.length && b < additions.length) {
+          if (history[a].at <= additions[b].at) merged.push(history[a++])
+          else merged.push(additions[b++])
+        }
+        while (a < history.length) merged.push(history[a++])
+        while (b < additions.length) merged.push(additions[b++])
         if (merged.length > 500) merged = merged.slice(merged.length - 500)
         history = merged
         if (history.length) {
@@ -760,7 +973,8 @@
       },
       setActivitySamples: function (values) {
         if (dead) return
-        activity = Array.from(values || [])
+        counts.activityCalls += 1
+        var next = Array.from(values || [])
           .filter(function (value) {
             return Number.isFinite(value)
           })
@@ -768,6 +982,23 @@
           .map(function (value) {
             return clamp(value)
           })
+        // The persisted activity window is re-fed on every synchronisation.
+        // Only replace it when a sample actually differs so an idle tick does
+        // not force a repaint.
+        var unchanged = next.length === activity.length
+        if (unchanged) {
+          for (var i = 0; i < next.length; i += 1) {
+            if (next[i] !== activity[i]) {
+              unchanged = false
+              break
+            }
+          }
+        }
+        if (unchanged) {
+          counts.activitySkips += 1
+          return
+        }
+        activity = next
         dirty = true
       },
       getHistory: function () {
@@ -784,18 +1015,47 @@
         dirty = true
       },
       setLocalRect: function (rect) {
-        if (!rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.w)) localRect = null
-        else localRect = { x: rect.x, y: rect.y || 0, w: Math.max(2, rect.w), h: rect.h || 0 }
+        counts.localRectCalls += 1
+        if (!rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.w)) {
+          if (localRect === null) {
+            counts.localRectSkips += 1
+            return
+          }
+          localRect = null
+        } else {
+          var nextRect = {
+            x: rect.x,
+            y: rect.y || 0,
+            w: Math.max(2, rect.w),
+            h: rect.h || 0
+          }
+          if (
+            localRect &&
+            localRect.x === nextRect.x &&
+            localRect.y === nextRect.y &&
+            localRect.w === nextRect.w &&
+            localRect.h === nextRect.h
+          ) {
+            counts.localRectSkips += 1
+            return
+          }
+          localRect = nextRect
+        }
+        invalidateGeometry()
         dirty = true
       },
       reposition: function () {
+        // The host box is authoritative for the reference geometry; a forced
+        // read backs an explicit host reposition even when an observer is
+        // installed.
+        sizeDirty = true
+        resize(true)
         dirty = true
-        resize()
       },
       stats: function () {
         return {
           state: o.state,
-          style: resolve(o).style,
+          style: resolvedOf(o).style,
           visible: onScreen(),
           enabled: o.enabled,
           preview: o.preview,
@@ -810,7 +1070,8 @@
           energy: o.activityDynamic ? activityLevel() : 0,
           drawn: stats.drawn,
           reduced: reduced(),
-          hidden: typeof document !== 'undefined' ? document.hidden === true : false
+          hidden: typeof document !== 'undefined' ? document.hidden === true : false,
+          counters: Object.assign({}, counts)
         }
       },
       destroy: function () {
@@ -832,6 +1093,7 @@
       _tick: function (ms) {
         if (dead) return
         if (!onScreen()) {
+          counts.hiddenSkips += 1
           last = 0
           return
         }

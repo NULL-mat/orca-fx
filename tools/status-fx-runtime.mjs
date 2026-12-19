@@ -63,6 +63,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   if (!engine) return
   const VERSION = 'status-fx:5:${build}'
   let settings = ${JSON.stringify(settings)}
+  let settingsSignature = JSON.stringify(settings)
   const liveIn = ${JSON.stringify(live)}
   const existing = window.__powertoolsStatusFx
   if (existing && existing.version === VERSION) {
@@ -87,6 +88,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   const clamp01 = (value) => Math.min(1, Math.max(0, value))
 
   let live = normalizeLive(liveIn)
+  let liveSignature = JSON.stringify(live)
   function normalizeLive(raw) {
     const source = raw && typeof raw === 'object' ? raw : {}
     const sessions = Array.isArray(source.sessions)
@@ -135,6 +137,51 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   const status = { host: null, fx: null, state: null, at: null }
   const sidebar = new Map()
   let dataStamp = 0
+  // Idempotent-sync accounting. The injector re-applies a payload that may be
+  // byte-identical (config rewrite, bootstrap replay, live poll); these
+  // counters let the tests and the isolated harness prove that such a payload
+  // no longer reaches a canvas.
+  const counters = {
+    applies: 0,
+    applySkips: 0,
+    syncs: 0,
+    mounts: 0,
+    updateFeeds: 0,
+    updateNoops: 0,
+    historyFeeds: 0,
+    activityFeeds: 0,
+    dataSkips: 0,
+    stateFeeds: 0,
+    stateNoops: 0,
+    localRectReads: 0,
+    localRectReuses: 0,
+    localRectFeeds: 0,
+    localRectNoops: 0,
+    flagWrites: 0
+  }
+  // Options are pure for a given persisted settings payload, so one cached
+  // object per raw mood string replaces rebuilding the object per surface per
+  // synchronisation. An identity compare then tells the engine whether the
+  // renderer options actually changed.
+  let optionCache = new Map()
+  const optionsFor = (raw) => {
+    const key = String(raw == null ? '' : raw).trim().toLowerCase()
+    const hit = optionCache.get(key)
+    if (hit) return hit
+    const base = baseOptions()
+    const mood = RAW_MOODS[key]
+    const value = mood
+      ? {
+          ...base,
+          speed: Math.min(2, base.speed * (mood.speed || 1)),
+          brightness: Math.min(1, base.brightness * (mood.brightness || 1)),
+          density: Math.min(2, Math.max(0.2, base.density * (mood.density || 1))),
+          glow: Math.min(1, base.glow * (mood.glow || 1))
+        }
+      : base
+    optionCache.set(key, value)
+    return value
+  }
 
   const reduced = () => {
     try {
@@ -229,18 +276,10 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     unread: { speed: 0.95 },
     failed: { speed: 0.9 }
   }
-  const sidebarOptions = (raw) => {
-    const base = baseOptions()
-    const mood = RAW_MOODS[String(raw == null ? '' : raw).trim().toLowerCase()]
-    if (!mood) return base
-    return {
-      ...base,
-      speed: Math.min(2, base.speed * (mood.speed || 1)),
-      brightness: Math.min(1, base.brightness * (mood.brightness || 1)),
-      density: Math.min(2, Math.max(0.2, base.density * (mood.density || 1))),
-      glow: Math.min(1, base.glow * (mood.glow || 1))
-    }
-  }
+  // Cached above as optionsFor(); the same raw mood returns the same object
+  // reference so syncSidebar can detect a no-op with === instead of rebuilding
+  // and re-normalising the option object per surface.
+  const sidebarOptions = optionsFor
 
   function textRect(el) {
     if (!el || !document.createRange) return null
@@ -400,28 +439,59 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     for (const el of Array.from(sidebar.keys())) destroySurface(el)
   }
 
+  // The local energy slot tracks the measured text/usage box. Measuring it
+  // walks the text nodes and reads a range rect, so cache the inputs that can
+  // move the slot (host box, rendered text, zoom) and remeasure only when one
+  // of them changes. Everything else about the slot is the renderer geometry.
+  function localRectKey(el) {
+    let ratio = 1
+    try {
+      ratio = window.devicePixelRatio || 1
+    } catch {}
+    return (
+      el.clientWidth +
+      'x' +
+      el.clientHeight +
+      '@' +
+      ratio +
+      '|' +
+      (window.innerWidth || 0) +
+      'x' +
+      (window.innerHeight || 0) +
+      '|' +
+      (el.textContent || '')
+    )
+  }
+
   function mountSurface(el) {
     if (sidebar.has(el)) return true
     if (!el.isConnected || el.clientWidth < 8 || el.clientHeight < 4) return false
     const initial = sidebarState(el)
     if (!initial) return false
     try {
+      const options = sidebarOptions(initial.raw)
       const fx = engine.mount(el, {
-        ...sidebarOptions(initial.raw),
+        ...options,
         state: initial.state,
         at: initial.at
       })
       try {
         fx.setHistory(live.history)
         fx.setActivitySamples(live.activity)
+        counters.historyFeeds += 1
+        counters.activityFeeds += 1
       } catch {}
       sidebar.set(el, {
         fx,
         state: initial.state,
         raw: initial.raw,
         at: initial.at,
-        dataStamp
+        dataStamp,
+        options,
+        localRect: undefined,
+        localRectKey: undefined
       })
+      counters.mounts += 1
       return true
     } catch {
       // No Canvas 2D: leave the native surface untouched.
@@ -461,6 +531,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     for (const el of Array.from(sidebar.keys())) {
       if (!el.isConnected || !wanted.has(el)) destroySurface(el)
     }
+    const position = settings.position || 'both'
     for (const el of wanted) {
       if (!mountSurface(el)) continue
       const entry = sidebar.get(el)
@@ -471,24 +542,58 @@ export function buildStatusFxSource(settings = {}, live = {}) {
           destroySurface(el)
           continue
         }
-        entry.fx.update(sidebarOptions(next.raw))
+        // The option object is cached per raw mood; identity means the engine
+        // would normalise to the same values, so skip the update entirely.
+        const options = sidebarOptions(next.raw)
+        if (entry.options !== options) {
+          entry.fx.update(options)
+          entry.options = options
+          counters.updateFeeds += 1
+        } else {
+          counters.updateNoops += 1
+        }
+        // dataStamp only advances when the normalised live payload changed.
         if (entry.dataStamp !== dataStamp) {
           entry.fx.setHistory(live.history)
           entry.fx.setActivitySamples(live.activity)
           entry.dataStamp = dataStamp
+          counters.historyFeeds += 1
+          counters.activityFeeds += 1
+        } else {
+          counters.dataSkips += 1
         }
         if (next.state !== entry.state) {
           entry.fx.setState(next.state, next.at)
           entry.state = next.state
+          counters.stateFeeds += 1
+        } else {
+          counters.stateNoops += 1
         }
         entry.raw = next.raw
         entry.at = next.at
-        if ((settings.position || 'both') === 'local') {
-          entry.fx.setLocalRect(localRectFor(el))
-        } else {
+        if (position === 'local') {
+          const key = localRectKey(el)
+          if (key !== entry.localRectKey) {
+            entry.localRectKey = key
+            const rect = localRectFor(el)
+            counters.localRectReads += 1
+            entry.fx.setLocalRect(rect)
+            entry.localRect = rect
+            counters.localRectFeeds += 1
+          } else {
+            counters.localRectReuses += 1
+          }
+        } else if (entry.localRect !== null) {
           entry.fx.setLocalRect(null)
+          entry.localRect = null
+          entry.localRectKey = undefined
+          counters.localRectFeeds += 1
+        } else {
+          counters.localRectNoops += 1
         }
-        entry.fx.reposition()
+        // The renderer owns a ResizeObserver and invalidates its own geometry
+        // on update/state/rect changes; a per-sync reposition would force a
+        // layout read and a repaint for every visible canvas.
       } catch {
         destroySurface(el)
       }
@@ -496,14 +601,23 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   }
 
   function publishFlags() {
-    if (status.fx) root.dataset.powertoolsStatusFxCanvas = 'on'
-    else delete root.dataset.powertoolsStatusFxCanvas
-    if (sidebar.size) root.dataset.powertoolsSidebarCanvas = 'on'
-    else delete root.dataset.powertoolsSidebarCanvas
+    const statusFlag = status.fx ? 'on' : ''
+    if ((root.dataset.powertoolsStatusFxCanvas || '') !== statusFlag) {
+      if (statusFlag) root.dataset.powertoolsStatusFxCanvas = statusFlag
+      else delete root.dataset.powertoolsStatusFxCanvas
+      counters.flagWrites += 1
+    }
+    const sidebarFlag = sidebar.size ? 'on' : ''
+    if ((root.dataset.powertoolsSidebarCanvas || '') !== sidebarFlag) {
+      if (sidebarFlag) root.dataset.powertoolsSidebarCanvas = sidebarFlag
+      else delete root.dataset.powertoolsSidebarCanvas
+      counters.flagWrites += 1
+    }
   }
 
   function sync() {
     if (disposed) return
+    counters.syncs += 1
     syncStatus()
     syncSidebar()
     publishFlags()
@@ -521,9 +635,35 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     version: VERSION,
     apply(nextSettings, nextLive) {
       if (disposed) return
-      settings = nextSettings && typeof nextSettings === 'object' ? nextSettings : {}
-      live = normalizeLive(nextLive)
-      dataStamp += 1
+      counters.applies += 1
+      const next = nextSettings && typeof nextSettings === 'object' ? nextSettings : {}
+      const nextSettingsSignature = JSON.stringify(next)
+      const normalizedLive = normalizeLive(nextLive)
+      const nextLiveSignature = JSON.stringify(normalizedLive)
+      const settingsChanged = nextSettingsSignature !== settingsSignature
+      const liveChanged = nextLiveSignature !== liveSignature
+      settings = next
+      live = normalizedLive
+      if (settingsChanged) {
+        settingsSignature = nextSettingsSignature
+        // Options are derived from settings; a new payload invalidates them.
+        // The measured local slot can move with a font/theme change too, so
+        // force the next synchronisation to remeasure it.
+        optionCache = new Map()
+        for (const entry of sidebar.values()) entry.localRectKey = undefined
+      }
+      if (liveChanged) {
+        liveSignature = nextLiveSignature
+        dataStamp += 1
+      }
+      // A byte-identical replay (config rewrite, bootstrap replay, live poll
+      // with the same payload) cannot change a canvas. DOM changes still reach
+      // sync() through the MutationObserver, so skipping the redundant sweep
+      // is safe and leaves the observers untouched.
+      if (!settingsChanged && !liveChanged) {
+        counters.applySkips += 1
+        return
+      }
       sync()
     },
     sync,
@@ -565,7 +705,8 @@ export function buildStatusFxSource(settings = {}, live = {}) {
         liveStatus: live.status,
         liveSessions: live.sessions.length,
         liveHistory: live.history.length,
-        liveActivity: live.activity.length
+        liveActivity: live.activity.length,
+        counters: { ...counters }
       }
     },
     dispose() {
@@ -573,6 +714,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       disposed = true
       if (discoverTimer) clearTimeout(discoverTimer)
       discoverTimer = 0
+      optionCache = new Map()
       destroyStatus()
       destroySidebar()
       delete root.dataset.powertoolsStatusFxCanvas
