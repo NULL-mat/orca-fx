@@ -10068,3 +10068,858 @@ input[type="color"] {
   color: var(--ptv-muted-fg);
   font-weight: 600;
 }
+
+/* ==========================================================================
+   Design system v4 — settings workbench.
+
+   The FX home becomes an editor-like workbench: warm paper in light mode,
+   graphite in dark, one teal accent, hairline rules and a real background
+   preview. The background console comes first; the remaining effects are
+   compact rows grouped by purpose. Wide panels split into two columns, narrow
+   panels stay a single readable column. Nothing here changes the config
+   contract, tab order, focus handling or the Guard/Requests/Overview views.
+   ========================================================================== */
+
+:root {
+  /* Paper: warm white surfaces, graphite text and hairline rules. */
+  --ptv-bg: #f3efe7;
+  --ptv-surface: #fbf8f1;
+  --ptv-surface-sunken: #ebe5da;
+  --ptv-surface-panel: var(--ptv-surface);
+  --ptv-surface-raised: var(--ptv-surface);
+  --ptv-surface-well: var(--ptv-surface-sunken);
+  --ptv-surface-inset: var(--ptv-surface-sunken);
+  --ptv-surface-glass: var(--ptv-bg);
+  --ptv-gradient-panel: var(--ptv-surface);
+  --ptv-gradient-hero: var(--ptv-surface);
+  --ptv-card: #fbf8f1;
+  --ptv-card-fg: #23211d;
+  --ptv-fg: #23211d;
+  --ptv-muted: #efe9de;
+  --ptv-muted-fg: #625d54;
+  --ptv-border: #d7cfc1;
+  --ptv-border-soft: #e5ded2;
+  --ptv-input: #d7cfc1;
+
+  /* One primary accent: teal-green. Amber stays the semantic warning. */
+  --ptv-ice: #0f766e;
+  --ptv-ice-strong: #115e59;
+  --ptv-ice-soft: rgb(15 118 110 / 10%);
+  --ptv-accent: var(--ptv-ice);
+  --ptv-accent-fg: #ffffff;
+  --ptv-accent-soft: var(--ptv-ice-soft);
+  --ptv-ring: var(--ptv-ice);
+  --ptv-brand: var(--ptv-ice);
+  --ptv-brand-strong: var(--ptv-ice-strong);
+  --ptv-cool: #0f766e;
+  --ptv-cyan: #0d9488;
+  --ptv-series-1: #0f766e;
+  --ptv-series-2: #115e59;
+  --ptv-amber: #8a5a00;
+  --ptv-amber-soft: rgb(138 90 0 / 9%);
+  --ptv-warning: #8a5a00;
+  --ptv-success: #2f6b45;
+  --ptv-info: #0f766e;
+  --ptv-danger: #a33a31;
+
+  --ptv-shadow-card: 0 0 #0000;
+  --ptv-shadow-raised: 0 0 #0000;
+  --ptv-glow-brand: 0 0 0 1px var(--ptv-ice), 0 0 0 4px var(--ptv-ice-soft);
+}
+
+html.dark {
+  /* Graphite: near-black ink with warm bone text and teal precision. */
+  --ptv-bg: #0b0c0c;
+  --ptv-surface: #141617;
+  --ptv-surface-sunken: #0f1112;
+  --ptv-surface-panel: var(--ptv-surface);
+  --ptv-surface-raised: var(--ptv-surface);
+  --ptv-surface-well: var(--ptv-surface-sunken);
+  --ptv-surface-inset: var(--ptv-surface-sunken);
+  --ptv-surface-glass: var(--ptv-bg);
+  --ptv-gradient-panel: var(--ptv-surface);
+  --ptv-gradient-hero: var(--ptv-surface);
+  --ptv-card: #151718;
+  --ptv-card-fg: #e9e7e2;
+  --ptv-fg: #e9e7e2;
+  --ptv-muted: #1a1d1e;
+  --ptv-muted-fg: #9b9992;
+  --ptv-border: #2b2f30;
+  --ptv-border-soft: #202425;
+  --ptv-input: #2b2f30;
+
+  --ptv-ice: #5eead4;
+  --ptv-ice-strong: #99f6e4;
+  --ptv-ice-soft: rgb(94 234 212 / 12%);
+  --ptv-accent: var(--ptv-ice);
+  --ptv-accent-fg: #04201d;
+  --ptv-accent-soft: var(--ptv-ice-soft);
+  --ptv-ring: var(--ptv-ice);
+  --ptv-brand: var(--ptv-ice);
+  --ptv-brand-strong: var(--ptv-ice-strong);
+  --ptv-cool: #2dd4bf;
+  --ptv-cyan: #5eead4;
+  --ptv-series-1: #5eead4;
+  --ptv-series-2: #2dd4bf;
+  --ptv-amber: #d9a441;
+  --ptv-amber-soft: rgb(217 164 65 / 10%);
+  --ptv-warning: #d9a441;
+  --ptv-success: #6fbf8a;
+  --ptv-info: #5eead4;
+  --ptv-danger: #e0776e;
+
+  --ptv-glow-brand: 0 0 0 1px var(--ptv-ice), 0 0 0 4px var(--ptv-ice-soft);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.light):not(.dark) {
+    --ptv-bg: #0b0c0c;
+    --ptv-surface: #141617;
+    --ptv-surface-sunken: #0f1112;
+    --ptv-surface-panel: var(--ptv-surface);
+    --ptv-surface-raised: var(--ptv-surface);
+    --ptv-surface-well: var(--ptv-surface-sunken);
+    --ptv-surface-inset: var(--ptv-surface-sunken);
+    --ptv-surface-glass: var(--ptv-bg);
+    --ptv-gradient-panel: var(--ptv-surface);
+    --ptv-gradient-hero: var(--ptv-surface);
+    --ptv-card: #151718;
+    --ptv-card-fg: #e9e7e2;
+    --ptv-fg: #e9e7e2;
+    --ptv-muted: #1a1d1e;
+    --ptv-muted-fg: #9b9992;
+    --ptv-border: #2b2f30;
+    --ptv-border-soft: #202425;
+    --ptv-input: #2b2f30;
+    --ptv-ice: #5eead4;
+    --ptv-ice-strong: #99f6e4;
+    --ptv-ice-soft: rgb(94 234 212 / 12%);
+    --ptv-accent: var(--ptv-ice);
+    --ptv-accent-fg: #04201d;
+    --ptv-accent-soft: var(--ptv-ice-soft);
+    --ptv-ring: var(--ptv-ice);
+    --ptv-brand: var(--ptv-ice);
+    --ptv-brand-strong: var(--ptv-ice-strong);
+    --ptv-cool: #2dd4bf;
+    --ptv-cyan: #5eead4;
+    --ptv-series-1: #5eead4;
+    --ptv-series-2: #2dd4bf;
+    --ptv-amber: #d9a441;
+    --ptv-amber-soft: rgb(217 164 65 / 10%);
+    --ptv-warning: #d9a441;
+    --ptv-success: #6fbf8a;
+    --ptv-danger: #e0776e;
+    --ptv-glow-brand: 0 0 0 1px var(--ptv-ice), 0 0 0 4px var(--ptv-ice-soft);
+  }
+}
+
+/* The brand mark is primary-accent only; amber is reserved for status. */
+.brand h1::before {
+  background: var(--ptv-ice);
+}
+
+.skin-card__fav[aria-pressed="true"] {
+  color: var(--ptv-ice);
+  border-color: color-mix(in srgb, var(--ptv-ice) 60%, transparent);
+}
+
+/* ---- workbench shell ---------------------------------------------------- */
+
+.fx-workbench {
+  display: grid;
+  gap: var(--ptv-space-2);
+  margin-top: var(--ptv-space-2);
+  padding: var(--ptv-space-4);
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-lg);
+  background:
+    radial-gradient(
+      120% 120% at 100% 0%,
+      color-mix(in srgb, var(--ptv-ice) 8%, transparent),
+      transparent 58%
+    ),
+    var(--ptv-surface);
+}
+
+.fx-workbench__head {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ptv-space-2) var(--ptv-space-3);
+}
+
+.fx-workbench__titles {
+  min-width: 0;
+}
+
+.fx-kicker {
+  margin: 0;
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fx-workbench__title {
+  margin: 3px 0 0;
+  color: var(--ptv-fg);
+  font-family: var(--ptv-sans);
+  font-size: var(--ptv-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.fx-workbench__status {
+  flex: none;
+  max-width: 100%;
+}
+
+.fx-workbench__status .effects-hero__status-text {
+  min-width: 0;
+  max-width: 160px;
+}
+
+.fx-workbench__summary {
+  margin: 0;
+  color: var(--ptv-fg);
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.fx-workbench__hint {
+  margin: 0;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-xs);
+  line-height: 1.5;
+}
+
+.fx-workbench__grid {
+  display: grid;
+  gap: var(--ptv-space-3);
+  min-width: 0;
+  margin-top: var(--ptv-space-2);
+}
+
+@media (min-width: 700px) {
+  .fx-workbench__grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(214px, 1fr);
+    align-items: start;
+  }
+}
+
+.fx-workbench__stage {
+  display: grid;
+  gap: var(--ptv-space-2);
+  min-width: 0;
+  align-content: start;
+}
+
+.fx-workbench__controls {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--ptv-space-2);
+  padding: var(--ptv-space-3);
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-md);
+  background: color-mix(in srgb, var(--ptv-surface-sunken) 62%, transparent);
+}
+
+.fx-workbench__control-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ptv-space-3);
+}
+
+.fx-bg-switch {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--ptv-space-3);
+  color: var(--ptv-fg);
+  cursor: pointer;
+}
+
+.fx-bg-switch .group-toggle-track {
+  order: -1;
+}
+
+.fx-bg-switch__label {
+  font-size: var(--ptv-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.fx-workbench__note {
+  margin: 0;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  line-height: 1.45;
+}
+
+.fx-bg-motion {
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.fx-bg-motion input[type="checkbox"] {
+  accent-color: var(--ptv-ice);
+}
+
+/* ---- background preview ------------------------------------------------ */
+
+.fx-bg-preview {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fx-bg-preview__window {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-md);
+  background-color: var(--ptv-surface-sunken);
+}
+
+/* Texture and veil are separate layers so only the texture receives the
+   dark-tone lift the quiet runtime applies; light materials stay unfiltered. */
+.fx-bg-preview__window::before,
+.fx-bg-preview__window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fx-bg-preview__window::before {
+  z-index: 0;
+  background-image: var(--fx-bg-image, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.fx-bg-preview[data-quiet="true"][data-tone="dark"] .fx-bg-preview__window::before {
+  filter: brightness(1.35) saturate(1.15);
+}
+
+.fx-bg-preview__window::after {
+  z-index: 1;
+  background-image:
+    linear-gradient(var(--fx-bg-mask, transparent), var(--fx-bg-mask, transparent)),
+    linear-gradient(var(--fx-bg-base, transparent), var(--fx-bg-base, transparent));
+}
+
+.fx-bg-preview[data-enabled="false"] .fx-bg-preview__window {
+  background-image:
+    linear-gradient(
+      135deg,
+      transparent 0 46%,
+      color-mix(in srgb, var(--ptv-border) 32%, transparent) 46% 54%,
+      transparent 54%
+    ),
+    none;
+  background-size: 22px 22px, auto;
+}
+
+.fx-bg-preview[data-enabled="false"] .fx-bg-preview__window::before,
+.fx-bg-preview[data-enabled="false"] .fx-bg-preview__window::after {
+  display: none;
+}
+
+.fx-bg-preview__titlebar,
+.fx-bg-preview__statusbar,
+.fx-bg-preview__sidebar,
+.fx-bg-preview__chat,
+.fx-bg-preview__panel {
+  position: absolute;
+  z-index: 2;
+  background: color-mix(in srgb, var(--ptv-bg) 86%, transparent);
+  border-color: color-mix(in srgb, var(--ptv-border) 70%, transparent);
+  border-style: solid;
+  transition:
+    background-color var(--ptv-transition),
+    opacity var(--ptv-transition);
+}
+
+.fx-bg-preview__titlebar {
+  inset: 0 0 auto;
+  height: 12%;
+  border-width: 0 0 1px;
+}
+
+.fx-bg-preview__traffic {
+  position: absolute;
+  top: 50%;
+  left: 7%;
+  width: 22%;
+  height: 34%;
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      circle at 10% 50%,
+      color-mix(in srgb, var(--ptv-muted-fg) 56%, transparent) 0 22%,
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at 40% 50%,
+      color-mix(in srgb, var(--ptv-muted-fg) 44%, transparent) 0 22%,
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at 70% 50%,
+      color-mix(in srgb, var(--ptv-muted-fg) 32%, transparent) 0 22%,
+      transparent 24%
+    );
+  opacity: 0.8;
+}
+
+.fx-bg-preview__sidebar {
+  inset: 12% auto 9% 0;
+  width: 21%;
+  border-width: 0 1px 0 0;
+}
+
+.fx-bg-preview__panel {
+  inset: 12% 0 9% auto;
+  width: 23%;
+  border-width: 0 0 0 1px;
+}
+
+.fx-bg-preview__chat {
+  inset: 12% 23% 9% 21%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6%;
+  padding: 7% 8%;
+  border-width: 0;
+  background: color-mix(in srgb, var(--ptv-bg) 76%, transparent);
+}
+
+.fx-bg-preview__chat > span {
+  display: block;
+  height: 7%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ptv-muted-fg) 30%, transparent);
+}
+
+.fx-bg-preview__chat > span:nth-child(2) {
+  width: 76%;
+}
+
+.fx-bg-preview__chat > span:nth-child(3) {
+  width: 54%;
+  margin-top: 6%;
+  background: color-mix(in srgb, var(--ptv-ice) 42%, transparent);
+}
+
+.fx-bg-preview__statusbar {
+  inset: auto 0 0;
+  height: 9%;
+  border-width: 1px 0 0;
+}
+
+/* Scope: only the selected surfaces let the material through. */
+.fx-bg-preview[data-enabled="true"][data-scope="both"]
+  :is(
+    .fx-bg-preview__titlebar,
+    .fx-bg-preview__statusbar,
+    .fx-bg-preview__sidebar,
+    .fx-bg-preview__panel,
+    .fx-bg-preview__chat
+  ) {
+  background-color: transparent;
+}
+
+.fx-bg-preview[data-enabled="true"][data-scope="chat"] .fx-bg-preview__chat {
+  background-color: transparent;
+}
+
+.fx-bg-preview[data-enabled="true"][data-scope="chat"]
+  :is(
+    .fx-bg-preview__titlebar,
+    .fx-bg-preview__statusbar,
+    .fx-bg-preview__sidebar,
+    .fx-bg-preview__panel
+  ) {
+  background-color: color-mix(in srgb, var(--ptv-bg) 88%, transparent);
+}
+
+.fx-bg-preview[data-enabled="true"][data-scope="sidebar"]
+  :is(.fx-bg-preview__sidebar, .fx-bg-preview__panel) {
+  background-color: transparent;
+}
+
+.fx-bg-preview[data-enabled="true"][data-scope="sidebar"]
+  :is(.fx-bg-preview__titlebar, .fx-bg-preview__statusbar, .fx-bg-preview__chat) {
+  background-color: color-mix(in srgb, var(--ptv-bg) 88%, transparent);
+}
+
+.fx-bg-preview[data-enabled="true"] .fx-bg-preview__window {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ptv-ice) 32%, transparent);
+}
+
+.fx-bg-preview__meta {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ptv-space-2);
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-2xs);
+  letter-spacing: 0.02em;
+}
+
+.fx-bg-preview__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ptv-fg);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fx-bg-preview__scope {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-xs);
+  background: var(--ptv-surface-sunken);
+  color: var(--ptv-muted-fg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- background presets ------------------------------------------------- */
+
+.fx-bg-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+  gap: 5px;
+  min-width: 0;
+}
+
+.fx-bg-preset {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-xs);
+  background: var(--ptv-surface);
+  color: var(--ptv-muted-fg);
+  cursor: pointer;
+  transition:
+    border-color var(--ptv-transition),
+    box-shadow var(--ptv-transition);
+}
+
+.fx-bg-preset:hover {
+  border-color: var(--ptv-border-strong);
+  background: var(--ptv-surface);
+  transform: none;
+}
+
+.fx-bg-preset__swatch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: var(--ptv-surface-sunken);
+  background-position: center;
+  background-size: cover;
+}
+
+.fx-bg-preset__name {
+  display: block;
+  padding: 3px 4px 4px;
+  overflow: hidden;
+  font-family: var(--ptv-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fx-bg-preset.is-selected {
+  border-color: var(--ptv-ice);
+  box-shadow: 0 0 0 1px var(--ptv-ice);
+}
+
+.fx-bg-preset.is-selected .fx-bg-preset__swatch {
+  box-shadow: inset 0 0 0 2px var(--ptv-ice);
+}
+
+.fx-bg-preset.is-selected .fx-bg-preset__name {
+  color: var(--ptv-fg);
+}
+
+/* ---- scope and veil controls ------------------------------------------- */
+
+.fx-bg-scopes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-sm);
+  background: var(--ptv-surface-sunken);
+}
+
+.fx-bg-scopes button {
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--ptv-radius-xs);
+  color: var(--ptv-muted-fg);
+  background: transparent;
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.fx-bg-scopes button:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ptv-ice) 7%, transparent);
+  transform: none;
+}
+
+.fx-bg-scopes button[aria-pressed="true"] {
+  color: var(--ptv-fg);
+  background: var(--ptv-surface);
+  box-shadow: inset 0 0 0 1px var(--ptv-ice);
+}
+
+.fx-bg-slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ptv-space-2);
+  min-width: 0;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+}
+
+.fx-bg-slider > span {
+  font-family: var(--ptv-mono);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.fx-bg-slider output {
+  min-width: 30px;
+  color: var(--ptv-fg);
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-2xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.fx-bg-slider input[type="range"] {
+  min-width: 0;
+}
+
+.fx-bg-more {
+  display: flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ptv-space-2);
+  padding: 3px 9px;
+  border: 1px solid var(--ptv-border);
+  border-radius: var(--ptv-radius-sm);
+  color: var(--ptv-fg);
+  background: var(--ptv-surface);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+}
+
+.fx-bg-more:hover:not(:disabled) {
+  border-color: var(--ptv-ice);
+  background: var(--ptv-ice-soft);
+  transform: none;
+}
+
+.fx-bg-more__arrow {
+  color: var(--ptv-ice);
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* ---- grouped effect rows ------------------------------------------------ */
+
+.fx-workbench + .effects-quick {
+  margin-top: var(--ptv-space-3);
+}
+
+.effects-quick__link {
+  border-radius: var(--ptv-radius-xs);
+  border-color: transparent;
+  background: transparent;
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+}
+
+.effects-quick__link:hover {
+  border-color: var(--ptv-border);
+  color: var(--ptv-fg);
+  background: var(--ptv-surface);
+}
+
+.effect-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 9px;
+  margin-top: var(--ptv-space-3);
+}
+
+.effect-card {
+  flex-direction: row;
+  min-height: 56px;
+  align-items: center;
+  gap: var(--ptv-space-2);
+  padding: 8px 10px;
+}
+
+.effect-card__head {
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--ptv-space-2);
+}
+
+.effect-card__text {
+  flex: 1 1 auto;
+}
+
+.effect-card__title {
+  font-size: var(--ptv-text-xs);
+  font-weight: 650;
+}
+
+.effect-card__desc {
+  display: -webkit-box;
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.effect-card__switch {
+  margin: 0;
+  padding: 2px;
+}
+
+.effect-card__foot {
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-top: 0;
+}
+
+.effect-card__state {
+  padding: 1px 5px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 10px;
+}
+
+.effect-card__tune {
+  min-height: 24px;
+  padding: 2px 6px;
+}
+
+.effect-card--utility .effect-card__head {
+  min-height: 0;
+}
+
+@media (max-width: 619.98px) {
+  .effect-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 419.98px) {
+  .effect-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .effect-card__head {
+    align-items: flex-start;
+  }
+
+  .effect-card__foot {
+    justify-content: space-between;
+  }
+
+  .effect-card__desc {
+    -webkit-line-clamp: 3;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .effect-card__state {
+    display: none;
+  }
+}
+
+/* Workbench strings stay on the shared title/status system. */
+.fx-workbench__title,
+.effect-group-label,
+.block > h2,
+.section-head h2,
+.group-title {
+  text-wrap: balance;
+}
+
+/* ---- reduced motion ---------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-bg-preview__titlebar,
+  .fx-bg-preview__statusbar,
+  .fx-bg-preview__sidebar,
+  .fx-bg-preview__chat,
+  .fx-bg-preview__panel,
+  .fx-bg-preset,
+  .fx-bg-scopes button,
+  .fx-bg-more {
+    transition: none;
+  }
+
+  .effect-card,
+  .card:hover {
+    transform: none;
+  }
+
+  .effect-detail:not([hidden]) {
+    animation: none;
+  }
+}

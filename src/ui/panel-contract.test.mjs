@@ -951,6 +951,32 @@ test('Orca background CSS paints the whole shell or a single surface behind a ve
   for (const token of ['animation:', 'filter:', 'backdrop-filter:']) {
     assert.ok(!block.includes(token), `app background is static (no ${token})`)
   }
+  // The sidebar rail is a scope host in the quiet engine; the static image
+  // path must paint it too, or the rail stays on its opaque theme colour.
+  assert.match(
+    block,
+    /\[data-powertools-background-scope="sidebar"\]\s+nav\.bg-worktree-sidebar/
+  )
+  // Whole-window image mode clears the same inner shells as the quiet layer:
+  // the shell top strip, composer field, settings route and workspace ::before
+  // otherwise stop the image at the header, above the composer, or on the
+  // settings page.
+  assert.match(
+    block,
+    /\[data-powertools-background-scope="both"\]\s+\[data-shell-top-strip\]/
+  )
+  assert.match(
+    block,
+    /\[data-powertools-background-scope="both"\]\s+\[data-composer-field\]/
+  )
+  assert.match(
+    block,
+    /\[data-powertools-background-scope="both"\]\s+:is\(\.settings-view-shell, \[data-settings-sidebar\], \[data-settings-card\]\)/
+  )
+  assert.match(
+    block,
+    /\[data-powertools-background-scope="both"\]\s+\[data-workspace-shell-content\]::before/
+  )
 })
 
 test('quiet background layer is pointer-free, static by default and motion-gated', () => {

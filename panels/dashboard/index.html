@@ -64,27 +64,76 @@
 
     <main id="mainContent">
       <div id="view-effects" class="view" role="tabpanel" aria-labelledby="tab-effects" tabindex="0">
-        <section class="effects-hero" aria-labelledby="effectsHeroTitle">
-          <div class="effects-hero__head">
-            <h2 class="effects-hero__title" id="effectsHeroTitle">
-              <span data-i18n="title">FX for Orca</span>
-              <span class="effects-hero__badge" data-i18n="effectsHeroBadge">UI 特效</span>
-            </h2>
-            <div class="effects-hero__status" role="status" aria-live="polite">
+        <section class="fx-workbench" aria-labelledby="fxBackgroundTitle">
+          <header class="fx-workbench__head">
+            <div class="fx-workbench__titles">
+              <p class="fx-kicker" data-i18n="effectsKicker">外观工作台</p>
+              <h2 class="fx-workbench__title" id="fxBackgroundTitle" data-i18n="appBackgroundOptions">Orca 背景</h2>
+            </div>
+            <div class="fx-workbench__status effects-hero__status" role="status" aria-live="polite">
               <span class="effects-status-dot" id="effectsStatusDot" data-tone="idle" aria-hidden="true"></span>
               <span id="effectsStatus" class="effects-hero__status-text">等待注入器状态</span>
             </div>
+          </header>
+          <p class="fx-workbench__summary" id="effectsSummary" role="status" aria-live="polite" data-i18n="effectsSummaryLoading">正在读取特效状态…</p>
+          <p class="fx-workbench__hint" data-i18n="effectsHeroHint">背景、特效与界面密度集中在这里；开关即时生效，参数在原地展开。</p>
+
+          <div class="fx-workbench__grid">
+            <div class="fx-workbench__stage">
+              <div class="fx-bg-preview" id="fxBgPreview" data-scope="both" data-enabled="false" aria-hidden="true">
+                <div class="fx-bg-preview__window">
+                  <span class="fx-bg-preview__titlebar"><span class="fx-bg-preview__traffic"></span></span>
+                  <span class="fx-bg-preview__sidebar"></span>
+                  <span class="fx-bg-preview__chat"><span></span><span></span><span></span></span>
+                  <span class="fx-bg-preview__panel"></span>
+                  <span class="fx-bg-preview__statusbar"></span>
+                </div>
+              </div>
+              <div class="fx-bg-preview__meta">
+                <span class="fx-bg-preview__name" id="fxBgPreviewName" data-i18n="appBackgroundPreview">背景预览</span>
+                <span class="fx-bg-preview__scope" id="fxBgPreviewScope"></span>
+              </div>
+              <div class="fx-bg-presets" id="fxBgPresets" role="group" aria-label="背景预设" data-i18n-aria="appBackgroundPresets"></div>
+            </div>
+
+            <div class="fx-workbench__controls">
+              <div class="fx-workbench__control-row">
+                <label class="group-toggle fx-bg-switch" for="fxBgEnabled">
+                  <input id="fxBgEnabled" type="checkbox" />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="fx-bg-switch__label" data-i18n="appBackground">启用背景</span>
+                </label>
+              </div>
+              <div class="fx-bg-scopes" id="fxBgScopes" role="group" aria-label="作用范围" data-i18n-aria="appBackgroundScope">
+                <button type="button" data-fx-bg-scope="both" aria-pressed="true" data-i18n="appBackgroundScopeBoth">整个 Orca</button>
+                <button type="button" data-fx-bg-scope="chat" aria-pressed="false" data-i18n="appBackgroundScopeChat">仅聊天</button>
+                <button type="button" data-fx-bg-scope="sidebar" aria-pressed="false" data-i18n="appBackgroundScopeSidebar">仅侧栏</button>
+              </div>
+              <label class="fx-bg-slider" for="fxBgVeil">
+                <span data-i18n="appBackgroundVeil">遮罩强度</span>
+                <input id="fxBgVeil" type="range" min="0" max="90" step="1" />
+                <output id="fxBgVeilValue" for="fxBgVeil">55%</output>
+              </label>
+              <label class="ui-check fx-bg-motion" for="fxBgMotion">
+                <input id="fxBgMotion" type="checkbox" />
+                <span data-i18n="appBackgroundMotion">缓慢光影</span>
+              </label>
+              <p class="fx-workbench__note" data-i18n="appBackgroundMotionHint">仅对静谧材质生效：低幅度、26 秒的缓慢光线变化，静止时无动画</p>
+              <button type="button" class="fx-bg-more" id="fxBgMore">
+                <span data-i18n="appBackgroundAll">全部背景设置</span>
+                <span class="fx-bg-more__arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
           </div>
-          <p class="effects-hero__summary" id="effectsSummary" role="status" aria-live="polite" data-i18n="effectsSummaryLoading">正在读取特效状态…</p>
-          <p class="effects-hero__hint" data-i18n="effectsHeroHint">开关立即生效；“调整”会在当前页面展开细节。</p>
-          <nav class="effects-quick" data-i18n-aria="effectsQuickNav" aria-label="特效分组快捷跳转">
-            <a class="effects-quick__link" href="#effectGroupInput" data-i18n="effectGroupInput">输入与消息</a>
-            <a class="effects-quick__link" href="#effectGroupStatus" data-i18n="effectGroupStatus">状态与运行</a>
-            <a class="effects-quick__link" href="#effectGroupStyle" data-i18n="effectGroupStyle">风格与皮肤</a>
-            <a class="effects-quick__link" href="#effectGroupLayout" data-i18n="effectGroupLayout">排版与气泡</a>
-            <a class="effects-quick__link" href="#effectGroupAdvanced" data-i18n="effectGroupAdvanced">高级配置</a>
-          </nav>
         </section>
+
+        <nav class="effects-quick" data-i18n-aria="effectsQuickNav" aria-label="特效分组快捷跳转">
+          <a class="effects-quick__link" href="#effectGroupInput" data-i18n="effectGroupInput">输入与消息</a>
+          <a class="effects-quick__link" href="#effectGroupStatus" data-i18n="effectGroupStatus">状态与运行</a>
+          <a class="effects-quick__link" href="#effectGroupStyle" data-i18n="effectGroupStyle">风格与皮肤</a>
+          <a class="effects-quick__link" href="#effectGroupLayout" data-i18n="effectGroupLayout">排版与气泡</a>
+          <a class="effects-quick__link" href="#effectGroupAdvanced" data-i18n="effectGroupAdvanced">高级配置</a>
+        </nav>
 
         <section class="effect-cards" id="effectCards" aria-label="界面特效" data-i18n-aria="effectsCardsLabel">
           <h3 class="effect-group-label" data-i18n="effectGroupInput" id="effectGroupInput">输入与消息</h3>
@@ -2465,7 +2514,11 @@
           tabRequests: '请求',
           tabAbout: '关于',
           effectsHeroBadge: 'UI 特效',
-          effectsHeroHint: '开关立即生效；“调整”会在当前页面展开细节。',
+          effectsKicker: '外观工作台',
+          appBackgroundPreview: '背景预览',
+          appBackgroundPresets: '静谧背景预设',
+          appBackgroundAll: '全部背景设置',
+          effectsHeroHint: '背景、特效与界面密度集中在这里；开关即时生效，参数在原地展开。',
           effectsCardsLabel: '界面特效',
           effectGroupInput: '输入与消息',
           effectGroupStatus: '状态与运行',
@@ -3441,7 +3494,11 @@
           tabRequests: 'Requests',
           tabAbout: 'About',
           effectsHeroBadge: 'UI effects',
-          effectsHeroHint: 'Toggles apply instantly; Tune expands the details in this page.',
+          effectsKicker: 'Appearance workbench',
+          appBackgroundPreview: 'Background preview',
+          appBackgroundPresets: 'Quiet background presets',
+          appBackgroundAll: 'All background settings',
+          effectsHeroHint: 'Background, effects and interface density in one place; toggles apply instantly and parameters expand in place.',
           effectsCardsLabel: 'UI effects',
           effectGroupInput: 'Input and messages',
           effectGroupStatus: 'Status and runtime',
@@ -8482,6 +8539,135 @@
         gallery.replaceChildren(...groups)
       }
 
+      /**
+       * The effects home opens on the background workbench. The preview reads
+       * the same quiet texture, veil and base the injector will paint, so the
+       * six real materials are the visual subject instead of a brand hero.
+       */
+      function effectBackgroundSource(config) {
+        const preset = config?.appBackgroundPreset
+        const quiet = quietBackgroundEntry(preset)
+        if (quiet) {
+          return {
+            quiet,
+            image: quietBackgroundImage(quiet),
+            name: skinDisplayName(quiet)
+          }
+        }
+        if (preset === 'custom' && config?.appBackgroundImage) {
+          return { image: config.appBackgroundImage, name: t('appBackgroundCustom') }
+        }
+        const skin =
+          preset && preset !== 'none'
+            ? (state.skins ?? []).find((entry) => entry.id === preset)
+            : null
+        if (skin?.image) return { image: skin.image, name: skinDisplayName(skin) }
+        return { image: '', name: t('appBackgroundNone') }
+      }
+
+      function renderEffectBackgroundPresets(config) {
+        const container = byId('fxBgPresets')
+        if (!container) return
+        const entries = Array.isArray(state.quietBackgrounds)
+          ? state.quietBackgrounds
+          : []
+        const light = panelIsLight()
+        const signature = `${light}:${entries.map((entry) => entry.id).join(',')}`
+        if (container.dataset.signature !== signature) {
+          container.dataset.signature = signature
+          const buttons = entries.map((entry) => {
+            const button = element('button', 'fx-bg-preset')
+            button.type = 'button'
+            button.dataset.fxBgPreset = entry.id
+            const description = skinDescription(entry)
+            button.title = description || skinDisplayName(entry)
+            button.setAttribute(
+              'aria-label',
+              description
+                ? `${skinDisplayName(entry)} — ${description}`
+                : skinDisplayName(entry)
+            )
+            const swatch = element('span', 'fx-bg-preset__swatch')
+            swatch.style.backgroundImage = `url(${JSON.stringify(
+              quietBackgroundImage(entry, light)
+            )})`
+            const label = element('span', 'fx-bg-preset__name', skinDisplayName(entry))
+            button.append(swatch, label)
+            button.addEventListener('click', () => selectAppBackground({ id: entry.id }))
+            return button
+          })
+          container.replaceChildren(...buttons)
+        }
+        const current = config?.appBackgroundPreset
+        for (const button of container.querySelectorAll('[data-fx-bg-preset]')) {
+          const selected = button.dataset.fxBgPreset === current
+          button.classList.toggle('is-selected', selected)
+          button.setAttribute('aria-pressed', String(selected))
+        }
+      }
+
+      function renderEffectBackground(config) {
+        const preview = byId('fxBgPreview')
+        if (!preview || !config) return
+        const scope = ['both', 'chat', 'sidebar'].includes(config.appBackgroundScope)
+          ? config.appBackgroundScope
+          : 'both'
+        const enabled = backgroundIsOn(config)
+        const light = panelIsLight()
+        const source = effectBackgroundSource(config)
+        const veilValue = Number(config.appBackgroundVeil)
+        const veil = Math.min(
+          90,
+          Math.max(0, Number.isFinite(veilValue) ? veilValue : 55)
+        )
+        const tint = source.quiet
+          ? quietPreviewTint(source.quiet, config, light)
+          : null
+
+        preview.dataset.enabled = String(enabled)
+        preview.dataset.scope = scope
+        preview.dataset.preset = config.appBackgroundPreset || ''
+        preview.dataset.tone = light ? 'light' : 'dark'
+        preview.dataset.quiet = String(Boolean(source.quiet))
+        preview.style.setProperty(
+          '--fx-bg-image',
+          source.image ? `url(${JSON.stringify(source.image)})` : 'none'
+        )
+        preview.style.setProperty(
+          '--fx-bg-mask',
+          tint ? tint.mask : `color-mix(in srgb, var(--ptv-bg) ${veil}%, transparent)`
+        )
+        preview.style.setProperty('--fx-bg-base', tint ? tint.base : 'transparent')
+
+        const name = byId('fxBgPreviewName')
+        if (name) name.textContent = source.name
+        const scopeLabel = byId('fxBgPreviewScope')
+        if (scopeLabel) {
+          scopeLabel.textContent = enabled
+            ? t(
+                scope === 'chat'
+                  ? 'appBackgroundScopeChat'
+                  : scope === 'sidebar'
+                    ? 'appBackgroundScopeSidebar'
+                    : 'appBackgroundScopeBoth'
+              )
+            : t('effectOff')
+        }
+
+        const toggle = byId('fxBgEnabled')
+        if (toggle) toggle.checked = enabled
+        const motion = byId('fxBgMotion')
+        if (motion) motion.checked = config.appBackgroundMotion === true
+        setRange('fxBgVeil', 'fxBgVeilValue', veil)
+        for (const button of document.querySelectorAll('[data-fx-bg-scope]')) {
+          button.setAttribute(
+            'aria-pressed',
+            String(button.dataset.fxBgScope === scope)
+          )
+        }
+        renderEffectBackgroundPresets(config)
+      }
+
       function applyPanelBackground(config) {
         const root = document.documentElement
         const scope = config.appBackgroundScope
@@ -8958,6 +9144,7 @@
         if (statusText) statusText.textContent = status.text
         const dot = byId('effectsStatusDot')
         if (dot) dot.dataset.tone = status.tone
+        renderEffectBackground(config)
       }
 
       /**
@@ -12537,6 +12724,40 @@
           })
         })
 
+        // Background workbench on the effects home: the same save paths and
+        // keys as the group controls, so both stay on one source of truth.
+        byId('fxBgEnabled').addEventListener('change', (event) => {
+          void saveUi(
+            event.target.checked
+              ? enableBackgroundPatch(state.ui?.config)
+              : { appBackground: false }
+          )
+        })
+        for (const button of document.querySelectorAll('[data-fx-bg-scope]')) {
+          button.addEventListener('click', () => {
+            const scope = button.dataset.fxBgScope
+            if (scope === 'both' || scope === 'chat' || scope === 'sidebar') {
+              void saveUi({ appBackgroundScope: scope })
+            }
+          })
+        }
+        bindRange('fxBgVeil', 'fxBgVeilValue', 'appBackgroundVeil', 0, 90, 1)
+        byId('fxBgMotion').addEventListener('change', (event) => {
+          void saveUi({ appBackgroundMotion: event.target.checked })
+        })
+        byId('fxBgVeil').addEventListener('input', (event) => {
+          const veil = Number(event.target.value)
+          if (!Number.isFinite(veil)) return
+          renderEffectBackground({
+            ...(state.ui?.config ?? {}),
+            appBackgroundVeil: veil
+          })
+        })
+        byId('fxBgMore').addEventListener('click', () => {
+          openEffectDetail('groupBackground')
+        })
+        byId('fxBgMore').setAttribute('aria-controls', 'effectDetail')
+
         byId('metalEnabled').addEventListener('change', (event) => {
           void patchMetal({ enabled: event.target.checked })
         })
@@ -13164,7 +13385,10 @@
           const light = panelIsLight()
           if (light === wasLight) return
           wasLight = light
-          if (state.ui) renderBackgroundGallery()
+          if (state.ui) {
+            renderBackgroundGallery()
+            renderEffectBackground(state.ui.config)
+          }
         }).observe(document.documentElement, {
           attributes: true,
           attributeFilter: ['class']

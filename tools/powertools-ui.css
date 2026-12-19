@@ -866,6 +866,8 @@ html[data-powertools-background="on"][data-powertools-background-scope="both"]
 html[data-powertools-background="on"][data-powertools-background-scope="chat"]
   .native-chat-appearance,
 html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
+  nav.bg-worktree-sidebar,
+html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
   [data-sidebar-content-shell],
 html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
   #workspace-list-region,
@@ -908,16 +910,40 @@ html[data-powertools-background="on"][data-powertools-background-scope="sidebar"
   background-color: transparent !important;
   background-image: none !important;
 }
-/* Inner layers stay transparent so the surface image above shows through. */
+/* Inner layers stay transparent so the surface image above shows through.
+   The shell top strip and composer field paint their own theme surface in some
+   themes; clear them for the whole-window scope as the layer mode already
+   does, otherwise the image stops at the top bar or above the composer. */
 html[data-powertools-background="on"][data-powertools-background-scope="both"]
   .tab-group-canvas,
 html[data-powertools-background="on"][data-powertools-background-scope="both"]
   .native-chat-appearance,
 html[data-powertools-background="on"][data-powertools-background-scope="both"]
   .native-chat-appearance .bg-chat-pane,
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-shell-top-strip],
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-composer-field],
 html[data-powertools-background="on"][data-powertools-background-scope="chat"]
   .native-chat-appearance .bg-chat-pane {
   background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Settings is a separate native route inside the same window. Its sidebar and
+   setting cards paint their own surfaces, so whole-window mode clears them
+   just like the quiet layer mode below; the image stays behind the controls. */
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  :is(.settings-view-shell, [data-settings-sidebar], [data-settings-card]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* The workspace wrapper paints an opaque ::before sheet behind the pane grid.
+   Clear it in whole-window image mode too, not only in quiet layer mode. */
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  [data-workspace-shell-content]::before {
+  background: transparent !important;
   background-image: none !important;
 }
 
