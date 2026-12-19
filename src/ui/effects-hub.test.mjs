@@ -1109,3 +1109,107 @@ test('the bubble custom colour only shows for the custom preset', async (t) => {
   harness.handlers['ui.changed'](uiState({ config: { bubblePreset: 'custom' } }))
   assert.equal(doc.getElementById('uiBubbleColorField').hidden, false)
 })
+
+test('the effects home previews and edits the background from one workbench', async (t) => {
+  const harness = mount(
+    uiState({
+      config: {
+        appBackground: true,
+        appBackgroundPreset: 'quiet-sage',
+        appBackgroundScope: 'sidebar',
+        appBackgroundVeil: 40
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.querySelectorAll('#fxBgPresets [data-fx-bg-preset]').length === 6,
+    'the six quiet presets'
+  )
+
+  const preview = doc.getElementById('fxBgPreview')
+  assert.equal(preview.dataset.scope, 'sidebar')
+  assert.equal(preview.dataset.enabled, 'true')
+  assert.equal(preview.dataset.preset, 'quiet-sage')
+  assert.match(
+    preview.style.getPropertyValue('--fx-bg-image'),
+    /^url\("data:image\/webp;base64,/
+  )
+  assert.equal(doc.getElementById('fxBgPreviewName').textContent, '青雾')
+  assert.equal(doc.getElementById('fxBgPreviewScope').textContent, '仅侧栏')
+  assert.equal(doc.getElementById('fxBgEnabled').checked, true)
+  assert.equal(
+    doc.querySelector('[data-fx-bg-scope="sidebar"]').getAttribute('aria-pressed'),
+    'true'
+  )
+  assert.equal(doc.getElementById('fxBgVeil').value, '40')
+  assert.equal(doc.getElementById('fxBgVeilValue').textContent, '40')
+  assert.equal(doc.getElementById('fxBgMotion').checked, false)
+  assert.equal(
+    doc.querySelector('[data-fx-bg-preset="quiet-sage"]').classList.contains('is-selected'),
+    true
+  )
+
+  // The motion switch lives with the preview and writes the quiet-only flag.
+  const motion = doc.getElementById('fxBgMotion')
+  motion.checked = true
+  motion.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => (lastUiSet(harness) ?? '').includes('"appBackgroundMotion":true'),
+    'the motion patch'
+  )
+
+  // Scope buttons write the existing key and the returned state re-renders
+  // both the workbench and the group select.
+  doc.querySelector('[data-fx-bg-scope="chat"]').click()
+  await waitFor(
+    () => lastUiSet(harness) === JSON.stringify({ appBackgroundScope: 'chat' }),
+    'the scope patch'
+  )
+  await waitFor(
+    () => preview.dataset.scope === 'chat',
+    'the workbench scope render'
+  )
+  assert.equal(doc.getElementById('uiAppBackgroundScope').value, 'chat')
+
+  // A preset card selects the real quiet texture and enables the background.
+  doc.querySelector('[data-fx-bg-preset="quiet-moon"]').click()
+  await waitFor(
+    () => (lastUiSet(harness) ?? '').includes('"appBackgroundPreset":"quiet-moon"'),
+    'the preset patch'
+  )
+  await waitFor(
+    () => preview.dataset.preset === 'quiet-moon' && preview.dataset.enabled === 'true',
+    'the preset render'
+  )
+  assert.equal(doc.getElementById('fxBgPreviewName').textContent, '深蓝月色')
+
+  // Veil changes preview immediately and persist through the shared key.
+  const veil = doc.getElementById('fxBgVeil')
+  veil.value = '70'
+  veil.dispatchEvent(new window.Event('input', { bubbles: true }))
+  veil.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => (lastUiSet(harness) ?? '').includes('"appBackgroundVeil":70'),
+    'the veil patch'
+  )
+  assert.equal(doc.getElementById('fxBgVeilValue').textContent, '70')
+
+  // The workbench switch is honest and writes only the master flag.
+  const toggle = doc.getElementById('fxBgEnabled')
+  toggle.checked = false
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }))
+  await waitFor(
+    () => preview.dataset.enabled === 'false',
+    'the disable render'
+  )
+  assert.equal(JSON.parse(lastUiSet(harness)).appBackground, false)
+  assert.equal(doc.getElementById('fxBgPreviewScope').textContent, '已关闭')
+
+  // "All background settings" opens the existing inline group, not a new page.
+  doc.getElementById('fxBgMore').click()
+  assert.equal(doc.getElementById('effectDetail').hidden, false)
+  assert.equal(doc.getElementById('groupBackground').hidden, false)
+})
