@@ -80,6 +80,12 @@ import {
   statusFxSettings
 } from './status-fx-options.mjs'
 import {
+  ACTIVE_CHAT_PROBE,
+  focusKey,
+  normalizeProbeResult,
+  writeActiveChatFocus
+} from './active-chat-bridge.mjs'
+import {
   buildCaretGlowDisposeSource,
   buildCaretGlowSource,
   caretGlowConfigFromUi,
@@ -316,6 +322,12 @@ const CONFIG_PATH = join(DATA_DIR, 'ui-config.json')
 const STATUS_PATH = join(DATA_DIR, 'ui-status.json')
 /** Written by the worker when the active agent changes; not polled, watched. */
 const LIVE_PATH = join(DATA_DIR, 'ui-live.json')
+/**
+ * Which chat is in front, read-only. Only a session id, workspace id and
+ * timestamp are written; see tools/active-chat-bridge.mjs. The worker exposes
+ * it to the panel, which never treats it as a guess when it is missing.
+ */
+const FOCUS_PATH = join(DATA_DIR, 'ui-focus.json')
 const PORT_PATH = join(USER_DATA_DIR, 'DevToolsActivePort')
 const LOCK_PATH = join(DATA_DIR, 'ui-inject.lock')
 const RELAUNCH_PATH = join(DATA_DIR, 'ui-relaunch.json')
@@ -2671,6 +2683,9 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   let currentPort = null
   let lastSelectors = null
   let lastLiveKey = null
+  let lastFocusKey = null
+  let lastFocusWriteAt = 0
+  let lastFocusErrorAt = 0
   let stopping = false
   let lastAutoRestart = 0
   let lastRelaunch = 0
@@ -2702,6 +2717,65 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
         selectors: lastSelectors
       })
     )
+  }
+
+  /**
+   * Ask each renderer which agent tab is focused. The main window answers;
+   * plugin frames answer `no-active-tab`, so the first real session wins.
+   * Nothing is inferred when no tab reports one.
+   */
+  const probeFocus = async (list) => {
+    const rank = {
+      'active-tab': 0,
+      'ambiguous-active-tab': 1,
+      'not-agent-tab': 2,
+      'no-active-tab': 3,
+      'probe-failed': 4
+    }
+    let fallback = null
+    for (const client of list.slice()) {
+      if (client.closed) continue
+      try {
+        const response = await client.send('Runtime.evaluate', {
+          expression: ACTIVE_CHAT_PROBE,
+          returnByValue: true
+        })
+        const probe = normalizeProbeResult(evaluateValue(response))
+        if (probe.sessionId) return probe
+        // Plugin frames answer `no-active-tab`; keep the most informative
+        // answer (the main window may report ambiguity or a non-agent tab).
+        if (!fallback || (rank[probe.reason] ?? 5) < (rank[fallback.reason] ?? 5)) {
+          fallback = probe
+        }
+      } catch {
+        // A navigation can close the execution context; retry next tick.
+      }
+    }
+    return fallback
+  }
+
+  /**
+   * Publish the focus file when the focused tab changes, plus a slow
+   * heartbeat so the worker can tell a live bridge from a stale file.
+   */
+  const persistFocus = (probe) => {
+    if (!probe) return
+    const now = Date.now()
+    const key = focusKey(probe)
+    if (key === lastFocusKey && now - lastFocusWriteAt < 20_000) return
+    try {
+      writeActiveChatFocus(FOCUS_PATH, probe, now)
+      lastFocusKey = key
+      lastFocusWriteAt = now
+    } catch (error) {
+      if (now - lastFocusErrorAt > 60_000) {
+        lastFocusErrorAt = now
+        log(
+          '写入当前聊天焦点失败：',
+          error instanceof Error ? error.message : String(error)
+        )
+      }
+    }
   }
 
   const openPort = async (port) => {
@@ -2992,6 +3066,11 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       await reconnect()
       return
     }
+
+    // The focus file is independent of the visual effects: the Requests view
+    // still needs to know which chat is in front when every effect is off.
+    const focus = await probeFocus(clients)
+    if (!stopping) persistFocus(focus)
 
     // A renderer reload removes the injected <style> but keeps localStorage.
     // Re-apply when that happens; an explicit --remove clears both, so this

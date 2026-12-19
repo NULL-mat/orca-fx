@@ -110,6 +110,19 @@
       journalCount: 'Journal {n}',
       attention: '需要关注',
       noAttention: '没有需要关注的事件',
+      health: '运行健康',
+      healthAttention: '{n} 项需关注',
+      healthClear: '无需关注',
+      healthUnknown: '审计不可用，风险未知',
+      healthPartial: '审计读取达到上限，可能还有更多',
+      healthAria: '运行健康：{working} 执行中，{waiting} 等待，{done} 已完成，{attention} 需关注',
+      attentionScopeAll: '全局',
+      attentionScopeSelected: '当前会话',
+      attentionScopeMixed: '当前会话 + 全局',
+      viewAudit: '查看审计',
+      selectSession: '定位会话',
+      viewRequests: '该会话请求',
+      filterSession: '仅筛选该会话',
       timeline: '执行时间线',
       play: '播放',
       pause: '暂停',
@@ -220,6 +233,19 @@
       journalCount: 'Journal {n}',
       attention: 'Needs attention',
       noAttention: 'Nothing needs attention',
+      health: 'Run health',
+      healthAttention: '{n} need attention',
+      healthClear: 'All clear',
+      healthUnknown: 'Audit unavailable; risk unknown',
+      healthPartial: 'Audit read reached its limit; more may exist',
+      healthAria: 'Run health: {working} working, {waiting} waiting, {done} done, {attention} need attention',
+      attentionScopeAll: 'global',
+      attentionScopeSelected: 'selected session',
+      attentionScopeMixed: 'selected session + global',
+      viewAudit: 'View audit',
+      selectSession: 'Show session',
+      viewRequests: 'Session requests',
+      filterSession: 'Filter audit to this session',
       timeline: 'Execution timeline',
       play: 'Play',
       pause: 'Pause',
@@ -489,6 +515,15 @@
       journalTruncated:
         source.journalTruncated === true || meta.journalTruncated === true,
       mapping: source.mapping != null ? String(source.mapping) : null,
+      // Only `agents.list[].sessionId` (or a journal id with the same shape)
+      // may be used to open that session's Requests. Terminal hashes and
+      // `session-<index>` fallbacks are not real session ids.
+      realSessionId:
+        source.realSessionId != null
+          ? String(source.realSessionId)
+          : meta.realSessionId != null
+            ? String(meta.realSessionId)
+            : null,
       raw: source
     }
   }
@@ -746,7 +781,33 @@
     if (mapping.kind === 'exact') return message(language, 'mappingExact')
     return message(language, 'mappingAgentWs')
   }
-  function attentionFor(model, auditEvents, selected, sessions) {
+  function attentionFor(model, auditEvents, selected, sessions, language, options) {
+    const limit =
+      options && Number.isFinite(options.limit)
+        ? Math.max(0, Math.floor(options.limit))
+        : 6
+    const capped = (list) => (limit <= 0 ? [] : list.slice(-limit))
+    const sessionList = Array.isArray(sessions) ? sessions : []
+    const linkedSessionId = (event) => {
+      if (!event) return null
+      if (event.sessionId != null) return String(event.sessionId)
+      if (event.terminal) {
+        const match = sessionList.find(
+          (session) => session && session.terminal === event.terminal
+        )
+        if (match) return match.id
+      }
+      if (event.ws && event.agent) {
+        const matches = sessionList.filter(
+          (session) =>
+            session &&
+            session.workspaceId === event.ws &&
+            session.agent === event.agent
+        )
+        if (matches.length === 1) return matches[0].id
+      }
+      return null
+    }
     const source = model && Array.isArray(model.attention) ? model.attention : null
     if (source) {
       return source
@@ -796,20 +857,22 @@
         ? model.timeline
         : null
     if (modelEvents) {
+      const risky = (event) =>
+        event &&
+        (event.status === 'denied' ||
+          event.status === 'risk' ||
+          event.status === 'error' ||
+          event.decision === 'deny' ||
+          event.decision === 'error')
+      // The list is global by default. When a session is selected its events
+      // stay first-class, but deny/error events from other sessions (including
+      // unmapped audit records) must stay visible and keep their audit link.
       const scopedModel = modelEvents.filter((event) => {
         if (!selected) return true
-        return event.sessionId != null && String(event.sessionId) === selected.id
+        if (event.sessionId != null && String(event.sessionId) === selected.id) return true
+        return risky(event)
       })
-      return scopedModel
-        .filter(
-          (event) =>
-            event &&
-            (event.status === 'denied' ||
-              event.status === 'risk' ||
-              event.status === 'error' ||
-              event.decision === 'deny')
-        )
-        .slice(-6)
+      return capped(scopedModel.filter(risky))
         .reverse()
         .map((event, index) => ({
           id: 'model-attention-' + index,
@@ -820,7 +883,7 @@
             event.label ||
             event.tool ||
             event.rule ||
-            message(lang(), 'risk'),
+            message(language, 'risk'),
           at: finite(event.at) ? event.at : null,
           auditKey:
             finite(event.at) &&
@@ -840,6 +903,7 @@
     }
     const scoped = auditEvents.filter((event) => {
       if (!selected) return true
+      if (event.decision === 'deny' || event.decision === 'error') return true
       if (event.terminal && selected.terminal) return event.terminal === selected.terminal
       if (event.ws && selected.workspaceId) {
         return (
@@ -850,15 +914,15 @@
       if (event.agent && selected.agent) return event.agent === selected.agent
       return false
     })
-    return scoped
-      .filter(
+    return capped(
+      scoped.filter(
         (event) =>
           event &&
           (event.decision === 'deny' ||
             event.decision === 'error' ||
             (event.rule != null && event.decision === 'observe'))
       )
-      .slice(-6)
+    )
       .reverse()
       .map((event, index) => ({
         id: 'audit-attention-' + index,
@@ -866,7 +930,7 @@
         text:
           (event.summary != null && event.summary) ||
           (event.tool != null ? String(event.tool) : '') ||
-          (event.rule != null ? String(event.rule) : message(lang(), 'risk')),
+          (event.rule != null ? String(event.rule) : message(language, 'risk')),
         at: finite(event.at) ? event.at : null,
         auditKey:
           event.at != null
@@ -878,7 +942,10 @@
               '|' +
               (event.rule || '')
             : null,
-        sessionId: selected ? selected.id : null
+        // Audit records carry no real session id. Link only when the terminal
+        // hash or a unique agent + workspace pair proves one; otherwise leave
+        // it unmapped (the audit row itself is still navigable).
+        sessionId: linkedSessionId(event)
       }))
   }
 
@@ -1446,7 +1513,16 @@
         '<span class="gc-mapping" data-gc="mapping"></span>' +
         '<span class="gc-source" data-gc="source" hidden></span>' +
         '</div>' +
+        '<div class="gc-health" data-gc="health" role="status" aria-live="polite">' +
+        '<span class="gc-health__label">' + label('health') + '</span>' +
+        '<span class="gc-health__mode" data-gc="health-mode"></span>' +
+        '<span class="gc-health__count" data-gc="health-count"></span>' +
+        '<span class="gc-health__track" data-gc="health-track" role="img" aria-label=""></span>' +
+        '</div>' +
         '<div class="gc-head__actions">' +
+        '<button type="button" class="gc-toggle" data-gc-action="focus-audit">' +
+        label('viewAudit') +
+        '</button>' +
         '<button type="button" class="gc-toggle" data-gc-action="animations" data-gc="anim-toggle" aria-pressed="false">' +
         label('animationsOff') +
         '</button>' +
@@ -1492,6 +1568,7 @@
         '<p class="gc-canvas__empty" data-gc="topology-empty" hidden></p>' +
         '</div>' +
         '<div class="gc-node-detail" data-gc="node-detail"></div>' +
+        '<div class="gc-session-actions" data-gc="session-actions"></div>' +
         '</section>' +
         '</div>' +
         '<section class="gc-safety" data-gc="safety" aria-labelledby="gc-safety-title">' +
@@ -1511,7 +1588,8 @@
         '<div class="gc-safety__lists">' +
         '<section class="gc-list"><h5>' + label('rules') + '</h5><ul data-gc="rules"></ul></section>' +
         '<section class="gc-list"><h5>' + label('coverage') + '</h5><ul data-gc="coverage"></ul></section>' +
-        '<section class="gc-list gc-attention"><h5>' + label('attention') + '</h5>' +
+        '<section class="gc-list gc-attention"><h5>' + label('attention') +
+        ' <span class="gc-count" data-gc="attention-scope"></span></h5>' +
         '<div data-gc="attention-slot"></div></section>' +
         '</div>' +
         '</section>' +
@@ -1897,6 +1975,128 @@
       }
     }
 
+    /**
+     * One-line mode + health summary built only from real sessions/events.
+     * The track is a proportional bar, not an animation or a synthetic trend.
+     */
+    function renderHealth() {
+      const host = ref('health')
+      if (!host) return
+      const sessions = state.sessions
+      const counts = { working: 0, waiting: 0, blocked: 0, error: 0, done: 0, idle: 0 }
+      for (const session of sessions) {
+        const key = counts[session.state] == null ? 'idle' : session.state
+        counts[key] += 1
+      }
+      const guard = state.payload && state.payload.guard ? state.payload.guard : null
+      const mode = resolvedMode(guard, state.model)
+      const auditEvents = modelAuditEvents(state.model, state.payload)
+      // Health is global: count every loaded deny/error event, including ones
+      // whose session is not selected and unmapped audit records.
+      const attentionItems = attentionFor(
+        state.model,
+        auditEvents,
+        null,
+        state.sessions,
+        lang(),
+        { limit: Number.MAX_SAFE_INTEGER }
+      )
+      const attention = attentionItems.length
+      const page = state.payload && state.payload.audit ? state.payload.audit : null
+      const auditUnavailable = !page || page.available === false
+      const auditLimit = page ? finite(page.limit) : null
+      const auditEventsLoaded = page && Array.isArray(page.events) ? page.events.length : 0
+      const auditPartial =
+        !auditUnavailable && auditLimit !== null && auditLimit > 0 && auditEventsLoaded >= auditLimit
+      const modeText = mode
+        ? msg(mode === 'enforce' ? 'modeEnforce' : mode === 'audit' ? 'modeAudit' : 'modeOff')
+        : '—'
+      host.dataset.mode = mode || 'unknown'
+      host.dataset.tone = attention
+        ? 'attention'
+        : auditUnavailable || auditPartial
+          ? 'unknown'
+          : 'clear'
+      setText('health-mode', modeText)
+      setText(
+        'health-count',
+        attention
+          ? msg('healthAttention', { n: attention })
+          : auditUnavailable
+            ? msg('healthUnknown')
+            : auditPartial
+              ? msg('healthPartial')
+              : msg('healthClear', { n: sessions.length })
+      )
+      host.title = auditUnavailable
+        ? msg('healthUnknown')
+        : auditPartial
+          ? msg('healthPartial')
+          : ''
+      const aria = msg('healthAria', {
+        working: counts.working,
+        waiting: counts.waiting,
+        done: counts.done,
+        attention
+      })
+      host.setAttribute(
+        'aria-label',
+        auditUnavailable
+          ? msg('healthUnknown') + ' · ' + aria
+          : auditPartial
+            ? msg('healthPartial') + ' · ' + aria
+            : aria
+      )
+      const track = ref('health-track')
+      if (!track) return
+      track.replaceChildren()
+      track.hidden = sessions.length === 0
+      if (!sessions.length) return
+      for (const stateKey of ['working', 'waiting', 'blocked', 'error', 'done', 'idle']) {
+        if (!counts[stateKey]) continue
+        const segment = element(doc, 'span', 'gc-health__seg')
+        segment.dataset.state = stateKey
+        segment.style.flexGrow = String(counts[stateKey])
+        segment.title = `${stateKey} · ${counts[stateKey]}`
+        track.append(segment)
+      }
+      track.setAttribute(
+        'aria-label',
+        msg('healthAria', {
+          working: counts.working,
+          waiting: counts.waiting,
+          done: counts.done,
+          attention
+        })
+      )
+    }
+
+    /** Only an exact `agents.list` session id may open Requests. */
+    function renderSessionActions() {
+      const host = ref('session-actions')
+      if (!host) return
+      host.replaceChildren()
+      const session = selectedSession()
+      if (!session) return
+      const summary = element(doc, 'span', 'gc-session-actions__summary')
+      summary.textContent =
+        sessionLabel(session) + ' · ' + stateLabel(lang(), session.state)
+      host.append(summary)
+      if (session.realSessionId) {
+        const requests = element(doc, 'button', 'gc-link', msg('viewRequests'))
+        requests.type = 'button'
+        requests.dataset.gcAction = 'open-requests'
+        requests.title = msg('viewRequests') + ' · ' + session.realSessionId
+        host.append(requests)
+      }
+      if (typeof config.onSelectSession === 'function') {
+        const filter = element(doc, 'button', 'gc-link', msg('filterSession'))
+        filter.type = 'button'
+        filter.dataset.gcAction = 'filter-session'
+        host.append(filter)
+      }
+    }
+
     function renderSafety() {
       const session = selectedSession()
       const guard = state.payload && state.payload.guard ? state.payload.guard : null
@@ -1997,7 +2197,19 @@
         }
       }
 
-      const attention = attentionFor(state.model, auditEvents, session, state.sessions)
+      const attention = attentionFor(
+        state.model,
+        auditEvents,
+        session,
+        state.sessions,
+        lang()
+      )
+      const attentionScope = !session
+        ? 'attentionScopeAll'
+        : attention.some((item) => item.sessionId !== session.id)
+          ? 'attentionScopeMixed'
+          : 'attentionScopeSelected'
+      setText('attention-scope', msg(attentionScope))
       const attentionHost = ref('attention')
       if (attentionHost) {
         attentionHost.replaceChildren()
@@ -2010,6 +2222,24 @@
             const text = element(doc, 'span', 'gc-attention__text', item.text)
             if (item.at != null) text.title = formatDate(item.at)
             row.append(text)
+            const linked = item.sessionId
+              ? state.sessions.find((candidate) => candidate.id === item.sessionId)
+              : null
+            if (linked) {
+              const select = element(doc, 'button', 'gc-link', msg('selectSession'))
+              select.type = 'button'
+              select.dataset.gcAction = 'select-session'
+              select.dataset.sessionId = linked.id
+              row.append(select)
+              if (linked.realSessionId) {
+                const requests = element(doc, 'button', 'gc-link', msg('viewRequests'))
+                requests.type = 'button'
+                requests.dataset.gcAction = 'open-requests'
+                requests.dataset.sessionId = linked.id
+                requests.title = msg('viewRequests') + ' · ' + linked.realSessionId
+                row.append(requests)
+              }
+            }
             if (item.auditKey) {
               const locate = element(doc, 'button', 'gc-link', msg('locateAudit'))
               locate.type = 'button'
@@ -2021,6 +2251,9 @@
           }
         }
       }
+
+      renderHealth()
+      renderSessionActions()
     }
 
     function setCount(name, value) {
@@ -2489,6 +2722,7 @@
     function publicSession(session) {
       return {
         id: session.id,
+        realSessionId: session.realSessionId || null,
         agent: session.agent,
         title: session.title,
         workspace: session.workspace,
@@ -2503,6 +2737,7 @@
       const signature = JSON.stringify(
         state.sessions.map((session) => [
           session.id,
+          session.realSessionId,
           session.agent,
           session.title,
           session.workspace,
@@ -2671,8 +2906,37 @@
         }
         return
       }
+      if (name === 'focus-audit') {
+        if (typeof config.onFocusAudit === 'function') config.onFocusAudit(null)
+        return
+      }
       if (name === 'locate-audit') {
         locateAuditFrom(target)
+        return
+      }
+      if (name === 'select-session') {
+        selectSession(target.dataset.sessionId, true)
+        return
+      }
+      if (name === 'filter-session') {
+        const session = selectedSession()
+        if (session && typeof config.onSelectSession === 'function') {
+          config.onSelectSession(publicSession(session))
+        }
+        return
+      }
+      if (name === 'open-requests') {
+        const id = target.dataset.sessionId
+        const session = id
+          ? state.sessions.find((candidate) => candidate.id === id)
+          : selectedSession()
+        if (
+          session &&
+          session.realSessionId &&
+          typeof config.onOpenRequests === 'function'
+        ) {
+          config.onOpenRequests(publicSession(session))
+        }
         return
       }
       if (name === 'zoom-in') {

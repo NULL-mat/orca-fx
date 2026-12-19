@@ -42,6 +42,12 @@ export type SnapshotFilters = {
   model?: string
   workspace?: string
   search?: string
+  /**
+   * Scope to one real Orca session before the request limit is applied. The
+   * Requests view uses this for the current chat so a busy background session
+   * cannot fill the 200 newest rows and make the focused chat look empty.
+   */
+  sessionId?: string
   limit?: number
 }
 
@@ -251,6 +257,23 @@ export type StatusTotals = {
   loadedTurns: number
   turnLimit: number
   truncated: boolean
+}
+
+/**
+ * Which chat is in front, written by the injector's read-only DOM probe.
+ * `available: false` is a real answer: the panel then says the current chat
+ * cannot be determined instead of picking the newest active session.
+ */
+export type ActiveChatFocus = {
+  available: boolean
+  sessionId: string | null
+  workspaceId: string | null
+  at: number | null
+  /** `active-tab` when a focused tab reported a session; null when unavailable. */
+  source: 'active-tab' | null
+  /** `active-tab`, `focus-missing`, `focus-stale`, `not-agent-tab`, … */
+  reason: string
+  generatedAt: number
 }
 
 export type BeamPalette = 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent' | 'quota'
@@ -1136,6 +1159,11 @@ declare module 'orca' {
   interface PluginRequests {
     /** Read the local Orca session database and return a filtered, aggregated snapshot. */
     'dashboard.snapshot': { input?: SnapshotFilters; output: DashboardSnapshot }
+    /**
+     * The agent session in Orca's focused tab, read from the injector's
+     * read-only `ui-focus.json` bridge. Never inferred from request activity.
+     */
+    'dashboard.focus': { output: ActiveChatFocus }
     /** Lightweight totals for the status bar; skips request rows and distributions. */
     'dashboard.totals': { output: StatusTotals }
     /**

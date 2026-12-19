@@ -27,10 +27,12 @@ import {
 import {
   readUiConfig,
   readUiStatus,
+  uiFocusPath,
   uiStatusBarState,
   uiStatusPath,
   writeUiConfig
 } from './ui/config'
+import { readActiveChatFocus } from '../tools/active-chat-bridge.mjs'
 import { AuditLog, DEFAULT_GUARD_SETTINGS } from './hooks/audit'
 import { PhaseTracker } from './hooks/phases'
 import { readJournal } from './data/journal'
@@ -413,6 +415,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
 
   orca.panels.handle('dashboard.snapshot', (input) => readSnapshot(input ?? {}))
+  orca.panels.handle('dashboard.focus', () => readActiveChatFocus(uiFocusPath()))
   orca.panels.handle('dashboard.totals', () => readTotals())
   orca.panels.handle('dashboard.summary', async (input) => {
     const language = input?.language ?? (await orca.settings.get('language'))
