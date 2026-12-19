@@ -269,8 +269,8 @@ function stubModel() {
       dropped: 0
     },
     sessions: SESSIONS,
-    timeline: TIMELINE,
-    rawTimeline: RAW_TIMELINE,
+    timeline: TIMELINE.slice(),
+    rawTimeline: RAW_TIMELINE.slice(),
     coverage: {
       exactSessionLink: false,
       filePaths: false,
@@ -354,7 +354,7 @@ function setup(options = {}) {
   window.eval(paletteSource)
   window.eval(source)
   const root = window.document.getElementById('guardCenter')
-  const calls = { select: [], audit: [], sessions: [], focus: [], requests: [], views: [] }
+  const calls = { select: [], audit: [], sessions: [], focus: [], requests: [], views: [], attribution: [] }
   let loadCount = 0
   const model = options.model || stubModel()
   const ops = Object.prototype.hasOwnProperty.call(options, 'ops')
@@ -379,6 +379,7 @@ function setup(options = {}) {
       calls.views.push(session && (session.realSessionId || session.id)),
     onLocateAudit: (ref) => calls.audit.push(ref),
     onSessions: (sessions) => calls.sessions.push(sessions),
+    onAuditAttribution: (attribution) => calls.attribution.push(attribution),
     onFocusAudit: () => calls.focus.push(true)
   })
   return { dom, window, root, center, calls, model, ops, loadCount: () => loadCount }
@@ -953,4 +954,178 @@ test('a failed session-view request shows a request-level retry, not Guard risk'
   assert.match(text(root, '[data-gc="source-state"]'), /不可用|unavailable/i)
   const retry = root.querySelector('[data-gc-action="load-session-view"]')
   assert.ok(retry, 'a retry entry is offered for the real session')
+})
+
+// ---------------------------------------------------------------------------
+// Refresh while replaying, and audit attribution to the panel.
+// ---------------------------------------------------------------------------
+
+test('a refresh keeps the replay event and playing state when it still exists', () => {
+  const model = stubModel()
+  const { root, window, center } = setup({ model })
+  center.render(payload())
+  assert.equal(center.getState().replayEventId, 'e3')
+
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  assert.equal(center.getState().replayIndex, 1)
+  assert.equal(center.getState().replayEventId, 'e2')
+  click(window, root.querySelector('[data-gc-action="replay-play"]'))
+  assert.equal(center.getState().playing, true)
+  assert.equal(center.getState().timerActive, true)
+
+  // An older event arriving at the front shifts the array but not the target.
+  model.timeline.unshift({
+    id: 'e0',
+    sessionId: 's1',
+    at: BASE - 150000,
+    phase: 'prompt',
+    status: 'ok',
+    label: 'Older prompt',
+    terminal: 'term-a'
+  })
+  center.render(payload())
+  const state = center.getState()
+  assert.equal(state.replayEventId, 'e2')
+  assert.equal(state.replayIndex, 2, 'the cursor follows the event, not the old index')
+  assert.equal(state.playing, true)
+  assert.equal(state.timerActive, true)
+  assert.equal(state.followLive, false)
+  assert.equal(root.querySelector('.gc-step.is-current').dataset.timelineIndex, '2')
+
+  // Removing an event before the target shifts it again but keeps the cursor.
+  model.timeline.shift()
+  center.render(payload())
+  assert.equal(center.getState().replayEventId, 'e2')
+  assert.equal(center.getState().replayIndex, 1)
+  assert.equal(center.getState().playing, true)
+  assert.equal(center.getState().timerActive, true)
+  center.destroy()
+  assert.equal(center.getState().timerActive, false, 'destroy clears the replay timer')
+})
+
+test('a live refresh follows the newest event, and a vanished cursor falls back to live', () => {
+  const model = stubModel()
+  const { root, window, center } = setup({ model })
+  center.render(payload())
+  assert.equal(center.getState().followLive, true)
+
+  model.timeline.push({
+    id: 'e4',
+    sessionId: 's1',
+    at: BASE - 10000,
+    phase: 'tool',
+    status: 'working',
+    label: 'New tool call',
+    terminal: 'term-a'
+  })
+  center.render(payload())
+  assert.equal(center.getState().replayEventId, 'e4')
+  assert.equal(center.getState().replayIndex, 3)
+  assert.equal(center.getState().followLive, true)
+
+  // Walk back to e2 and play, then remove that very event from the history.
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  assert.equal(center.getState().replayEventId, 'e2')
+  click(window, root.querySelector('[data-gc-action="replay-play"]'))
+  assert.equal(center.getState().playing, true)
+
+  model.timeline = model.timeline.filter((event) => event.id !== 'e2')
+  center.render(payload())
+  const state = center.getState()
+  assert.equal(state.replayEventId, 'e4')
+  assert.equal(state.followLive, true, 'a vanished cursor falls back to the newest event')
+  assert.equal(state.playing, false, 'the old interval is not left running')
+  assert.equal(state.timerActive, false)
+  center.destroy()
+})
+
+test('switching sessions while replaying stops playback and starts live', () => {
+  const model = stubModel()
+  const { root, window, center } = setup({ model })
+  center.render(payload())
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  click(window, root.querySelector('[data-gc-action="replay-play"]'))
+  assert.equal(center.getState().playing, true)
+
+  click(window, root.querySelector('[data-session-id="s2"]'))
+  const state = center.getState()
+  assert.equal(state.timelineSessionId, 's2')
+  assert.equal(state.replayEventId, 'f2')
+  assert.equal(state.replayIndex, 1)
+  assert.equal(state.followLive, true)
+  assert.equal(state.playing, false)
+  assert.equal(state.timerActive, false)
+  assert.equal(root.querySelector('.gc-step.is-current').dataset.timelineIndex, '1')
+  center.destroy()
+})
+
+test('the center hands the panel exact raw-audit links for the audit array', () => {
+  const model = stubModel()
+  const base = stubOps(model)
+  const ops = {
+    ...base,
+    auditAttribution: (value) => ({ 'audit:0': value.sessions[0].id })
+  }
+  const { center, calls } = setup({ model, ops })
+  const input = payload()
+  center.render(input)
+  const attribution = calls.attribution.at(-1)
+  assert.ok(attribution, 'the panel receives an attribution payload')
+  assert.equal(attribution.events, input.audit.events, 'links describe this exact array')
+  assert.deepEqual(attribution.links, { 'audit:0': 's1' })
+
+  // A data layer that cannot run must clear the previous links, not reuse them.
+  ops.auditAttribution = undefined
+  center.render(input)
+  assert.equal(calls.attribution.at(-1), null)
+})
+
+test('a refresh right after play from live keeps the pending start and its timer', async () => {
+  const model = stubModel()
+  const { root, window, center } = setup({ model })
+  center.render(payload())
+
+  let sets = 0
+  let clears = 0
+  const realSet = window.setInterval
+  const realClear = window.clearInterval
+  window.setInterval = function (...args) {
+    sets += 1
+    return realSet.apply(this, args)
+  }
+  window.clearInterval = function (...args) {
+    clears += 1
+    return realClear.apply(this, args)
+  }
+
+  try {
+    click(window, root.querySelector('[data-gc-action="replay-play"]'))
+    const started = center.getState()
+    assert.equal(started.replayIndex, -1, 'the first tick has not run yet')
+    assert.equal(started.replayPending, true)
+    assert.equal(started.replayEventId, 'e1')
+    assert.equal(started.followLive, false)
+    assert.equal(sets, 1)
+
+    // An immediate refresh must neither end playback nor reset its interval.
+    center.render(payload())
+    const refreshed = center.getState()
+    assert.equal(refreshed.playing, true)
+    assert.equal(refreshed.timerActive, true)
+    assert.equal(refreshed.replayPending, false)
+    assert.equal(refreshed.replayIndex, 0, 'the pending first step is materialized')
+    assert.equal(refreshed.replayEventId, 'e1')
+    assert.equal(sets, 1, 'the active interval is reused, not recreated')
+    assert.equal(clears, 0, 'the active interval is not cleared')
+
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    const advanced = center.getState()
+    assert.equal(advanced.replayIndex, 1, 'the existing timer still advances the cursor')
+    assert.equal(advanced.playing, true)
+  } finally {
+    center.destroy()
+    window.setInterval = realSet
+    window.clearInterval = realClear
+  }
 })

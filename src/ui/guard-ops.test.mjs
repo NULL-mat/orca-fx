@@ -779,7 +779,9 @@ test('unknown shapes and malformed events never throw', () => {
 test('the API is a frozen object with exactly the contract functions', () => {
   assert.equal(Object.isFrozen(guardOps), true)
   assert.deepEqual(plain(Object.keys(guardOps).sort()), [
+    'auditAttribution',
     'buildModel',
+    'journalSessionIds',
     'replayAt',
     'timelineFor',
     'topologyFor'
@@ -942,4 +944,173 @@ test('a 120-row request fallback keeps only a recent readable graph slice', () =
   assert.equal(guardOps.timelineFor(model, 'focus-1').length, 120)
   const request = model.sessions.find((item) => item.id === 'focus-1')
   assert.equal(request.requestTurns, 193)
+})
+
+// ---------------------------------------------------------------------------
+// Journal query ids and raw audit attribution.
+// ---------------------------------------------------------------------------
+
+test('journal session ids put the real focus first, dedupe and keep the cap', () => {
+  const agents = Array.from({ length: 8 }, (_, index) =>
+    agent({ sessionId: `sess-${index}` })
+  )
+  const ids = guardOps.journalSessionIds(agents, {
+    available: true,
+    sessionId: 'focus-1'
+  })
+  assert.equal(ids.length, 8, 'the query keeps its eight-session cap')
+  assert.equal(ids[0], 'focus-1', 'the foreground chat is queried first')
+  assert.equal(ids.includes('sess-7'), false, 'the eighth agent is the one dropped')
+
+  assert.deepEqual(
+    plain(
+      guardOps.journalSessionIds(
+        [
+          agent({ sessionId: 'sess-a' }),
+          agent({ sessionId: 'sess-a' }),
+          agent({ sessionId: 'sess-b' })
+        ],
+        { available: true, sessionId: 'sess-a' }
+      )
+    ),
+    ['sess-a', 'sess-b'],
+    'duplicate ids collapse and focus is not repeated'
+  )
+
+  for (const invalid of [
+    null,
+    { available: false, sessionId: 'focus-1' },
+    { available: true, sessionId: '   ' },
+    { available: true, sessionId: 42 }
+  ]) {
+    assert.deepEqual(
+      plain(guardOps.journalSessionIds([agent({ sessionId: 'sess-a' })], invalid)),
+      ['sess-a'],
+      'an invalid focus never replaces the agent ids'
+    )
+  }
+})
+
+test('audit attribution uses terminals for two same-agent workspace sessions', () => {
+  const model = guardOps.buildModel({
+    agents: [
+      agent({
+        terminalId: 'term-a',
+        sessionId: 'sess-a',
+        agent: 'claude',
+        workspaceId: 'ws-1'
+      }),
+      agent({
+        terminalId: 'term-b',
+        sessionId: 'sess-b',
+        agent: 'claude',
+        workspaceId: 'ws-1'
+      })
+    ],
+    phases: { terminals: [] },
+    audit: {
+      events: [
+        auditEvent({ at: 10, terminal: H.a, tool: 'Read', kind: 'tool.before' }),
+        auditEvent({ at: 20, terminal: H.b, tool: 'Bash', kind: 'tool.before' }),
+        auditEvent({
+          at: 30,
+          terminal: null,
+          tool: 'Edit',
+          kind: 'tool.before',
+          agent: 'claude',
+          ws: 'ws-1'
+        })
+      ]
+    }
+  })
+
+  const links = guardOps.auditAttribution(model)
+  assert.equal(links['audit:0'], 'sess-a')
+  assert.equal(links['audit:1'], 'sess-b')
+  assert.equal(links['audit:2'], null, 'an ambiguous agent+workspace event stays unmapped')
+
+  assert.ok(guardOps.topologyFor(model, 'sess-a').nodes.some((node) => node.id === 'audit:0'))
+  assert.equal(
+    guardOps.topologyFor(model, 'sess-a').nodes.some((node) => node.id === 'audit:1'),
+    false
+  )
+  assert.equal(
+    guardOps.topologyFor(model, 'sess-a').nodes.some((node) => node.id === 'audit:2'),
+    false,
+    'the topology never guesses the ambiguous row into sess-a'
+  )
+})
+
+test('paired and journal-joined audit rows keep their exact raw reference', () => {
+  const model = guardOps.buildModel({
+    agents: [
+      agent({ terminalId: 'term-a', sessionId: 'sess-a', agent: 'claude', workspaceId: 'ws-1' })
+    ],
+    phases: { terminals: [] },
+    audit: {
+      events: [
+        auditEvent({
+          at: 10,
+          terminal: H.a,
+          tool: 'Read',
+          kind: 'tool.before',
+          callIdHash: 'call-pair'
+        }),
+        auditEvent({
+          at: 15,
+          terminal: H.a,
+          tool: 'Read',
+          kind: 'tool.after',
+          callIdHash: 'call-pair',
+          durMs: 5
+        }),
+        auditEvent({
+          at: 20,
+          terminal: null,
+          tool: 'Bash',
+          kind: 'tool.before',
+          callIdHash: 'call-join',
+          agent: 'claude'
+        })
+      ]
+    },
+    journal: {
+      available: true,
+      sessions: [
+        {
+          sessionId: 'sess-a',
+          total: 1,
+          truncated: false,
+          events: [
+            {
+              id: 'journal:1:abc:1',
+              at: 20,
+              kind: 'tool-call',
+              tool: 'Bash',
+              state: 'completed',
+              callIdHash: 'call-join'
+            }
+          ]
+        }
+      ]
+    }
+  })
+
+  const links = guardOps.auditAttribution(model)
+  assert.equal(links['audit:0'], 'sess-a')
+  assert.equal(
+    links['audit:1'],
+    'sess-a',
+    'a tool.after absorbed by its before still belongs to the same session'
+  )
+  assert.equal(
+    links['audit:2'],
+    'sess-a',
+    'a journal join records the raw audit reference on the journal event'
+  )
+  assert.equal(
+    model.rawTimeline.some((event) => event.id === 'audit:2'),
+    false,
+    'the joined audit event is no longer a timeline node'
+  )
 })

@@ -398,6 +398,34 @@
   }
 
   /**
+   * Bounded journal query ids. The focused chat is the real foreground
+   * session and may be missing from `agents.list`, so it comes first; an
+   * unavailable or malformed focus is ignored rather than replacing agents.
+   * Agent ids follow, duplicates collapse, and the request keeps its existing
+   * eight-session cap.
+   */
+  function journalSessionIds(agents, focus, limit) {
+    var cap = finite(limit)
+    if (cap === null || cap < 1) cap = 8
+    var ids = []
+    var seen = new Set()
+    function add(value) {
+      if (typeof value !== 'string') return
+      var id = value.trim()
+      if (!id || seen.has(id)) return
+      seen.add(id)
+      ids.push(id)
+    }
+    var focused = asRecord(focus)
+    if (focused && focused.available === true) add(focused.sessionId)
+    var list = normalizeAgents(agents)
+    for (var index = 0; index < list.length; index += 1) {
+      add(list[index].sessionId)
+    }
+    return ids.slice(0, cap)
+  }
+
+  /**
    * A bounded request-turn view for one session. Request rows are real usage
    * records, not tool calls; they are only used when no exact linked event
    * exists for the session.
@@ -884,7 +912,10 @@
           bytes: nonNegative(raw.bytes),
           dropped: nonNegative(raw.dropped),
           host: text(raw.host),
-          summaryTruncated: raw.summaryTruncated === true
+          summaryTruncated: raw.summaryTruncated === true,
+          // Raw audit rows absorbed by this event (a paired `tool.after`).
+          // The panel filters the audit table by these exact references.
+          auditRefs: []
         }
       })
     }
@@ -1150,7 +1181,10 @@
             ...before.meta,
             afterAt: after.at,
             outputObserved: true,
-            afterDecision: after.decision
+            afterDecision: after.decision,
+            // The paired row is not its own timeline node, but it is still a
+            // raw audit record with the same session as its `tool.before`.
+            auditRefs: (before.meta.auditRefs || []).concat(after.id)
           }
         }
         emitted.push(before)
@@ -1258,7 +1292,16 @@
             auditKind: auditEvent.auditKind,
             auditAt: auditEvent.at,
             terminalHash: auditEvent.terminal,
-            auditDecision: auditEvent.decision
+            auditDecision: auditEvent.decision,
+            // The audit row no longer has its own timeline node. Keep the
+            // exact raw reference (and any row it absorbed) on the journal
+            // event so the audit table can filter it like the topology does.
+            auditRefs: (target.meta.auditRefs || []).concat(
+              [auditEvent.id],
+              auditEvent.meta && Array.isArray(auditEvent.meta.auditRefs)
+                ? auditEvent.meta.auditRefs
+                : []
+            )
           }
           joined += 1
           continue
@@ -1496,6 +1539,38 @@
         mapping: event.mapping
       }
     }
+  }
+
+  /**
+   * Maps each raw audit record to the session the model linked it to. The key
+   * is the exact `audit:<input index>` reference assigned before any sorting or
+   * dedupe; display keys (time/terminal/tool/rule) are not used because they
+   * can collide. Rows absorbed by pairing or by an exact journal join keep
+   * their reference through `meta.auditRefs`, so the audit table and the
+   * topology agree for the same raw record. An entry is present even when the
+   * link is null (unmapped), which lets the panel exclude it from any session.
+   */
+  function auditAttribution(model) {
+    var links = Object.create(null)
+    var events = model && Array.isArray(model.rawTimeline) ? model.rawTimeline : []
+    for (var index = 0; index < events.length; index += 1) {
+      var event = events[index]
+      if (!event || !event.meta) continue
+      var refs = []
+      if (event.meta.source === 'audit' && event.id) refs.push(String(event.id))
+      if (Array.isArray(event.meta.auditRefs)) {
+        for (var refIndex = 0; refIndex < event.meta.auditRefs.length; refIndex += 1) {
+          if (event.meta.auditRefs[refIndex] != null) {
+            refs.push(String(event.meta.auditRefs[refIndex]))
+          }
+        }
+      }
+      var sessionId = event.sessionId == null ? null : String(event.sessionId)
+      for (var index2 = 0; index2 < refs.length; index2 += 1) {
+        if (!(refs[index2] in links)) links[refs[index2]] = sessionId
+      }
+    }
+    return links
   }
 
   /**
@@ -2144,7 +2219,9 @@
     buildModel: buildModel,
     topologyFor: topologyFor,
     timelineFor: timelineFor,
-    replayAt: replayAt
+    replayAt: replayAt,
+    journalSessionIds: journalSessionIds,
+    auditAttribution: auditAttribution
   })
 
   global.OrcaFxGuardOps = api
