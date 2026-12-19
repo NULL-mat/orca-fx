@@ -136,6 +136,10 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   let motionQuery = null
   const status = { host: null, fx: null, state: null, at: null }
   const sidebar = new Map()
+  // Surfaces discovered while still zero-sized cannot take a canvas yet. They
+  // are retried on the next synchronisation, including a byte-identical apply:
+  // a host can reveal a tab through CSS without any observed DOM mutation.
+  const pendingMounts = new Set()
   let dataStamp = 0
   // Idempotent-sync accounting. The injector re-applies a payload that may be
   // byte-identical (config rewrite, bootstrap replay, live poll); these
@@ -157,6 +161,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     localRectReuses: 0,
     localRectFeeds: 0,
     localRectNoops: 0,
+    pendingRetries: 0,
     flagWrites: 0
   }
   // Options are pure for a given persisted settings payload, so one cached
@@ -437,35 +442,23 @@ export function buildStatusFxSource(settings = {}, live = {}) {
 
   function destroySidebar() {
     for (const el of Array.from(sidebar.keys())) destroySurface(el)
-  }
-
-  // The local energy slot tracks the measured text/usage box. Measuring it
-  // walks the text nodes and reads a range rect, so cache the inputs that can
-  // move the slot (host box, rendered text, zoom) and remeasure only when one
-  // of them changes. Everything else about the slot is the renderer geometry.
-  function localRectKey(el) {
-    let ratio = 1
-    try {
-      ratio = window.devicePixelRatio || 1
-    } catch {}
-    return (
-      el.clientWidth +
-      'x' +
-      el.clientHeight +
-      '@' +
-      ratio +
-      '|' +
-      (window.innerWidth || 0) +
-      'x' +
-      (window.innerHeight || 0) +
-      '|' +
-      (el.textContent || '')
-    )
+    pendingMounts.clear()
   }
 
   function mountSurface(el) {
     if (sidebar.has(el)) return true
-    if (!el.isConnected || el.clientWidth < 8 || el.clientHeight < 4) return false
+    if (!el.isConnected) {
+      pendingMounts.delete(el)
+      return false
+    }
+    // A tab can exist in the DOM with the right attributes but a zero-sized
+    // box until the host reveals it with CSS. Such a surface is kept for the
+    // next synchronisation instead of being dropped silently.
+    if (el.clientWidth < 8 || el.clientHeight < 4) {
+      pendingMounts.add(el)
+      return false
+    }
+    pendingMounts.delete(el)
     const initial = sidebarState(el)
     if (!initial) return false
     try {
@@ -488,14 +481,59 @@ export function buildStatusFxSource(settings = {}, live = {}) {
         at: initial.at,
         dataStamp,
         options,
-        localRect: undefined,
-        localRectKey: undefined
+        localRect: undefined
       })
       counters.mounts += 1
       return true
     } catch {
       // No Canvas 2D: leave the native surface untouched.
       return false
+    }
+  }
+
+  // The local slot follows the measured text range. Its width can change when
+  // only the font size changes: the host box and the text stay identical, so
+  // no observer sees it. Measure on every synchronisation, as the pre-cache
+  // runtime did; the engine still no-ops an unchanged rect.
+  function syncLocalRect(el, entry, position) {
+    if (position === 'local') {
+      const rect = localRectFor(el)
+      counters.localRectReads += 1
+      entry.fx.setLocalRect(rect)
+      entry.localRect = rect
+      counters.localRectFeeds += 1
+    } else if (entry.localRect !== null) {
+      entry.fx.setLocalRect(null)
+      entry.localRect = null
+      counters.localRectFeeds += 1
+    } else {
+      counters.localRectNoops += 1
+    }
+  }
+
+  function retryPendingMounts() {
+    if (!pendingMounts.size) return false
+    let mounted = false
+    for (const el of Array.from(pendingMounts)) {
+      if (!el.isConnected) {
+        pendingMounts.delete(el)
+        continue
+      }
+      if (mountSurface(el)) {
+        counters.pendingRetries += 1
+        mounted = true
+      }
+    }
+    return mounted
+  }
+
+  function refreshLocalRects() {
+    const position = settings.position || 'both'
+    for (const [el, entry] of sidebar) {
+      if (!el.isConnected) continue
+      try {
+        syncLocalRect(el, entry, position)
+      } catch {}
     }
   }
 
@@ -526,6 +564,10 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       return
     }
     const wanted = new Set(surfaces())
+    // Drop pending candidates that no longer qualify as a surface.
+    for (const el of Array.from(pendingMounts)) {
+      if (!el.isConnected || !wanted.has(el)) pendingMounts.delete(el)
+    }
     // A card can lose its active flag or its session signal while staying
     // connected; its canvas must go with it.
     for (const el of Array.from(sidebar.keys())) {
@@ -571,26 +613,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
         }
         entry.raw = next.raw
         entry.at = next.at
-        if (position === 'local') {
-          const key = localRectKey(el)
-          if (key !== entry.localRectKey) {
-            entry.localRectKey = key
-            const rect = localRectFor(el)
-            counters.localRectReads += 1
-            entry.fx.setLocalRect(rect)
-            entry.localRect = rect
-            counters.localRectFeeds += 1
-          } else {
-            counters.localRectReuses += 1
-          }
-        } else if (entry.localRect !== null) {
-          entry.fx.setLocalRect(null)
-          entry.localRect = null
-          entry.localRectKey = undefined
-          counters.localRectFeeds += 1
-        } else {
-          counters.localRectNoops += 1
-        }
+        syncLocalRect(el, entry, position)
         // The renderer owns a ResizeObserver and invalidates its own geometry
         // on update/state/rect changes; a per-sync reposition would force a
         // layout read and a repaint for every visible canvas.
@@ -647,10 +670,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       if (settingsChanged) {
         settingsSignature = nextSettingsSignature
         // Options are derived from settings; a new payload invalidates them.
-        // The measured local slot can move with a font/theme change too, so
-        // force the next synchronisation to remeasure it.
         optionCache = new Map()
-        for (const entry of sidebar.values()) entry.localRectKey = undefined
       }
       if (liveChanged) {
         liveSignature = nextLiveSignature
@@ -659,9 +679,17 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       // A byte-identical replay (config rewrite, bootstrap replay, live poll
       // with the same payload) cannot change a canvas. DOM changes still reach
       // sync() through the MutationObserver, so skipping the redundant sweep
-      // is safe and leaves the observers untouched.
+      // is safe and leaves the observers untouched. Two entry points still
+      // need work: a surface that was zero-sized at discovery can be revealed
+      // by CSS alone, and the local slot can move when only the font changes.
       if (!settingsChanged && !liveChanged) {
         counters.applySkips += 1
+        const active = settings.statusEnabled !== false && settings.sidebarEnabled !== false
+        if (active) {
+          const retried = retryPendingMounts()
+          if ((settings.position || 'both') === 'local') refreshLocalRects()
+          if (retried) publishFlags()
+        }
         return
       }
       sync()
@@ -706,7 +734,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
         liveSessions: live.sessions.length,
         liveHistory: live.history.length,
         liveActivity: live.activity.length,
-        counters: { ...counters }
+        counters: { ...counters, pendingMounts: pendingMounts.size }
       }
     },
     dispose() {

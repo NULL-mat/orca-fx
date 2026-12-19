@@ -1265,6 +1265,202 @@ test('the runtime skips identical replays and still applies config, live, state 
   }
 })
 
+test('local placement remeasures its text box when only the font size changes', () => {
+  const dom = new JSDOM(
+    '<!doctype html><html><body><div data-testid="sortable-tab" data-active="true" data-agent-activity-status="working" data-tab-id="structured-agent-session-a">working</div></body></html>',
+    { pretendToBeVisual: true, runScripts: 'outside-only' }
+  )
+  const { window } = dom
+  try {
+    window.matchMedia = () => ({
+      matches: false,
+      media: '',
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {}
+    })
+    window.HTMLCanvasElement.prototype.getContext = () => canvasStub()
+    Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true })
+    const doc = window.document
+    const tab = doc.querySelector('[data-testid="sortable-tab"]')
+    Object.defineProperty(tab, 'clientWidth', { value: 165, configurable: true })
+    Object.defineProperty(tab, 'clientHeight', { value: 24, configurable: true })
+    tab.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      right: 165,
+      bottom: 24,
+      width: 165,
+      height: 24
+    })
+
+    // The range rect stands in for the rendered text box: same text and host
+    // width, only the font size moves the right edge.
+    let textWidth = 62.59
+    let rangeReads = 0
+    window.Range.prototype.getBoundingClientRect = function () {
+      rangeReads += 1
+      return {
+        left: 0,
+        top: 0,
+        right: textWidth,
+        bottom: 20,
+        width: textWidth,
+        height: 20
+      }
+    }
+
+    const settings = statusFxSettings({
+      statusFxMode: 'perState',
+      statusFxMapping: { working: { style: 'particle' } },
+      statusFxPosition: 'local',
+      sidebarBeam: true
+    })
+    const live = {
+      status: null,
+      sessions: [{ sessionId: 'a', state: 'working', at: Date.now() + 60000 }],
+      history: [{ state: 'working', at: Date.now() + 59000 }],
+      activity: [0.2, 0.4]
+    }
+    const source = buildStatusFxSource(settings, live)
+    const build = /ENGINE_BUILD = '([^']+)'/.exec(source)[1]
+    const rects = []
+    window.eval(engineSource)
+    const engine = window.OrcaStatusFX
+    const realMount = engine.mount
+    engine.mount = function (el, config) {
+      const fx = realMount.call(engine, el, config)
+      const realSetLocalRect = fx.setLocalRect
+      fx.setLocalRect = function (rect) {
+        rects.push(rect)
+        return realSetLocalRect.call(fx, rect)
+      }
+      return fx
+    }
+    engine.build = build
+    window.eval(source)
+    const runtime = window.__powertoolsStatusFx
+    assert.equal(runtime.diagnostics().sidebar.surfaces, 1)
+    assert.ok(rects.length >= 1)
+    assert.ok(Math.abs(rects.at(-1).w - 62.59) < 0.5, 'first measure uses the 14px text range')
+
+    // A font-size change does not touch the host box, the text or an observed
+    // attribute. sync() must still remeasure the text range.
+    const beforeSync = rangeReads
+    textWidth = 98.36
+    runtime.sync()
+    assert.ok(rangeReads > beforeSync, 'sync remeasures the local text range')
+    assert.ok(Math.abs(rects.at(-1).w - 98.36) < 0.5, 'local slot follows the 22px text range')
+
+    // The same geometry-sensitive pass backs a byte-identical apply.
+    textWidth = 75
+    const beforeApply = rangeReads
+    runtime.apply(JSON.parse(JSON.stringify(settings)), JSON.parse(JSON.stringify(live)))
+    assert.ok(rangeReads > beforeApply, 'identical apply still refreshes local geometry')
+    assert.ok(Math.abs(rects.at(-1).w - 75) < 0.5)
+
+    window.eval(buildStatusFxDisposeSource())
+  } finally {
+    try {
+      window.__powertoolsStatusFx?.dispose?.()
+    } catch {}
+    try {
+      dom.window.close()
+    } catch {}
+  }
+})
+
+test('an unchanged apply retries a surface that was zero-sized at discovery', () => {
+  const dom = new JSDOM(
+    '<!doctype html><html><body><div data-testid="sortable-tab" data-active="true" data-agent-activity-status="working" data-tab-id="structured-agent-session-a"></div></body></html>',
+    { pretendToBeVisual: true, runScripts: 'outside-only' }
+  )
+  const { window } = dom
+  try {
+    window.matchMedia = () => ({
+      matches: false,
+      media: '',
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {}
+    })
+    window.HTMLCanvasElement.prototype.getContext = () => canvasStub()
+    Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true })
+    const doc = window.document
+    const tab = doc.querySelector('[data-testid="sortable-tab"]')
+    const size = { w: 0, h: 0 }
+    Object.defineProperty(tab, 'clientWidth', {
+      configurable: true,
+      get: () => size.w
+    })
+    Object.defineProperty(tab, 'clientHeight', {
+      configurable: true,
+      get: () => size.h
+    })
+    tab.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      right: size.w,
+      bottom: size.h,
+      width: size.w,
+      height: size.h
+    })
+
+    const settings = statusFxSettings({
+      statusFxMode: 'perState',
+      statusFxMapping: { working: { style: 'fiber' } },
+      sidebarBeam: true
+    })
+    const live = {
+      status: null,
+      sessions: [],
+      history: [
+        { state: 'working', at: 1000 },
+        { state: 'completed', at: 2000 }
+      ],
+      activity: [0.1, 0.5, 0.9]
+    }
+    window.eval(buildStatusFxSource(settings, live))
+    const runtime = window.__powertoolsStatusFx
+    assert.equal(runtime.diagnostics().sidebar.surfaces, 0, 'zero-sized surface is not mounted')
+    assert.equal(runtime.diagnostics().counters.pendingMounts, 1)
+    const start = runtime.diagnostics().counters
+
+    // The host reveals the tab through CSS alone: no child insertion and no
+    // observed attribute changes. The unchanged apply still retries the mount.
+    size.w = 200
+    size.h = 26
+    runtime.apply(JSON.parse(JSON.stringify(settings)), JSON.parse(JSON.stringify(live)))
+    let counters = runtime.diagnostics().counters
+    assert.equal(counters.applySkips - start.applySkips, 1)
+    assert.equal(counters.mounts - start.mounts, 1)
+    assert.equal(counters.pendingRetries - start.pendingRetries, 1)
+    assert.equal(runtime.diagnostics().counters.pendingMounts, 0)
+    assert.equal(runtime.diagnostics().sidebar.surfaces, 1)
+    assert.equal(doc.documentElement.dataset.powertoolsSidebarCanvas, 'on')
+    assert.equal(tab.querySelectorAll('.orca-status-signal-layer').length, 1)
+    assert.ok(runtime.diagnostics().sidebar.history >= 3, 'retry feeds persisted history')
+    assert.ok(runtime.diagnostics().sidebar.activity >= 3, 'retry feeds persisted activity')
+
+    // Once mounted, another identical replay does not remount it.
+    runtime.apply(JSON.parse(JSON.stringify(settings)), JSON.parse(JSON.stringify(live)))
+    counters = runtime.diagnostics().counters
+    assert.equal(counters.mounts - start.mounts, 1)
+    assert.equal(runtime.diagnostics().sidebar.surfaces, 1)
+
+    window.eval(buildStatusFxDisposeSource())
+  } finally {
+    try {
+      window.__powertoolsStatusFx?.dispose?.()
+    } catch {}
+    try {
+      dom.window.close()
+    } catch {}
+  }
+})
+
 test('legacy status and sidebar values migrate without losing a user style', () => {
   assert.deepEqual(sanitizeStatusFxMapping(null).working, { style: 'particle' })
   assert.equal(resolveStatusFxSettings({ statusEffect: 'sweep' }).style, 'fiber')
