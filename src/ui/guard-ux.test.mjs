@@ -383,3 +383,84 @@ test('new Guard layout classes exist in the single stylesheet', () => {
   // No horizontal overflow except the audit table wrapper.
   assert.match(css, /\.table-wrap\s*\{[^}]*overflow:\s*auto/)
 })
+
+// ---------------------------------------------------------------------------
+// Audit session filter. The panel's own functions are evaluated here because
+// they are the only place the "filter to this session" button takes effect.
+// ---------------------------------------------------------------------------
+
+function auditFilterFactory() {
+  const start = html.indexOf('function auditSessionLink')
+  const end = html.indexOf('function buildDecisionOptions', start)
+  assert.ok(start > 0 && end > start, 'the audit session filter functions are present')
+  const source = html.slice(start, end)
+  return new Function('state', `${source}; return { auditFiltered: auditFiltered }`)
+}
+
+test('the audit session filter follows the guard model, not a workspace guess', () => {
+  const events = [
+    { at: 40, terminal: 'term-a', agent: 'claude', ws: 'ws-1', tool: 'Read' },
+    { at: 30, terminal: 'term-b', agent: 'claude', ws: 'ws-1', tool: 'Bash' },
+    { at: 20, terminal: null, agent: 'claude', ws: 'ws-1', tool: 'Edit' },
+    { at: 10, terminal: null, agent: 'claude', ws: 'ws-1', tool: 'Journal Read' }
+  ]
+  const makeState = (session, attribution) => ({
+    guard: {
+      filters: { decision: 'all', source: 'all', session, workspace: 'all', search: '' },
+      sessions: [
+        { id: 'sess-a', terminal: 'term-a', agent: 'claude', workspaceId: 'ws-1' },
+        { id: 'sess-b', terminal: 'term-b', agent: 'claude', workspaceId: 'ws-1' },
+        { id: 'sess-c', terminal: null, agent: 'claude', workspaceId: 'ws-1' }
+      ],
+      audit: { events },
+      auditAttribution: attribution
+    }
+  })
+
+  const filter = auditFilterFactory()
+  const attributed = makeState('sess-a', {
+    events,
+    links: {
+      'audit:0': 'sess-a',
+      'audit:1': 'sess-b',
+      'audit:2': null,
+      // The journal joined this raw audit row to sess-a even though the row
+      // itself carries no terminal or real session id.
+      'audit:3': 'sess-a'
+    }
+  })
+  assert.deepEqual(
+    filter(attributed).auditFiltered().map((event) => event.tool),
+    ['Read', 'Journal Read'],
+    'two same-agent same-workspace sessions stay separate, and the unmapped row is excluded'
+  )
+
+  const mixed = makeState('sess-c', attributed.guard.auditAttribution)
+  assert.deepEqual(
+    filter(mixed).auditFiltered().map((event) => event.tool),
+    [],
+    'a terminal-less session does not inherit its neighbours’ rows'
+  )
+  const fallback = makeState('sess-c', null)
+  assert.deepEqual(
+    filter(fallback).auditFiltered().map((event) => event.tool),
+    ['Read', 'Bash', 'Edit', 'Journal Read'],
+    'without a Guard model the legacy workspace + agent guess still mixes sessions'
+  )
+
+  const stale = makeState('sess-c', {
+    events: [],
+    links: { 'audit:0': 'sess-a' }
+  })
+  assert.deepEqual(
+    filter(stale).auditFiltered().map((event) => event.tool),
+    ['Read', 'Bash', 'Edit', 'Journal Read'],
+    'attribution is ignored once the audit array it described was replaced'
+  )
+
+  assert.equal(
+    filter(makeState('all', attributed.guard.auditAttribution)).auditFiltered().length,
+    events.length,
+    'the global audit view keeps every record'
+  )
+})

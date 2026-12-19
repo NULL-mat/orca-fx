@@ -5932,6 +5932,8 @@
           journalError: null,
           journalEnabled: false,
           journalLoading: false,
+          /** Guard model attribution for the exact audit array on screen. */
+          auditAttribution: null,
           sessions: [],
           center: null,
           auditCollapsed: false,
@@ -11365,8 +11367,30 @@
         ].join('|')
       }
 
-      function auditMatchesSession(event, session) {
+      /**
+       * The Guard model links each raw audit row to the same session the
+       * topology uses. Trust it only while it still describes the exact array
+       * on screen; the key is the raw array index (`audit:<index>`), not a
+       * display key that two rows could share.
+       */
+      function auditSessionLink(index) {
+        const attribution = state.guard.auditAttribution
+        if (!attribution || attribution.events !== state.guard.audit.events) return undefined
+        const links = attribution.links
+        if (!links || typeof links !== 'object') return undefined
+        const key = `audit:${index}`
+        return Object.prototype.hasOwnProperty.call(links, key) ? links[key] : undefined
+      }
+
+      function auditMatchesSession(event, session, index) {
         if (!session) return true
+        const linked = Number.isInteger(index) ? auditSessionLink(index) : undefined
+        if (linked !== undefined) {
+          // The model has an exact answer, including "unmapped"; never fall
+          // back to a workspace + agent guess that could mix sessions.
+          return linked !== null && String(linked) === String(session.id)
+        }
+        // Older payloads and the no-guard-ops fallback keep the heuristic.
         if (session.terminal) return (event.terminal ?? '') === session.terminal
         const workspace = session.workspaceId ?? session.workspace
         if (workspace) {
@@ -11386,11 +11410,11 @@
           session === 'all'
             ? null
             : state.guard.sessions.find((item) => item.id === session) ?? null
-        return state.guard.audit.events.filter((event) => {
+        return state.guard.audit.events.filter((event, index) => {
           if (decision !== 'all' && event.decision !== decision) return false
           if (source !== 'all' && (event.agent ?? '') !== source) return false
           if (workspace !== 'all' && (event.ws ?? '') !== workspace) return false
-          if (session !== 'all' && !auditMatchesSession(event, sessionEntry)) return false
+          if (session !== 'all' && !auditMatchesSession(event, sessionEntry, index)) return false
           if (!query) return true
           return [event.tool, event.summary, event.rule, event.ws, event.agent, event.kind]
             .filter(Boolean)
@@ -11722,6 +11746,12 @@
         state.guard.center = host.create({
           root,
           language: () => state.language,
+          // The center owns the Guard model; reuse its exact audit → session
+          // links instead of guessing again in the audit table.
+          onAuditAttribution: (attribution) => {
+            state.guard.auditAttribution =
+              attribution && typeof attribution === 'object' ? attribution : null
+          },
           onSessions: (sessions) => {
             state.guard.sessions = Array.isArray(sessions) ? sessions : []
             const previous = state.guard.filters.session
@@ -11857,15 +11887,47 @@
           : ''
       }
 
-      /** Session ids come from `agents.list`, the same id the journal stores. */
+      /**
+       * Session ids come from `agents.list` plus the real focused chat, which
+       * `agents.list` may not contain. guard-ops owns the ordering/dedupe/cap
+       * so the panel and its tests use one implementation.
+       */
       function journalSessionIds() {
-        const ids = []
-        for (const agent of state.guard.agents ?? []) {
-          if (typeof agent?.sessionId === 'string' && agent.sessionId.trim()) {
-            ids.push(agent.sessionId.trim())
-          }
+        const host = window.OrcaFxGuardOps
+        if (host && typeof host.journalSessionIds === 'function') {
+          return host.journalSessionIds(state.guard.agents, state.guard.focus, 8)
         }
-        return [...new Set(ids)].slice(0, 8)
+        return []
+      }
+
+      /**
+       * Does this journal payload describe exactly the sessions we queried, in
+       * the same order? Order matters because the worker spends its event
+       * budget session by session, and the focused chat is queried first.
+       */
+      function journalPayloadCovers(payload, sessionIds) {
+        if (!payload || typeof payload !== 'object') return false
+        const have = []
+        const seen = new Set()
+        for (const session of Array.isArray(payload.sessions) ? payload.sessions : []) {
+          const id = session && typeof session.sessionId === 'string' ? session.sessionId : ''
+          if (!id || seen.has(id)) continue
+          seen.add(id)
+          have.push(id)
+        }
+        if (have.length !== sessionIds.length) return false
+        return have.every((id, index) => id === sessionIds[index])
+      }
+
+      /**
+       * Drop journal state and invalidate any in-flight read so a late reply
+       * for the old mode/session set can never refill the Guard view.
+       */
+      function clearGuardJournal() {
+        guardJournalLoad += 1
+        state.guard.journal = null
+        state.guard.journalError = null
+        state.guard.journalLoading = false
       }
 
       /**
@@ -11875,16 +11937,25 @@
        */
       async function loadGuardJournal() {
         if (state.guard.status?.settings?.journalLedger !== true) {
-          state.guard.journal = null
-          state.guard.journalLoading = false
+          clearGuardJournal()
+          renderGuardJournalBadge()
           return
         }
+        const sessionIds = journalSessionIds()
         const token = ++guardJournalLoad
+        // A new query for a different session set must not keep showing the
+        // old payload's coverage/topology while the request is in flight.
+        if (!journalPayloadCovers(state.guard.journal, sessionIds)) {
+          const stale = Boolean(state.guard.journal || state.guard.journalError)
+          state.guard.journal = null
+          state.guard.journalError = null
+          if (stale && state.tab === 'guard') renderGuard()
+        }
         state.guard.journalLoading = true
         renderGuardJournalBadge()
         try {
           const payload = await frame.plugin.request('guard.journal', {
-            sessionIds: journalSessionIds()
+            sessionIds
           })
           if (token !== guardJournalLoad) return
           state.guard.journal = payload && typeof payload === 'object' ? payload : null
@@ -11972,6 +12043,9 @@
           state.guard.journalEnabled = false
           failures.push('guard.status')
         }
+        // Clear stale journal state before the Guard render below, so turning
+        // the ledger off never paints one more frame of old journal data.
+        if (!state.guard.journalEnabled) clearGuardJournal()
 
         try {
           const phases = await frame.plugin.request('phases.snapshot', {})
@@ -12004,6 +12078,15 @@
         await agentsPromise
         const focus = await focusPromise
         state.guard.focus = focus && typeof focus === 'object' ? focus : null
+        // Drop a journal payload for a different session set (or a different
+        // focus priority) before the first render, so its coverage cannot
+        // steer selection or replay for a frame.
+        if (
+          state.guard.journalEnabled &&
+          !journalPayloadCovers(state.guard.journal, journalSessionIds())
+        ) {
+          clearGuardJournal()
+        }
         state.guard.loading = false
         state.guard.everLoaded = true
         renderGuard()
@@ -12017,8 +12100,7 @@
         if (state.guard.journalEnabled) {
           void loadGuardJournal()
         } else {
-          state.guard.journal = null
-          state.guard.journalError = null
+          clearGuardJournal()
           renderGuardJournalBadge()
         }
         refresh.disabled = false

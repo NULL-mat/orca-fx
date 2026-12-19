@@ -403,6 +403,20 @@ test('the panel requests guard.journal only when journalLedger is on', () => {
     loadGuard.indexOf('await agentsPromise') < loadGuard.indexOf('void loadGuardJournal()'),
     'the journal loads after agents.list and after the existing Guard render'
   )
+  const clearAt = loadGuard.indexOf('if (!state.guard.journalEnabled) clearGuardJournal()')
+  assert.ok(clearAt >= 0, 'a disabled or lost journal clears state in loadGuard')
+  assert.ok(
+    clearAt < loadGuard.indexOf('renderGuard()', clearAt),
+    'the stale journal is cleared before Guard renders, not just the badge'
+  )
+  const coverAt = loadGuard.indexOf(
+    '!journalPayloadCovers(state.guard.journal, journalSessionIds())'
+  )
+  assert.ok(coverAt >= 0, 'a changed query set is detected before the Guard render')
+  assert.ok(
+    coverAt < loadGuard.indexOf('renderGuard()', coverAt),
+    'a new session set or focus order drops the old payload before the first render'
+  )
 })
 
 test('the manifest ships journalLedger off by default with a warning', () => {
@@ -420,4 +434,207 @@ test('the worker loads the setting and exposes guard.journal behind it', () => {
   assert.match(worker, /journalLedger: asBool\(journal, DEFAULT_GUARD_SETTINGS\.journalLedger\)/)
   assert.match(worker, /orca\.panels\.handle\('guard\.journal'/)
   assert.match(worker, /enabled: currentGuard\.journalLedger/)
+})
+
+// ---------------------------------------------------------------------------
+// Panel journal loading: focus inclusion and refresh races.
+// ---------------------------------------------------------------------------
+
+function journalLoaderFactory() {
+  const start = html.indexOf('function journalPayloadCovers')
+  const end = html.indexOf('function renderGuard()', start)
+  assert.ok(start > 0 && end > start, 'the panel journal loader is present')
+  const source = html.slice(start, end)
+  return new Function(
+    'state',
+    'frame',
+    'guardError',
+    'journalSessionIds',
+    'renderGuardJournalBadge',
+    'renderGuard',
+    `let guardJournalLoad = 0
+${source}
+return {
+  loadGuardJournal: loadGuardJournal,
+  clearGuardJournal: clearGuardJournal,
+  token: () => guardJournalLoad
+}`
+  )
+}
+
+function deferredRequest() {
+  const calls = []
+  const pending = []
+  const frame = {
+    plugin: {
+      request(name, input) {
+        calls.push({ name, input })
+        return new Promise((resolve, reject) => pending.push({ resolve, reject }))
+      }
+    }
+  }
+  return { frame, calls, pending }
+}
+
+function journalState(extra = {}) {
+  return {
+    tab: 'guard',
+    guard: {
+      status: { settings: { journalLedger: true } },
+      journal: null,
+      journalError: null,
+      journalLoading: false,
+      ...extra
+    }
+  }
+}
+
+test('turning the journal off during a read clears state and ignores the late reply', async () => {
+  const { frame, calls, pending } = deferredRequest()
+  const state = journalState({
+    journal: {
+      available: true,
+      sessions: [{ sessionId: 'sess-a', events: [] }],
+      coverage: { notes: ['old coverage'] }
+    }
+  })
+  const badges = []
+  let renders = 0
+  const api = journalLoaderFactory()(
+    state,
+    frame,
+    (error) => String(error && error.message ? error.message : error),
+    () => ['sess-a'],
+    () => badges.push(state.guard.journalLoading),
+    () => {
+      renders += 1
+    }
+  )
+
+  const first = api.loadGuardJournal()
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].input, { sessionIds: ['sess-a'] })
+  assert.equal(state.guard.journalLoading, true)
+
+  state.guard.status.settings.journalLedger = false
+  await api.loadGuardJournal()
+  assert.equal(state.guard.journal, null, 'the old payload is cleared synchronously')
+  assert.equal(state.guard.journalLoading, false)
+
+  pending[0].resolve({
+    available: true,
+    sessions: [{ sessionId: 'sess-a', events: [] }],
+    coverage: { notes: ['late coverage'] }
+  })
+  await first
+  assert.equal(state.guard.journal, null, 'a late reply for the old mode is ignored')
+  assert.equal(state.guard.journalError, null)
+  assert.ok(badges.length >= 1)
+  assert.equal(renders, 0, 'the disabled state does not render a stale Guard view')
+})
+
+test('a journal read for different sessions drops old coverage before the reply', async () => {
+  const { frame, calls, pending } = deferredRequest()
+  const state = journalState({
+    journal: {
+      available: true,
+      sessions: [{ sessionId: 'sess-old', events: [] }],
+      coverage: { notes: ['old coverage'] }
+    }
+  })
+  let renders = 0
+  const api = journalLoaderFactory()(
+    state,
+    frame,
+    (error) => String(error && error.message ? error.message : error),
+    () => ['sess-new'],
+    () => {},
+    () => {
+      renders += 1
+    }
+  )
+
+  const read = api.loadGuardJournal()
+  assert.deepEqual(calls[0].input, { sessionIds: ['sess-new'] })
+  assert.equal(state.guard.journal, null, 'old coverage cannot label the new query')
+  assert.equal(state.guard.journalLoading, true)
+  assert.equal(renders, 1, 'Guard is re-rendered without the stale journal state')
+
+  const payload = {
+    available: true,
+    sessions: [{ sessionId: 'sess-new', events: [] }],
+    coverage: { notes: ['new coverage'] }
+  }
+  pending[0].resolve(payload)
+  await read
+  assert.equal(state.guard.journal, payload)
+  assert.equal(state.guard.journalLoading, false)
+})
+
+test('a journal read for the same sessions keeps the old payload while pending', async () => {
+  const payload = {
+    available: true,
+    sessions: [{ sessionId: 'sess-a', events: [] }],
+    coverage: { notes: ['same coverage'] }
+  }
+  const { frame, pending } = deferredRequest()
+  const state = journalState({ journal: payload })
+  let renders = 0
+  const api = journalLoaderFactory()(
+    state,
+    frame,
+    (error) => String(error && error.message ? error.message : error),
+    () => ['sess-a'],
+    () => {},
+    () => {
+      renders += 1
+    }
+  )
+
+  const read = api.loadGuardJournal()
+  assert.equal(state.guard.journal, payload, 'same-session polling does not flicker')
+  assert.equal(renders, 0)
+  pending[0].resolve(payload)
+  await read
+  assert.equal(state.guard.journal, payload)
+})
+
+test('a reordered query (focus priority) drops the old coverage before the reply', async () => {
+  const { frame, calls, pending } = deferredRequest()
+  const state = journalState({
+    journal: {
+      available: true,
+      sessions: [
+        { sessionId: 'sess-a', events: [] },
+        { sessionId: 'sess-b', events: [] }
+      ],
+      coverage: { notes: ['old order'] }
+    }
+  })
+  let renders = 0
+  const api = journalLoaderFactory()(
+    state,
+    frame,
+    (error) => String(error && error.message ? error.message : error),
+    () => ['sess-b', 'sess-a'],
+    () => {},
+    () => {
+      renders += 1
+    }
+  )
+
+  const read = api.loadGuardJournal()
+  assert.deepEqual(calls[0].input, { sessionIds: ['sess-b', 'sess-a'] })
+  assert.equal(state.guard.journal, null, 'the same set in a new order is not the same budget')
+  assert.equal(renders, 1)
+  const payload = {
+    available: true,
+    sessions: [
+      { sessionId: 'sess-b', events: [] },
+      { sessionId: 'sess-a', events: [] }
+    ]
+  }
+  pending[0].resolve(payload)
+  await read
+  assert.equal(state.guard.journal, payload)
 })

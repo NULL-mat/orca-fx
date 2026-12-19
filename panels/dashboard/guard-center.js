@@ -1507,6 +1507,10 @@
       timeline: { events: [], truncated: false },
       timelineSessionId: null,
       replayIndex: null,
+      /** Stable id of the event the cursor is on, not an array position. */
+      replayEventId: null,
+      /** Play was just started from live and the first tick has not run yet. */
+      replayPending: false,
       replay: null,
       followLive: true,
       playing: false,
@@ -1931,6 +1935,8 @@
           state.selectedId = preferred.id
           state.selectedNodeId = null
           state.replayIndex = null
+          state.replayEventId = null
+          state.replayPending = false
           state.timelineSessionId = null
         }
         return
@@ -1939,6 +1945,8 @@
       state.selectedId = visible.length ? visible[0].id : null
       state.selectedNodeId = null
       state.replayIndex = null
+      state.replayEventId = null
+      state.replayPending = false
       state.timelineSessionId = null
     }
 
@@ -2899,6 +2907,8 @@
       const events = state.timeline.events
       if (!events.length) {
         state.replayIndex = null
+        state.replayEventId = null
+        state.replayPending = false
         state.replay = null
         renderTopology()
         renderTimeline()
@@ -2906,6 +2916,10 @@
       }
       const clamped = clamp(index, 0, events.length - 1)
       state.replayIndex = clamped
+      state.replayEventId = events[clamped] && events[clamped].id != null
+        ? String(events[clamped].id)
+        : null
+      state.replayPending = false
       state.followLive = clamped >= events.length - 1
       const session = selectedSession()
       const normalized = normalizeReplay(currentReplayRaw(clamped, session))
@@ -2929,6 +2943,14 @@
       if (!events.length) return
       if (state.replayIndex == null || state.replayIndex >= events.length - 1) {
         state.replayIndex = -1
+        // The first tick reveals event 0. Record that intent so a refresh
+        // between the click and the tick cannot treat the old live cursor as
+        // "follow the newest" and end playback.
+        state.replayPending = true
+        state.replayEventId = events[0] && events[0].id != null ? String(events[0].id) : null
+        state.followLive = false
+      } else {
+        state.replayPending = false
       }
       state.playing = true
       setPlayLabel(true)
@@ -2956,6 +2978,8 @@
         state.timeline = { events: [], truncated: false }
         state.replay = null
         state.replayIndex = null
+        state.replayEventId = null
+        state.replayPending = false
         state.selectedNodeId = null
         state.timelineSessionId = null
         stopPlay()
@@ -2963,6 +2987,27 @@
         renderTimeline()
         renderNodeDetail()
         return
+      }
+
+      const previousSessionId = state.timelineSessionId
+      const previousLength = state.timeline.events.length
+      const previousIndex = state.replayIndex
+      const previousEventId = state.replayEventId
+      const sameSession = previousSessionId === session.id
+      const pendingStart = sameSession && state.replayPending
+      // Live means "show the newest event", so a later refresh stays live even
+      // when events are appended. A pending play start is not live.
+      const wasLive =
+        sameSession &&
+        !pendingStart &&
+        (state.followLive ||
+          previousIndex == null ||
+          previousIndex >= previousLength - 1)
+      const wasPlaying = state.playing
+      let targetEventId = sameSession ? previousEventId : null
+      if (!targetEventId && sameSession && !pendingStart && previousIndex != null) {
+        const previous = state.timeline.events[previousIndex]
+        targetEventId = previous && previous.id != null ? String(previous.id) : null
       }
 
       let topologyRaw = callData('topologyFor', [session.id])
@@ -2977,9 +3022,6 @@
       if (!timelineRaw && session.raw && session.raw.events) {
         timelineRaw = { events: session.raw.events, truncated: session.raw.eventsTruncated === true }
       }
-      const previousLive =
-        state.timelineSessionId === session.id &&
-        (state.replayIndex == null || state.replayIndex >= state.timeline.events.length - 1)
       state.timeline = timelinePayload(timelineRaw)
       const modelCoverage = state.model && state.model.coverage
       const modelInputs = state.model && state.model.inputs
@@ -2990,17 +3032,42 @@
         state.timeline.truncated = true
       }
       state.timelineSessionId = session.id
-      stopPlay()
 
-      const nextIndex =
-        previousLive || state.replayIndex == null
-          ? state.timeline.events.length - 1
-          : clamp(state.replayIndex, 0, Math.max(0, state.timeline.events.length - 1))
-      state.replayIndex = state.timeline.events.length ? nextIndex : null
-      state.replay = state.timeline.events.length
-        ? normalizeReplay(currentReplayRaw(state.replayIndex, session)) ||
+      const events = state.timeline.events
+      let nextIndex = events.length - 1
+      let restored = false
+      if (sameSession && pendingStart && events.length) {
+        // Materialize the first tick's target without touching the interval,
+        // so playback keeps its original cadence.
+        nextIndex = 0
+        restored = true
+      } else if (sameSession && !wasLive && targetEventId) {
+        const found = events.findIndex((event) => event.id != null && String(event.id) === targetEventId)
+        if (found >= 0) {
+          nextIndex = found
+          restored = true
+        }
+      }
+      // Resume only while there is still a future event to show. Otherwise the
+      // session switch / vanished cursor / live fallback ends playback.
+      if (!(sameSession && wasPlaying && restored && nextIndex < events.length - 1)) {
+        stopPlay()
+      }
+      // A switched session, a live cursor, or a target that dropped out of the
+      // loaded history all fall back to the newest event.
+      state.replayIndex = events.length ? Math.max(0, nextIndex) : null
+      state.replayEventId =
+        state.replayIndex == null || !events[state.replayIndex]
+          ? null
+          : events[state.replayIndex].id != null
+            ? String(events[state.replayIndex].id)
+            : null
+      state.replayPending = false
+      state.followLive = state.replayIndex != null && state.replayIndex >= events.length - 1
+      state.replay = state.replayIndex == null
+        ? null
+        : normalizeReplay(currentReplayRaw(state.replayIndex, session)) ||
           derivedReplay(state.replayIndex)
-        : null
       if (
         state.selectedNodeId &&
         !state.topology.nodes.some((node) => node.id === state.selectedNodeId)
@@ -3025,6 +3092,8 @@
       state.selectedId = session.id
       state.selectedNodeId = null
       state.replayIndex = null
+      state.replayEventId = null
+      state.replayPending = false
       state.timelineSessionId = null
       if (ref('search')) ref('search').value = state.search
       renderRobots()
@@ -3072,6 +3141,32 @@
       config.onSessions(state.sessions.map(publicSession))
     }
 
+    /**
+     * Hand the panel the model's exact raw-audit references for the audit
+     * array it is showing. The array identity travels with the links so the
+     * panel can refuse a mapping once the rows have been replaced.
+     */
+    function notifyAuditAttribution(model) {
+      if (typeof config.onAuditAttribution !== 'function') return
+      const audit = state.payload && state.payload.audit
+      const events = Array.isArray(audit)
+        ? audit
+        : audit && Array.isArray(audit.events)
+          ? audit.events
+          : null
+      if (!events || !ops || typeof ops.auditAttribution !== 'function') {
+        config.onAuditAttribution(null)
+        return
+      }
+      let links = null
+      try {
+        links = ops.auditAttribution(model)
+      } catch (error) {
+        links = null
+      }
+      config.onAuditAttribution(links ? { events: events, links: links } : null)
+    }
+
     function setUnavailable(kind, detail) {
       const box = ref('unavailable')
       const main = ref('main')
@@ -3094,6 +3189,7 @@
       }
       root.dataset.state = kind === 'failed' ? 'failed' : kind === 'loading' ? 'loading' : 'unavailable'
       notifySessions()
+      if (typeof config.onAuditAttribution === 'function') config.onAuditAttribution(null)
       const result = { active: false, pending: kind === 'loading', sessions: [] }
       notifyState(result)
       return result
@@ -3166,6 +3262,7 @@
       state.model = model
       state.sessions = normalizeSessions(model)
       state.built = true
+      notifyAuditAttribution(model)
       root.dataset.state = 'ready'
       const box = ref('unavailable')
       if (box) box.hidden = true
@@ -3575,7 +3672,12 @@
           selectedId: state.selectedId,
           selectedNodeId: state.selectedNodeId,
           replayIndex: state.replayIndex,
+          replayEventId: state.replayEventId,
+          replayPending: state.replayPending,
+          timelineSessionId: state.timelineSessionId,
+          followLive: state.followLive,
           playing: state.playing,
+          timerActive: state.playTimer != null,
           animationsOff: state.animationsOff,
           reduced: state.reduced,
           paused: state.paused
