@@ -12,8 +12,15 @@ const source = readFileSync(
 )
 const sandbox = {}
 new Script(source, { filename: 'panels/dashboard/requests-scope.js' }).runInNewContext(sandbox)
-const { activeSessionIds, summarizeSessions, resolveCurrentChat, scopeRequests } =
-  sandbox.OrcaFxRequestsScope
+const {
+  activeSessionIds,
+  sessionsFromAgents,
+  summarizeSessions,
+  sessionIdentityCount,
+  resolveCurrentChat,
+  scopeRequests,
+  restoreScope
+} = sandbox.OrcaFxRequestsScope
 
 const snapshot = {
   requests: [
@@ -50,6 +57,16 @@ const snapshot = {
   ]
 }
 
+const focused = (sessionId, extra = {}) => ({
+  available: true,
+  sessionId,
+  workspaceId: null,
+  at: 10_000,
+  source: 'active-tab',
+  reason: 'active-tab',
+  ...extra
+})
+
 test('summarizes one record per session and ignores rows without a session id', () => {
   const sessions = summarizeSessions([
     ...snapshot.requests,
@@ -66,54 +83,69 @@ test('summarizes one record per session and ignores rows without a session id', 
   assert.equal(a.workspaceName, 'orca-plugin')
   assert.equal(a.model, 'claude-sonnet')
   assert.equal(a.lastActivityAt, 4_000)
+  assert.equal(sessionIdentityCount(snapshot.requests), 3)
+  assert.equal(sessionIdentityCount([{ id: 'old' }]), 0)
 })
 
-test('defaults to the newest running session when Orca reports no active agent', () => {
-  const chat = resolveCurrentChat(snapshot)
-  assert.equal(chat.sessionId, 'session-a')
-  assert.equal(chat.source, 'running')
-  assert.equal(chat.workspaceName, 'orca-plugin')
-  assert.equal(chat.model, 'claude-sonnet')
-  assert.equal(chat.lastActivityAt, 4_000)
-  assert.equal(chat.requestCount, 2)
-})
-
-test('an active agent session wins even when another session is newer', () => {
-  const chat = resolveCurrentChat(snapshot, { activeSessionIds: ['session-b'] })
+test('the focused tab wins over every activity heuristic', () => {
+  const chat = resolveCurrentChat(snapshot, { focus: focused('session-b') })
   assert.equal(chat.sessionId, 'session-b')
-  assert.equal(chat.source, 'agent')
+  assert.equal(chat.source, 'focus')
   assert.equal(chat.workspaceName, 'agy-powertools')
+  assert.equal(chat.requestCount, 1)
+  assert.equal(chat.running, false)
 })
 
-test('an active session with no matching rows is still the current chat', () => {
-  // The active chat may be excluded by the range/provider/search filters; the
-  // panel must still scope to it and show its empty state.
-  const chat = resolveCurrentChat(snapshot, { activeSessionIds: ['session-filtered-out'] })
+test('a done or idle focused session is still the current chat', () => {
+  const agents = [
+    { sessionId: 'session-b', agent: 'codex', state: 'done', title: 'Docs' },
+    { sessionId: 'session-a', agent: 'claude', state: 'working', title: 'Code' }
+  ]
+  const chat = resolveCurrentChat(snapshot, {
+    focus: focused('session-b'),
+    agents
+  })
+  assert.equal(chat.sessionId, 'session-b')
+  assert.equal(chat.state, 'done')
+  assert.equal(chat.title, 'Docs')
+  assert.equal(chat.agent, 'codex')
+})
+
+test('a focused session with no matching rows is still the current chat', () => {
+  // Server-side scoping may legitimately return zero rows for the filters in
+  // effect; the panel then shows an empty current chat, not another session.
+  const chat = resolveCurrentChat(snapshot, { focus: focused('session-filtered-out') })
   assert.equal(chat.sessionId, 'session-filtered-out')
-  assert.equal(chat.source, 'agent')
+  assert.equal(chat.source, 'focus')
   assert.equal(chat.requestCount, 0)
   assert.equal(chat.workspaceName, null)
   assert.equal(scopeRequests(snapshot.requests, 'current', chat).length, 0)
 })
 
-test('falls back to the newest session when nothing is running', () => {
-  const completed = {
-    requests: snapshot.requests.map((request) => ({ ...request, state: 'completed' }))
-  }
-  const chat = resolveCurrentChat(completed)
-  assert.equal(chat.sessionId, 'session-b')
-  assert.equal(chat.source, 'recent')
-  assert.equal(chat.lastActivityAt, 9_000)
+test('without an explicit focused tab the resolver never guesses', () => {
+  assert.equal(resolveCurrentChat(snapshot), null)
+  assert.equal(resolveCurrentChat(snapshot, { activeSessionIds: ['session-b'] }), null)
+  assert.equal(resolveCurrentChat(snapshot, { focus: { available: false, sessionId: 'session-b' } }), null)
+  assert.equal(resolveCurrentChat(snapshot, { focus: focused('') }), null)
+  assert.equal(resolveCurrentChat(undefined, { focus: focused('session-a') })?.sessionId, 'session-a')
 })
 
-test('returns null when neither the host nor the snapshot names a session', () => {
-  assert.equal(resolveCurrentChat({ requests: [] }), null)
-  assert.equal(resolveCurrentChat({ requests: [] }, { activeSessionIds: [] }), null)
-  assert.equal(resolveCurrentChat(undefined), null)
+test('sessionsFromAgents keeps idle and done sessions and removes duplicates', () => {
+  const rows = sessionsFromAgents([
+    { sessionId: 'working', agent: 'claude', state: 'working', stateStartedAt: 9 },
+    { sessionId: 'done', agent: 'codex', state: 'done', stateStartedAt: 2 },
+    { sessionId: 'working', agent: 'claude', state: 'working', stateStartedAt: 1 },
+    { sessionId: null, state: 'working' }
+  ])
+  assert.deepEqual(
+    Array.from(rows, (row) => row.sessionId),
+    ['working', 'done']
+  )
+  assert.equal(rows[0].state, 'working')
 })
 
 test('scopeRequests filters by session id and leaves all requests for the all scope', () => {
-  const chat = resolveCurrentChat(snapshot)
+  const chat = resolveCurrentChat(snapshot, { focus: focused('session-a') })
   assert.deepEqual(
     Array.from(scopeRequests(snapshot.requests, 'current', chat), (request) => request.id),
     ['r1', 'r3']
@@ -123,7 +155,7 @@ test('scopeRequests filters by session id and leaves all requests for the all sc
   assert.equal(scopeRequests(undefined, 'current', chat).length, 0)
 })
 
-test('activeSessionIds orders active agents newest-first and skips idle ones', () => {
+test('activeSessionIds still orders active agents newest-first for activity views', () => {
   const ids = activeSessionIds([
     { sessionId: 'older', state: 'working', stateStartedAt: 1 },
     { sessionId: 'idle', state: 'done', stateStartedAt: 9 },
@@ -132,4 +164,27 @@ test('activeSessionIds orders active agents newest-first and skips idle ones', (
   ])
   assert.deepEqual(Array.from(ids), ['newer', 'older'])
   assert.equal(activeSessionIds(undefined).length, 0)
+})
+
+test('clearing a Guard-session drill-down restores an explicit All or the current chat', () => {
+  assert.deepEqual({ ...restoreScope({ scope: 'all', explicit: true }, true) }, {
+    scope: 'all',
+    explicit: true
+  })
+  assert.deepEqual({ ...restoreScope({ scope: 'current', explicit: true }, true) }, {
+    scope: 'current',
+    explicit: true
+  })
+  assert.deepEqual({ ...restoreScope({ scope: 'current', explicit: true }, false) }, {
+    scope: 'all',
+    explicit: true
+  })
+  assert.deepEqual({ ...restoreScope(null, true) }, {
+    scope: 'current',
+    explicit: false
+  })
+  assert.deepEqual({ ...restoreScope(null, false) }, {
+    scope: 'all',
+    explicit: true
+  })
 })

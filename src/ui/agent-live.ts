@@ -46,7 +46,7 @@ export type ActiveAgentRow = {
 export type LiveSession = {
   sessionId: string
   agent: string | null
-  /** The raw Orca state string; the injector maps it to one of eight keys. */
+  /** The raw Orca state string; the injector maps it to one of six keys. */
   state: string | null
   at: number | null
 }
@@ -237,22 +237,37 @@ export function stateForAgent(agent: string | null, now = Date.now()): UiLiveSta
   }
 }
 
+/** Collapse repeated reports of one state into a single real transition. */
+export function normalizeStatusHistory(
+  rows: unknown,
+  limit = 500
+): Array<{ state: StatusFxStateKey; at: number }> {
+  if (!Array.isArray(rows)) return []
+  const sorted = rows
+    .filter(
+      (row): row is { state: StatusFxStateKey; at: number } =>
+        Boolean(row && typeof row === 'object') &&
+        typeof (row as { state?: unknown }).state === 'string' &&
+        isStatusFxState((row as { state: string }).state) &&
+        typeof (row as { at?: unknown }).at === 'number' &&
+        Number.isFinite((row as { at: number }).at)
+    )
+    .map((row) => ({ state: row.state, at: row.at }))
+    .sort((a, b) => a.at - b.at)
+  const out: Array<{ state: StatusFxStateKey; at: number }> = []
+  for (const row of sorted) {
+    const last = out[out.length - 1]
+    if (last && (last.state === row.state || row.at <= last.at)) continue
+    out.push(row)
+  }
+  return out.length > limit ? out.slice(-limit) : out
+}
+
 /** Read the real transition ring left by the previous worker process. */
 function readHistorySeed(env: NodeJS.ProcessEnv): UiLiveState['history'] {
   try {
     const raw = JSON.parse(readFileSync(uiLivePath(env), 'utf8')) as Record<string, unknown>
-    if (!Array.isArray(raw.history)) return []
-    return raw.history
-      .filter(
-        (row): row is { state: StatusFxStateKey; at: number } =>
-          Boolean(row && typeof row === 'object') &&
-          typeof (row as { state?: unknown }).state === 'string' &&
-          isStatusFxState((row as { state: string }).state) &&
-          typeof (row as { at?: unknown }).at === 'number' &&
-          Number.isFinite((row as { at: number }).at)
-      )
-      .slice(-500)
-      .map((row) => ({ state: row.state, at: row.at }))
+    return normalizeStatusHistory(raw.history)
   } catch {
     return []
   }
@@ -379,21 +394,22 @@ export class AgentLivePublisher {
     const event = this.nextEvent
     this.nextEvent = null
     const withEvent = (base: UiLiveState): UiLiveState => {
-      let history = [...base.history]
+      let history = normalizeStatusHistory(base.history)
       if (event) {
         const mapped = mapRawStatus(event.state)
-        const last = history.at(-1)
-        if (!last || last.at !== event.at || last.state !== mapped) {
-          history.push({ state: mapped, at: event.at })
-          if (history.length > 500) history = history.slice(-500)
-        }
-        return {
-          ...base,
-          status: mapped,
-          statusRaw: event.state,
-          statusAt: event.at,
-          history,
-          activity: this.meter.samples(this.now())
+        const last = history[history.length - 1]
+        // Repeated reports of the same state are heartbeats, not transitions;
+        // older events must not rewrite the newest recorded transition.
+        if (!last || event.at >= last.at) {
+          history = normalizeStatusHistory([...history, { state: mapped, at: event.at }])
+          return {
+            ...base,
+            status: mapped,
+            statusRaw: event.state,
+            statusAt: event.at,
+            history,
+            activity: this.meter.samples(this.now())
+          }
         }
       }
       return {

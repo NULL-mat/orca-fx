@@ -4,7 +4,7 @@
 // The renderer itself lives in `panels/dashboard/status-fx.js`, a classic
 // script so the dashboard preview and the CDP injector can embed exactly the
 // same source. This module owns the vocabulary and the persisted shape: the
-// effect ids, the eight real agent states, the legacy `statusEffect` /
+// effect ids, the six real Orca states, the legacy `statusEffect` /
 // `sidebarStyle` migration and the sanitiser used by `readUiConfig`.
 //
 // The ordering here is part of the contract: the panel renders the first
@@ -42,11 +42,9 @@ export const STATUS_FX_EXTRAS = ['static', 'activity', 'history'] as const
 
 export const STATUS_FX_STYLES = [...STATUS_FX_MOTIFS, ...STATUS_FX_EXTRAS] as const
 
-/** The eight state keys the configured mapping can address. */
+/** The six state keys Orca actually emits; the configured mapping addresses these. */
 export const STATUS_FX_STATES = [
   'working',
-  'thinking',
-  'tool',
   'waiting',
   'approval',
   'completed',
@@ -64,8 +62,6 @@ export const STATUS_FX_STATE_INFO: Record<
   { color: string; style: (typeof STATUS_FX_STYLES)[number] }
 > = {
   working: { color: '#78aaff', style: 'particle' },
-  thinking: { color: '#b69aff', style: 'pulse' },
-  tool: { color: '#66dbe8', style: 'digital' },
   waiting: { color: '#e6bd71', style: 'pixel' },
   approval: { color: '#ffb657', style: 'pulse' },
   completed: { color: '#65d6a1', style: 'soft' },
@@ -75,8 +71,6 @@ export const STATUS_FX_STATE_INFO: Record<
 
 export const STATUS_FX_DEFAULT_MAPPING: StatusFxMapping = {
   working: { style: 'particle' },
-  thinking: { style: 'pulse' },
-  tool: { style: 'digital' },
   waiting: { style: 'pixel' },
   approval: { style: 'pulse' },
   completed: { style: 'soft' },
@@ -140,36 +134,43 @@ export function isHexColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 }
 
-/** Map an authoritative Orca activity/status string to one of the eight keys. */
+/** Map an authoritative Orca activity/status string to one of the six keys. */
 export function mapRawStatus(value: unknown): StatusFxStateKey {
   const raw = typeof value === 'string' ? value.trim().toLowerCase() : ''
   switch (raw) {
     case 'working':
     case 'monitoring':
-      return 'working'
     case 'thinking':
-      return 'thinking'
     case 'tool':
     case 'tooling':
-      return 'tool'
+      // Orca has no separate thinking/tool status; both are active work phases.
+      return 'working'
     case 'waiting':
       return 'waiting'
     case 'permission':
     case 'approval':
+    case 'needs':
     case 'blocked':
     case 'guard-deny':
       return 'approval'
     case 'done':
     case 'completed':
     case 'unread':
+    case 'success':
       return 'completed'
     case 'failed':
+    case 'failure':
     case 'error':
     case 'interrupted':
+    case 'interruption':
     case 'unconfirmed':
       return 'failed'
     case 'idle':
     case 'inactive':
+    case 'cancellation':
+    case 'canceled':
+    case 'cancelled':
+    case 'superseded':
     case '':
       return 'idle'
     default:

@@ -14,6 +14,7 @@ import { Worker } from 'node:worker_threads'
 import {
   formatCompact,
   getDatasetDiagnostics,
+  readSessionView,
   readSnapshot,
   readTotals,
   setRefreshSeconds
@@ -27,10 +28,12 @@ import {
 import {
   readUiConfig,
   readUiStatus,
+  uiFocusPath,
   uiStatusBarState,
   uiStatusPath,
   writeUiConfig
 } from './ui/config'
+import { readActiveChatFocus } from '../tools/active-chat-bridge.mjs'
 import { AuditLog, DEFAULT_GUARD_SETTINGS } from './hooks/audit'
 import { PhaseTracker } from './hooks/phases'
 import { readJournal } from './data/journal'
@@ -399,15 +402,30 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     phases: phaseTracker,
     settings: () => currentGuard,
     log: (message) => orca.log(message),
-    onStatus: (event) =>
+    onStatus: (event) => {
+      // A finished run carries its real outcome on mainAgent; a failure must
+      // not be painted as a green "completed" signal.
+      const outcome = event.state === 'done' ? event.mainAgent?.outcome : undefined
+      const state = outcome && outcome !== 'success' ? outcome : event.state
       livePublisher?.schedule({
-        state: event.state,
+        state,
         at: Number.isFinite(event.receivedAt) ? event.receivedAt : Date.now()
-      }),
+      })
+    },
     onActivity: (_kind, at) => livePublisher?.noteActivity(at)
   })
 
   orca.panels.handle('dashboard.snapshot', (input) => readSnapshot(input ?? {}))
+  orca.panels.handle('dashboard.focus', () => readActiveChatFocus(uiFocusPath()))
+  orca.panels.handle('dashboard.session', (input) => {
+    const sessionId =
+      input && typeof input.sessionId === 'string' ? input.sessionId.trim().slice(0, 512) : ''
+    const limit = Number(input?.limit)
+    return readSessionView(
+      sessionId,
+      Number.isFinite(limit) ? Math.min(200, Math.max(1, Math.round(limit))) : 200
+    )
+  })
   orca.panels.handle('dashboard.totals', () => readTotals())
   orca.panels.handle('dashboard.summary', async (input) => {
     const language = input?.language ?? (await orca.settings.get('language'))

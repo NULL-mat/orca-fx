@@ -42,6 +42,12 @@ export type SnapshotFilters = {
   model?: string
   workspace?: string
   search?: string
+  /**
+   * Scope to one real Orca session before the request limit is applied. The
+   * Requests view uses this for the current chat so a busy background session
+   * cannot fill the 200 newest rows and make the focused chat look empty.
+   */
+  sessionId?: string
   limit?: number
 }
 
@@ -235,6 +241,27 @@ export type DashboardSnapshot = {
   }
 }
 
+/** One bounded read of a real session's request turns, for the Guard view. */
+export type SessionRequestView = {
+  available: boolean
+  /** `unavailable` | `session-id-missing` | … */
+  reason?: string
+  sessionId: string
+  generatedAt: number
+  /** Turns for this exact session in the loaded dataset. */
+  turns: number
+  /** Newest first, capped by the request limit. */
+  requests: RequestRow[]
+  firstAt: number | null
+  lastAt: number | null
+  models: string[]
+  workspaces: { id: string; name: string }[]
+  /** Dataset-wide diagnostics; not a global aggregate. */
+  loadedTurns: number
+  turnLimit: number
+  truncated: boolean
+}
+
 /** Lightweight totals for the status bar and the summary command. */
 export type StatusTotals = {
   available: boolean
@@ -251,6 +278,23 @@ export type StatusTotals = {
   loadedTurns: number
   turnLimit: number
   truncated: boolean
+}
+
+/**
+ * Which chat is in front, written by the injector's read-only DOM probe.
+ * `available: false` is a real answer: the panel then says the current chat
+ * cannot be determined instead of picking the newest active session.
+ */
+export type ActiveChatFocus = {
+  available: boolean
+  sessionId: string | null
+  workspaceId: string | null
+  at: number | null
+  /** `active-tab` when a focused tab reported a session; null when unavailable. */
+  source: 'active-tab' | null
+  /** `active-tab`, `focus-missing`, `focus-stale`, `not-agent-tab`, … */
+  reason: string
+  generatedAt: number
 }
 
 export type BeamPalette = 'gemini' | 'aurora' | 'colorful' | 'neon' | 'accent' | 'quota'
@@ -300,8 +344,6 @@ export type StatusFxMotif =
 export type StatusFxExtra = 'static' | 'activity' | 'history'
 export type StatusFxStateKey =
   | 'working'
-  | 'thinking'
-  | 'tool'
   | 'waiting'
   | 'approval'
   | 'completed'
@@ -1138,6 +1180,20 @@ declare module 'orca' {
   interface PluginRequests {
     /** Read the local Orca session database and return a filtered, aggregated snapshot. */
     'dashboard.snapshot': { input?: SnapshotFilters; output: DashboardSnapshot }
+    /**
+     * The agent session in Orca's focused tab, read from the injector's
+     * read-only `ui-focus.json` bridge. Never inferred from request activity.
+     */
+    'dashboard.focus': { output: ActiveChatFocus }
+    /**
+     * A bounded request-turn view for one real session. Used by the Guard
+     * center when the journal ledger is off and no hook event links to the
+     * session; it does not build global report distributions.
+     */
+    'dashboard.session': {
+      input: { sessionId: string; limit?: number }
+      output: SessionRequestView
+    }
     /** Lightweight totals for the status bar; skips request rows and distributions. */
     'dashboard.totals': { output: StatusTotals }
     /**

@@ -288,6 +288,15 @@ export function uiLivePath(env: NodeJS.ProcessEnv = process.env): string {
   return join(powertoolsDataDir(env), 'ui-live.json')
 }
 
+/**
+ * Read-only bridge written by the injector: the agent session in the focused
+ * Orca tab, plus its workspace id and timestamp. Only session metadata lives
+ * here; the worker exposes it to the panel as `dashboard.focus`.
+ */
+export function uiFocusPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(powertoolsDataDir(env), 'ui-focus.json')
+}
+
 function ensureDir(path: string): void {
   if (!existsSync(path)) mkdirSync(path, { recursive: true })
 }

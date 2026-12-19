@@ -8,6 +8,7 @@ import {
   AgentLivePublisher,
   EventActivityMeter,
   newestActiveAgent,
+  normalizeStatusHistory,
   stateForAgent,
   writeUiLive
 } from './agent-live'
@@ -310,6 +311,43 @@ test('publisher records real status events, sessions and a 500-entry history', a
     // baseline rather than a fabricated curve.
     assert.ok(Array.isArray(file.activity))
     assert.equal((file.activity as number[]).every((value) => value === 0), true)
+    publisher.dispose()
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('repeated same-state status reports collapse into one transition', async () => {
+  const { root, env } = withRoot()
+  try {
+    assert.deepEqual(
+      normalizeStatusHistory([
+        { state: 'working', at: 1000 },
+        { state: 'working', at: 1200 },
+        { state: 'completed', at: 1500 },
+        { state: 'completed', at: 1600 },
+        { state: 'working', at: 1900 }
+      ]),
+      [
+        { state: 'working', at: 1000 },
+        { state: 'completed', at: 1500 },
+        { state: 'working', at: 1900 }
+      ]
+    )
+    const payload = {
+      agents: [{ sessionId: 'a', agent: 'claude', state: 'working', stateStartedAt: 100 }]
+    }
+    const publisher = publisherFor(payload, env, () => 5000)
+    await publisher.publishNow({ state: 'working', at: 1000 })
+    await publisher.publishNow({ state: 'working', at: 1200 })
+    await publisher.publishNow({ state: 'done', at: 1500 })
+    await publisher.publishNow({ state: 'working', at: 1900 })
+    const file = readLive(env)
+    assert.deepEqual(file.history, [
+      { state: 'working', at: 1000 },
+      { state: 'completed', at: 1500 },
+      { state: 'working', at: 1900 }
+    ])
     publisher.dispose()
   } finally {
     rmSync(root, { recursive: true, force: true })

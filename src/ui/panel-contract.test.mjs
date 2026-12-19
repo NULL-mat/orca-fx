@@ -350,8 +350,6 @@ test('reset-group defaults restore the config defaults', () => {
     statusFxMode: 'perState',
     statusFxMapping: {
       working: { style: 'particle' },
-      thinking: { style: 'pulse' },
-      tool: { style: 'digital' },
       waiting: { style: 'pixel' },
       approval: { style: 'pulse' },
       completed: { style: 'soft' },
@@ -715,8 +713,15 @@ test('status bar effect is a switch plus grouped capsules, not an off select', (
   assert.match(html, /id="uiStatusEffectEnabled"/)
   assert.match(html, /id="uiStatusFxMode"/)
   assert.match(html, /id="uiStatusFxState"/)
-  assert.match(html, /id="uiStatusFxStyles"/)
+  assert.ok(!html.includes('id="uiStatusFxStyles"'), 'the duplicate text style options are gone')
+  assert.ok(!html.includes('renderStatusStyleGroups'), 'no text style pills are rendered')
   assert.match(html, /id="uiStatusFxThumbs"/)
+  assert.match(html, /byId\('uiStatusFxThumbs'\)\.addEventListener\('click'/)
+  assert.match(html, /pickStatusStyle\(style\)/)
+  assert.match(html, /data-i18n="sidebarFollowsStatus"/)
+  assert.ok(!html.includes('id="uiSidebarStyle"'))
+  assert.ok(!html.includes('id="uiSidebarPosition"'))
+  assert.ok(!html.includes('id="uiSidebarPalette"'))
   assert.match(html, /id="uiStatusFxPosition"/)
   assert.match(html, /byId\('uiStatusEffectEnabled'\)\.addEventListener\('change'/)
   assert.match(
@@ -763,6 +768,7 @@ test('status bar effect is a switch plus grouped capsules, not an off select', (
   ]) {
     assert.ok(html.includes(position), `panel lists ${position}`)
   }
+  assert.match(css, /#uiStatusFxState\s*\{[^}]*flex:\s*1 1 100%/, 'state pills wrap onto their own row')
 })
 
 test('approval effect styles are gated by variant and reduced-motion safe', () => {
@@ -1044,12 +1050,14 @@ test('agent identity palette loads before the guard center and paints rows', () 
   assert.match(css, /--agent-accent/)
 })
 
-test('requests scope control exposes current chat and all requests', () => {
+test('requests scope control exposes an explicit current chat and all requests', () => {
   assert.match(html, /<script src="requests-scope\.js"><\/script>/)
   assert.match(html, /const requestsScope = window\.OrcaFxRequestsScope/)
-  assert.match(html, /function readActiveAgents\(\)/)
-  assert.match(html, /requestsScope\.activeAgents\(result\?\.agents\)/)
+  assert.match(html, /function readAgentSessions\(\)/)
+  assert.match(html, /requestsScope\.sessionsFromAgents\(result\?\.agents\)/)
   assert.match(html, /host\.call\('agents\.list'\)/)
+  assert.match(html, /function readActiveFocus\(\)/)
+  assert.match(html, /frame\.plugin\.request\('dashboard\.focus'/)
 
   const requestsStart = html.indexOf('id="view-requests"')
   const requestsEnd = html.indexOf('id="view-guard"')
@@ -1060,17 +1068,25 @@ test('requests scope control exposes current chat and all requests', () => {
   assert.match(requests, /id="scopeAll"[^>]*data-i18n="scopeAllRequests"/)
   assert.match(requests, /id="scopeContext"[^>]*role="status"[^>]*aria-live="polite"/)
   assert.match(requests, /id="scopeHint"/)
+  assert.match(requests, /id="scopeSession"/)
+  assert.match(requests, /id="scopeSessionClear"/)
+  assert.match(requests, /id="requestsStatus"[^>]*role="status"/)
 
-  // Filtering is applied on top of the server-side filters and pagination.
-  assert.match(
-    html,
-    /requestsScope\.scopeRequests\(snapshot\.requests, state\.requestScope, state\.currentChat\)/
-  )
-  assert.match(html, /if \(!state\.currentChat\) state\.requestScope = 'all'/)
+  // The worker receives the session before its 200-row limit; the rendered
+  // snapshot is then filtered again so the table matches the scope.
+  assert.match(html, /\.\.\.\(sessionId \? \{ sessionId \} : \{\}\)/)
+  assert.match(html, /dashboard\.snapshot', \{\s*\.\.\.state\.filters,/)
+  assert.match(html, /requestsScope\.scopeRequests\(snapshot\.requests, scope, scopeChat\)/)
   assert.match(html, /state\.requestScope = 'current'/)
   assert.match(html, /function setRequestScope\(scope\)/)
+  assert.match(html, /function clearRequestSession\(\)/)
+  assert.match(html, /function openRequestsForSession\(session\)/)
+  assert.match(html, /if \(next === 'requests' && state\.requestScope !== 'all'\)/)
+  assert.match(html, /state\.scopeBeforeSession = \{/)
+  assert.match(html, /requestsScope\.restoreScope\(previous, Boolean\(state\.currentChat\)\)/)
   assert.match(html, /byId\('scopeCurrent'\)\.addEventListener\('click'/)
   assert.match(html, /byId\('scopeAll'\)\.addEventListener\('click'/)
+  assert.match(html, /byId\('scopeSessionClear'\)\.addEventListener\('click'/)
 
   // The empty current-chat state offers a way back to every request.
   assert.match(html, /emptyScopeRow\(body, 14, t\('currentChatEmpty'\)\)/)
@@ -1081,9 +1097,15 @@ test('requests scope control exposes current chat and all requests', () => {
 test('request rows label the chat honestly and keep the raw session id in the drawer', () => {
   // The scope context is built from readable fields, never the raw UUID.
   assert.match(html, /const parts = \[t\('currentChatContext'\)\]/)
+  assert.match(html, /if \(chat\.title\) parts\.push\(chat\.title\)/)
   assert.match(html, /if \(chat\.workspaceName\) parts\.push\(chat\.workspaceName\)/)
   assert.match(html, /if \(chat\.model\) parts\.push\(chat\.model\)/)
   assert.match(html, /if \(chat\.lastActivityAt\) parts\.push\(formatShortTime\(chat\.lastActivityAt\)\)/)
+  assert.match(html, /function focusReasonText\(\)/)
+  assert.match(html, /currentChatNoBridge/)
+  assert.match(html, /currentChatNoAgent/)
+  assert.match(html, /currentChatOldData/)
+  assert.match(html, /state\.requestScopeExplicit/)
 
   const requestsStart = html.indexOf('id="view-requests"')
   const requestsEnd = html.indexOf('id="view-guard"')
@@ -1248,7 +1270,8 @@ test('the filterbar only appears on telemetry tabs', () => {
   // switchTab hides it for effects/metal/guard/settings/about before the next
   // render, so no view can leak the filters.
   assert.match(html, /for \(const name of TABS\) \{/)
-  assert.match(html, /if \(isData\) renderCurrentView\(\)/)
+  assert.match(html, /const cacheMatches =\s*state\.snapshot && \(state\.snapshotSessionId \?\? null\) === \(desired \?\? null\)/)
+  assert.match(html, /renderCurrentView\(\)/)
 })
 
 test('effects hub labels exist in both languages', () => {
@@ -1911,3 +1934,18 @@ test('beam variants drive the always-present ring without specificity fights', (
   )
 })
 
+
+test('guard loads the focused session and a bounded request view', () => {
+  assert.match(html, /frame\.plugin\.request\('dashboard\.focus'/)
+  assert.match(html, /const focusPromise = readActiveFocus\(\)/)
+  assert.match(html, /frame\.plugin\.request\('dashboard\.session', \{\s*sessionId,\s*limit: 200/)
+  assert.match(html, /focus: state\.guard\.focus/)
+  assert.match(html, /sessionView: state\.guard\.sessionView/)
+  assert.match(html, /sessionViewSessionId/)
+  assert.match(html, /sessionViewSeq/)
+  assert.match(html, /onLoadSessionView: \(session\) => loadGuardSessionView\(session\)/)
+  assert.match(html, /if \(manual && state\.guard\.sessionViewSessionId\)/)
+  assert.match(html, /const seq = \+\+state\.guard\.sessionViewSeq/)
+  assert.match(html, /if \(seq !== state\.guard\.sessionViewSeq\) return/)
+  assert.match(html, /function loadGuardSessionView\(session\)/)
+})

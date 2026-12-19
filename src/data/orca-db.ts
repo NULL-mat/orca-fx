@@ -5,10 +5,12 @@ import { join } from 'node:path'
 import type {
   DashboardSnapshot,
   DatasetDiagnostics,
+  SessionRequestView,
   SnapshotFilters,
   StatusTotals
 } from '../protocol'
 import {
+  buildSessionView,
   buildSnapshot,
   mergeProviderTurns,
   mergeTurns,
@@ -1039,6 +1041,19 @@ export function readSnapshot(
   options: ReadDatasetOptions = {}
 ): DashboardSnapshot {
   return buildSnapshot(readDataset(dbPath, options), filters)
+}
+
+/**
+ * Guard fallback: one session's request turns without the global report.
+ * Uses the same cached dataset read; no extra database scan is requested.
+ */
+export function readSessionView(
+  sessionId: string,
+  limit = 200,
+  dbPath: string = resolveOrcaSessionDbPath(),
+  options: ReadDatasetOptions = {}
+): SessionRequestView {
+  return buildSessionView(readDataset(dbPath, options), sessionId, limit)
 }
 
 /**
