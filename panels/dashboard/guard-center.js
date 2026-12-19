@@ -60,6 +60,7 @@
       stateRisk: '风险',
       stateOffline: '离线',
       stateIdle: '空闲',
+      stateUnknown: '状态未知',
       workspaceLabel: '工作区',
       workspaceAll: '全部工作区',
       workbench: 'Agent 工位',
@@ -110,6 +111,37 @@
       journalCount: 'Journal {n}',
       attention: '需要关注',
       noAttention: '没有需要关注的事件',
+      health: '运行健康',
+      healthAttention: '{n} 项需关注',
+      healthClear: '无需关注',
+      healthUnknown: '审计不可用，风险未知',
+      healthPartial: '审计读取达到上限，可能还有更多',
+      healthAria: '运行健康：{working} 执行中，{waiting} 等待，{done} 已完成，{attention} 需关注',
+      attentionScopeAll: '全局',
+      attentionScopeSelected: '当前会话',
+      attentionScopeMixed: '当前会话 + 全局',
+      viewAudit: '查看审计',
+      focusSession: '前台会话',
+      requestRecords: '请求记录',
+      requestRecord: '请求',
+      requestRecordsNote: '来自本地用量数据的真实请求轮次；不是工具调用。',
+      requestRecordsCount: '{n} 条请求记录',
+      requestGraphSlice: '图中显示最近 {shown} 条；完整记录见“该会话请求”与时间线。',
+      model: '模型',
+      tokens: 'Token',
+      requestState: '请求状态',
+      exactEventsCount: '{n} 条已关联事件',
+      requestViewLoading: '正在加载该会话的请求记录…',
+      requestViewUnavailable: '请求记录暂不可用：{reason}',
+      requestViewEmpty: '该会话暂无请求记录',
+      requestViewLoad: '加载该会话请求记录',
+      requestViewRetry: '重试',
+      noLinkedEvents: '该会话暂无已关联的工具/审批事件',
+      journalOffHint: 'Journal 账本已关闭；可在 Orca 设置 → 插件 → FX for Orca 中开启「Journal 会话账本」。',
+      unlinkedAudit: '{n} 条审计未归属',
+      selectSession: '定位会话',
+      viewRequests: '该会话请求',
+      filterSession: '仅筛选该会话',
       timeline: '执行时间线',
       play: '播放',
       pause: '暂停',
@@ -169,6 +201,7 @@
       stateRisk: 'Risk',
       stateOffline: 'Offline',
       stateIdle: 'Idle',
+      stateUnknown: 'State unknown',
       workspaceLabel: 'Workspace',
       workspaceAll: 'All workspaces',
       workbench: 'Agent workbench',
@@ -220,6 +253,37 @@
       journalCount: 'Journal {n}',
       attention: 'Needs attention',
       noAttention: 'Nothing needs attention',
+      health: 'Run health',
+      healthAttention: '{n} need attention',
+      healthClear: 'All clear',
+      healthUnknown: 'Audit unavailable; risk unknown',
+      healthPartial: 'Audit read reached its limit; more may exist',
+      healthAria: 'Run health: {working} working, {waiting} waiting, {done} done, {attention} need attention',
+      attentionScopeAll: 'global',
+      attentionScopeSelected: 'selected session',
+      attentionScopeMixed: 'selected session + global',
+      viewAudit: 'View audit',
+      focusSession: 'Focused session',
+      requestRecords: 'Request records',
+      requestRecord: 'Request',
+      requestRecordsNote: 'Real request turns from local usage data; not tool calls.',
+      requestRecordsCount: '{n} request records',
+      requestGraphSlice: 'Showing the newest {shown} in the graph; see “Session requests” and the timeline for all records.',
+      model: 'Model',
+      tokens: 'Tokens',
+      requestState: 'Request state',
+      exactEventsCount: '{n} linked events',
+      requestViewLoading: 'Loading this session’s request records…',
+      requestViewUnavailable: 'Request records are unavailable: {reason}',
+      requestViewEmpty: 'This session has no request records',
+      requestViewLoad: 'Load this session’s request records',
+      requestViewRetry: 'Retry',
+      noLinkedEvents: 'No linked tool or approval events for this session yet',
+      journalOffHint: 'The Journal ledger is off; enable “Journal session ledger” in Orca Settings → Plugins → FX for Orca.',
+      unlinkedAudit: '{n} audit events are unattributed',
+      selectSession: 'Show session',
+      viewRequests: 'Session requests',
+      filterSession: 'Filter audit to this session',
       timeline: 'Execution timeline',
       play: 'Play',
       pause: 'Pause',
@@ -362,7 +426,13 @@
     if (raw === 'waiting' || raw === 'pending' || raw === 'permission' || raw === 'approval') {
       return 'waiting'
     }
-    if (raw === 'done' || raw === 'completed' || raw === 'complete' || raw === 'success') {
+    if (
+      raw === 'done' ||
+      raw === 'completed' ||
+      raw === 'complete' ||
+      raw === 'success' ||
+      raw === 'ok'
+    ) {
       return 'done'
     }
     if (
@@ -457,6 +527,9 @@
             ? source.phase
             : source.current
       ),
+      stateKnown:
+        source.stateKnown === true ||
+        (source.stateKnown === undefined && source.state != null && source.state !== ''),
       startedAt,
       durationMs: finite(source.durationMs)
         ? source.durationMs
@@ -488,7 +561,26 @@
       ),
       journalTruncated:
         source.journalTruncated === true || meta.journalTruncated === true,
+      requestTurns: countOf(source.requestTurns),
+      requestFirstAt: finite(source.requestFirstAt) ? source.requestFirstAt : null,
+      requestLastAt: finite(source.requestLastAt) ? source.requestLastAt : null,
+      requestFallback: source.requestFallback === true,
+      requestEmpty: source.requestEmpty === true,
+      requestUnavailable:
+        source.requestUnavailable != null ? String(source.requestUnavailable) : null,
+      requestTruncated: source.requestTruncated === true,
+      requestView: Boolean(meta.requestView === true || source.requestView === true),
+      focus: source.focus === true || meta.focus === true,
       mapping: source.mapping != null ? String(source.mapping) : null,
+      // Only `agents.list[].sessionId` (or a journal id with the same shape)
+      // may be used to open that session's Requests. Terminal hashes and
+      // `session-<index>` fallbacks are not real session ids.
+      realSessionId:
+        source.realSessionId != null
+          ? String(source.realSessionId)
+          : meta.realSessionId != null
+            ? String(meta.realSessionId)
+            : null,
       raw: source
     }
   }
@@ -746,7 +838,33 @@
     if (mapping.kind === 'exact') return message(language, 'mappingExact')
     return message(language, 'mappingAgentWs')
   }
-  function attentionFor(model, auditEvents, selected, sessions) {
+  function attentionFor(model, auditEvents, selected, sessions, language, options) {
+    const limit =
+      options && Number.isFinite(options.limit)
+        ? Math.max(0, Math.floor(options.limit))
+        : 6
+    const capped = (list) => (limit <= 0 ? [] : list.slice(-limit))
+    const sessionList = Array.isArray(sessions) ? sessions : []
+    const linkedSessionId = (event) => {
+      if (!event) return null
+      if (event.sessionId != null) return String(event.sessionId)
+      if (event.terminal) {
+        const match = sessionList.find(
+          (session) => session && session.terminal === event.terminal
+        )
+        if (match) return match.id
+      }
+      if (event.ws && event.agent) {
+        const matches = sessionList.filter(
+          (session) =>
+            session &&
+            session.workspaceId === event.ws &&
+            session.agent === event.agent
+        )
+        if (matches.length === 1) return matches[0].id
+      }
+      return null
+    }
     const source = model && Array.isArray(model.attention) ? model.attention : null
     if (source) {
       return source
@@ -796,20 +914,23 @@
         ? model.timeline
         : null
     if (modelEvents) {
+      const risky = (event) =>
+        event &&
+        !(event.meta && event.meta.source === 'request') &&
+        (event.status === 'denied' ||
+          event.status === 'risk' ||
+          event.status === 'error' ||
+          event.decision === 'deny' ||
+          event.decision === 'error')
+      // The list is global by default. When a session is selected its events
+      // stay first-class, but deny/error events from other sessions (including
+      // unmapped audit records) must stay visible and keep their audit link.
       const scopedModel = modelEvents.filter((event) => {
         if (!selected) return true
-        return event.sessionId != null && String(event.sessionId) === selected.id
+        if (event.sessionId != null && String(event.sessionId) === selected.id) return true
+        return risky(event)
       })
-      return scopedModel
-        .filter(
-          (event) =>
-            event &&
-            (event.status === 'denied' ||
-              event.status === 'risk' ||
-              event.status === 'error' ||
-              event.decision === 'deny')
-        )
-        .slice(-6)
+      return capped(scopedModel.filter(risky))
         .reverse()
         .map((event, index) => ({
           id: 'model-attention-' + index,
@@ -820,7 +941,7 @@
             event.label ||
             event.tool ||
             event.rule ||
-            message(lang(), 'risk'),
+            message(language, 'risk'),
           at: finite(event.at) ? event.at : null,
           auditKey:
             finite(event.at) &&
@@ -840,6 +961,7 @@
     }
     const scoped = auditEvents.filter((event) => {
       if (!selected) return true
+      if (event.decision === 'deny' || event.decision === 'error') return true
       if (event.terminal && selected.terminal) return event.terminal === selected.terminal
       if (event.ws && selected.workspaceId) {
         return (
@@ -850,15 +972,15 @@
       if (event.agent && selected.agent) return event.agent === selected.agent
       return false
     })
-    return scoped
-      .filter(
+    return capped(
+      scoped.filter(
         (event) =>
           event &&
           (event.decision === 'deny' ||
             event.decision === 'error' ||
             (event.rule != null && event.decision === 'observe'))
       )
-      .slice(-6)
+    )
       .reverse()
       .map((event, index) => ({
         id: 'audit-attention-' + index,
@@ -866,7 +988,7 @@
         text:
           (event.summary != null && event.summary) ||
           (event.tool != null ? String(event.tool) : '') ||
-          (event.rule != null ? String(event.rule) : message(lang(), 'risk')),
+          (event.rule != null ? String(event.rule) : message(language, 'risk')),
         at: finite(event.at) ? event.at : null,
         auditKey:
           event.at != null
@@ -878,7 +1000,10 @@
               '|' +
               (event.rule || '')
             : null,
-        sessionId: selected ? selected.id : null
+        // Audit records carry no real session id. Link only when the terminal
+        // hash or a unique agent + workspace pair proves one; otherwise leave
+        // it unmapped (the audit row itself is still navigable).
+        sessionId: linkedSessionId(event)
       }))
   }
 
@@ -925,6 +1050,8 @@
                         ? String(node.id)
                         : 'node-' + index,
               kind: type,
+              type,
+              meta,
               state: normalizeState(
                 node.status != null ? node.status : node.state != null ? node.state : node.current
               ),
@@ -988,7 +1115,7 @@
           }))
           .filter((edge) => edge.from && edge.to && ids.has(edge.from) && ids.has(edge.to))
       : []
-    return { nodes, edges }
+    return { nodes, edges, graph: raw.graph && typeof raw.graph === 'object' ? raw.graph : null }
   }
 
   const NODE_WIDTH = 132
@@ -1137,6 +1264,9 @@
           : source.eventId != null
             ? String(source.eventId)
             : 'event-' + index,
+      kind: source.kind != null ? String(source.kind) : null,
+      sessionId: source.sessionId != null ? String(source.sessionId) : null,
+      meta: source.meta && typeof source.meta === 'object' ? source.meta : {},
       at: clock,
       phase,
       label:
@@ -1363,6 +1493,10 @@
       sessions: [],
       metrics: {},
       selectedId: null,
+      /** A person's session choice wins over later focus updates. */
+      manualSelection: false,
+      /** The last session whose request view this view asked for. */
+      lastRequestedViewId: null,
       selectedNodeId: null,
       metricFilter: null,
       stateFilter: 'all',
@@ -1446,7 +1580,16 @@
         '<span class="gc-mapping" data-gc="mapping"></span>' +
         '<span class="gc-source" data-gc="source" hidden></span>' +
         '</div>' +
+        '<div class="gc-health" data-gc="health" role="status" aria-live="polite">' +
+        '<span class="gc-health__label">' + label('health') + '</span>' +
+        '<span class="gc-health__mode" data-gc="health-mode"></span>' +
+        '<span class="gc-health__count" data-gc="health-count"></span>' +
+        '<span class="gc-health__track" data-gc="health-track" role="img" aria-label=""></span>' +
+        '</div>' +
         '<div class="gc-head__actions">' +
+        '<button type="button" class="gc-toggle" data-gc-action="focus-audit">' +
+        label('viewAudit') +
+        '</button>' +
         '<button type="button" class="gc-toggle" data-gc-action="animations" data-gc="anim-toggle" aria-pressed="false">' +
         label('animationsOff') +
         '</button>' +
@@ -1478,6 +1621,7 @@
         '<h4 id="gc-command-title">' + label('command') + '</h4>' +
         '<span class="gc-count" data-gc="command-title"></span>' +
         '</div>' +
+        '<p class="gc-source-state" data-gc="source-state" role="status"></p>' +
         '<div class="gc-canvas" data-gc="canvas">' +
         '<svg data-gc="svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
         label('command') +
@@ -1492,6 +1636,7 @@
         '<p class="gc-canvas__empty" data-gc="topology-empty" hidden></p>' +
         '</div>' +
         '<div class="gc-node-detail" data-gc="node-detail"></div>' +
+        '<div class="gc-session-actions" data-gc="session-actions"></div>' +
         '</section>' +
         '</div>' +
         '<section class="gc-safety" data-gc="safety" aria-labelledby="gc-safety-title">' +
@@ -1511,7 +1656,8 @@
         '<div class="gc-safety__lists">' +
         '<section class="gc-list"><h5>' + label('rules') + '</h5><ul data-gc="rules"></ul></section>' +
         '<section class="gc-list"><h5>' + label('coverage') + '</h5><ul data-gc="coverage"></ul></section>' +
-        '<section class="gc-list gc-attention"><h5>' + label('attention') + '</h5>' +
+        '<section class="gc-list gc-attention"><h5>' + label('attention') +
+        ' <span class="gc-count" data-gc="attention-scope"></span></h5>' +
         '<div data-gc="attention-slot"></div></section>' +
         '</div>' +
         '</section>' +
@@ -1753,6 +1899,49 @@
       return state.sessions.filter(matchesFilters)
     }
 
+    function focusSessionId() {
+      const focus = state.payload && state.payload.focus
+      if (!focus || focus.available !== true) return null
+      const id = focus.sessionId
+      return typeof id === 'string' && id ? id : null
+    }
+
+    function preferredSession(visible) {
+      const id = focusSessionId()
+      if (!id) return null
+      return (
+        visible.find((session) => session.id === id || session.realSessionId === id) || null
+      )
+    }
+
+    /**
+     * The focused tab is the default only until the person selects a session;
+     * their choice then survives later guard refreshes.
+     */
+    function ensureSelection(visible) {
+      const selectedVisible =
+        state.selectedId && visible.some((session) => session.id === state.selectedId)
+      if (state.manualSelection) {
+        if (selectedVisible) return
+        state.manualSelection = false
+      }
+      const preferred = preferredSession(visible)
+      if (preferred) {
+        if (preferred.id !== state.selectedId) {
+          state.selectedId = preferred.id
+          state.selectedNodeId = null
+          state.replayIndex = null
+          state.timelineSessionId = null
+        }
+        return
+      }
+      if (selectedVisible) return
+      state.selectedId = visible.length ? visible[0].id : null
+      state.selectedNodeId = null
+      state.replayIndex = null
+      state.timelineSessionId = null
+    }
+
     function selectedSession() {
       if (!state.selectedId) return null
       return state.sessions.find((session) => session.id === state.selectedId) || null
@@ -1761,6 +1950,27 @@
     function sessionLabel(session) {
       if (!session) return '—'
       return session.title || session.agent || shortId(session.id)
+    }
+
+    function sessionStateLabel(session) {
+      if (session && session.stateKnown === false) return msg('stateUnknown')
+      return stateLabel(lang(), session ? session.state : 'idle')
+    }
+
+    /** Request records are labelled separately from tool/approval events. */
+    function requestRecordLabel(label) {
+      const suffix = label && label !== 'request' ? ' · ' + label : ''
+      return msg('requestRecords') + suffix
+    }
+
+    function nodeLabel(node) {
+      if (!node) return '—'
+      return node.type === 'request' ? requestRecordLabel(node.label) : node.label
+    }
+
+    function timelineLabel(event) {
+      if (!event) return '—'
+      return event.kind === 'request' ? requestRecordLabel(event.label) : event.label
     }
 
     function robotSvg() {
@@ -1794,7 +2004,7 @@
       button.classList.toggle('is-selected', session.id === state.selectedId)
       button.setAttribute(
         'aria-label',
-        sessionLabel(session) + ' · ' + stateLabel(lang(), session.state)
+        sessionLabel(session) + ' · ' + sessionStateLabel(session)
       )
 
       const figure = element(doc, 'span', 'gc-robot__figure')
@@ -1803,7 +2013,7 @@
       const top = element(doc, 'span', 'gc-robot__top')
       top.append(
         element(doc, 'span', 'gc-robot__agent', session.agent || msg('unknownAgent')),
-        element(doc, 'span', 'gc-robot__state', stateLabel(lang(), session.state))
+        element(doc, 'span', 'gc-robot__state', sessionStateLabel(session))
       )
       const title = element(doc, 'span', 'gc-robot__title', sessionLabel(session))
       title.title = session.title || session.id
@@ -1835,8 +2045,12 @@
       }
       body.append(top, title, meta)
       if (session.recent) {
-        const recent = element(doc, 'span', 'gc-robot__recent', session.recent)
-        recent.title = session.recent
+        const recentText =
+          session.requestFallback && session.recent === 'request'
+            ? msg('requestRecord')
+            : session.recent
+        const recent = element(doc, 'span', 'gc-robot__recent', recentText)
+        recent.title = recentText
         body.append(recent)
       }
       if (session.tools.length) {
@@ -1894,6 +2108,280 @@
         source.dataset.state = 'off'
         source.textContent = msg('sourceJournal') + ' · ' + msg('sourceUnavailable')
         source.title = journal.reason ? String(journal.reason) : msg('coverageJournalOff')
+      }
+    }
+
+    /**
+     * One-line mode + health summary built only from real sessions/events.
+     * The track is a proportional bar, not an animation or a synthetic trend.
+     */
+    function renderHealth() {
+      const host = ref('health')
+      if (!host) return
+      const sessions = state.sessions
+      const counts = { working: 0, waiting: 0, blocked: 0, error: 0, done: 0, idle: 0 }
+      for (const session of sessions) {
+        const key = counts[session.state] == null ? 'idle' : session.state
+        counts[key] += 1
+      }
+      const guard = state.payload && state.payload.guard ? state.payload.guard : null
+      const mode = resolvedMode(guard, state.model)
+      const auditEvents = modelAuditEvents(state.model, state.payload)
+      // Health is global: count every loaded deny/error event, including ones
+      // whose session is not selected and unmapped audit records.
+      const attentionItems = attentionFor(
+        state.model,
+        auditEvents,
+        null,
+        state.sessions,
+        lang(),
+        { limit: Number.MAX_SAFE_INTEGER }
+      )
+      const attention = attentionItems.length
+      const page = state.payload && state.payload.audit ? state.payload.audit : null
+      const auditUnavailable = !page || page.available === false
+      const auditLimit = page ? finite(page.limit) : null
+      const auditEventsLoaded = page && Array.isArray(page.events) ? page.events.length : 0
+      const auditPartial =
+        !auditUnavailable && auditLimit !== null && auditLimit > 0 && auditEventsLoaded >= auditLimit
+      const modeText = mode
+        ? msg(mode === 'enforce' ? 'modeEnforce' : mode === 'audit' ? 'modeAudit' : 'modeOff')
+        : '—'
+      host.dataset.mode = mode || 'unknown'
+      host.dataset.tone = attention
+        ? 'attention'
+        : auditUnavailable || auditPartial
+          ? 'unknown'
+          : 'clear'
+      setText('health-mode', modeText)
+      setText(
+        'health-count',
+        attention
+          ? msg('healthAttention', { n: attention })
+          : auditUnavailable
+            ? msg('healthUnknown')
+            : auditPartial
+              ? msg('healthPartial')
+              : msg('healthClear', { n: sessions.length })
+      )
+      host.title = auditUnavailable
+        ? msg('healthUnknown')
+        : auditPartial
+          ? msg('healthPartial')
+          : ''
+      const aria = msg('healthAria', {
+        working: counts.working,
+        waiting: counts.waiting,
+        done: counts.done,
+        attention
+      })
+      host.setAttribute(
+        'aria-label',
+        auditUnavailable
+          ? msg('healthUnknown') + ' · ' + aria
+          : auditPartial
+            ? msg('healthPartial') + ' · ' + aria
+            : aria
+      )
+      const track = ref('health-track')
+      if (!track) return
+      track.replaceChildren()
+      track.hidden = sessions.length === 0
+      if (!sessions.length) return
+      for (const stateKey of ['working', 'waiting', 'blocked', 'error', 'done', 'idle']) {
+        if (!counts[stateKey]) continue
+        const segment = element(doc, 'span', 'gc-health__seg')
+        segment.dataset.state = stateKey
+        segment.style.flexGrow = String(counts[stateKey])
+        segment.title = `${stateKey} · ${counts[stateKey]}`
+        track.append(segment)
+      }
+      track.setAttribute(
+        'aria-label',
+        msg('healthAria', {
+          working: counts.working,
+          waiting: counts.waiting,
+          done: counts.done,
+          attention
+        })
+      )
+    }
+
+    /**
+     * State the real data source for the selected session. Request records are
+     * labelled separately from exact tool/approval events.
+     */
+    function renderSessionSource() {
+      const host = ref('source-state')
+      if (!host) return
+      host.replaceChildren()
+      const session = selectedSession()
+      if (!session) {
+        host.textContent = msg('noSessions')
+        return
+      }
+      const parts = []
+      const payload = state.payload || {}
+      const loading =
+        payload.sessionViewLoading === true &&
+        payload.sessionViewSessionId === session.id &&
+        !session.requestView
+      const failed =
+        Boolean(payload.sessionViewError) &&
+        payload.sessionViewSessionId === session.id &&
+        !session.requestView
+      if (session.focus) {
+        parts.push(element(doc, 'span', 'gc-source-chip', msg('focusSession')))
+      }
+      if (session.requestFallback) {
+        parts.push(
+          element(
+            doc,
+            'span',
+            'gc-source-chip',
+            msg('requestRecordsCount', { n: session.requestTurns })
+          )
+        )
+        parts.push(element(doc, 'span', 'gc-source-note', msg('requestRecordsNote')))
+        const graph = state.topology && state.topology.graph
+        if (graph && graph.requestFallback && graph.shown < graph.total) {
+          parts.push(
+            element(
+              doc,
+              'span',
+              'gc-source-note',
+              msg('requestGraphSlice', { shown: graph.shown, total: graph.total })
+            )
+          )
+        }
+      } else if (session.eventCount > 0) {
+        parts.push(
+          element(doc, 'span', 'gc-source-chip', msg('exactEventsCount', { n: session.eventCount }))
+        )
+      } else if (loading) {
+        parts.push(element(doc, 'span', 'gc-source-note', msg('requestViewLoading')))
+      } else if (failed) {
+        parts.push(
+          element(
+            doc,
+            'span',
+            'gc-source-note',
+            msg('requestViewUnavailable', { reason: payload.sessionViewError })
+          )
+        )
+      } else if (session.requestUnavailable) {
+        const reason =
+          session.requestUnavailable === 'disabled'
+            ? msg('journalOffHint')
+            : msg('requestViewUnavailable', { reason: session.requestUnavailable })
+        parts.push(element(doc, 'span', 'gc-source-note', reason))
+      } else if (session.requestEmpty) {
+        parts.push(element(doc, 'span', 'gc-source-note', msg('requestViewEmpty')))
+      } else {
+        parts.push(element(doc, 'span', 'gc-source-note', msg('noLinkedEvents')))
+      }
+
+      if (
+        session.realSessionId &&
+        !loading &&
+        (!session.requestView || session.requestUnavailable || failed)
+      ) {
+        const load = element(
+          doc,
+          'button',
+          'gc-link',
+          session.requestUnavailable || failed
+            ? msg('requestViewRetry')
+            : msg('requestViewLoad')
+        )
+        load.type = 'button'
+        load.dataset.gcAction = 'load-session-view'
+        load.dataset.sessionId = session.id
+        parts.push(load)
+      }
+
+      if (session.requestFallback) {
+        const journalOff =
+          state.payload &&
+          state.payload.guard &&
+          state.payload.guard.settings &&
+          state.payload.guard.settings.journalLedger === false
+        if (journalOff) {
+          parts.push(element(doc, 'span', 'gc-source-note', msg('journalOffHint')))
+        }
+      }
+
+      const raw = state.model && Array.isArray(state.model.rawTimeline)
+        ? state.model.rawTimeline
+        : []
+      let unlinked = 0
+      for (const event of raw) {
+        if (
+          event &&
+          event.meta &&
+          event.meta.source === 'audit' &&
+          event.sessionId == null
+        ) {
+          unlinked += 1
+        }
+      }
+      if (unlinked > 0) {
+        const chip = element(doc, 'span', 'gc-source-chip is-muted', msg('unlinkedAudit', { n: unlinked }))
+        chip.title = msg('coverageLinkFallback')
+        parts.push(chip)
+        const locate = element(doc, 'button', 'gc-link', msg('viewAudit'))
+        locate.type = 'button'
+        locate.dataset.gcAction = 'focus-audit'
+        parts.push(locate)
+      }
+
+      for (const part of parts) host.append(part)
+      maybeRequestSessionView()
+    }
+
+    /**
+     * Ask the panel for a selected real session's bounded request view once.
+     * The panel decides whether to call the worker; explicit load buttons call
+     * the same path. Exact event sessions do not need a request fallback, but
+     * the view is still useful for source/count context.
+     */
+    function maybeRequestSessionView() {
+      if (typeof config.onLoadSessionView !== 'function') return
+      const session = selectedSession()
+      if (!session || !session.realSessionId) return
+      const stored = state.payload && state.payload.sessionView
+      const storedForSelected = stored && stored.sessionId === session.id
+      // A single stored view means A -> B -> A must request A again once B
+      // replaced it; the last-requested id prevents duplicate in-flight calls.
+      if (session.requestView || storedForSelected) return
+      if (state.lastRequestedViewId === session.id) return
+      state.lastRequestedViewId = session.id
+      config.onLoadSessionView(publicSession(session))
+    }
+
+    /** Only an exact `agents.list` session id may open Requests. */
+    function renderSessionActions() {
+      const host = ref('session-actions')
+      if (!host) return
+      host.replaceChildren()
+      const session = selectedSession()
+      if (!session) return
+      const summary = element(doc, 'span', 'gc-session-actions__summary')
+      summary.textContent =
+        sessionLabel(session) + ' · ' + sessionStateLabel(session)
+      host.append(summary)
+      if (session.realSessionId) {
+        const requests = element(doc, 'button', 'gc-link', msg('viewRequests'))
+        requests.type = 'button'
+        requests.dataset.gcAction = 'open-requests'
+        requests.title = msg('viewRequests') + ' · ' + session.realSessionId
+        host.append(requests)
+      }
+      if (typeof config.onSelectSession === 'function') {
+        const filter = element(doc, 'button', 'gc-link', msg('filterSession'))
+        filter.type = 'button'
+        filter.dataset.gcAction = 'filter-session'
+        host.append(filter)
       }
     }
 
@@ -1997,7 +2485,19 @@
         }
       }
 
-      const attention = attentionFor(state.model, auditEvents, session, state.sessions)
+      const attention = attentionFor(
+        state.model,
+        auditEvents,
+        session,
+        state.sessions,
+        lang()
+      )
+      const attentionScope = !session
+        ? 'attentionScopeAll'
+        : attention.some((item) => item.sessionId !== session.id)
+          ? 'attentionScopeMixed'
+          : 'attentionScopeSelected'
+      setText('attention-scope', msg(attentionScope))
       const attentionHost = ref('attention')
       if (attentionHost) {
         attentionHost.replaceChildren()
@@ -2010,6 +2510,24 @@
             const text = element(doc, 'span', 'gc-attention__text', item.text)
             if (item.at != null) text.title = formatDate(item.at)
             row.append(text)
+            const linked = item.sessionId
+              ? state.sessions.find((candidate) => candidate.id === item.sessionId)
+              : null
+            if (linked) {
+              const select = element(doc, 'button', 'gc-link', msg('selectSession'))
+              select.type = 'button'
+              select.dataset.gcAction = 'select-session'
+              select.dataset.sessionId = linked.id
+              row.append(select)
+              if (linked.realSessionId) {
+                const requests = element(doc, 'button', 'gc-link', msg('viewRequests'))
+                requests.type = 'button'
+                requests.dataset.gcAction = 'open-requests'
+                requests.dataset.sessionId = linked.id
+                requests.title = msg('viewRequests') + ' · ' + linked.realSessionId
+                row.append(requests)
+              }
+            }
             if (item.auditKey) {
               const locate = element(doc, 'button', 'gc-link', msg('locateAudit'))
               locate.type = 'button'
@@ -2021,6 +2539,10 @@
           }
         }
       }
+
+      renderHealth()
+      renderSessionActions()
+      renderSessionSource()
     }
 
     function setCount(name, value) {
@@ -2126,11 +2648,12 @@
       for (const node of topology.nodes) {
         const group = svgElement(doc, 'g', 'gc-node')
         group.setAttribute('data-node-id', node.id)
+        group.setAttribute('data-kind', node.type || 'event')
         const nodeState = nodeStateOf(node)
         group.setAttribute('data-state', nodeState)
         group.setAttribute('tabindex', '0')
         group.setAttribute('role', 'button')
-        group.setAttribute('aria-label', node.label + ' · ' + stateLabel(lang(), nodeState))
+        group.setAttribute('aria-label', nodeLabel(node) + ' · ' + stateLabel(lang(), nodeState))
         const rect = svgElement(doc, 'rect', 'gc-node__box')
         rect.setAttribute('x', String(node.cx - NODE_WIDTH / 2))
         rect.setAttribute('y', String(node.cy - NODE_HEIGHT / 2))
@@ -2144,11 +2667,18 @@
         const label = svgElement(doc, 'text', 'gc-node__label')
         label.setAttribute('x', String(node.cx - NODE_WIDTH / 2 + 22))
         label.setAttribute('y', String(node.cy - 1))
-        label.textContent = node.label.length > 18 ? node.label.slice(0, 17) + '…' : node.label
+        label.textContent =
+          nodeLabel(node).length > 18
+            ? nodeLabel(node).slice(0, 17) + '…'
+            : nodeLabel(node)
         const kind = svgElement(doc, 'text', 'gc-node__kind')
         kind.setAttribute('x', String(node.cx - NODE_WIDTH / 2 + 22))
         kind.setAttribute('y', String(node.cy + 10))
-        kind.textContent = (node.kind || stateLabel(lang(), node.state)) + ' · ' + stateLabel(lang(), nodeState)
+        const kindText =
+          node.type === 'request'
+            ? msg('requestRecord')
+            : node.kind || stateLabel(lang(), node.state)
+        kind.textContent = kindText + ' · ' + stateLabel(lang(), nodeState)
         group.append(rect, marker, label, kind)
         if (node.id === state.selectedNodeId) group.classList.add('is-selected')
         nodesHost.append(group)
@@ -2221,13 +2751,27 @@
       }
       const head = element(doc, 'div', 'gc-detail__head')
       head.append(
-        element(doc, 'strong', 'gc-detail__title', node.label),
+        element(doc, 'strong', 'gc-detail__title', nodeLabel(node)),
         element(doc, 'span', 'gc-badge', stateLabel(lang(), nodeStateOf(node)))
       )
       host.append(head)
       const grid = element(doc, 'dl', 'gc-detail__grid')
       const rows = []
-      if (node.kind) rows.push([msg('kind'), node.kind])
+      if (node.type === 'request') {
+        rows.push([msg('kind'), msg('requestRecord')])
+        rows.push([msg('model'), node.meta && node.meta.model ? node.meta.model : '—'])
+        if (node.meta && node.meta.totalTokens != null) {
+          rows.push([msg('tokens'), String(node.meta.totalTokens)])
+        }
+        if (node.meta && node.meta.durationMs != null) {
+          rows.push([msg('duration'), formatDuration(node.meta.durationMs)])
+        }
+        if (node.meta && node.meta.requestState) {
+          rows.push([msg('requestState'), String(node.meta.requestState)])
+        }
+      } else if (node.kind) {
+        rows.push([msg('kind'), node.kind])
+      }
       if (node.source) rows.push([msg('source'), node.source])
       rows.push([msg('agent'), node.agent || (session && session.agent) || '—'])
       if (node.at != null) rows.push([msg('eventAt'), formatDate(node.at)])
@@ -2279,13 +2823,13 @@
         chip.classList.toggle('is-current', eventIndex === index)
         chip.classList.toggle('is-future', eventIndex > index)
         const time = element(doc, 'span', 'gc-step__time', formatClock(event.at))
-        const label = element(doc, 'span', 'gc-step__label', event.label)
+        const label = element(doc, 'span', 'gc-step__label', timelineLabel(event))
         const dot = element(doc, 'span', 'gc-step__dot')
         chip.append(dot, time, label)
         chip.title =
           formatDate(event.at) +
           ' · ' +
-          event.label +
+          timelineLabel(event) +
           (event.detail ? ' · ' + event.detail : '') +
           (event.auditSource ? ' · ' + event.auditSource : '')
         host.append(chip)
@@ -2423,7 +2967,11 @@
 
       let topologyRaw = callData('topologyFor', [session.id])
       if (!topologyRaw && session.raw && session.raw.topology) topologyRaw = session.raw.topology
-      state.topology = layoutTopology(normalizeTopology(topologyRaw))
+      const normalizedTopology = normalizeTopology(topologyRaw)
+      state.topology = {
+        ...layoutTopology(normalizedTopology),
+        graph: normalizedTopology.graph
+      }
 
       let timelineRaw = callData('timelineFor', [session.id])
       if (!timelineRaw && session.raw && session.raw.events) {
@@ -2473,6 +3021,7 @@
     function selectSession(id, notify) {
       const session = state.sessions.find((item) => item.id === id) || null
       if (!session) return
+      state.manualSelection = true
       state.selectedId = session.id
       state.selectedNodeId = null
       state.replayIndex = null
@@ -2489,12 +3038,19 @@
     function publicSession(session) {
       return {
         id: session.id,
+        realSessionId: session.realSessionId || null,
         agent: session.agent,
         title: session.title,
         workspace: session.workspace,
         workspaceId: session.workspaceId,
         state: session.state,
-        terminal: session.terminal
+        stateKnown: session.stateKnown === true,
+        terminal: session.terminal,
+        focus: session.focus === true,
+        requestTurns: session.requestTurns || 0,
+        requestFallback: session.requestFallback === true,
+        requestView: session.requestView === true,
+        requestUnavailable: session.requestUnavailable || null
       }
     }
 
@@ -2503,6 +3059,7 @@
       const signature = JSON.stringify(
         state.sessions.map((session) => [
           session.id,
+          session.realSessionId,
           session.agent,
           session.title,
           session.workspace,
@@ -2586,6 +3143,8 @@
       try {
         model = ops.buildModel({
           agents: state.payload.agents || null,
+          focus: state.payload.focus || null,
+          sessionView: state.payload.sessionView || null,
           phases: state.payload.phases || null,
           audit: state.payload.audit || null,
           guard: state.payload.guard || null,
@@ -2629,12 +3188,7 @@
       updateMetrics(metricsFor(state.payload, state.sessions))
 
       const visible = visibleSessions()
-      if (!state.selectedId || !visible.some((session) => session.id === state.selectedId)) {
-        state.selectedId = visible.length ? visible[0].id : null
-        state.selectedNodeId = null
-        state.replayIndex = null
-        state.timelineSessionId = null
-      }
+      ensureSelection(visible)
 
       renderRobots()
       refreshSelection()
@@ -2671,8 +3225,51 @@
         }
         return
       }
+      if (name === 'load-session-view') {
+        const id = target.dataset.sessionId
+        const session = id
+          ? state.sessions.find((candidate) => candidate.id === id)
+          : selectedSession()
+        if (
+          session &&
+          session.realSessionId &&
+          typeof config.onLoadSessionView === 'function'
+        ) {
+          config.onLoadSessionView(publicSession(session))
+        }
+        return
+      }
+      if (name === 'focus-audit') {
+        if (typeof config.onFocusAudit === 'function') config.onFocusAudit(null)
+        return
+      }
       if (name === 'locate-audit') {
         locateAuditFrom(target)
+        return
+      }
+      if (name === 'select-session') {
+        selectSession(target.dataset.sessionId, true)
+        return
+      }
+      if (name === 'filter-session') {
+        const session = selectedSession()
+        if (session && typeof config.onSelectSession === 'function') {
+          config.onSelectSession(publicSession(session))
+        }
+        return
+      }
+      if (name === 'open-requests') {
+        const id = target.dataset.sessionId
+        const session = id
+          ? state.sessions.find((candidate) => candidate.id === id)
+          : selectedSession()
+        if (
+          session &&
+          session.realSessionId &&
+          typeof config.onOpenRequests === 'function'
+        ) {
+          config.onOpenRequests(publicSession(session))
+        }
         return
       }
       if (name === 'zoom-in') {
@@ -2742,12 +3339,7 @@
       }
       if (ref('state')) ref('state').value = state.stateFilter
       const visible = visibleSessions()
-      if (!state.selectedId || !visible.some((session) => session.id === state.selectedId)) {
-        state.selectedId = visible.length ? visible[0].id : null
-        state.selectedNodeId = null
-        state.replayIndex = null
-        state.timelineSessionId = null
-      }
+      ensureSelection(visible)
       updateMetrics(state.metrics)
       renderRobots()
       refreshSelection()
@@ -2810,12 +3402,7 @@
         state.search = target.value || ''
         state.metricFilter = null
         const visible = visibleSessions()
-        if (!state.selectedId || !visible.some((session) => session.id === state.selectedId)) {
-          state.selectedId = visible.length ? visible[0].id : null
-          state.selectedNodeId = null
-          state.replayIndex = null
-          state.timelineSessionId = null
-        }
+        ensureSelection(visible)
         renderRobots()
         refreshSelection()
         renderSafety()
@@ -2833,12 +3420,7 @@
         state.stateFilter = target.value || 'all'
         state.metricFilter = null
         const visible = visibleSessions()
-        if (!state.selectedId || !visible.some((session) => session.id === state.selectedId)) {
-          state.selectedId = visible.length ? visible[0].id : null
-          state.selectedNodeId = null
-          state.replayIndex = null
-          state.timelineSessionId = null
-        }
+        ensureSelection(visible)
         updateMetrics(state.metrics)
         renderRobots()
         refreshSelection()
@@ -2848,12 +3430,7 @@
         state.workspaceFilter = target.value || 'all'
         state.metricFilter = null
         const visible = visibleSessions()
-        if (!state.selectedId || !visible.some((session) => session.id === state.selectedId)) {
-          state.selectedId = visible.length ? visible[0].id : null
-          state.selectedNodeId = null
-          state.replayIndex = null
-          state.timelineSessionId = null
-        }
+        ensureSelection(visible)
         renderRobots()
         refreshSelection()
         renderSafety()

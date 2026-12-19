@@ -77,10 +77,17 @@
           </div>
           <p class="effects-hero__summary" id="effectsSummary" role="status" aria-live="polite" data-i18n="effectsSummaryLoading">正在读取特效状态…</p>
           <p class="effects-hero__hint" data-i18n="effectsHeroHint">开关立即生效；“调整”会在当前页面展开细节。</p>
+          <nav class="effects-quick" data-i18n-aria="effectsQuickNav" aria-label="特效分组快捷跳转">
+            <a class="effects-quick__link" href="#effectGroupInput" data-i18n="effectGroupInput">输入与消息</a>
+            <a class="effects-quick__link" href="#effectGroupStatus" data-i18n="effectGroupStatus">状态与运行</a>
+            <a class="effects-quick__link" href="#effectGroupStyle" data-i18n="effectGroupStyle">风格与皮肤</a>
+            <a class="effects-quick__link" href="#effectGroupLayout" data-i18n="effectGroupLayout">排版与气泡</a>
+            <a class="effects-quick__link" href="#effectGroupAdvanced" data-i18n="effectGroupAdvanced">高级配置</a>
+          </nav>
         </section>
 
         <section class="effect-cards" id="effectCards" aria-label="界面特效" data-i18n-aria="effectsCardsLabel">
-          <h3 class="effect-group-label" data-i18n="effectGroupInput">输入与消息</h3>
+          <h3 class="effect-group-label" data-i18n="effectGroupInput" id="effectGroupInput">输入与消息</h3>
           <article class="effect-card" data-effect-card="composerBeam">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -149,7 +156,7 @@
             </div>
           </article>
 
-          <h3 class="effect-group-label" data-i18n="effectGroupStatus">状态与运行</h3>
+          <h3 class="effect-group-label" data-i18n="effectGroupStatus" id="effectGroupStatus">状态与运行</h3>
           <article class="effect-card" data-effect-card="statusEffect">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -184,7 +191,7 @@
             </div>
           </article>
 
-          <h3 class="effect-group-label" data-i18n="effectGroupStyle">风格与皮肤</h3>
+          <h3 class="effect-group-label" data-i18n="effectGroupStyle" id="effectGroupStyle">风格与皮肤</h3>
           <article class="effect-card" data-effect-card="metal">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -270,7 +277,7 @@
             </div>
           </article>
 
-          <h3 class="effect-group-label" data-i18n="effectGroupLayout">排版与气泡</h3>
+          <h3 class="effect-group-label" data-i18n="effectGroupLayout" id="effectGroupLayout">排版与气泡</h3>
           <article class="effect-card" data-effect-card="compact">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -305,7 +312,7 @@
             </div>
           </article>
 
-          <h3 class="effect-group-label" data-i18n="effectGroupAdvanced">高级配置</h3>
+          <h3 class="effect-group-label" data-i18n="effectGroupAdvanced" id="effectGroupAdvanced">高级配置</h3>
           <article class="effect-card effect-card--utility" data-effect-card="statusBarItems">
             <div class="effect-card__head">
               <div class="effect-card__text">
@@ -438,10 +445,18 @@
 
       <div id="view-requests" class="view" role="tabpanel" aria-labelledby="tab-requests" tabindex="0" hidden>
         <div id="requestsScope" class="scope-bar" role="group" data-i18n-aria="requestsScopeLabel" aria-label="请求范围">
-          <span class="scope-label" data-i18n="scopeLabel">范围</span>
-          <div class="scope-options">
-            <button id="scopeCurrent" type="button" class="scope-button" data-scope="current" aria-pressed="false" data-i18n="scopeCurrentChat" disabled>当前聊天</button>
-            <button id="scopeAll" type="button" class="scope-button" data-scope="all" aria-pressed="false" data-i18n="scopeAllRequests">全部请求</button>
+          <div class="scope-bar__head">
+            <span class="scope-label" data-i18n="scopeLabel">范围</span>
+            <div class="scope-options">
+              <button id="scopeCurrent" type="button" class="scope-button" data-scope="current" aria-pressed="false" data-i18n="scopeCurrentChat" disabled>当前聊天</button>
+              <button id="scopeAll" type="button" class="scope-button" data-scope="all" aria-pressed="false" data-i18n="scopeAllRequests">全部请求</button>
+            </div>
+            <span id="scopeSession" class="scope-session" hidden>
+              <span class="scope-session__key" data-i18n="scopeSessionLabel">守卫会话</span>
+              <strong id="scopeSessionLabel" class="scope-session__name"></strong>
+              <button id="scopeSessionClear" type="button" class="ghost-button scope-session__clear" data-i18n="scopeSessionClear">清除会话范围</button>
+            </span>
+            <span id="requestsStatus" class="requests-status" role="status" aria-live="polite"></span>
           </div>
           <p id="scopeContext" class="scope-context" role="status" aria-live="polite"></p>
           <p id="scopeHint" class="hint scope-hint"></p>
@@ -451,8 +466,9 @@
           <div class="section-head">
             <div>
               <h2 data-i18n="requestsTitle">请求明细</h2>
-              <p class="hint" data-i18n="requestsHint">点击行查看详情；最多加载 200 条请求。</p>
+              <p class="hint" data-i18n="requestsHint">点击行查看详情；当前范围会在 200 条上限之前筛选。</p>
             </div>
+            <span id="requestsSummary" class="block-summary" role="status"></span>
           </div>
           <div class="table-wrap">
             <table>
@@ -1266,10 +1282,6 @@
             <div class="status-thumbs" id="uiStatusFxThumbs" role="listbox" aria-label="动效缩略图"></div>
             <div class="group-options ui-grid">
               <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label data-i18n="statusFxStyle">动效</label>
-                <div class="status-style-groups" id="uiStatusFxStyles"></div>
-              </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
                 <label data-i18n="statusFxPosition">位置</label>
                 <div class="pill-group" id="uiStatusFxPosition" role="radiogroup" aria-label="显示位置"></div>
               </div>
@@ -2066,7 +2078,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="sidebarBeam">侧栏活动流光</h2>
-                <small class="group-hint" data-i18n="sidebarBeamHint">按活动状态（工作、等待、审批、失败、未读等）为侧栏标签与活动工作区显示流光</small>
+                <small class="group-hint" data-i18n="sidebarBeamHint">为侧栏标签与顶部会话标签显示与「状态栏提示」相同的动效</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -2078,19 +2090,7 @@
               </div>
             </div>
             <div class="group-options ui-grid">
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label data-i18n="sidebarStyle">样式</label>
-                <div class="pill-group" id="uiSidebarStyle" role="radiogroup" aria-label="侧栏样式"></div>
-              </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label data-i18n="sidebarPosition">位置</label>
-                <div class="pill-group" id="uiSidebarPosition" role="radiogroup" aria-label="侧栏位置"></div>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiSidebarPalette" data-i18n="palette">配色</label>
-                <select id="uiSidebarPalette"></select>
-                <div id="uiSidebarSwatches" class="ui-swatches"></div>
-              </div>
+              <small class="ui-hint" data-i18n="sidebarFollowsStatus">样式、位置、颜色和参数跟随「状态栏提示」设置</small>
             </div>
           </section>
 
@@ -2545,18 +2545,33 @@
           duration: '耗时',
           tps: 'tok/s',
           requestsTitle: '请求明细',
-          requestsHint: '点击行查看详情；最多加载 200 条请求。',
+          requestsHint: '点击行查看详情；当前范围会在 200 条上限之前筛选。',
           requestsScopeLabel: '请求范围',
           scopeLabel: '范围',
           scopeCurrentChat: '当前聊天',
           scopeAllRequests: '全部请求',
-          currentChatContext: '最近活动会话',
-          currentChatActiveHint: 'Orca 当前聚焦工作区中的活动会话。',
-          currentChatInferredHint: '未检测到 Orca 活动会话，按最近请求推断。',
+          scopeSessionLabel: '守卫会话',
+          scopeSessionClear: '清除会话范围',
+          currentChatContext: '当前聊天',
+          currentChatActiveHint: '来自 Orca 当前前台标签页（只读会话 ID），不会用最近活动推断。',
           currentChatUnavailable: '未能确定当前聊天，已显示全部请求。',
+          currentChatNoBridge: '没有可用的前台会话：界面注入器未运行，或焦点文件已过期。',
+          currentChatNoAgent: '前台标签页不是 Agent 会话；切回正在对话的标签页即可。',
+          currentChatAmbiguous: '检测到多个前台分屏，无法唯一确定当前聊天；点选要查看的窗格或选择全部请求。',
+          currentChatOldData: '这些请求缺少会话 ID，无法按当前聊天筛选。',
+          currentChatUnavailableHint: '选择“全部请求”可查看所有记录；切回聊天标签页后会自动恢复。',
           currentChatEmpty: '当前聊天没有匹配的请求。',
           currentChatFiltered: '当前结果中没有该会话的请求',
+          currentChatGuard: '来自守卫会话',
+          currentChatGuardHint: '范围已锁定到守卫页选中的真实会话；清除后返回当前聊天。',
+          requestsStatusLoading: '正在读取请求…',
+          requestsStatusUpdated: '更新于 {time}',
+          requestsStatusAuto: '每 {seconds} 秒自动刷新',
+          requestsStatusError: '读取失败，保留上次结果',
+          requestsStatusScope: '{shown} / {total} 条请求',
+          requestsStatusCapped: '显示 {shown} 条（共 {total} 条，单次最多 {limit} 条）',
           viewAllRequests: '查看全部请求',
+          effectsQuickNav: '特效分组快捷跳转',
           details: '详情',
           copyJson: '复制 JSON',
           close: '关闭',
@@ -2619,7 +2634,6 @@
           statusFxPause: '暂停',
           statusFxResume: '继续',
           statusFxReset: '恢复默认',
-          statusFxStyle: '动效',
           statusFxPosition: '位置',
           statusFxThickness: '厚度',
           statusFxBrightness: '亮度',
@@ -2637,17 +2651,11 @@
           statusFxModePerState: '按状态独立',
           statusFxModeUniform: '统一动效',
           statusFxStateWorking: '工作中',
-          statusFxStateThinking: '思考中',
-          statusFxStateTool: '工具调用',
           statusFxStateWaiting: '等待中',
           statusFxStateApproval: '等待审批',
           statusFxStateCompleted: '已完成',
           statusFxStateFailed: '执行失败',
           statusFxStateIdle: '空闲',
-          statusFxGroupFlow: '流动',
-          statusFxGroupSignal: '信号',
-          statusFxGroupField: '场域',
-          statusFxGroupData: '数据',
           statusFxFiber: '光纤流动',
           statusFxPulse: '能量呼吸',
           statusFxSoft: '液态柔光',
@@ -2669,7 +2677,6 @@
           statusFxPositionLocal: '局部能量槽',
           statusFxPositionDots: '悬浮信号点',
           statusFxPositionWave: '微型波形',
-          sidebarPosition: '位置',
           orbOptions: '思维球',
           orbEnabled: '启用思维球',
           orbEnabledHint: 'Agent 工作时在聊天中显示动态思维球',
@@ -3062,8 +3069,8 @@
           appBackgroundImageEmpty: '未选择图片',
           appBackgroundNeedsImage: '自定义预设需要先选择图片',
           sidebarBeam: '侧栏活动流光',
-          sidebarBeamHint: '按活动状态（工作、等待、审批、失败、未读等）为侧栏标签与活动工作区显示流光',
-          palette: '配色',
+          sidebarBeamHint: '为侧栏标签与顶部会话标签显示与「状态栏提示」相同的动效',
+          sidebarFollowsStatus: '样式、位置、颜色和参数跟随「状态栏提示」设置',
           beamWidth: '粗细',
           beamWidthValue: '粗细数值',
           beamRadius: '圆角弧度',
@@ -3072,7 +3079,6 @@
           beamSpeed: '速度',
           beamSpeedValue: '速度数值',
           beamIdleFade: '空闲淡出',
-          sidebarStyle: '样式',
           fontSize: '字号',
           fontSizeValue: '字号数值',
           lineHeight: '行高',
@@ -3515,19 +3521,33 @@
           duration: 'Duration',
           tps: 'tok/s',
           requestsTitle: 'Request details',
-          requestsHint: 'Click a row for details; up to 200 requests are loaded.',
+          requestsHint: 'Click a row for details; the current scope is filtered before the 200-row limit.',
           requestsScopeLabel: 'Request scope',
           scopeLabel: 'Scope',
           scopeCurrentChat: 'Current chat',
           scopeAllRequests: 'All requests',
-          currentChatContext: 'Recent active session',
-          currentChatActiveHint: "Active session in Orca's focused workspace.",
-          currentChatInferredHint:
-            'No active Orca session detected; inferred from the most recent requests.',
+          scopeSessionLabel: 'Guard session',
+          scopeSessionClear: 'Clear session scope',
+          currentChatContext: 'Current chat',
+          currentChatActiveHint: "From Orca's focused tab (read-only session id); never inferred from recent activity.",
           currentChatUnavailable: 'Could not determine the current chat; showing all requests.',
+          currentChatNoBridge: 'No focused session is available: the UI injector is not running, or its focus file is stale.',
+          currentChatNoAgent: 'The focused tab is not an agent chat; switch back to the conversation tab.',
+          currentChatAmbiguous: 'Several split panes are in front, so the current chat cannot be chosen uniquely; click a pane or show all requests.',
+          currentChatOldData: 'These requests carry no session ids, so the current chat cannot be scoped.',
+          currentChatUnavailableHint: 'Choose "All requests" to see every record; switching back to a chat tab restores this scope.',
           currentChatEmpty: 'No matching requests in the current chat.',
           currentChatFiltered: 'no requests for this session in the current result',
+          currentChatGuard: 'From a Guard session',
+          currentChatGuardHint: 'Scoped to the real session selected in Guard; clear it to follow the current chat again.',
+          requestsStatusLoading: 'Loading requests…',
+          requestsStatusUpdated: 'Updated {time}',
+          requestsStatusAuto: 'Auto-refresh every {seconds}s',
+          requestsStatusError: 'Read failed; keeping the last result',
+          requestsStatusScope: '{shown} / {total} requests',
+          requestsStatusCapped: 'Showing {shown} of {total} requests (max {limit} per read)',
           viewAllRequests: 'View all requests',
+          effectsQuickNav: 'Jump to an effects group',
           details: 'Details',
           copyJson: 'Copy JSON',
           close: 'Close',
@@ -3590,7 +3610,6 @@
           statusFxPause: 'Pause',
           statusFxResume: 'Resume',
           statusFxReset: 'Restore defaults',
-          statusFxStyle: 'Motion',
           statusFxPosition: 'Position',
           statusFxThickness: 'Thickness',
           statusFxBrightness: 'Brightness',
@@ -3608,17 +3627,11 @@
           statusFxModePerState: 'Per state',
           statusFxModeUniform: 'Uniform',
           statusFxStateWorking: 'Working',
-          statusFxStateThinking: 'Thinking',
-          statusFxStateTool: 'Tool',
           statusFxStateWaiting: 'Waiting',
           statusFxStateApproval: 'Approval',
           statusFxStateCompleted: 'Completed',
           statusFxStateFailed: 'Failed',
           statusFxStateIdle: 'Idle',
-          statusFxGroupFlow: 'Flow',
-          statusFxGroupSignal: 'Signal',
-          statusFxGroupField: 'Field',
-          statusFxGroupData: 'Data',
           statusFxFiber: 'Fiber flow',
           statusFxPulse: 'Energy pulse',
           statusFxSoft: 'Liquid glow',
@@ -3640,7 +3653,6 @@
           statusFxPositionLocal: 'Local slot',
           statusFxPositionDots: 'Floating dots',
           statusFxPositionWave: 'Mini waveform',
-          sidebarPosition: 'Position',
           orbOptions: 'Thinking orb',
           orbEnabled: 'Enable thinking orb',
           orbEnabledHint: 'Show an animated orb in the chat while an agent works',
@@ -4033,8 +4045,8 @@
           appBackgroundImageEmpty: 'No image selected',
           appBackgroundNeedsImage: 'Choose an image for the custom preset',
           sidebarBeam: 'Sidebar activity beam',
-          sidebarBeamHint: 'Show a beam on sidebar tabs and the active workspace card for active states such as working, waiting, permission, failed and unread',
-          palette: 'Palette',
+          sidebarBeamHint: 'Show the same Status bar hint effect on sidebar and top-tab session labels',
+          sidebarFollowsStatus: 'Style, position, colour and motion follow the Status bar hint settings',
           beamWidth: 'Width',
           beamWidthValue: 'Width value',
           beamRadius: 'Corner radius',
@@ -4043,7 +4055,6 @@
           beamSpeed: 'Speed',
           beamSpeedValue: 'Speed value',
           beamIdleFade: 'Fade when idle',
-          sidebarStyle: 'Style',
           fontSize: 'Font size',
           fontSizeValue: 'Font size value',
           lineHeight: 'Line height',
@@ -4509,17 +4520,8 @@
         ['history', 'statusFxHistory']
       ]
 
-      const STATUS_FX_STYLE_GROUPS = [
-        { key: 'flow', label: 'statusFxGroupFlow', options: STATUS_FX_MOTIF_OPTIONS.slice(0, 4) },
-        { key: 'signal', label: 'statusFxGroupSignal', options: STATUS_FX_MOTIF_OPTIONS.slice(4, 8) },
-        { key: 'field', label: 'statusFxGroupField', options: STATUS_FX_MOTIF_OPTIONS.slice(8) },
-        { key: 'data', label: 'statusFxGroupData', options: STATUS_FX_EXTRA_OPTIONS }
-      ]
-
       const STATUS_FX_STATE_OPTIONS = [
         ['working', 'statusFxStateWorking'],
-        ['thinking', 'statusFxStateThinking'],
-        ['tool', 'statusFxStateTool'],
         ['waiting', 'statusFxStateWaiting'],
         ['approval', 'statusFxStateApproval'],
         ['completed', 'statusFxStateCompleted'],
@@ -4544,8 +4546,6 @@
       /** Shipped per-state bindings; mirrored by `src/ui/status-fx.ts`. */
       const STATUS_FX_DEFAULT_MAPPING = {
         working: { style: 'particle' },
-        thinking: { style: 'pulse' },
-        tool: { style: 'digital' },
         waiting: { style: 'pixel' },
         approval: { style: 'pulse' },
         completed: { style: 'soft' },
@@ -4555,8 +4555,6 @@
 
       const STATUS_FX_DEFAULT_COLORS = {
         working: '#78aaff',
-        thinking: '#b69aff',
-        tool: '#66dbe8',
         waiting: '#e6bd71',
         approval: '#ffb657',
         completed: '#65d6a1',
@@ -5369,8 +5367,6 @@
           statusFxMode: 'perState',
           statusFxMapping: {
             working: { style: 'particle' },
-            thinking: { style: 'pulse' },
-            tool: { style: 'digital' },
             waiting: { style: 'pixel' },
             approval: { style: 'pulse' },
             completed: { style: 'soft' },
@@ -5871,13 +5867,27 @@
         pendingReload: false,
         page: 1,
         detail: null,
-        // Requests-view scope: `current` follows the resolved chat, `all` shows
-        // every request. Persisted in state while the panel stays open.
+        // Requests-view scope: `current` follows the explicitly focused tab,
+        // `all` shows every request, `session` is a guard drill-down. `null`
+        // means "not chosen yet"; user choices are never overridden.
         requestScope: null,
+        requestScopeExplicit: false,
+        requestSession: null,
+        /** Scope to restore when a Guard-session drill-down is cleared. */
+        scopeBeforeSession: null,
         currentChat: null,
-        // Raw `agents.list` rows for the focused workspace, newest first. Only
-        // used to resolve a session id to an agent label for identity colours.
-        activeAgents: [],
+        /** `dashboard.focus` reply; unavailable is shown, never replaced by a guess. */
+        focus: null,
+        // A focus reply may arrive slower than a reload; only the newest load
+        // may write state.
+        loadSeq: 0,
+        lastRefreshError: null,
+        lastLoadedAt: null,
+        /** Which session filter produced `state.snapshot`; null means all. */
+        snapshotSessionId: null,
+        // Raw `agents.list` rows for the focused workspace, including done and
+        // idle sessions. Used for labels only; never to pick the current chat.
+        agentSessions: [],
         // The approval/status switch is UI-only: `off` in the config means the
         // switch is off, so keep the last real style to restore on re-enable.
         lastApprovalEffect: 'pulse',
@@ -5912,6 +5922,12 @@
           phasesError: null,
           agents: null,
           agentsError: null,
+          focus: null,
+          sessionView: null,
+          sessionViewSessionId: null,
+          sessionViewLoading: false,
+          sessionViewError: null,
+          sessionViewSeq: 0,
           journal: null,
           journalError: null,
           journalEnabled: false,
@@ -5943,7 +5959,13 @@
         maximumFractionDigits: 1
       })
 
-      const t = (key) => MESSAGES[state.language]?.[key] ?? MESSAGES.en[key] ?? key
+      const t = (key, vars) => {
+        const text = MESSAGES[state.language]?.[key] ?? MESSAGES.en[key] ?? key
+        if (!vars || typeof text !== 'string') return text
+        return text.replace(/\{(\w+)\}/g, (match, name) =>
+          Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
+        )
+      }
       const formatCount = (value) => numberFormat.format(Number.isFinite(value) ? value : 0)
       const formatCompact = (value) =>
         compactFormat.format(Number.isFinite(value) ? value : 0)
@@ -6795,94 +6817,288 @@
       const requestsScope = window.OrcaFxRequestsScope
 
       /**
-       * Ask Orca which agent sessions are active in the focused workspace.
-       * `agents.list` needs `agent:read`; a host without it (or an older Orca)
-       * falls back to the snapshot heuristic, and a failure is not an error.
+       * Real sessions in the focused workspace, including idle and done. These
+       * only supply labels; the focused-tab bridge picks the current chat.
        */
-      async function readActiveAgents() {
+      async function readAgentSessions() {
         const host = frame?.host
         if (!host || typeof host.call !== 'function') return []
         try {
           if (typeof host.has === 'function' && !host.has('agents.list')) return []
           const result = await host.call('agents.list')
-          return requestsScope?.activeAgents
-            ? requestsScope.activeAgents(result?.agents)
+          return requestsScope?.sessionsFromAgents
+            ? requestsScope.sessionsFromAgents(result?.agents)
             : []
         } catch {
           return []
         }
       }
 
-      function resolveCurrentChat(snapshot, activeSessionIds) {
+      /**
+       * Read the injector's read-only focused-tab bridge. Anything other than
+       * an explicit session id is reported as unavailable by the worker.
+       */
+      async function readActiveFocus() {
+        try {
+          const result = await frame.plugin.request('dashboard.focus', {})
+          if (result && typeof result === 'object') return result
+        } catch {
+          // Older workers have no handler; the UI then says so.
+        }
+        return {
+          available: false,
+          sessionId: null,
+          workspaceId: null,
+          at: null,
+          source: null,
+          reason: 'focus-missing',
+          generatedAt: Date.now()
+        }
+      }
+
+      function resolveCurrentChat(snapshot, focus, agents) {
         if (!requestsScope?.resolveCurrentChat) return null
-        return requestsScope.resolveCurrentChat(snapshot, { activeSessionIds })
+        return requestsScope.resolveCurrentChat(snapshot, { focus, agents })
       }
 
       /** The agent label Orca reported for a session, or null. Never inferred. */
       function agentForSession(sessionId) {
         if (!sessionId) return null
-        const match = (state.activeAgents ?? []).find(
+        const match = (state.agentSessions ?? []).find(
           (agent) => agent && agent.sessionId === sessionId
         )
         return match && match.agent ? String(match.agent) : null
       }
 
+      function sessionLabel(sessionId) {
+        if (!sessionId) return null
+        const match = (state.agentSessions ?? []).find(
+          (agent) => agent && agent.sessionId === sessionId
+        )
+        return (
+          (match && (match.title || match.agent)) ||
+          (state.currentChat && state.currentChat.sessionId === sessionId
+            ? state.currentChat.title || state.currentChat.agent
+            : null) ||
+          (state.requestSession && state.requestSession.sessionId === sessionId
+            ? state.requestSession.title || state.requestSession.agent
+            : null) ||
+          null
+        )
+      }
+
+      /** The scope actually rendered; unavailable `current` falls back to all. */
+      function effectiveScope() {
+        if (state.requestScope === 'session' && state.requestSession?.sessionId) {
+          return 'session'
+        }
+        if (state.requestScope === 'current' && state.currentChat) return 'current'
+        if (state.requestScope === 'all') return 'all'
+        return state.currentChat ? 'current' : 'all'
+      }
+
+      /** What the Requests tab wants from the shared snapshot right now. */
+      function wantedSnapshotSession() {
+        const scope = effectiveScope()
+        if (scope === 'session') return state.requestSession?.sessionId || null
+        if (scope === 'current') return state.currentChat?.sessionId || null
+        return null
+      }
+
+      function focusReasonText() {
+        const focus = state.focus
+        const reason = focus && focus.reason
+        if (reason === 'not-agent-tab') return t('currentChatNoAgent')
+        if (reason === 'ambiguous-active-tab') return t('currentChatAmbiguous')
+        if (reason === 'focus-stale' || reason === 'focus-unreadable') {
+          return t('currentChatNoBridge')
+        }
+        if (
+          requestsScope?.sessionIdentityCount &&
+          state.snapshot &&
+          state.snapshot.requests.length > 0 &&
+          requestsScope.sessionIdentityCount(state.snapshot.requests) === 0
+        ) {
+          return t('currentChatOldData')
+        }
+        return t('currentChatNoBridge')
+      }
+
+      function scopeLabelForSession(sessionId) {
+        return sessionLabel(sessionId) || t('scopeSessionLabel')
+      }
+
       /** Chat label + hint for the Requests scope bar; never a raw UUID. */
       function renderScopeControl() {
         const chat = state.currentChat
-        const current = state.requestScope === 'current' && Boolean(chat)
+        const scope = effectiveScope()
         const currentButton = byId('scopeCurrent')
         const allButton = byId('scopeAll')
-        currentButton.setAttribute('aria-pressed', current ? 'true' : 'false')
-        allButton.setAttribute('aria-pressed', current ? 'false' : 'true')
+        currentButton.setAttribute('aria-pressed', scope === 'current' ? 'true' : 'false')
+        allButton.setAttribute('aria-pressed', scope === 'all' ? 'true' : 'false')
         currentButton.disabled = !chat
+        byId('scopeSession').hidden = scope !== 'session'
+        if (scope === 'session' && state.requestSession?.sessionId) {
+          byId('scopeSessionLabel').textContent = scopeLabelForSession(
+            state.requestSession.sessionId
+          )
+        }
 
         const context = byId('scopeContext')
-        context.dataset.state = chat ? 'current' : 'unavailable'
+        const hint = byId('scopeHint')
         const currentAgent = chat ? agentForSession(chat.sessionId) : null
         if (currentAgent) paintAgentSurface(context, currentAgent)
         else clearAgentSurface(context)
         context.title = currentAgent ? `${t('source')}: ${currentAgent}` : ''
-        if (!chat) {
-          context.textContent = t('currentChatUnavailable')
-          context.title = ''
-          byId('scopeHint').textContent = t('currentChatUnavailable')
+
+        if (scope === 'session') {
+          const parts = [t('currentChatGuard')]
+          if (state.requestSession.workspaceName) parts.push(state.requestSession.workspaceName)
+          if (state.requestSession.agent) parts.push(state.requestSession.agent)
+          const text = parts.join(' · ')
+          context.dataset.state = 'current'
+          context.textContent = text
+          context.title = text
+          if (hint) hint.textContent = t('currentChatGuardHint')
           return
         }
 
+        if (!chat) {
+          context.dataset.state = 'unavailable'
+          context.textContent = t('currentChatUnavailable')
+          context.title = focusReasonText()
+          if (hint) hint.textContent = `${focusReasonText()} ${t('currentChatUnavailableHint')}`
+          return
+        }
+
+        context.dataset.state = 'current'
         const parts = [t('currentChatContext')]
+        if (chat.title) parts.push(chat.title)
         if (chat.workspaceName) parts.push(chat.workspaceName)
         if (chat.model) parts.push(chat.model)
         if (chat.lastActivityAt) parts.push(formatShortTime(chat.lastActivityAt))
         if (!chat.requestCount) parts.push(t('currentChatFiltered'))
         const text = parts.join(' · ')
         context.textContent = text
-        context.title = text
-        byId('scopeHint').textContent =
-          chat.source === 'agent' ? t('currentChatActiveHint') : t('currentChatInferredHint')
+        context.title = `${text} · ${t('currentChatActiveHint')}`
+        if (hint) hint.textContent = t('currentChatActiveHint')
       }
 
       function setRequestScope(scope) {
         if (scope === 'current' && !state.currentChat) return
         state.requestScope = scope === 'current' ? 'current' : 'all'
+        state.requestScopeExplicit = true
+        state.requestSession = null
+        state.scopeBeforeSession = null
         state.page = 1
-        if (state.snapshot) renderRequests(state.snapshot)
+        // Re-read with the new session filter; the old snapshot may already be
+        // scoped to another session, so rendering it again would be wrong.
+        void load(false, true)
+      }
+
+      function clearRequestSession() {
+        const previous = state.scopeBeforeSession
+        const next =
+          requestsScope?.restoreScope
+            ? requestsScope.restoreScope(previous, Boolean(state.currentChat))
+            : { scope: state.currentChat ? 'current' : 'all', explicit: true }
+        state.scopeBeforeSession = null
+        state.requestSession = null
+        state.requestScope = next.scope
+        state.requestScopeExplicit = next.explicit
+        state.page = 1
+        void load(false, true)
+      }
+
+      /** Drill-down used by the Guard view; only a real session id arrives. */
+      function openRequestsForSession(session) {
+        const sessionId =
+          session && typeof session === 'object'
+            ? String(session.realSessionId || session.sessionId || '')
+            : ''
+        if (!sessionId) return
+        if (state.requestScope !== 'session') {
+          state.scopeBeforeSession = {
+            scope: state.requestScope,
+            explicit: state.requestScopeExplicit
+          }
+        }
+        state.requestSession = {
+          sessionId,
+          title: session.title ?? null,
+          agent: session.agent ?? null,
+          workspaceName: session.workspaceName ?? session.workspace ?? null
+        }
+        state.requestScope = 'session'
+        state.requestScopeExplicit = true
+        state.page = 1
+        switchTab('requests')
+        const tab = byId('tab-requests')
+        if (tab && typeof tab.focus === 'function') tab.focus()
+      }
+
+      function updateRequestsStatus(kind, extra) {
+        const node = byId('requestsStatus')
+        if (!node) return
+        if (kind === 'loading') {
+          node.dataset.state = 'loading'
+          node.textContent = t('requestsStatusLoading')
+          return
+        }
+        if (kind === 'error') {
+          node.dataset.state = 'error'
+          node.textContent = `${t('requestsStatusError')} ${
+            extra ? `· ${extra}` : ''
+          }`.trim()
+          return
+        }
+        const at = state.lastLoadedAt
+        node.dataset.state = 'ready'
+        node.textContent = [
+          at ? t('requestsStatusUpdated', { time: formatShortTime(at) }) : '',
+          t('requestsStatusAuto', { seconds: state.refreshSeconds })
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      }
+
+      function renderRequestsSummary(snapshot, rows) {
+        const node = byId('requestsSummary')
+        if (!node) return
+        const total = snapshot.turns ?? rows.length
+        node.textContent =
+          total > rows.length
+            ? t('requestsStatusCapped', {
+                shown: formatCount(rows.length),
+                total: formatCount(total),
+                limit: formatCount(REQUEST_LIMIT)
+              })
+            : t('requestsStatusScope', {
+                shown: formatCount(rows.length),
+                total: formatCount(total)
+              })
       }
 
       function renderRequests(snapshot) {
         renderScopeControl()
         const body = byId('recent')
         body.replaceChildren()
+        const scope = effectiveScope()
+        const scopeChat =
+          scope === 'session' && state.requestSession
+            ? { sessionId: state.requestSession.sessionId }
+            : state.currentChat
         const rows = requestsScope?.scopeRequests
-          ? requestsScope.scopeRequests(snapshot.requests, state.requestScope, state.currentChat)
+          ? requestsScope.scopeRequests(snapshot.requests, scope, scopeChat)
           : snapshot.requests
+        renderRequestsSummary(snapshot, rows)
         const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
         state.page = Math.min(pages, Math.max(1, state.page))
         const start = (state.page - 1) * PAGE_SIZE
 
         if (!rows.length) {
           body.append(
-            state.requestScope === 'current' && state.currentChat
+            (scope === 'current' && state.currentChat) || scope === 'session'
               ? emptyScopeRow(body, 14, t('currentChatEmpty'))
               : emptyRow(body, 14)
           )
@@ -7025,38 +7241,78 @@
           if (queueIfBusy) state.pendingReload = true
           return
         }
+        const seq = ++state.loadSeq
         setBusy(true)
+        updateRequestsStatus('loading')
         const refresh = byId('refresh')
         if (manual) {
           refresh.disabled = true
           refresh.textContent = `${t('refresh')}…`
         }
         try {
-          const [snapshot, activeAgents] = await Promise.all([
+          // Resolve the focused tab *before* asking for rows: the worker must
+          // filter by that session before its 200-row limit. The old heuristic
+          // asked for the newest 200 first, then filtered, so a busy background
+          // agent could hide the foreground chat entirely.
+          const focus = await readActiveFocus()
+          if (seq !== state.loadSeq) return
+          // Overview and Requests share one snapshot, so only the Requests
+          // tab applies the session filter; switching tabs reloads when the
+          // required scope differs.
+          const wanted = state.tab === 'requests' ? state.requestScope : 'all'
+          const sessionId =
+            wanted === 'session' && state.requestSession?.sessionId
+              ? state.requestSession.sessionId
+              : wanted === 'current'
+                ? focus.available
+                  ? focus.sessionId
+                  : null
+                : wanted === 'all'
+                  ? null
+                  : focus.available
+                    ? focus.sessionId
+                    : null
+          const [snapshot, sessions] = await Promise.all([
             frame.plugin.request('dashboard.snapshot', {
               ...state.filters,
+              ...(sessionId ? { sessionId } : {}),
               limit: REQUEST_LIMIT
             }),
-            readActiveAgents()
+            readAgentSessions()
           ])
+          if (seq !== state.loadSeq) return
+          state.focus = focus
           state.snapshot = snapshot
-          state.activeAgents = Array.isArray(activeAgents) ? activeAgents : []
+          state.snapshotSessionId = sessionId || null
+          state.agentSessions = Array.isArray(sessions) ? sessions : []
           state.currentChat = resolveCurrentChat(
             snapshot,
-            state.activeAgents.map((agent) => agent.sessionId)
+            focus,
+            state.agentSessions
           )
-          // Default to the current chat when one is known; otherwise show all.
-          // A remembered `all` choice stays until the panel is closed.
-          if (!state.currentChat) state.requestScope = 'all'
-          else if (state.requestScope === null) state.requestScope = 'current'
+          // Default to the current chat only when a focused tab actually names
+          // one. An explicit "all" choice stays; an auto fallback stays null so
+          // it can follow the tab again when focus returns.
+          if (state.requestScope === null && state.currentChat) {
+            state.requestScope = 'current'
+          }
+          state.lastRefreshError = null
+          state.lastLoadedAt = snapshot.generatedAt || Date.now()
           fillFilterSelects(snapshot)
+          updateRequestsStatus('ready')
           render(snapshot)
         } catch (error) {
-          showError(`${t('readFailed')}: ${error?.message ?? String(error)}`)
+          if (seq !== state.loadSeq) return
+          const message = error?.message ?? String(error)
+          state.lastRefreshError = message
+          updateRequestsStatus('error', message)
+          showError(`${t('readFailed')}: ${message}`)
         } finally {
-          setBusy(false)
-          refresh.disabled = false
-          refresh.textContent = t('refresh')
+          if (seq === state.loadSeq) {
+            setBusy(false)
+            refresh.disabled = false
+            refresh.textContent = t('refresh')
+          }
           if (state.pendingReload) {
             state.pendingReload = false
             void load()
@@ -8938,7 +9194,6 @@
         if (statusEnabled) state.lastStatusEffect = statusFxStyleValue(config.statusEffect)
         byId('uiStatusEffectEnabled').checked = statusEnabled
         renderStatusFx(config)
-        byId('uiSidebarPalette').value = config.sidebarPalette
         setRange('uiCompactFontSize', 'uiCompactFontSizeValue', config.compactFontSize)
         setRange('uiCompactLineHeight', 'uiCompactLineHeightValue', config.compactLineHeight)
         setRange('uiCompactFontWeight', 'uiCompactFontWeightValue', config.compactFontWeight)
@@ -9126,14 +9381,6 @@
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
         })
-        renderSwatches(
-          'uiSidebarSwatches',
-          SIDEBAR_SWATCHES,
-          config.sidebarPalette,
-          (value) => {
-            void saveUi({ sidebarPalette: value })
-          }
-        )
         renderSwatches('uiBubbleSwatches', BUBBLE_SWATCHES, config.bubblePreset, (value) => {
           void saveUi({ bubblePreset: value })
         })
@@ -9349,7 +9596,7 @@
           fps: fx.fps,
           animated: fx.animated && fx.enabled,
           enabled: fx.enabled,
-          color: fx.color || null
+          color: fx.mode === 'uniform' ? fx.color || null : null
         }
       }
 
@@ -9358,35 +9605,6 @@
         if (slider) slider.value = String(value)
         const output = byId(outputId)
         if (output) output.textContent = suffix ? `${value}${suffix}` : String(value)
-      }
-
-      function renderStatusStyleGroups(fx) {
-        const container = byId('uiStatusFxStyles')
-        if (!container) return
-        container.replaceChildren()
-        const selected = statusFxStyleForState(fx, state.statusFxState)
-        for (const group of STATUS_FX_STYLE_GROUPS) {
-          const row = document.createElement('div')
-          row.className = 'status-style-group'
-          const label = document.createElement('span')
-          label.className = 'status-style-group__label'
-          label.textContent = t(group.label)
-          const pills = document.createElement('div')
-          pills.className = 'pill-group'
-          for (const [value, key] of group.options) {
-            const button = document.createElement('button')
-            button.type = 'button'
-            button.className = 'ui-pill'
-            button.dataset.value = value
-            button.setAttribute('role', 'radio')
-            button.setAttribute('aria-pressed', String(value === selected))
-            button.textContent = t(key)
-            button.addEventListener('click', () => pickStatusStyle(value))
-            pills.append(button)
-          }
-          row.append(label, pills)
-          container.append(row)
-        }
       }
 
       function renderStatusFx(config) {
@@ -9403,21 +9621,9 @@
           state.statusFxState = value
           renderStatusFx(state.ui?.config)
         })
-        renderStatusStyleGroups(fx)
         renderPills('uiStatusFxPosition', STATUS_FX_POSITION_OPTIONS, fx.position, (value) => {
           void saveUi({ statusFxPosition: value })
         })
-        renderPills('uiSidebarStyle', SIDEBAR_STYLE_OPTIONS, statusFxStyleValue(config?.sidebarStyle), (value) => {
-          void saveUi({ sidebarStyle: value })
-        })
-        renderPills(
-          'uiSidebarPosition',
-          STATUS_FX_POSITION_OPTIONS,
-          fx.sidebarPosition,
-          (value) => {
-            void saveUi({ sidebarPosition: value })
-          }
-        )
 
         setStatusFxOutput('uiStatusFxThickness', 'uiStatusFxThicknessValue', fx.thickness, 'px')
         setStatusFxOutput('uiStatusFxBrightness', 'uiStatusFxBrightnessValue', fx.brightness, '%')
@@ -9430,13 +9636,15 @@
 
         byId('uiStatusFxColorLabel').textContent =
           fx.mode === 'uniform' ? t('statusFxColor') : t('statusFxColorState')
-        byId('uiStatusFxColor').value = fx.color || statusFxStateColor(fx, stateKey)
+        const stateColor = statusFxStateColor(fx, stateKey)
+        const previewColor = fx.mode === 'uniform' ? fx.color || stateColor : stateColor
+        byId('uiStatusFxColor').value = previewColor
 
         const stage = byId('uiStatusFxStage')
         if (stage) {
           const text = stage.querySelector('span')
           if (text) text.textContent = `● Agent ${t(stateLabel)}`
-          stage.style.setProperty('--pt-status-preview-color', statusFxStateColor(fx, stateKey))
+          stage.style.setProperty('--pt-status-preview-color', previewColor)
         }
         const hint = byId('uiStatusFxHint')
         if (hint) {
@@ -9976,10 +10184,6 @@
         fillUiSelect(
           'uiApprovalEffect',
           APPROVAL_EFFECT_OPTIONS.map(([value, key]) => [value, t(key)])
-        )
-        fillUiSelect(
-          'uiSidebarPalette',
-          SIDEBAR_PALETTE_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
           'uiBubblePreset',
@@ -11434,6 +11638,38 @@
         }
       }
 
+      /**
+       * Load a bounded request record for one real session. This is the Guard
+       * fallback when the journal ledger is off or no hook event linked to the
+       * session; it is never a global report and never invents tool calls.
+       */
+      async function loadGuardSessionView(session) {
+        const sessionId =
+          session && typeof session === 'object'
+            ? String(session.realSessionId || session.sessionId || session.id || '')
+            : ''
+        if (!sessionId) return
+        const seq = ++state.guard.sessionViewSeq
+        state.guard.sessionViewSessionId = sessionId
+        state.guard.sessionViewLoading = true
+        state.guard.sessionViewError = null
+        try {
+          const view = await frame.plugin.request('dashboard.session', {
+            sessionId,
+            limit: 200
+          })
+          if (seq !== state.guard.sessionViewSeq) return
+          state.guard.sessionView = view && typeof view === 'object' ? view : null
+          state.guard.sessionViewLoading = false
+        } catch (error) {
+          if (seq !== state.guard.sessionViewSeq) return
+          state.guard.sessionView = null
+          state.guard.sessionViewLoading = false
+          state.guard.sessionViewError = guardError(error)
+        }
+        if (state.tab === 'guard') renderGuard()
+      }
+
       function locateAudit(ref) {
         if (!ref) return
         const table = byId('auditTable')
@@ -11495,7 +11731,7 @@
                 value: session.id,
                 label: session.title
                   ? `${session.title}${session.agent ? ` · ${session.agent}` : ''}`
-                  : session.agent || session.id
+                  : session.agent || String(session.id).slice(0, 8)
               })),
               state.guard.filters.session,
               t('all')
@@ -11512,6 +11748,7 @@
             state.guard.page = 1
             renderAudit()
           },
+          onLoadSessionView: (session) => loadGuardSessionView(session),
           onFocusAudit: () => {
             const block = byId('view-guard')?.querySelector('.guard-audit-block')
             if (block && typeof block.scrollIntoView === 'function') {
@@ -11519,6 +11756,13 @@
             }
           },
           onLocateAudit: (ref) => locateAudit(ref),
+          onSelectSession: (session) => {
+            if (!session || session.id == null || session.id === '') return
+            state.guard.filters.session = String(session.id)
+            state.guard.page = 1
+            renderAudit()
+          },
+          onOpenRequests: (session) => openRequestsForSession(session),
           onStateChange: (result) => {
             const view = byId('view-guard')
             if (view) view.classList.toggle('is-center-active', !!result?.active)
@@ -11532,6 +11776,11 @@
         if (!center) return false
         const result = center.render({
           agents: state.guard.agents,
+          focus: state.guard.focus,
+          sessionView: state.guard.sessionView,
+          sessionViewSessionId: state.guard.sessionViewSessionId,
+          sessionViewLoading: state.guard.sessionViewLoading,
+          sessionViewError: state.guard.sessionViewError,
           phases: state.guard.phases,
           audit: { ...state.guard.audit, events: state.guard.audit.events },
           auditEvents: state.guard.audit.events,
@@ -11710,6 +11959,7 @@
         }
         const failures = []
         const agentsPromise = loadGuardAgents()
+        const focusPromise = readActiveFocus()
 
         try {
           const status = await frame.plugin.request('guard.status', {})
@@ -11752,9 +12002,16 @@
 
         state.guard.failures = failures
         await agentsPromise
+        const focus = await focusPromise
+        state.guard.focus = focus && typeof focus === 'object' ? focus : null
         state.guard.loading = false
         state.guard.everLoaded = true
         renderGuard()
+        // An explicit refresh also refreshes the selected session's bounded
+        // request view; automatic refresh does not add another poll.
+        if (manual && state.guard.sessionViewSessionId) {
+          void loadGuardSessionView({ realSessionId: state.guard.sessionViewSessionId })
+        }
         // The journal is loaded after `agents.list` and after the existing
         // Guard data is on screen; it never blocks status/phases/audit.
         if (state.guard.journalEnabled) {
@@ -11799,10 +12056,26 @@
         }
 
         byId('filterbar').hidden = !isData
-        // Data tabs share one snapshot: switching renders a stale hidden view
-        // lazily instead of requesting and rebuilding all of them.
-        if (isData) renderCurrentView()
-        else if (next === 'guard') void loadGuard()
+        // Data tabs share one snapshot. The Requests view needs its snapshot
+        // scoped by session before the row limit, while Overview needs the full
+        // set, so reload only when the required scope actually changed.
+        if (isData) {
+          const desired = next === 'requests' ? wantedSnapshotSession() : null
+          const cacheMatches =
+            state.snapshot && (state.snapshotSessionId ?? null) === (desired ?? null)
+          // Entering Requests must re-read the lightweight focus probe: the
+          // host tab can change while the panel is on Effects and the cached
+          // scope would otherwise keep showing the previous chat for 15s.
+          // An explicit "All requests" view has no focus-dependent scope and
+          // can reuse the cached snapshot.
+          if (next === 'requests' && state.requestScope !== 'all') {
+            void load()
+          } else if (cacheMatches) {
+            renderCurrentView()
+          } else {
+            void load()
+          }
+        } else if (next === 'guard') void loadGuard()
         else if (!state.ui) void loadUi()
       }
 
@@ -11872,6 +12145,7 @@
 
         byId('scopeCurrent').addEventListener('click', () => setRequestScope('current'))
         byId('scopeAll').addEventListener('click', () => setRequestScope('all'))
+        byId('scopeSessionClear').addEventListener('click', () => clearRequestSession())
 
         byId('search').addEventListener('input', () => {
           clearTimeout(searchTimer)
@@ -12021,6 +12295,11 @@
               : 'off'
           })
         })
+        byId('uiStatusFxThumbs').addEventListener('click', (event) => {
+          const thumb = event.target?.closest?.('.status-thumb')
+          const style = thumb?.dataset?.style
+          if (style) pickStatusStyle(style)
+        })
         byId('uiStatusFxPause').addEventListener('click', (event) => {
           state.statusFxPaused = !state.statusFxPaused
           event.currentTarget.setAttribute('aria-pressed', String(state.statusFxPaused))
@@ -12078,9 +12357,6 @@
           delete binding.color
           mapping[key] = binding
           void saveUi({ statusFxMapping: mapping })
-        })
-        byId('uiSidebarPalette').addEventListener('change', (event) => {
-          void saveUi({ sidebarPalette: event.target.value })
         })
         byId('uiBubblePreset').addEventListener('change', (event) => {
           void saveUi({ bubblePreset: event.target.value })

@@ -573,10 +573,13 @@ test('topology chains real timeline events and marks the active edge', () => {
   assert.equal(file.meta.rule, 'R2')
 })
 
-test('topology is empty with a clear reason when a session has no events', () => {
+test('a known session keeps a real root node and a clear reason when it has no events', () => {
   const model = guardOps.buildModel(fixture())
   const empty = guardOps.topologyFor(model, 'sess-c')
-  assert.deepEqual(plain(empty.nodes), [])
+  assert.deepEqual(
+    plain(empty.nodes.map((node) => [node.id, node.type, node.label])),
+    [['session:sess-c', 'session', 'Claude C']]
+  )
   assert.deepEqual(plain(empty.edges), [])
   assert.ok(empty.unsupported.includes('no-events-for-session'))
 
@@ -672,7 +675,10 @@ test('replayAt filters raw events at or before the cursor and rebuilds topology'
 
   const beforeAny = guardOps.replayAt(model, 'sess-a', 0)
   assert.deepEqual(plain(beforeAny.timeline), [])
-  assert.deepEqual(plain(beforeAny.topology.nodes), [])
+  assert.deepEqual(
+    plain(beforeAny.topology.nodes.map((node) => node.type)),
+    ['session']
+  )
   assert.ok(beforeAny.topology.unsupported.includes('no-events-for-session'))
 
   const atFile = guardOps.replayAt(model, 'sess-a', 1300)
@@ -778,4 +784,162 @@ test('the API is a frozen object with exactly the contract functions', () => {
     'timelineFor',
     'topologyFor'
   ])
+})
+
+function requestRow(overrides = {}) {
+  return {
+    id: 'r1',
+    sessionId: 'focus-1',
+    turnId: null,
+    provider: 'claude',
+    model: 'claude-sonnet',
+    workspaceId: 'ws-focus',
+    workspaceName: 'orca/fx',
+    startedAt: 1000,
+    completedAt: 2000,
+    durationMs: 1000,
+    tps: 5,
+    totalTokens: 20,
+    inputTokens: 10,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
+    outputTokens: 10,
+    state: 'completed',
+    outcome: 'success',
+    ...overrides
+  }
+}
+
+function sessionView(overrides = {}) {
+  return {
+    available: true,
+    sessionId: 'focus-1',
+    turns: 2,
+    firstAt: 1000,
+    lastAt: 4000,
+    models: ['claude-sonnet'],
+    workspaces: [{ id: 'ws-focus', name: 'orca/fx' }],
+    truncated: false,
+    loadedTurns: 2,
+    turnLimit: 5000,
+    requests: [
+      requestRow({ id: 'r2', startedAt: 3000, completedAt: 4000 }),
+      requestRow({ id: 'r1', startedAt: 1000, completedAt: 2000 })
+    ],
+    ...overrides
+  }
+}
+
+test('a focused session missing from agents.list still gets a real root and request records', () => {
+  const model = guardOps.buildModel({
+    agents: { agents: [agent({ sessionId: 'other', title: 'Other', state: 'working' })] },
+    focus: { available: true, sessionId: 'focus-1', workspaceId: 'ws-focus', at: 5000 },
+    sessionView: sessionView(),
+    phases: { terminals: [] },
+    audit: { events: [auditEvent({ agent: 'qoder', terminal: null, ws: null })] },
+    journal: { available: false, reason: 'disabled' },
+    now: 6000
+  })
+  const session = model.sessions.find((item) => item.id === 'focus-1')
+  assert.ok(session, 'the focus session is admitted')
+  assert.equal(session.realSessionId, 'focus-1')
+  assert.equal(session.focus, true)
+  assert.equal(session.requestTurns, 2)
+  assert.equal(session.requestFallback, true)
+  assert.equal(session.workspaceName, 'orca/fx')
+  assert.equal(session.mapping, 'exact')
+  assert.equal(session.toolCount, 0)
+
+  const topology = guardOps.topologyFor(model, 'focus-1')
+  assert.deepEqual(
+    plain(topology.nodes.map((node) => node.type)),
+    ['session', 'request', 'request']
+  )
+  assert.equal(topology.edges.length, 2)
+  assert.ok(topology.unsupported.includes('request-records-only'))
+  assert.deepEqual(
+    plain(guardOps.timelineFor(model, 'focus-1').map((event) => event.kind)),
+    ['request', 'request']
+  )
+  // Unrelated audit rows stay unlinked; they must not be attached to focus-1.
+  const unlinked = model.rawTimeline.filter((event) => event.meta.source === 'audit')
+  assert.equal(unlinked.length, 1)
+  assert.equal(unlinked[0].sessionId, null)
+})
+
+test('an unavailable request view keeps the root and reports its real reason', () => {
+  const model = guardOps.buildModel({
+    agents: { agents: [] },
+    focus: { available: true, sessionId: 'focus-1', workspaceId: 'ws-focus', at: 5000 },
+    sessionView: { ...sessionView(), available: false, reason: 'disabled', turns: 0, requests: [] },
+    journal: { available: false, reason: 'disabled' },
+    now: 6000
+  })
+  const session = model.sessions.find((item) => item.id === 'focus-1')
+  assert.equal(session.requestUnavailable, 'disabled')
+  const topology = guardOps.topologyFor(model, 'focus-1')
+  assert.deepEqual(plain(topology.nodes.map((node) => node.type)), ['session'])
+  assert.ok(topology.unsupported.includes('request-view-unavailable'))
+})
+
+test('exact linked events win over the request fallback', () => {
+  const model = guardOps.buildModel({
+    ...fixture(),
+    sessionView: sessionView({ sessionId: 'sess-a', requests: [requestRow({ sessionId: 'sess-a' })] })
+  })
+  const session = model.sessions.find((item) => item.id === 'sess-a')
+  assert.equal(session.requestFallback, false)
+  const topology = guardOps.topologyFor(model, 'sess-a')
+  assert.equal(topology.nodes.some((node) => node.type === 'request'), false)
+  assert.equal(topology.nodes[0].type, 'session')
+})
+
+test('request fallback statuses stay out of Guard coverage and risk stats', () => {
+  const model = guardOps.buildModel({
+    agents: { agents: [] },
+    focus: { available: true, sessionId: 'focus-1', workspaceId: 'ws-focus', at: 5000 },
+    sessionView: sessionView({
+      turns: 1,
+      requests: [requestRow({ id: 'failed-request', state: 'error' })]
+    }),
+    audit: { events: [] },
+    phases: { terminals: [] },
+    journal: { available: false, reason: 'disabled' }
+  })
+  assert.equal(model.coverage.exactSessionLink, false)
+  assert.equal(model.stats.riskEvents, 0)
+  assert.equal(model.stats.deniedEvents, 0)
+  const request = model.sessions.find((item) => item.id === 'focus-1')
+  assert.equal(request.requestFallback, true)
+  assert.equal(request.toolCount, 0)
+  assert.equal(guardOps.timelineFor(model, 'focus-1')[0].status, 'ok')
+})
+
+test('a 120-row request fallback keeps only a recent readable graph slice', () => {
+  const requests = Array.from({ length: 120 }, (_, index) =>
+    requestRow({
+      id: `req-${index}`,
+      startedAt: 1000 + index * 10,
+      completedAt: 1005 + index * 10,
+      model: 'claude-sonnet'
+    })
+  )
+  const model = guardOps.buildModel({
+    agents: { agents: [] },
+    focus: { available: true, sessionId: 'focus-1', workspaceId: 'ws-focus', at: 9000 },
+    sessionView: sessionView({ turns: 193, requests }),
+    now: 10_000
+  })
+  const topology = guardOps.topologyFor(model, 'focus-1')
+  assert.deepEqual(
+    plain(topology.nodes.map((node) => node.type)),
+    ['session', 'request', 'request', 'request', 'request', 'request']
+  )
+  assert.equal(topology.graph.total, 120)
+  assert.equal(topology.graph.shown, 5)
+  assert.equal(topology.graph.limit, 5)
+  assert.ok(topology.unsupported.includes('request-graph-recent-slice'))
+  assert.equal(guardOps.timelineFor(model, 'focus-1').length, 120)
+  const request = model.sessions.find((item) => item.id === 'focus-1')
+  assert.equal(request.requestTurns, 193)
 })

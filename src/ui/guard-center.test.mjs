@@ -31,6 +31,7 @@ const BASE = 1_760_000_000_000
 const SESSIONS = [
   {
     id: 's1',
+    realSessionId: 'session-s1',
     agent: 'claude',
     title: 'Guard center UI',
     state: 'working',
@@ -46,6 +47,7 @@ const SESSIONS = [
   },
   {
     id: 's2',
+    realSessionId: 'session-s2',
     agent: 'codex',
     title: 'Data model',
     state: 'waiting',
@@ -352,7 +354,7 @@ function setup(options = {}) {
   window.eval(paletteSource)
   window.eval(source)
   const root = window.document.getElementById('guardCenter')
-  const calls = { select: [], audit: [], sessions: [], focus: [] }
+  const calls = { select: [], audit: [], sessions: [], focus: [], requests: [], views: [] }
   let loadCount = 0
   const model = options.model || stubModel()
   const ops = Object.prototype.hasOwnProperty.call(options, 'ops')
@@ -371,6 +373,10 @@ function setup(options = {}) {
       return options.loadOps ? options.loadOps() : Promise.resolve(null)
     },
     onSelectSession: (session) => calls.select.push(session && session.id),
+    onOpenRequests: (session) =>
+      calls.requests.push(session && (session.realSessionId || session.id)),
+    onLoadSessionView: (session) =>
+      calls.views.push(session && (session.realSessionId || session.id)),
     onLocateAudit: (ref) => calls.audit.push(ref),
     onSessions: (sessions) => calls.sessions.push(sessions),
     onFocusAudit: () => calls.focus.push(true)
@@ -491,7 +497,8 @@ test('selecting a session updates the command center, safety and timeline', () =
   assert.match(text(root, '#guardModeBanner'), /仅审计/)
   assert.equal(
     root.querySelector('#guardAttention').children.length,
-    1
+    3,
+    'the global attention list keeps denials and risks from other sessions'
   )
 })
 
@@ -657,4 +664,293 @@ test('the guard center styles cover states, motion and reduced motion', () => {
     'the guard center has its own reduced-motion block'
   )
   assert.match(css, /animation:\s*none !important/)
+})
+
+test('run health shows the real mode and a proportional session track', () => {
+  const { root, center } = setup()
+  center.render(payload())
+  const health = root.querySelector('[data-gc="health"]')
+  assert.ok(health, 'health strip is present')
+  assert.equal(health.dataset.mode, 'audit')
+  assert.match(text(root, '[data-gc="health-mode"]'), /仅审计|Audit/i)
+  const segments = [...root.querySelectorAll('.gc-health__seg')]
+  assert.deepEqual(
+    segments.map((node) => node.dataset.state),
+    ['working', 'waiting', 'done']
+  )
+  assert.match(health.getAttribute('aria-label'), /执行中|working/i)
+})
+
+test('a real selected session can drill into its Requests without inventing an id', () => {
+  const { root, window, center, calls } = setup()
+  center.render(payload())
+  const open = root.querySelector(
+    '.gc-session-actions [data-gc-action="open-requests"]'
+  )
+  assert.ok(open, 'the action is offered for a real session id')
+  click(window, open)
+  assert.deepEqual(calls.requests, ['session-s1'])
+
+  // Attention rows expose the same action and a session locator.
+  const attention = root.querySelector('[data-gc="attention"]')
+  const select = [...attention.querySelectorAll('[data-gc-action="select-session"]')].find(
+    (node) => node.dataset.sessionId === 's1'
+  )
+  assert.ok(select, 'an attention event with a session can be located')
+  click(window, select)
+  assert.deepEqual(calls.select, ['s1'])
+})
+
+test('a session without a real id does not offer Requests', () => {
+  const model = stubModel()
+  model.sessions = [
+    { ...SESSIONS[0], realSessionId: null, meta: { idSource: 'terminalHash' } }
+  ]
+  const { root, center } = setup({ model })
+  center.render(payload())
+  assert.equal(
+    root.querySelector('.gc-session-actions [data-gc-action="open-requests"]'),
+    null
+  )
+})
+
+test('global health counts a deny from a non-selected session and keeps its audit link', () => {
+  const model = stubModel()
+  model.rawTimeline = [
+    ...RAW_TIMELINE,
+    {
+      id: 'deny-other',
+      sessionId: 's2',
+      at: BASE - 1000,
+      phase: 'guard-deny',
+      status: 'denied',
+      label: 'Denied in another session',
+      tool: 'Bash',
+      rule: 'R1',
+      decision: 'deny',
+      terminal: 'term-b'
+    }
+  ]
+  const payloadValue = payload()
+  payloadValue.audit.events = [
+    ...payloadValue.audit.events,
+    {
+      at: BASE - 1000,
+      terminal: 'term-b',
+      agent: 'codex',
+      ws: '/w/orca',
+      tool: 'Bash',
+      rule: 'R1',
+      decision: 'deny',
+      summary: 'denied elsewhere'
+    }
+  ]
+  const { root, window, center, calls } = setup({ model })
+  center.render(payloadValue)
+  const health = root.querySelector('[data-gc="health"]')
+  assert.equal(health.dataset.tone, 'attention')
+  assert.match(text(root, '[data-gc="health-count"]'), /需关注|need attention/i)
+  // The selected session is s1; the other session's denial is still visible.
+  assert.match(text(root, '[data-gc="attention-scope"]'), /全局|global/i)
+  const locate = root.querySelector('[data-gc="attention"] [data-gc-action="locate-audit"]')
+  assert.ok(locate, 'a global denial keeps its audit navigation')
+  click(window, locate)
+  assert.ok(calls.audit.length >= 1)
+})
+
+test('unavailable or partial audit is unknown, never healthy', () => {
+  const empty = stubModel()
+  empty.rawTimeline = []
+  empty.timeline = []
+  const unavailable = payload()
+  unavailable.audit = { available: false, error: 'read failed', events: [] }
+  const first = setup({ model: empty })
+  first.center.render(unavailable)
+  assert.equal(
+    first.root.querySelector('[data-gc="health"]').dataset.tone,
+    'unknown'
+  )
+  assert.match(text(first.root, '[data-gc="health-count"]'), /审计不可用|Audit unavailable/i)
+
+  const partial = payload()
+  partial.audit = {
+    available: true,
+    limit: 1,
+    events: [{ at: BASE, tool: 'Read', decision: 'allow' }]
+  }
+  const second = setup({ model: empty })
+  second.center.render(partial)
+  assert.equal(
+    second.root.querySelector('[data-gc="health"]').dataset.tone,
+    'unknown'
+  )
+  assert.match(text(second.root, '[data-gc="health-count"]'), /上限|limit/i)
+})
+
+test('global health counts every loaded deny/error while the list stays capped', () => {
+  const model = stubModel()
+  model.timeline = []
+  model.rawTimeline = Array.from({ length: 10 }, (_, index) => ({
+    id: `global-deny-${index}`,
+    sessionId: 's1',
+    at: BASE - 10_000 - index,
+    phase: 'guard-deny',
+    status: 'denied',
+    label: `Denied ${index}`,
+    tool: 'Bash',
+    rule: 'R1',
+    decision: 'deny',
+    terminal: 'term-a'
+  }))
+  const { root, center } = setup({ model })
+  center.render(payload())
+  assert.match(text(root, '[data-gc="health-count"]'), /10 项需关注|10 need attention/i)
+  assert.equal(
+    root.querySelector('[data-gc="attention"]').children.length,
+    6,
+    'the visible list keeps its own cap'
+  )
+})
+
+test('raw audit fallback never borrows the selected session id for another session', () => {
+  const model = stubModel()
+  model.timeline = null
+  model.rawTimeline = null
+  const payloadValue = payload()
+  payloadValue.audit.events = [
+    {
+      at: BASE - 1000,
+      terminal: 'term-b',
+      agent: 'codex',
+      ws: '/w/orca',
+      tool: 'Bash',
+      rule: 'R1',
+      decision: 'deny',
+      summary: 'other session'
+    },
+    {
+      at: BASE - 2000,
+      tool: 'Bash',
+      rule: 'R1',
+      decision: 'deny',
+      summary: 'unmapped'
+    }
+  ]
+  const { root, center } = setup({ model })
+  center.render(payloadValue)
+  const attention = root.querySelector('[data-gc="attention"]')
+  const sessionIds = [...attention.querySelectorAll('[data-session-id]')].map(
+    (node) => node.dataset.sessionId
+  )
+  assert.ok(!sessionIds.includes('s1'), 'the selected session is not fabricated')
+  assert.ok(sessionIds.includes('s2'), 'terminal hash links to the real session')
+  assert.equal(
+    attention.querySelectorAll('[data-gc-action="locate-audit"]').length,
+    2,
+    'every audit row keeps an audit link, mapped or not'
+  )
+})
+
+test('a blank attention event falls back to a localized label without the mounted lang helper', () => {
+  const model = stubModel()
+  model.timeline = null
+  model.rawTimeline = [
+    { id: 'blank-error', sessionId: 's1', at: BASE - 5000, status: 'error' }
+  ]
+  const { root, center } = setup({ model, language: 'en' })
+  assert.doesNotThrow(() => center.render(payload()))
+  const attention = root.querySelector('[data-gc="attention"]')
+  assert.match(attention.textContent, /risk/i)
+})
+
+test('the focused session is selected, manual choice sticks, and A -> B -> A reloads A', () => {
+  const model = stubModel()
+  model.sessions = [
+    ...SESSIONS,
+    {
+      id: 'focus-1',
+      realSessionId: 'focus-1',
+      agent: null,
+      title: null,
+      state: null,
+      stateStartedAt: BASE,
+      workspaceId: 'ws-focus',
+      workspaceName: 'orca/fx',
+      terminal: null,
+      requestView: false
+    }
+  ]
+  const focusPayload = () => ({
+    ...payload(),
+    focus: { available: true, sessionId: 'focus-1', workspaceId: 'ws-focus' },
+    sessionView: { sessionId: 'focus-1', available: true, turns: 2 }
+  })
+  const { root, window, center, calls } = setup({ model })
+  center.render(focusPayload())
+  assert.equal(center.getState().selectedId, 'focus-1')
+  assert.deepEqual(calls.views, [], 'the stored view already covers the focused session')
+
+  click(window, root.querySelector('[data-session-id="s2"]'))
+  assert.equal(center.getState().selectedId, 's2')
+  assert.deepEqual(calls.views, ['session-s2'])
+  // A later focus refresh must not steal the manual selection.
+  center.render(focusPayload())
+  assert.equal(center.getState().selectedId, 's2')
+
+  // Stored view is now B; going back to A must request A again.
+  center.render({ ...focusPayload(), sessionView: { sessionId: 's2', available: true, turns: 1 } })
+  click(window, root.querySelector('[data-session-id="s1"]'))
+  assert.equal(center.getState().selectedId, 's1')
+  assert.deepEqual(calls.views, ['session-s2', 'session-s1'])
+})
+
+test('request fallback failures are not Guard risk or exact-event coverage', () => {
+  const model = stubModel()
+  const failing = {
+    ...model,
+    sessions: [
+      {
+        ...SESSIONS[0],
+        requestFallback: true,
+        requestTurns: 2,
+        requestView: true,
+        eventCount: 2,
+        toolCount: 0
+      }
+    ],
+    rawTimeline: [
+      {
+        id: 'request:err',
+        kind: 'request',
+        status: 'error',
+        meta: { source: 'request' },
+        sessionId: 's1',
+        at: BASE - 1000,
+        label: 'claude-sonnet'
+      }
+    ],
+    timeline: []
+  }
+  const { root, center } = setup({ model: failing })
+  const view = payload()
+  view.audit.events = []
+  center.render(view)
+  assert.equal(root.querySelector('[data-gc="health"]').dataset.tone, 'clear')
+  assert.match(text(root, '[data-gc="source-state"]'), /请求记录|Request records/i)
+})
+
+test('a failed session-view request shows a request-level retry, not Guard risk', () => {
+  const model = stubModel()
+  model.rawTimeline = []
+  model.timeline = []
+  const { root, center } = setup({ model })
+  const view = payload()
+  view.sessionViewError = 'permission denied'
+  view.sessionViewSessionId = 's1'
+  view.audit.events = []
+  center.render(view)
+  assert.equal(root.querySelector('[data-gc="health"]').dataset.tone, 'clear')
+  assert.match(text(root, '[data-gc="source-state"]'), /不可用|unavailable/i)
+  const retry = root.querySelector('[data-gc-action="load-session-view"]')
+  assert.ok(retry, 'a retry entry is offered for the real session')
 })

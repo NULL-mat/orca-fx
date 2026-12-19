@@ -5736,6 +5736,67 @@ html.light .gc-root {
   }
 }
 
+/* When the run center owns the mode, attention and phase nodes, hide the
+ * empty classic duplicates; the audit block below stays available. */
+.guard-view.is-center-active .guard-classic-rules,
+.guard-view.is-center-active .guard-classic-attention,
+.guard-view.is-center-active .guard-classic-phase {
+  display: none;
+}
+
+/* Guard data-source line: focused session, exact events, or request records. */
+.gc-source-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  margin: 0 0 6px;
+  color: var(--ptv-muted-fg);
+  font-size: 8.5px;
+}
+
+.gc-source-chip {
+  padding: 1px 6px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  color: var(--ptv-fg);
+  font-family: var(--ptv-mono);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.gc-source-chip.is-muted {
+  color: var(--ptv-muted-fg);
+  border-style: dashed;
+}
+
+.gc-source-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ptv-muted-fg);
+  text-overflow: ellipsis;
+}
+
+.gc-node[data-kind="request"] .gc-node__box {
+  fill: color-mix(in srgb, var(--ptv-accent) 8%, var(--ptv-card));
+  stroke: color-mix(in srgb, var(--ptv-accent) 42%, var(--ptv-border));
+  stroke-dasharray: 4 3;
+}
+
+@media (max-width: 560px) {
+  .gc-source-note {
+    flex-basis: 100%;
+  }
+
+  /* A recent request slice still needs vertical room in a narrow sidebar. */
+  .gc-command .gc-canvas {
+    aspect-ratio: auto;
+    block-size: clamp(240px, 58vh, 420px);
+    max-block-size: none;
+  }
+}
+
 /* ==========================================================================
    Design system v2 — layered surfaces, restrained accents, refined controls.
 
@@ -9614,15 +9675,23 @@ input[type="color"] {
 
 .status-preview__toolbar .pill-group {
   flex: 1 1 auto;
+  order: 1;
+}
+
+#uiStatusFxState {
+  flex: 1 1 100%;
+  order: 2;
 }
 
 .status-preview__pause,
 .status-preview__reset {
   flex: none;
+  order: 1;
 }
 
 .status-preview__hint {
   flex: 1 1 100%;
+  order: 3;
   color: var(--ptv-muted-fg);
   font-size: var(--ptv-text-2xs);
 }
@@ -9695,32 +9764,6 @@ input[type="color"] {
   white-space: nowrap;
 }
 
-.status-style-groups {
-  display: grid;
-  gap: 8px;
-}
-
-.status-style-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.status-style-group__label {
-  flex: 0 0 auto;
-  min-width: 34px;
-  color: var(--ptv-muted-fg);
-  font-size: var(--ptv-text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.status-style-group .pill-group {
-  flex: 1 1 auto;
-}
-
 .status-color-row {
   display: flex;
   flex-wrap: wrap;
@@ -9746,9 +9789,282 @@ input[type="color"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .status-style-group {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
+}
+
+/* ---- focused Requests scope and first-screen shortcuts ------------------ */
+
+.scope-bar__head {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ptv-space-2) var(--ptv-space-3);
+  min-width: 0;
+}
+
+.scope-session {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--ptv-accent) 38%, var(--ptv-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ptv-accent) 10%, var(--ptv-card));
+  color: var(--ptv-fg);
+  font-size: var(--ptv-text-2xs);
+}
+
+.scope-session[hidden] {
+  display: none;
+}
+
+.scope-session__key {
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.scope-session__name {
+  overflow: hidden;
+  max-inline-size: 22ch;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope-session__clear {
+  min-height: 20px;
+  padding: 1px 7px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ptv-muted-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.scope-session__clear:hover,
+.scope-session__clear:focus-visible {
+  border-color: var(--ptv-border-strong);
+  color: var(--ptv-fg);
+}
+
+.scope-session__clear:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+.requests-status {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+  font-size: var(--ptv-text-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.requests-status[data-state="loading"] {
+  color: var(--ptv-accent);
+}
+
+.requests-status[data-state="error"] {
+  color: var(--ptv-danger);
+}
+
+.effects-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--ptv-space-3);
+}
+
+.effects-quick__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--ptv-border) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ptv-card) 78%, transparent);
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color var(--ptv-transition),
+    color var(--ptv-transition),
+    background-color var(--ptv-transition);
+}
+
+.effects-quick__link:hover {
+  border-color: var(--ptv-border-strong);
+  color: var(--ptv-fg);
+}
+
+.effects-quick__link:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+  color: var(--ptv-fg);
+}
+
+@media (max-width: 520px) {
+  .requests-status {
+    flex-basis: 100%;
+    margin-left: 0;
+    white-space: normal;
   }
+
+  .scope-context {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+}
+
+/* ---- Guard run-health and session drill-down --------------------------- */
+
+.gc-health {
+  display: flex;
+  flex: 1 1 240px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ptv-card) 82%, var(--ptv-bg));
+}
+
+.gc-health__label {
+  color: var(--ptv-muted-fg);
+  font-family: var(--ptv-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.gc-health__mode {
+  padding: 0 5px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  color: var(--ptv-fg);
+  font-size: 8.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.gc-health[data-mode="enforce"] .gc-health__mode {
+  border-color: color-mix(in srgb, var(--gc-danger) 48%, var(--ptv-border));
+  color: var(--gc-danger);
+}
+
+.gc-health[data-mode="audit"] .gc-health__mode {
+  border-color: color-mix(in srgb, var(--gc-waiting) 48%, var(--ptv-border));
+  color: var(--gc-waiting);
+}
+
+.gc-health[data-mode="off"] .gc-health__mode {
+  color: var(--ptv-muted-fg);
+}
+
+.gc-health__count {
+  color: var(--ptv-muted-fg);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.gc-health[data-tone="attention"] .gc-health__count {
+  color: var(--gc-waiting);
+  font-weight: 650;
+}
+
+.gc-health[data-tone="clear"] .gc-health__count {
+  color: var(--gc-done);
+}
+
+.gc-health__track {
+  display: flex;
+  flex: 1 1 90px;
+  min-inline-size: 70px;
+  block-size: 6px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ptv-border) 70%, transparent);
+  border-radius: 999px;
+  background: var(--ptv-muted);
+}
+
+.gc-health__seg {
+  min-inline-size: 4px;
+  block-size: 100%;
+  background: var(--gc-idle);
+}
+
+.gc-health__seg[data-state="working"] {
+  background: var(--gc-working);
+}
+
+.gc-health__seg[data-state="waiting"] {
+  background: var(--gc-waiting);
+}
+
+.gc-health__seg[data-state="blocked"],
+.gc-health__seg[data-state="error"] {
+  background: var(--gc-danger);
+}
+
+.gc-health__seg[data-state="done"] {
+  background: var(--gc-done);
+}
+
+.gc-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ptv-border);
+}
+
+.gc-session-actions:empty {
+  display: none;
+}
+
+.gc-session-actions__summary {
+  flex: 1 1 120px;
+  overflow: hidden;
+  color: var(--ptv-muted-fg);
+  font-size: 8.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gc-link:focus-visible,
+.gc-toggle:focus-visible,
+.gc-metric:focus-visible,
+.gc-step:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+/* When the run center owns the mode, attention and phase nodes, hide the
+ * empty classic duplicates; the audit block below stays available. */
+@media (max-width: 560px) {
+  .gc-health {
+    flex-basis: 100%;
+  }
+
+  .gc-health__track {
+    flex-basis: 100%;
+  }
+}
+
+.gc-health[data-tone="unknown"] .gc-health__count {
+  color: var(--ptv-muted-fg);
+  font-weight: 600;
 }

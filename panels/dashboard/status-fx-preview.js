@@ -49,9 +49,8 @@
       container.append(button)
       var fx = mountSafe(canvasHost, {
         // Mirrors the reference gallery: one top band, 2.8px thick, 85%
-        // brightness. Previewing at the user's live brightness made the
-        // thumbnails dimmer and the "both" position drew a second line that
-        // the reference gallery never shows.
+        // brightness. Thumbnails run at 60fps so the motion gallery stays
+        // smooth regardless of the user's live frame cap.
         mode: 'uniform',
         style: key,
         state: 'working',
@@ -62,7 +61,7 @@
         density: 1,
         trail: 1,
         glow: 0.6,
-        fps: 45,
+        fps: 60,
         preview: true,
         animated: true
       })

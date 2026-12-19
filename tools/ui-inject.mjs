@@ -80,6 +80,12 @@ import {
   statusFxSettings
 } from './status-fx-options.mjs'
 import {
+  ACTIVE_CHAT_PROBE,
+  focusKey,
+  normalizeProbeResult,
+  writeActiveChatFocus
+} from './active-chat-bridge.mjs'
+import {
   buildCaretGlowDisposeSource,
   buildCaretGlowSource,
   caretGlowConfigFromUi,
@@ -316,6 +322,12 @@ const CONFIG_PATH = join(DATA_DIR, 'ui-config.json')
 const STATUS_PATH = join(DATA_DIR, 'ui-status.json')
 /** Written by the worker when the active agent changes; not polled, watched. */
 const LIVE_PATH = join(DATA_DIR, 'ui-live.json')
+/**
+ * Which chat is in front, read-only. Only a session id, workspace id and
+ * timestamp are written; see tools/active-chat-bridge.mjs. The worker exposes
+ * it to the panel, which never treats it as a guess when it is missing.
+ */
+const FOCUS_PATH = join(DATA_DIR, 'ui-focus.json')
 const PORT_PATH = join(USER_DATA_DIR, 'DevToolsActivePort')
 const LOCK_PATH = join(DATA_DIR, 'ui-inject.lock')
 const RELAUNCH_PATH = join(DATA_DIR, 'ui-relaunch.json')
@@ -1869,10 +1881,22 @@ export const AGENT_TINT_SOURCE = `(() => {
     }
   };
 
+  // Per-document identity, not a storage check: several renderers can share
+  // one origin's localStorage, and each still needs its own tint applied.
+  const identity = (value) => value ? JSON.stringify({
+    agent: value.agent ?? null,
+    label: value.label ?? null,
+    accent: value.accent ?? null,
+    accentLight: value.accentLight ?? null,
+    soft: value.soft ?? null,
+    softLight: value.softLight ?? null
+  }) : null;
+
   const clear = () => {
     delete root.dataset.powertoolsAgent;
     delete root.dataset.powertoolsAgentTone;
     for (const key of VARS) root.style.removeProperty(key);
+    window.__powertoolsAgentIdentityApplied = null;
   };
 
   const lightTheme = () => {
@@ -1904,6 +1928,7 @@ export const AGENT_TINT_SOURCE = `(() => {
       '--pt-agent-accent-soft',
       light ? live.softLight || live.soft : live.soft
     );
+    window.__powertoolsAgentIdentityApplied = identity(live);
   };
 
   if (window.__powertoolsAgentTint) {
@@ -2073,6 +2098,32 @@ export function buildDiagnosticsSource() {
   })()`
 }
 
+/** The stored identity payload and the fields that actually change the tint. */
+function agentPayloadFrom(live) {
+  if (!live || !live.agent) return null
+  return {
+    agent: live.agent,
+    label: live.label ?? live.agent,
+    accent: live.accent ?? null,
+    accentLight: live.accentLight ?? live.accent ?? null,
+    soft: live.soft ?? null,
+    softLight: live.softLight ?? live.soft ?? null,
+    updatedAt: live.updatedAt ?? null
+  }
+}
+
+function agentIdentityFor(payload) {
+  if (!payload) return null
+  return JSON.stringify({
+    agent: payload.agent ?? null,
+    label: payload.label ?? null,
+    accent: payload.accent ?? null,
+    accentLight: payload.accentLight ?? null,
+    soft: payload.soft ?? null,
+    softLight: payload.softLight ?? null
+  })
+}
+
 export function buildSource(config, live = readLive()) {
   if (!enabled(config)) {
     return `(() => {
@@ -2179,22 +2230,14 @@ export function buildSource(config, live = readLive()) {
   const statusFxSource = statusFxActive
     ? buildStatusFxSource(statusFx, statusFxLive(live))
     : buildStatusFxDisposeSource()
-  const statusEffect = statusFx.statusEnabled ? statusFx.effect : 'off'
+  // The bottom status bar no longer carries the status hint effect; keep the
+  // legacy pseudo-element off while the canvas engine drives session labels.
+  const statusEffect = 'off'
   const metalConfig = metalRuntimeApi.normalizeConfig(config.metal)
   const metalMaterial = metalRuntimeApi.getMaterial(metalConfig.material)
   const metalRuntime = METAL_RUNTIME_SOURCE
   const metalFxRuntime = METAL_FX_RUNTIME_SOURCE
-  const agentPayload = live?.agent
-    ? {
-        agent: live.agent,
-        label: live.label ?? live.agent,
-        accent: live.accent ?? null,
-        accentLight: live.accentLight ?? live.accent ?? null,
-        soft: live.soft ?? null,
-        softLight: live.softLight ?? live.soft ?? null,
-        updatedAt: live.updatedAt ?? null
-      }
-    : null
+  const agentPayload = agentPayloadFrom(live)
   const vars = {
     '--pt-compact-font-size': `${config.compactFontSize}px`,
     '--pt-compact-line-height': String(config.compactLineHeight),
@@ -2366,6 +2409,92 @@ export function buildSource(config, live = readLive()) {
   ${quietBackgroundSource}`
 }
 
+/**
+ * The live-only companion to buildSource. `ui-live.json` changes on every
+ * status sample and agent switch; the CSS, attributes, CSS variables and the
+ * other effect runtimes are config-derived and must not be rewritten for that.
+ *
+ * This source touches only the two live consumers: the status canvas runtime
+ * and the agent tint. It compares stored payloads in the page, so a client
+ * that already has the same value (including a bootstrap-restored document)
+ * does no write. A missing runtime returns false so the caller can run the
+ * full source and rebuild whatever was lost. Returns true when no effect is
+ * enabled, matching the config-removal path owned by buildSource.
+ */
+export function buildLiveUpdateSource(config, live = readLive()) {
+  if (!enabled(config)) return ';(() => true)()'
+  const statusFx = statusFxSettings(config)
+  const statusActive = statusFx.statusEnabled || statusFx.sidebarEnabled
+  const statusLive = statusFxLive(live)
+  const agentPayload = agentPayloadFrom(live)
+  const agentRaw = agentPayload ? JSON.stringify(agentPayload) : ''
+  const agentIdentity = agentIdentityFor(agentPayload)
+  const statusRaw = statusActive ? JSON.stringify({ settings: statusFx, live: statusLive }) : ''
+  return `;(() => {
+    const AGENT_IDENTITY = ${JSON.stringify(agentIdentity)}
+    const AGENT_RAW = ${JSON.stringify(agentRaw)}
+    const STATUS_ACTIVE = ${statusActive ? 'true' : 'false'}
+    const STATUS_SETTINGS = ${JSON.stringify(statusFx)}
+    const STATUS_LIVE = ${JSON.stringify(statusLive)}
+    const STATUS_RAW = ${JSON.stringify(statusRaw)}
+    const tint = window.__powertoolsAgentTint
+    const fx = window.__powertoolsStatusFx
+    const root = document.documentElement
+    // The stylesheet is the installation marker: localStorage can survive a
+    // document that lost the injected nodes, and the live pass must not pretend
+    // a tint or canvas alone means the page is fully installed.
+    if (!document.getElementById('powertools-ui-style') || root.dataset.powertoolsUi !== 'on') return false
+    const identity = (value) => value ? JSON.stringify({
+      agent: value.agent ?? null,
+      label: value.label ?? null,
+      accent: value.accent ?? null,
+      accentLight: value.accentLight ?? null,
+      soft: value.soft ?? null,
+      softLight: value.softLight ?? null
+    }) : null
+    let current = null
+    let currentRaw = null
+    try {
+      currentRaw = localStorage.getItem('powertools-agent')
+      current = JSON.parse(currentRaw || 'null')
+    } catch {}
+    const currentIdentity = identity(current)
+    if ((AGENT_IDENTITY || currentIdentity) && (!tint || typeof tint.apply !== 'function')) return false
+    if (STATUS_ACTIVE && (!fx || typeof fx.apply !== 'function')) return false
+    let ok = true
+    // Persistence is deduplicated through localStorage, independently of the
+    // per-document runtime work below.
+    if (currentRaw !== (AGENT_RAW || null)) {
+      try {
+        if (AGENT_RAW) localStorage.setItem('powertools-agent', AGENT_RAW)
+        else localStorage.removeItem('powertools-agent')
+      } catch {}
+    }
+    // The applied identity is a per-document marker: two renderers share one
+    // localStorage, so a storage comparison cannot tell whether this document
+    // already repainted its tint.
+    const appliedIdentity = window.__powertoolsAgentIdentityApplied ?? null
+    if (appliedIdentity !== AGENT_IDENTITY && (AGENT_IDENTITY || appliedIdentity)) {
+      try {
+        tint.apply()
+        window.__powertoolsAgentIdentityApplied = AGENT_IDENTITY
+      } catch { ok = false }
+    }
+    if (STATUS_ACTIVE) {
+      let needsWrite = true
+      try { needsWrite = localStorage.getItem('powertools-status-fx') !== STATUS_RAW } catch {}
+      if (needsWrite) {
+        try { localStorage.setItem('powertools-status-fx', STATUS_RAW) } catch {}
+      }
+      // The status runtime owns its own per-document live signature, so an
+      // identical apply is a no-op there while every renderer still receives
+      // the new sample.
+      try { fx.apply(STATUS_SETTINGS, STATUS_LIVE) } catch { ok = false }
+    }
+    return ok
+  })()`
+}
+
 function evaluateValue(response) {
   if (!response || typeof response !== 'object') return undefined
   const remote = response.result
@@ -2399,7 +2528,7 @@ async function applyToClient(client, config, live = readLive()) {
   }
 }
 
-async function connectAll(port, config, { onClientClosed = null } = {}) {
+async function connectAll(port, config, { live = readLive(), onClientClosed = null } = {}) {
   const pages = await listPages(port)
   const clients = []
   let selectors = null
@@ -2410,7 +2539,7 @@ async function connectAll(port, config, { onClientClosed = null } = {}) {
       })
       try {
         await client.open()
-        const diagnostics = await applyToClient(client, config)
+        const diagnostics = await applyToClient(client, config, live)
         if (!selectors && diagnostics) selectors = diagnostics
         clients.push(client)
       } catch (error) {
@@ -2669,11 +2798,27 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   let currentPort = null
   let lastSelectors = null
   let lastLiveKey = null
+  let lastFocusKey = null
+  let lastFocusWriteAt = 0
+  let lastFocusErrorAt = 0
   let stopping = false
   let lastAutoRestart = 0
   let lastRelaunch = 0
   let lastFailureAt = 0
   let lastFailureMessage = ''
+  // Config and live applications both read their inputs and then await CDP.
+  // Run them one at a time so a live-only pass can never write settings from
+  // before a config change, and a later config pass can never be overtaken by
+  // an older live payload.
+  let applyChain = Promise.resolve()
+  const enqueueApply = (task) => {
+    const run = applyChain.then(task, task)
+    applyChain = run.then(
+      () => {},
+      () => {}
+    )
+    return run
+  }
   // The worker never launches or kills Orca except through maybeAutoRelaunch,
   // which is limited to a cold start and a single attempt.
   const canRestart = !IS_WORKER && (restart || autoRestart)
@@ -2702,10 +2847,72 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     )
   }
 
+  /**
+   * Ask each renderer which agent tab is focused. The main window answers;
+   * plugin frames answer `no-active-tab`, so the first real session wins.
+   * Nothing is inferred when no tab reports one.
+   */
+  const probeFocus = async (list) => {
+    const rank = {
+      'active-tab': 0,
+      'ambiguous-active-tab': 1,
+      'not-agent-tab': 2,
+      'no-active-tab': 3,
+      'probe-failed': 4
+    }
+    let fallback = null
+    for (const client of list.slice()) {
+      if (client.closed) continue
+      try {
+        const response = await client.send('Runtime.evaluate', {
+          expression: ACTIVE_CHAT_PROBE,
+          returnByValue: true
+        })
+        const probe = normalizeProbeResult(evaluateValue(response))
+        if (probe.sessionId) return probe
+        // Plugin frames answer `no-active-tab`; keep the most informative
+        // answer (the main window may report ambiguity or a non-agent tab).
+        if (!fallback || (rank[probe.reason] ?? 5) < (rank[fallback.reason] ?? 5)) {
+          fallback = probe
+        }
+      } catch {
+        // A navigation can close the execution context; retry next tick.
+      }
+    }
+    return fallback
+  }
+
+  /**
+   * Publish the focus file when the focused tab changes, plus a slow
+   * heartbeat so the worker can tell a live bridge from a stale file.
+   */
+  const persistFocus = (probe) => {
+    if (!probe) return
+    const now = Date.now()
+    const key = focusKey(probe)
+    if (key === lastFocusKey && now - lastFocusWriteAt < 20_000) return
+    try {
+      writeActiveChatFocus(FOCUS_PATH, probe, now)
+      lastFocusKey = key
+      lastFocusWriteAt = now
+    } catch (error) {
+      if (now - lastFocusErrorAt > 60_000) {
+        lastFocusErrorAt = now
+        log(
+          '写入当前聊天焦点失败：',
+          error instanceof Error ? error.message : String(error)
+        )
+      }
+    }
+  }
+
   const openPort = async (port) => {
     let result
+    const config = readConfig()
+    const live = readLive()
     try {
-      result = await connectAll(port, readConfig(), {
+      result = await connectAll(port, config, {
+        live,
         onClientClosed: scheduleReconnect
       })
     } catch (error) {
@@ -2723,7 +2930,7 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     }
     clients = result.clients
     lastSelectors = result.selectors
-    lastLiveKey = JSON.stringify(readLive())
+    lastLiveKey = JSON.stringify(live)
     currentPort = port
     writeConnectedStatus()
     log(`已连接 ${clients.length} 个渲染目标（端口 ${port}）`)
@@ -2877,84 +3084,110 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
   )
   await reconnect()
 
-  const watcher = watchFile(CONFIG_PATH, { interval: 800 }, async () => {
-    if (stopping) return
-    const next = readConfig()
-    log('配置已变化，重新注入')
-    if (clients.length === 0) {
-      await reconnect()
-      return
-    }
-    const activeClients = clients
-    let needReconnect = false
-    for (const client of activeClients) {
-      if (client.closed || clients !== activeClients) {
-        needReconnect = true
-        break
+  const watcher = watchFile(CONFIG_PATH, { interval: 800 }, () => {
+    void enqueueApply(async () => {
+      if (stopping) return
+      const next = readConfig()
+      log('配置已变化，重新注入')
+      if (clients.length === 0) {
+        await reconnect()
+        return
       }
-      try {
-        const diagnostics = await applyToClient(client, next)
-        if (diagnostics) lastSelectors = diagnostics
-      } catch (error) {
-        log(`注入失败：${error instanceof Error ? error.message : String(error)}`)
-        needReconnect = true
-        break
+      const activeClients = clients
+      let needReconnect = false
+      for (const client of activeClients) {
+        if (client.closed || clients !== activeClients) {
+          needReconnect = true
+          break
+        }
+        try {
+          const diagnostics = await applyToClient(client, next)
+          if (diagnostics) lastSelectors = diagnostics
+        } catch (error) {
+          log(`注入失败：${error instanceof Error ? error.message : String(error)}`)
+          needReconnect = true
+          break
+        }
       }
-    }
-    if (needReconnect) {
-      // A concurrent reconnect already replaced the clients; reconnect only
-      // when the old set is still the active one.
-      if (clients === activeClients || clients.length === 0) await reconnect()
-      return
-    }
-    if (clients !== activeClients || clients.length === 0) return
-    writeConnectedStatus()
+      if (needReconnect) {
+        // A concurrent reconnect already replaced the clients; reconnect only
+        // when the old set is still the active one.
+        if (clients === activeClients || clients.length === 0) await reconnect()
+        return
+      }
+      if (clients !== activeClients || clients.length === 0) return
+      writeConnectedStatus()
+    }).catch((error) => {
+      log(`配置注入失败：${error instanceof Error ? error.message : String(error)}`)
+    })
   })
 
   /*
-   * The worker writes ui-live.json when the active agent changes. Coalesce
-   * watchFile bursts so a status change causes one re-apply, not several.
+   * The worker writes ui-live.json when the active agent or a status sample
+   * changes. Coalesce watchFile bursts and send only the live-dependent
+   * payload: the status canvas runtime and the agent tint. The full stylesheet,
+   * attributes, CSS variables and other effect runtimes stay owned by the
+   * config path.
    */
   let liveTimer = null
-  const applyLive = async () => {
-    if (stopping) return
-    const live = readLive()
-    const liveKey = JSON.stringify(live)
-    const config = readConfig()
-    if (clients.length > 0 && liveKey === lastLiveKey) return
-    log(
-      live.agent
-        ? `活动 Agent 变化，应用身份色：${live.label ?? live.agent}`
-        : '没有活动 Agent，移除身份色'
-    )
-    if (clients.length === 0) {
-      await reconnect()
-      return
-    }
-    const activeClients = clients
-    let needReconnect = false
-    for (const client of activeClients) {
-      if (client.closed || clients !== activeClients) {
-        needReconnect = true
-        break
+  const applyLive = async () =>
+    enqueueApply(async () => {
+      if (stopping) return
+      const live = readLive()
+      const liveKey = JSON.stringify(live)
+      const config = readConfig()
+      if (clients.length > 0 && liveKey === lastLiveKey) return
+      log(
+        live.agent
+          ? `活动 Agent 变化，应用身份色：${live.label ?? live.agent}`
+          : '没有活动 Agent，移除身份色'
+      )
+      if (clients.length === 0) {
+        await reconnect()
+        return
       }
-      try {
-        const diagnostics = await applyToClient(client, config, live)
-        if (diagnostics) lastSelectors = diagnostics
-      } catch (error) {
-        log(`身份色注入失败：${error instanceof Error ? error.message : String(error)}`)
-        needReconnect = true
-        break
+      if (!enabled(config)) {
+        // Config removal owns the teardown; a live sample alone must not
+        // rebuild the full stylesheet or its runtimes.
+        lastLiveKey = liveKey
+        return
       }
-    }
-    if (needReconnect) {
-      if (clients === activeClients || clients.length === 0) await reconnect()
-      return
-    }
-    if (clients !== activeClients || clients.length === 0) return
-    lastLiveKey = liveKey
-    writeConnectedStatus()
-  }
+      const source = buildLiveUpdateSource(config, live)
+      const activeClients = clients
+      let needReconnect = false
+      for (const client of activeClients) {
+        if (client.closed || clients !== activeClients) {
+          needReconnect = true
+          break
+        }
+        try {
+          const response = await client.send('Runtime.evaluate', {
+            expression: source,
+            returnByValue: true
+          })
+          if (evaluateValue(response) !== true) {
+            // The live consumers (or their document) are missing. Fall back to
+            // the full source, which rebuilds every runtime and restores the
+            // stored payloads.
+            const diagnostics = await applyToClient(client, config, live)
+            if (diagnostics) lastSelectors = diagnostics
+          }
+        } catch (error) {
+          log(`身份色注入失败：${error instanceof Error ? error.message : String(error)}`)
+          needReconnect = true
+          break
+        }
+      }
+      if (needReconnect) {
+        if (clients === activeClients || clients.length === 0) await reconnect()
+        return
+      }
+      if (clients !== activeClients || clients.length === 0) return
+      lastLiveKey = liveKey
+      writeConnectedStatus()
+    }).catch((error) => {
+      log(`身份色注入失败：${error instanceof Error ? error.message : String(error)}`)
+    })
   const liveWatcher = watchFile(LIVE_PATH, { interval: 800 }, () => {
     if (liveTimer !== null) return
     liveTimer = setTimeout(() => {
@@ -2991,6 +3224,11 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       return
     }
 
+    // The focus file is independent of the visual effects: the Requests view
+    // still needs to know which chat is in front when every effect is off.
+    const focus = await probeFocus(clients)
+    if (!stopping) persistFocus(focus)
+
     // A renderer reload removes the injected <style> but keeps localStorage.
     // Re-apply when that happens; an explicit --remove clears both, so this
     // never fights the user's rollback.
@@ -3011,7 +3249,7 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
             ((state.style === false && state.stored === true) ||
               (state.bubbleSkin && state.bubbleSkin !== 'off' && state.bubbleEngine !== true))
           ) {
-            await applyToClient(client, config)
+            await enqueueApply(() => applyToClient(client, readConfig(), readLive()))
             log(
               state.style === false
                 ? '检测到注入样式丢失，已重新注入'

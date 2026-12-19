@@ -26,21 +26,10 @@ export const STATUS_FX_MOTIFS = [
 export const STATUS_FX_EXTRAS = ['static', 'activity', 'history']
 export const STATUS_FX_STYLES = [...STATUS_FX_MOTIFS, ...STATUS_FX_EXTRAS]
 export const STATUS_FX_POSITIONS = ['top', 'bottom', 'both', 'local', 'dots', 'wave']
-export const STATUS_FX_STATES = [
-  'working',
-  'thinking',
-  'tool',
-  'waiting',
-  'approval',
-  'completed',
-  'failed',
-  'idle'
-]
+export const STATUS_FX_STATES = ['working', 'waiting', 'approval', 'completed', 'failed', 'idle']
 
 export const STATUS_FX_STATE_INFO = {
   working: { color: '#78aaff', style: 'particle' },
-  thinking: { color: '#b69aff', style: 'pulse' },
-  tool: { color: '#66dbe8', style: 'digital' },
   waiting: { color: '#e6bd71', style: 'pixel' },
   approval: { color: '#ffb657', style: 'pulse' },
   completed: { color: '#65d6a1', style: 'soft' },
@@ -50,8 +39,6 @@ export const STATUS_FX_STATE_INFO = {
 
 export const STATUS_FX_DEFAULT_MAPPING = {
   working: { style: 'particle' },
-  thinking: { style: 'pulse' },
-  tool: { style: 'digital' },
   waiting: { style: 'pixel' },
   approval: { style: 'pulse' },
   completed: { style: 'soft' },
@@ -63,23 +50,32 @@ export const STATUS_FX_DEFAULT_MAPPING = {
 export const STATUS_FX_STATUS_MAP = {
   working: 'working',
   monitoring: 'working',
-  thinking: 'thinking',
-  tool: 'tool',
-  tooling: 'tool',
+  // Orca has no separate thinking/tool status; both are active work phases.
+  thinking: 'working',
+  tool: 'working',
+  tooling: 'working',
   waiting: 'waiting',
   permission: 'approval',
   approval: 'approval',
+  needs: 'approval',
   blocked: 'approval',
   'guard-deny': 'approval',
   done: 'completed',
   completed: 'completed',
   unread: 'completed',
+  success: 'completed',
   failed: 'failed',
+  failure: 'failed',
   error: 'failed',
   interrupted: 'failed',
+  interruption: 'failed',
   unconfirmed: 'failed',
   idle: 'idle',
   inactive: 'idle',
+  cancellation: 'idle',
+  canceled: 'idle',
+  cancelled: 'idle',
+  superseded: 'idle',
   '': 'idle'
 }
 

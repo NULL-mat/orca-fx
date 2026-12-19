@@ -1,5 +1,6 @@
 import { assert, test } from 'orca/testing'
 import {
+  buildSessionView,
   buildSnapshot,
   detectCompactions,
   mergeProviderTurns,
@@ -349,4 +350,75 @@ test('summarizes sessions and workspaces from merged turns', () => {
   ])
   assert.equal(summary.sessions, 3)
   assert.equal(summary.workspaceCount, 2)
+})
+
+test('scopes to a session before the request limit so a busy background chat cannot hide it', () => {
+  const background = Array.from({ length: 205 }, (_, index) =>
+    turn(`background-${index}`, {
+      sessionId: 'background',
+      startedAt: 10_000 + index,
+      completedAt: 10_000 + index
+    })
+  )
+  const foreground = [
+    turn('foreground-old', { sessionId: 'foreground', startedAt: 1, completedAt: 1 }),
+    turn('foreground-new', { sessionId: 'foreground', startedAt: 2, completedAt: 2 })
+  ]
+  const busy: Dataset = {
+    available: true,
+    dbPath: 'test.db',
+    generatedAt: 0,
+    sessions: 2,
+    items: 207,
+    workspaceCount: 1,
+    turns: [...background, ...foreground]
+  }
+
+  const unfiltered = buildSnapshot(busy, { range: 'all', limit: 200 })
+  assert.equal(unfiltered.requests.length, 200)
+  assert.equal(
+    unfiltered.requests.some((row) => row.sessionId === 'foreground'),
+    false,
+    'the foreground session is outside the newest 200 rows'
+  )
+
+  const scoped = buildSnapshot(busy, { range: 'all', sessionId: 'foreground', limit: 200 })
+  assert.deepEqual(
+    scoped.requests.map((row) => row.id),
+    ['foreground-new', 'foreground-old']
+  )
+  assert.equal(scoped.turns, 2)
+  assert.equal(scoped.sessions, 1)
+})
+
+test('session view returns bounded real turns without the global report', () => {
+  const turns = [
+    turn('a1', { sessionId: 's1', startedAt: 1000, completedAt: 2000 }),
+    turn('a2', { sessionId: 's1', startedAt: 3000, completedAt: 4000 }),
+    turn('b1', { sessionId: 's2', startedAt: 5000, completedAt: 6000 })
+  ]
+  const dataset: Dataset = {
+    available: true,
+    dbPath: 'test.db',
+    generatedAt: 0,
+    sessions: 2,
+    items: turns.length,
+    workspaceCount: 1,
+    turns
+  }
+  const view = buildSessionView(dataset, 's1', 1)
+  assert.equal(view.available, true)
+  assert.equal(view.sessionId, 's1')
+  assert.equal(view.turns, 2)
+  assert.deepEqual(view.requests.map((row) => row.id), ['a2'])
+  assert.equal(view.firstAt, 1000)
+  assert.equal(view.lastAt, 4000)
+  assert.deepEqual(view.models, ['gpt-6.2-sol'])
+  assert.ok(!('dbPath' in view), 'the Guard response does not carry the local path')
+
+  const empty = buildSessionView(dataset, 'missing', 5)
+  assert.equal(empty.available, true)
+  assert.equal(empty.turns, 0)
+  assert.deepEqual(empty.requests, [])
+  assert.equal(buildSessionView(dataset, '', 5).available, false)
 })

@@ -384,6 +384,53 @@
     }
   }
 
+  /** The injector's explicit focused session; never an activity guess. */
+  function normalizeFocus(input) {
+    var record = asRecord(input)
+    if (!record || record.available !== true) return null
+    var sessionId = text(record.sessionId)
+    if (!sessionId) return null
+    return {
+      sessionId: sessionId,
+      workspaceId: text(record.workspaceId),
+      at: finite(record.at)
+    }
+  }
+
+  /**
+   * A bounded request-turn view for one session. Request rows are real usage
+   * records, not tool calls; they are only used when no exact linked event
+   * exists for the session.
+   */
+  function normalizeSessionView(input) {
+    var record = asRecord(input)
+    if (!record) return null
+    var sessionId = text(record.sessionId)
+    if (!sessionId) return null
+    var workspaces = []
+    var rawWorkspaces = asArray(record.workspaces)
+    for (var index = 0; index < rawWorkspaces.length; index += 1) {
+      var entry = asRecord(rawWorkspaces[index])
+      var id = entry ? text(entry.id) : null
+      if (!id) continue
+      workspaces.push({ id: id, name: text(entry.name) || id })
+    }
+    return {
+      sessionId: sessionId,
+      available: record.available === true,
+      reason: text(record.reason),
+      turns: nonNegative(record.turns) || 0,
+      requests: asArray(record.requests).filter(asRecord).slice(0, 200),
+      firstAt: finite(record.firstAt),
+      lastAt: finite(record.lastAt),
+      models: asArray(record.models).map(text).filter(Boolean),
+      workspaces: workspaces,
+      truncated: record.truncated === true,
+      loadedTurns: nonNegative(record.loadedTurns),
+      turnLimit: nonNegative(record.turnLimit)
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Journal events. The worker never sends payload text; only these safe
   // fields are copied into the model.
@@ -568,7 +615,8 @@
         realSessionId: realSessionId,
         terminalId: terminalId,
         terminalHash: terminalHash,
-        idSource: realSessionId ? 'sessionId' : terminalHash ? 'terminalHash' : 'index'
+        idSource: realSessionId ? 'sessionId' : terminalHash ? 'terminalHash' : 'index',
+        stateKnown: entry.state != null
       }
     }
     // Internal only: keeps the public session objects free of event arrays.
@@ -579,6 +627,186 @@
       configurable: true
     })
     return session
+  }
+
+  /**
+   * The focused session may not appear in `agents.list` at all (structured
+   * pane, background handoff, done chat). Add it as a real session root so the
+   * Guard center can select and describe it; no agent, title or state is
+   * invented.
+   */
+  function ensureFocusSession(sessions, focus, view) {
+    if (!focus) return null
+    var match = null
+    for (var index = 0; index < sessions.length; index += 1) {
+      var session = sessions[index]
+      if (
+        session.realSessionId === focus.sessionId ||
+        session.id === focus.sessionId
+      ) {
+        match = session
+        break
+      }
+    }
+    if (!match) {
+      var workspaceName = null
+      if (view && view.workspaces && view.workspaces.length) {
+        workspaceName = view.workspaces[0].name
+      }
+      match = createSession(
+        {
+          sessionId: focus.sessionId,
+          terminalId: null,
+          agent: null,
+          title: null,
+          task: null,
+          state: null,
+          stateStartedAt: null,
+          workspaceId: focus.workspaceId,
+          workspaceName: workspaceName
+        },
+        sessions.length
+      )
+      match.meta.source = 'focus'
+      match.meta.idSource = 'focus'
+      sessions.push(match)
+    }
+    match.meta.focus = true
+    match.meta.focusAt = focus.at
+    if (!match.workspaceId && focus.workspaceId) match.workspaceId = focus.workspaceId
+    return match
+  }
+
+  function requestEventStatus(row) {
+    // Request records are usage records, not Guard decisions. A failed request
+    // keeps its real `requestState` in meta but never becomes a Guard risk or
+    // error signal.
+    return text(row.state) === 'running' ? 'working' : 'ok'
+  }
+
+  /**
+   * Turn a session's real request rows into clearly-labelled `request` nodes.
+   * They carry real timestamps, model, token and duration metadata, but never
+   * pretend to be tool calls or tool relationships.
+   */
+  function buildRequestEvents(view, session) {
+    var events = []
+    for (var index = 0; index < view.requests.length; index += 1) {
+      var row = view.requests[index]
+      var at = finite(row.completedAt)
+      if (at === null) at = finite(row.startedAt)
+      var model = text(row.model)
+      var durationMs = finite(row.durationMs)
+      var totalTokens = nonNegative(row.totalTokens)
+      if (totalTokens === null) {
+        totalTokens =
+          (nonNegative(row.inputTokens) || 0) +
+          (nonNegative(row.cacheReadTokens) || 0) +
+          (nonNegative(row.cacheCreationTokens) || 0) +
+          (nonNegative(row.outputTokens) || 0)
+      }
+      var id = text(row.id) || String(index)
+      events.push({
+        id: 'request:' + session.id + ':' + id,
+        source: 'request',
+        requestId: id,
+        auditKind: null,
+        at: at,
+        decision: null,
+        tool: null,
+        rule: null,
+        summary: null,
+        filePath: null,
+        basename: null,
+        subagent: null,
+        rawSessionId: session.realSessionId,
+        sessionId: session.id,
+        mapping: 'exact',
+        agent: session.agent,
+        workspaceId: text(row.workspaceId) || session.workspaceId,
+        workspaceName: text(row.workspaceName) || session.workspaceName,
+        terminal: session.terminal,
+        durationMs: durationMs,
+        bytes: null,
+        callIdHash: null,
+        phase: null,
+        kind: 'request',
+        label: 'request',
+        detail: null,
+        status: requestEventStatus(row),
+        count: 1,
+        endedAt: at,
+        meta: {
+          source: 'request',
+          requestId: id,
+          model: model,
+          provider: text(row.provider),
+          inputTokens: nonNegative(row.inputTokens),
+          cacheReadTokens: nonNegative(row.cacheReadTokens),
+          outputTokens: nonNegative(row.outputTokens),
+          totalTokens: totalTokens,
+          durationMs: durationMs,
+          tps: finite(row.tps),
+          requestState: text(row.state)
+        }
+      })
+    }
+    return events
+  }
+
+  /**
+   * Attach a bounded request view to its session. Exact linked events always
+   * win; request records are a fallback only when the session has none.
+   */
+  function attachSessionView(sessions, view, events) {
+    if (!view) return events
+    var session = null
+    for (var index = 0; index < sessions.length; index += 1) {
+      if (
+        sessions[index].realSessionId === view.sessionId ||
+        sessions[index].id === view.sessionId
+      ) {
+        session = sessions[index]
+        break
+      }
+    }
+    if (!session) return events
+
+    session.requestTurns = view.turns
+    session.requestFirstAt = view.firstAt
+    session.requestLastAt = view.lastAt
+    session.requestTruncated = view.truncated === true
+    session.requestModels = view.models.slice()
+    session.meta.requestView = true
+    session.meta.requestTurns = view.turns
+    session.meta.requestFirstAt = view.firstAt
+    session.meta.requestLastAt = view.lastAt
+    session.meta.requestTruncated = view.truncated === true
+    if (view.available !== true) {
+      session.requestUnavailable = view.reason || 'request-view-unavailable'
+      session.meta.requestUnavailable = session.requestUnavailable
+      return events
+    }
+    if (!session.workspaceId && view.workspaces.length) {
+      session.workspaceId = view.workspaces[0].id
+      session.workspaceName = view.workspaces[0].name
+    }
+    if (session.events.length > 0) {
+      session.requestFallback = false
+      return events
+    }
+    var requestEvents = buildRequestEvents(view, session)
+    if (!requestEvents.length) {
+      session.requestEmpty = true
+      session.meta.requestEmpty = true
+      return events
+    }
+    session.requestFallback = true
+    session.meta.requestFallback = true
+    for (var eventIndex = 0; eventIndex < requestEvents.length; eventIndex += 1) {
+      session.events.push(requestEvents[eventIndex])
+    }
+    return events.concat(requestEvents).sort(compareAt)
   }
 
   function buildIndexes(sessions) {
@@ -1362,13 +1590,18 @@
   }
 
   function computeCoverage(events, sessions, auditInput, dropped, journalInput, joinedAudit) {
-    var exactSessionLink = events.some(function (event) {
+    var linkedEvents = events.filter(function (event) {
+      // Request records share the exact session id but are not audit/phase/
+      // journal linkage and must not claim exact event coverage.
+      return event.source !== 'request'
+    })
+    var exactSessionLink = linkedEvents.some(function (event) {
       return Boolean(event.rawSessionId)
     })
-    var filePaths = events.some(function (event) {
+    var filePaths = linkedEvents.some(function (event) {
       return Boolean(event.filePath)
     })
-    var subAgents = events.some(function (event) {
+    var subAgents = linkedEvents.some(function (event) {
       return Boolean(event.subagent)
     })
     var unmapped = events.filter(function (event) {
@@ -1521,6 +1754,7 @@
   function publicSession(session) {
     return {
       id: session.id,
+      realSessionId: session.realSessionId || null,
       agent: session.agent,
       title: session.title,
       task: session.task,
@@ -1541,11 +1775,24 @@
       journalTotal: session.journalTotal,
       journalTruncated: session.journalTruncated,
       mapping: session.mapping,
+      stateKnown: session.meta ? session.meta.stateKnown === true : false,
+      requestTurns: session.requestTurns || 0,
+      requestFirstAt: session.requestFirstAt === undefined ? null : session.requestFirstAt,
+      requestLastAt: session.requestLastAt === undefined ? null : session.requestLastAt,
+      requestFallback: session.requestFallback === true,
+      requestEmpty: session.requestEmpty === true,
+      requestUnavailable: session.requestUnavailable || null,
+      requestTruncated: session.requestTruncated === true,
+      requestModels: Array.isArray(session.requestModels) ? session.requestModels : [],
+      focus: session.meta && session.meta.focus === true,
       meta: { ...session.meta }
     }
   }
 
   function compareSessions(left, right) {
+    var leftFocus = Boolean(left.meta && left.meta.focus === true)
+    var rightFocus = Boolean(right.meta && right.meta.focus === true)
+    if (leftFocus !== rightFocus) return leftFocus ? -1 : 1
     var rank = { working: 0, blocked: 1, waiting: 2, done: 3 }
     var leftRank = rank[left.state] === undefined ? 4 : rank[left.state]
     var rightRank = rank[right.state] === undefined ? 4 : rank[right.state]
@@ -1567,12 +1814,15 @@
     var phaseTerminals = normalizePhases(source.phases)
     var auditInput = normalizeAudit(source.audit)
     var journalInput = normalizeJournal(source.journal)
+    var focus = normalizeFocus(source.focus)
+    var sessionView = normalizeSessionView(source.sessionView)
     var guard = asRecord(source.guard) || {}
 
     var sessions = []
     for (var index = 0; index < agentEntries.length; index += 1) {
       sessions.push(createSession(agentEntries[index], index))
     }
+    ensureFocusSession(sessions, focus, sessionView)
 
     var terminalStates = new Map()
     for (var terminalIndex = 0; terminalIndex < phaseTerminals.length; terminalIndex += 1) {
@@ -1593,6 +1843,7 @@
 
     ensureJournalSessions(sessions, journalEvents)
     linkEvents(events, sessions)
+    events = attachSessionView(sessions, sessionView, events)
     for (var sessionIndex = 0; sessionIndex < sessions.length; sessionIndex += 1) {
       finalizeSession(sessions[sessionIndex], terminalStates, now)
     }
@@ -1648,6 +1899,19 @@
       sessions: publicSessions,
       timeline: timeline,
       coverage: coverage,
+      focus: focus
+        ? { sessionId: focus.sessionId, workspaceId: focus.workspaceId, at: focus.at }
+        : null,
+      sessionView: sessionView
+        ? {
+            sessionId: sessionView.sessionId,
+            available: sessionView.available,
+            reason: sessionView.reason,
+            turns: sessionView.turns,
+            requests: sessionView.requests.length,
+            truncated: sessionView.truncated
+          }
+        : null,
       journal: {
         provided: journalInput.provided,
         available: journalInput.available,
@@ -1678,7 +1942,13 @@
         auditLimit: finite(auditInput.page && auditInput.page.limit),
         auditTruncated:
           finite(auditInput.page && auditInput.page.limit) !== null &&
-          auditInput.events.length >= finite(auditInput.page && auditInput.page.limit)
+          auditInput.events.length >= finite(auditInput.page && auditInput.page.limit),
+        journalProvided: journalInput.provided,
+        journalAvailable: journalInput.available,
+        journalReason: journalInput.reason,
+        sessionViewProvided: sessionView !== null,
+        sessionViewAvailable: sessionView ? sessionView.available : false,
+        sessionViewTurns: sessionView ? sessionView.turns : 0
       },
       enumerable: false,
       writable: false,
@@ -1722,22 +1992,28 @@
     return unique(reasons)
   }
 
+  /** A fallback request graph stays readable; the timeline keeps every turn. */
+  var REQUEST_GRAPH_LIMIT = 5
+
   function buildTopology(model, session, events) {
     var unsupported = unsupportedReasons(model, session, events)
-    if (events.length === 0) {
-      return {
-        sessionId: session.id,
-        mapping: session.mapping,
-        nodes: [],
-        edges: [],
-        unsupported: unsupported
-      }
+    var graphEvents = events
+    if (session.requestFallback && events.length > REQUEST_GRAPH_LIMIT) {
+      graphEvents = events.slice(-REQUEST_GRAPH_LIMIT)
+      unsupported.push('request-graph-recent-slice')
     }
+    if (session.requestUnavailable) unsupported.push('request-view-unavailable')
+    if (session.requestEmpty) unsupported.push('request-view-empty')
+    if (session.requestFallback) unsupported.push('request-records-only')
+    unsupported = unique(unsupported)
 
     var sessionNode = {
       id: 'session:' + session.id,
       type: 'session',
-      label: session.title || session.agent || session.id,
+      label:
+        session.title ||
+        session.agent ||
+        (session.realSessionId ? String(session.realSessionId).slice(0, 8) : 'session'),
       detail: session.state,
       status: session.state || 'unknown',
       at: session.stateStartedAt,
@@ -1747,15 +2023,25 @@
         terminal: session.terminal,
         agent: session.agent,
         workspaceId: session.workspaceId,
-        mapping: session.mapping
+        mapping: session.mapping,
+        focus: session.meta && session.meta.focus === true,
+        stateKnown: session.meta ? session.meta.stateKnown === true : false,
+        requestTurns: session.requestTurns || 0,
+        requestFallback: session.requestFallback === true,
+        requestUnavailable: session.requestUnavailable || null,
+        requestFirstAt: session.requestFirstAt === undefined ? null : session.requestFirstAt,
+        requestLastAt: session.requestLastAt === undefined ? null : session.requestLastAt,
+        eventCount: events.length,
+        graphEventCount: graphEvents.length,
+        requestGraphLimit: REQUEST_GRAPH_LIMIT
       }
     }
     var nodes = [sessionNode]
     var edges = []
     var previousId = sessionNode.id
 
-    for (var index = 0; index < events.length; index += 1) {
-      var event = events[index]
+    for (var index = 0; index < graphEvents.length; index += 1) {
+      var event = graphEvents[index]
       nodes.push({
         id: event.id,
         type: event.kind,
@@ -1791,7 +2077,13 @@
       mapping: session.mapping,
       nodes: nodes,
       edges: edges,
-      unsupported: unsupported
+      unsupported: unsupported,
+      graph: {
+        total: events.length,
+        shown: graphEvents.length,
+        limit: REQUEST_GRAPH_LIMIT,
+        requestFallback: session.requestFallback === true
+      }
     }
   }
 
