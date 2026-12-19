@@ -241,6 +241,27 @@ export type DashboardSnapshot = {
   }
 }
 
+/** One bounded read of a real session's request turns, for the Guard view. */
+export type SessionRequestView = {
+  available: boolean
+  /** `unavailable` | `session-id-missing` | … */
+  reason?: string
+  sessionId: string
+  generatedAt: number
+  /** Turns for this exact session in the loaded dataset. */
+  turns: number
+  /** Newest first, capped by the request limit. */
+  requests: RequestRow[]
+  firstAt: number | null
+  lastAt: number | null
+  models: string[]
+  workspaces: { id: string; name: string }[]
+  /** Dataset-wide diagnostics; not a global aggregate. */
+  loadedTurns: number
+  turnLimit: number
+  truncated: boolean
+}
+
 /** Lightweight totals for the status bar and the summary command. */
 export type StatusTotals = {
   available: boolean
@@ -1164,6 +1185,15 @@ declare module 'orca' {
      * read-only `ui-focus.json` bridge. Never inferred from request activity.
      */
     'dashboard.focus': { output: ActiveChatFocus }
+    /**
+     * A bounded request-turn view for one real session. Used by the Guard
+     * center when the journal ledger is off and no hook event links to the
+     * session; it does not build global report distributions.
+     */
+    'dashboard.session': {
+      input: { sessionId: string; limit?: number }
+      output: SessionRequestView
+    }
     /** Lightweight totals for the status bar; skips request rows and distributions. */
     'dashboard.totals': { output: StatusTotals }
     /**

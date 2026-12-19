@@ -5744,6 +5744,59 @@ html.light .gc-root {
   display: none;
 }
 
+/* Guard data-source line: focused session, exact events, or request records. */
+.gc-source-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  margin: 0 0 6px;
+  color: var(--ptv-muted-fg);
+  font-size: 8.5px;
+}
+
+.gc-source-chip {
+  padding: 1px 6px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 999px;
+  color: var(--ptv-fg);
+  font-family: var(--ptv-mono);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.gc-source-chip.is-muted {
+  color: var(--ptv-muted-fg);
+  border-style: dashed;
+}
+
+.gc-source-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ptv-muted-fg);
+  text-overflow: ellipsis;
+}
+
+.gc-node[data-kind="request"] .gc-node__box {
+  fill: color-mix(in srgb, var(--ptv-accent) 8%, var(--ptv-card));
+  stroke: color-mix(in srgb, var(--ptv-accent) 42%, var(--ptv-border));
+  stroke-dasharray: 4 3;
+}
+
+@media (max-width: 560px) {
+  .gc-source-note {
+    flex-basis: 100%;
+  }
+
+  /* A recent request slice still needs vertical room in a narrow sidebar. */
+  .gc-command .gc-canvas {
+    aspect-ratio: auto;
+    block-size: clamp(240px, 58vh, 420px);
+    max-block-size: none;
+  }
+}
+
 /* ==========================================================================
    Design system v2 — layered surfaces, restrained accents, refined controls.
 

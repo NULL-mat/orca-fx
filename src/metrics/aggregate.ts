@@ -6,6 +6,7 @@ import type {
   ProviderStat,
   RangeKey,
   RequestRow,
+  SessionRequestView,
   SnapshotFilters,
   SpeedPoint,
   StatusTotals,
@@ -743,6 +744,86 @@ export function buildSnapshot(
     requests: rows.slice(0, limit),
     options
   }
+}
+
+/**
+ * Bounded request turns for one session. Unlike `buildSnapshot` this skips
+ * provider/model/day/workspace distributions and options, so the Guard view
+ * can refresh one session without rebuilding the global report.
+ */
+export function buildSessionView(
+  dataset: Dataset,
+  sessionId: string,
+  limit = 200
+): SessionRequestView {
+  const key = typeof sessionId === 'string' ? sessionId.trim() : ''
+  const base = {
+    available: false as const,
+    sessionId: key,
+    generatedAt: Date.now(),
+    turns: 0,
+    requests: [] as RequestRow[],
+    firstAt: null,
+    lastAt: null,
+    models: [] as string[],
+    workspaces: [] as { id: string; name: string }[],
+    loadedTurns: dataset.turns.length,
+    turnLimit: dataset.turnLimit ?? DEFAULT_TURN_LIMIT,
+    truncated: dataset.truncated === true
+  }
+  if (!dataset.available) {
+    return { ...base, reason: dataset.reason ?? 'unavailable' }
+  }
+  if (!key) return { ...base, reason: 'session-id-missing' }
+
+  const turns = dataset.turns.filter((turn) => turn.sessionId === key)
+  const compactions = detectCompactions(turns)
+  const requests = turns
+    .map((turn) => toRow(turn, compactions.keys.has(turnKey(turn))))
+    .sort(
+      (a, b) => (b.completedAt ?? b.startedAt ?? 0) - (a.completedAt ?? a.startedAt ?? 0)
+    )
+  let firstAt: number | null = null
+  let lastAt: number | null = null
+  const models = new Set<string>()
+  const workspaces = new Map<string, { id: string; name: string }>()
+  for (const turn of turns) {
+    const started = turn.startedAt ?? turn.completedAt
+    const ended = turn.completedAt ?? turn.startedAt
+    if (started !== null) {
+      if (firstAt === null || started < firstAt) firstAt = started
+    }
+    if (ended !== null) {
+      if (lastAt === null || ended > lastAt) lastAt = ended
+    }
+    if (turn.model) models.add(turn.model)
+    if (turn.workspaceId && !workspaces.has(turn.workspaceId)) {
+      workspaces.set(turn.workspaceId, {
+        id: turn.workspaceId,
+        name: workspaceName(turn.workspaceId) ?? turn.workspaceId
+      })
+    }
+  }
+  const capped = Math.min(200, Math.max(1, boundedLimit(limit)))
+  return {
+    available: true,
+    sessionId: key,
+    generatedAt: Date.now(),
+    turns: turns.length,
+    requests: requests.slice(0, capped),
+    firstAt,
+    lastAt,
+    models: [...models].sort(),
+    workspaces: [...workspaces.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    loadedTurns: dataset.turns.length,
+    turnLimit: dataset.turnLimit ?? DEFAULT_TURN_LIMIT,
+    truncated: dataset.truncated === true
+  }
+}
+
+function boundedLimit(value: unknown): number {
+  const number = Number(value)
+  return Number.isFinite(number) ? Math.round(number) : 200
 }
 
 /**

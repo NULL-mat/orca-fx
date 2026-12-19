@@ -5922,6 +5922,12 @@
           phasesError: null,
           agents: null,
           agentsError: null,
+          focus: null,
+          sessionView: null,
+          sessionViewSessionId: null,
+          sessionViewLoading: false,
+          sessionViewError: null,
+          sessionViewSeq: 0,
           journal: null,
           journalError: null,
           journalEnabled: false,
@@ -11632,6 +11638,38 @@
         }
       }
 
+      /**
+       * Load a bounded request record for one real session. This is the Guard
+       * fallback when the journal ledger is off or no hook event linked to the
+       * session; it is never a global report and never invents tool calls.
+       */
+      async function loadGuardSessionView(session) {
+        const sessionId =
+          session && typeof session === 'object'
+            ? String(session.realSessionId || session.sessionId || session.id || '')
+            : ''
+        if (!sessionId) return
+        const seq = ++state.guard.sessionViewSeq
+        state.guard.sessionViewSessionId = sessionId
+        state.guard.sessionViewLoading = true
+        state.guard.sessionViewError = null
+        try {
+          const view = await frame.plugin.request('dashboard.session', {
+            sessionId,
+            limit: 200
+          })
+          if (seq !== state.guard.sessionViewSeq) return
+          state.guard.sessionView = view && typeof view === 'object' ? view : null
+          state.guard.sessionViewLoading = false
+        } catch (error) {
+          if (seq !== state.guard.sessionViewSeq) return
+          state.guard.sessionView = null
+          state.guard.sessionViewLoading = false
+          state.guard.sessionViewError = guardError(error)
+        }
+        if (state.tab === 'guard') renderGuard()
+      }
+
       function locateAudit(ref) {
         if (!ref) return
         const table = byId('auditTable')
@@ -11693,7 +11731,7 @@
                 value: session.id,
                 label: session.title
                   ? `${session.title}${session.agent ? ` · ${session.agent}` : ''}`
-                  : session.agent || session.id
+                  : session.agent || String(session.id).slice(0, 8)
               })),
               state.guard.filters.session,
               t('all')
@@ -11710,6 +11748,7 @@
             state.guard.page = 1
             renderAudit()
           },
+          onLoadSessionView: (session) => loadGuardSessionView(session),
           onFocusAudit: () => {
             const block = byId('view-guard')?.querySelector('.guard-audit-block')
             if (block && typeof block.scrollIntoView === 'function') {
@@ -11737,6 +11776,11 @@
         if (!center) return false
         const result = center.render({
           agents: state.guard.agents,
+          focus: state.guard.focus,
+          sessionView: state.guard.sessionView,
+          sessionViewSessionId: state.guard.sessionViewSessionId,
+          sessionViewLoading: state.guard.sessionViewLoading,
+          sessionViewError: state.guard.sessionViewError,
           phases: state.guard.phases,
           audit: { ...state.guard.audit, events: state.guard.audit.events },
           auditEvents: state.guard.audit.events,
@@ -11915,6 +11959,7 @@
         }
         const failures = []
         const agentsPromise = loadGuardAgents()
+        const focusPromise = readActiveFocus()
 
         try {
           const status = await frame.plugin.request('guard.status', {})
@@ -11957,9 +12002,16 @@
 
         state.guard.failures = failures
         await agentsPromise
+        const focus = await focusPromise
+        state.guard.focus = focus && typeof focus === 'object' ? focus : null
         state.guard.loading = false
         state.guard.everLoaded = true
         renderGuard()
+        // An explicit refresh also refreshes the selected session's bounded
+        // request view; automatic refresh does not add another poll.
+        if (manual && state.guard.sessionViewSessionId) {
+          void loadGuardSessionView({ realSessionId: state.guard.sessionViewSessionId })
+        }
         // The journal is loaded after `agents.list` and after the existing
         // Guard data is on screen; it never blocks status/phases/audit.
         if (state.guard.journalEnabled) {

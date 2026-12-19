@@ -14,6 +14,7 @@ import { Worker } from 'node:worker_threads'
 import {
   formatCompact,
   getDatasetDiagnostics,
+  readSessionView,
   readSnapshot,
   readTotals,
   setRefreshSeconds
@@ -416,6 +417,15 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
   orca.panels.handle('dashboard.snapshot', (input) => readSnapshot(input ?? {}))
   orca.panels.handle('dashboard.focus', () => readActiveChatFocus(uiFocusPath()))
+  orca.panels.handle('dashboard.session', (input) => {
+    const sessionId =
+      input && typeof input.sessionId === 'string' ? input.sessionId.trim().slice(0, 512) : ''
+    const limit = Number(input?.limit)
+    return readSessionView(
+      sessionId,
+      Number.isFinite(limit) ? Math.min(200, Math.max(1, Math.round(limit))) : 200
+    )
+  })
   orca.panels.handle('dashboard.totals', () => readTotals())
   orca.panels.handle('dashboard.summary', async (input) => {
     const language = input?.language ?? (await orca.settings.get('language'))

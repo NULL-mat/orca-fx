@@ -1934,3 +1934,18 @@ test('beam variants drive the always-present ring without specificity fights', (
   )
 })
 
+
+test('guard loads the focused session and a bounded request view', () => {
+  assert.match(html, /frame\.plugin\.request\('dashboard\.focus'/)
+  assert.match(html, /const focusPromise = readActiveFocus\(\)/)
+  assert.match(html, /frame\.plugin\.request\('dashboard\.session', \{\s*sessionId,\s*limit: 200/)
+  assert.match(html, /focus: state\.guard\.focus/)
+  assert.match(html, /sessionView: state\.guard\.sessionView/)
+  assert.match(html, /sessionViewSessionId/)
+  assert.match(html, /sessionViewSeq/)
+  assert.match(html, /onLoadSessionView: \(session\) => loadGuardSessionView\(session\)/)
+  assert.match(html, /if \(manual && state\.guard\.sessionViewSessionId\)/)
+  assert.match(html, /const seq = \+\+state\.guard\.sessionViewSeq/)
+  assert.match(html, /if \(seq !== state\.guard\.sessionViewSeq\) return/)
+  assert.match(html, /function loadGuardSessionView\(session\)/)
+})

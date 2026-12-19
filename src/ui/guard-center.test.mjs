@@ -47,6 +47,7 @@ const SESSIONS = [
   },
   {
     id: 's2',
+    realSessionId: 'session-s2',
     agent: 'codex',
     title: 'Data model',
     state: 'waiting',
@@ -353,7 +354,7 @@ function setup(options = {}) {
   window.eval(paletteSource)
   window.eval(source)
   const root = window.document.getElementById('guardCenter')
-  const calls = { select: [], audit: [], sessions: [], focus: [], requests: [] }
+  const calls = { select: [], audit: [], sessions: [], focus: [], requests: [], views: [] }
   let loadCount = 0
   const model = options.model || stubModel()
   const ops = Object.prototype.hasOwnProperty.call(options, 'ops')
@@ -374,6 +375,8 @@ function setup(options = {}) {
     onSelectSession: (session) => calls.select.push(session && session.id),
     onOpenRequests: (session) =>
       calls.requests.push(session && (session.realSessionId || session.id)),
+    onLoadSessionView: (session) =>
+      calls.views.push(session && (session.realSessionId || session.id)),
     onLocateAudit: (ref) => calls.audit.push(ref),
     onSessions: (sessions) => calls.sessions.push(sessions),
     onFocusAudit: () => calls.focus.push(true)
@@ -858,4 +861,96 @@ test('a blank attention event falls back to a localized label without the mounte
   assert.doesNotThrow(() => center.render(payload()))
   const attention = root.querySelector('[data-gc="attention"]')
   assert.match(attention.textContent, /risk/i)
+})
+
+test('the focused session is selected, manual choice sticks, and A -> B -> A reloads A', () => {
+  const model = stubModel()
+  model.sessions = [
+    ...SESSIONS,
+    {
+      id: 'focus-1',
+      realSessionId: 'focus-1',
+      agent: null,
+      title: null,
+      state: null,
+      stateStartedAt: BASE,
+      workspaceId: 'ws-focus',
+      workspaceName: 'orca/fx',
+      terminal: null,
+      requestView: false
+    }
+  ]
+  const focusPayload = () => ({
+    ...payload(),
+    focus: { available: true, sessionId: 'focus-1', workspaceId: 'ws-focus' },
+    sessionView: { sessionId: 'focus-1', available: true, turns: 2 }
+  })
+  const { root, window, center, calls } = setup({ model })
+  center.render(focusPayload())
+  assert.equal(center.getState().selectedId, 'focus-1')
+  assert.deepEqual(calls.views, [], 'the stored view already covers the focused session')
+
+  click(window, root.querySelector('[data-session-id="s2"]'))
+  assert.equal(center.getState().selectedId, 's2')
+  assert.deepEqual(calls.views, ['session-s2'])
+  // A later focus refresh must not steal the manual selection.
+  center.render(focusPayload())
+  assert.equal(center.getState().selectedId, 's2')
+
+  // Stored view is now B; going back to A must request A again.
+  center.render({ ...focusPayload(), sessionView: { sessionId: 's2', available: true, turns: 1 } })
+  click(window, root.querySelector('[data-session-id="s1"]'))
+  assert.equal(center.getState().selectedId, 's1')
+  assert.deepEqual(calls.views, ['session-s2', 'session-s1'])
+})
+
+test('request fallback failures are not Guard risk or exact-event coverage', () => {
+  const model = stubModel()
+  const failing = {
+    ...model,
+    sessions: [
+      {
+        ...SESSIONS[0],
+        requestFallback: true,
+        requestTurns: 2,
+        requestView: true,
+        eventCount: 2,
+        toolCount: 0
+      }
+    ],
+    rawTimeline: [
+      {
+        id: 'request:err',
+        kind: 'request',
+        status: 'error',
+        meta: { source: 'request' },
+        sessionId: 's1',
+        at: BASE - 1000,
+        label: 'claude-sonnet'
+      }
+    ],
+    timeline: []
+  }
+  const { root, center } = setup({ model: failing })
+  const view = payload()
+  view.audit.events = []
+  center.render(view)
+  assert.equal(root.querySelector('[data-gc="health"]').dataset.tone, 'clear')
+  assert.match(text(root, '[data-gc="source-state"]'), /请求记录|Request records/i)
+})
+
+test('a failed session-view request shows a request-level retry, not Guard risk', () => {
+  const model = stubModel()
+  model.rawTimeline = []
+  model.timeline = []
+  const { root, center } = setup({ model })
+  const view = payload()
+  view.sessionViewError = 'permission denied'
+  view.sessionViewSessionId = 's1'
+  view.audit.events = []
+  center.render(view)
+  assert.equal(root.querySelector('[data-gc="health"]').dataset.tone, 'clear')
+  assert.match(text(root, '[data-gc="source-state"]'), /不可用|unavailable/i)
+  const retry = root.querySelector('[data-gc-action="load-session-view"]')
+  assert.ok(retry, 'a retry entry is offered for the real session')
 })
