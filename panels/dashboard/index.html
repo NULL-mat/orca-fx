@@ -24,7 +24,6 @@
 
       <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="tabsLabel" aria-label="面板页签">
         <button id="tab-effects" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-effects" data-tab="effects" data-i18n="tabEffects">特效</button>
-        <span class="tab-divider" role="presentation" aria-hidden="true"></span>
         <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-overview" data-tab="overview" tabindex="-1" data-i18n="tabOverview">概览</button>
         <button id="tab-requests" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-requests" data-tab="requests" tabindex="-1" data-i18n="tabRequests">请求</button>
         <button id="tab-guard" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-guard" data-tab="guard" tabindex="-1" data-i18n="tabGuard">守卫</button>
@@ -64,332 +63,272 @@
 
     <main id="mainContent">
       <div id="view-effects" class="view" role="tabpanel" aria-labelledby="tab-effects" tabindex="0">
-        <section class="fx-workbench" aria-labelledby="fxBackgroundTitle">
-          <header class="fx-workbench__head">
-            <div class="fx-workbench__titles">
-              <p class="fx-kicker" data-i18n="effectsKicker">外观工作台</p>
-              <h2 class="fx-workbench__title" id="fxBackgroundTitle" data-i18n="appBackgroundOptions">Orca 背景</h2>
-            </div>
-            <div class="fx-workbench__status effects-hero__status" role="status" aria-live="polite">
+        <section class="effects-hero" aria-labelledby="effectsHeroTitle">
+          <div class="effects-hero__head">
+            <h2 class="effects-hero__title" id="effectsHeroTitle" data-i18n="tabEffects">特效</h2>
+            <div class="effects-hero__status" role="status" aria-live="polite">
               <span class="effects-status-dot" id="effectsStatusDot" data-tone="idle" aria-hidden="true"></span>
               <span id="effectsStatus" class="effects-hero__status-text">等待注入器状态</span>
             </div>
-          </header>
-          <p class="fx-workbench__summary" id="effectsSummary" role="status" aria-live="polite" data-i18n="effectsSummaryLoading">正在读取特效状态…</p>
-          <p class="fx-workbench__hint" data-i18n="effectsHeroHint">背景、特效与界面密度集中在这里；开关即时生效，参数在原地展开。</p>
-
-          <div class="fx-workbench__grid">
-            <div class="fx-workbench__stage">
-              <div class="fx-bg-preview" id="fxBgPreview" data-scope="both" data-enabled="false" aria-hidden="true">
-                <div class="fx-bg-preview__window">
-                  <span class="fx-bg-preview__titlebar"><span class="fx-bg-preview__traffic"></span></span>
-                  <span class="fx-bg-preview__sidebar"></span>
-                  <span class="fx-bg-preview__chat"><span></span><span></span><span></span></span>
-                  <span class="fx-bg-preview__panel"></span>
-                  <span class="fx-bg-preview__statusbar"></span>
-                </div>
-              </div>
-              <div class="fx-bg-preview__meta">
-                <span class="fx-bg-preview__name" id="fxBgPreviewName" data-i18n="appBackgroundPreview">背景预览</span>
-                <span class="fx-bg-preview__scope" id="fxBgPreviewScope"></span>
-              </div>
-              <div class="fx-bg-presets" id="fxBgPresets" role="group" aria-label="背景预设" data-i18n-aria="appBackgroundPresets"></div>
-            </div>
-
-            <div class="fx-workbench__controls">
-              <div class="fx-workbench__control-row">
-                <label class="group-toggle fx-bg-switch" for="fxBgEnabled">
-                  <input id="fxBgEnabled" type="checkbox" />
-                  <span class="group-toggle-track" aria-hidden="true"></span>
-                  <span class="fx-bg-switch__label" data-i18n="appBackground">启用背景</span>
-                </label>
-              </div>
-              <div class="fx-bg-scopes" id="fxBgScopes" role="group" aria-label="作用范围" data-i18n-aria="appBackgroundScope">
-                <button type="button" data-fx-bg-scope="both" aria-pressed="true" data-i18n="appBackgroundScopeBoth">整个 Orca</button>
-                <button type="button" data-fx-bg-scope="chat" aria-pressed="false" data-i18n="appBackgroundScopeChat">仅聊天</button>
-                <button type="button" data-fx-bg-scope="sidebar" aria-pressed="false" data-i18n="appBackgroundScopeSidebar">仅侧栏</button>
-              </div>
-              <label class="fx-bg-slider" for="fxBgVeil">
-                <span data-i18n="appBackgroundVeil">遮罩强度</span>
-                <input id="fxBgVeil" type="range" min="0" max="90" step="1" />
-                <output id="fxBgVeilValue" for="fxBgVeil">55%</output>
-              </label>
-              <label class="ui-check fx-bg-motion" for="fxBgMotion">
-                <input id="fxBgMotion" type="checkbox" />
-                <span data-i18n="appBackgroundMotion">缓慢光影</span>
-              </label>
-              <p class="fx-workbench__note" data-i18n="appBackgroundMotionHint">仅对静谧材质生效：低幅度、26 秒的缓慢光线变化，静止时无动画</p>
-              <button type="button" class="fx-bg-more" id="fxBgMore">
-                <span data-i18n="appBackgroundAll">全部背景设置</span>
-                <span class="fx-bg-more__arrow" aria-hidden="true">→</span>
-              </button>
-            </div>
+          </div>
+          <p class="effects-hero__summary" id="effectsSummary" role="status" aria-live="polite" data-i18n="effectsSummaryLoading">正在读取特效状态…</p>
+          <nav class="effects-quick" data-i18n-aria="effectsQuickNav" aria-label="特效分组快捷跳转">
+            <a class="effects-quick__link" href="#effectGroupInput" data-i18n="effectGroupInput">输入与消息</a>
+            <a class="effects-quick__link" href="#effectGroupStatus" data-i18n="effectGroupStatus">状态与运行</a>
+            <a class="effects-quick__link" href="#effectGroupStyle" data-i18n="effectGroupStyle">风格与皮肤</a>
+            <a class="effects-quick__link" href="#effectGroupLayout" data-i18n="effectGroupLayout">排版与气泡</a>
+          </nav>
+          <div class="effects-actions">
+            <button type="button" class="effects-quick__link" data-effect-detail="groupConfigIo" data-i18n="configIo">配置导入导出</button>
+            <button type="button" class="effects-quick__link" data-effect-detail="general" data-i18n="effectGeneralTitle">高级与注入</button>
           </div>
         </section>
 
-        <nav class="effects-quick" data-i18n-aria="effectsQuickNav" aria-label="特效分组快捷跳转">
-          <a class="effects-quick__link" href="#effectGroupInput" data-i18n="effectGroupInput">输入与消息</a>
-          <a class="effects-quick__link" href="#effectGroupStatus" data-i18n="effectGroupStatus">状态与运行</a>
-          <a class="effects-quick__link" href="#effectGroupStyle" data-i18n="effectGroupStyle">风格与皮肤</a>
-          <a class="effects-quick__link" href="#effectGroupLayout" data-i18n="effectGroupLayout">排版与气泡</a>
-          <a class="effects-quick__link" href="#effectGroupAdvanced" data-i18n="effectGroupAdvanced">高级配置</a>
-        </nav>
+        <section id="effectCards" aria-label="界面特效" data-i18n-aria="effectsCardsLabel">
+          <section class="effect-group" aria-labelledby="effectGroupInput">
+            <h3 class="effect-group-label" data-i18n="effectGroupInput" id="effectGroupInput" tabindex="-1">输入与消息</h3>
+            <div class="effect-cards">
+              <article class="effect-card" data-effect-card="composerBeam">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="composerBeam">输入框流光</h4>
+                    <p class="effect-card__desc" data-i18n="effectComposerBeamDesc">输入框边缘的流光与配色</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="composerBeam" data-i18n-aria="composerBeam" aria-label="输入框流光" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="composerBeam">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupComposerBeam" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-        <section class="effect-cards" id="effectCards" aria-label="界面特效" data-i18n-aria="effectsCardsLabel">
-          <h3 class="effect-group-label" data-i18n="effectGroupInput" id="effectGroupInput">输入与消息</h3>
-          <article class="effect-card" data-effect-card="composerBeam">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="composerBeam">输入框流光</h3>
-                <p class="effect-card__desc" data-i18n="effectComposerBeamDesc">输入框边缘的流光与配色</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="composerBeam" data-i18n-aria="composerBeam" aria-label="输入框流光" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="composerBeam">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupComposerBeam" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+              <article class="effect-card" data-effect-card="sendEffect">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="sendEffect">发送特效</h4>
+                    <p class="effect-card__desc" data-i18n="effectSendDesc">发送消息时的一次性动画</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="sendEffect" data-i18n-aria="sendEffect" aria-label="发送特效" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="sendEffect">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupSendEffect" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <article class="effect-card" data-effect-card="sendEffect">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="sendEffect">发送特效</h3>
-                <p class="effect-card__desc" data-i18n="effectSendDesc">发送消息时的一次性动画</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="sendEffect" data-i18n-aria="sendEffect" aria-label="发送特效" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="sendEffect">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupSendEffect" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+              <article class="effect-card" data-effect-card="approvalEffect">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="approvalOptions">审批与提问提示</h4>
+                    <p class="effect-card__desc" data-i18n="effectApprovalDesc">审批与提问卡片的注意力提示</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="approvalEffect" data-i18n-aria="approvalOptions" aria-label="审批与提问提示" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="approvalEffect">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupApproval" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <article class="effect-card" data-effect-card="approvalEffect">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="approvalOptions">审批与提问提示</h3>
-                <p class="effect-card__desc" data-i18n="effectApprovalDesc">审批与提问卡片的注意力提示</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="approvalEffect" data-i18n-aria="approvalOptions" aria-label="审批与提问提示" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
+              <article class="effect-card" data-effect-card="caretGlow">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="caretGlow">光标光效</h4>
+                    <p class="effect-card__desc" data-i18n="effectCaretGlowDesc">输入框文字光标的动态光晕与拖尾</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="caretGlow" data-i18n-aria="caretGlow" aria-label="光标光效" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="caretGlow">已关闭</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupCaretGlow" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
             </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="approvalEffect">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupApproval" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+          </section>
 
-          <article class="effect-card" data-effect-card="caretGlow">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="caretGlow">光标光效</h3>
-                <p class="effect-card__desc" data-i18n="effectCaretGlowDesc">输入框文字光标的动态光晕与拖尾</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="caretGlow" data-i18n-aria="caretGlow" aria-label="光标光效" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="caretGlow">已关闭</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupCaretGlow" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+          <section class="effect-group" aria-labelledby="effectGroupStatus">
+            <h3 class="effect-group-label" data-i18n="effectGroupStatus" id="effectGroupStatus" tabindex="-1">状态与运行</h3>
+            <div class="effect-cards">
+              <article class="effect-card" data-effect-card="statusEffect">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="effectStatusTitle">状态栏提示</h4>
+                    <p class="effect-card__desc" data-i18n="effectStatusDesc">顶部会话标签的光轨随工作、等待、审批、失败等状态变化</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="statusEffect" data-i18n-aria="effectStatusTitle" aria-label="状态栏提示" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="statusEffect">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupStatus" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <h3 class="effect-group-label" data-i18n="effectGroupStatus" id="effectGroupStatus">状态与运行</h3>
-          <article class="effect-card" data-effect-card="statusEffect">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="effectStatusTitle">状态栏提示</h3>
-                <p class="effect-card__desc" data-i18n="effectStatusDesc">状态栏顶部的动效线条，按工作、等待、审批、失败等活动状态变色</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="statusEffect" data-i18n-aria="effectStatusTitle" aria-label="状态栏提示" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="statusEffect">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupStatus" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+              <article class="effect-card" data-effect-card="orbEnabled">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="orbOptions">思维球</h4>
+                    <p class="effect-card__desc" data-i18n="effectOrbDesc">聊天中的动态思维球</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="orbEnabled" data-i18n-aria="orbEnabled" aria-label="启用思维球" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="orbEnabled">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupOrb" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <article class="effect-card" data-effect-card="orbEnabled">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="orbOptions">思维球</h3>
-                <p class="effect-card__desc" data-i18n="effectOrbDesc">聊天中的动态思维球</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="orbEnabled" data-i18n-aria="orbEnabled" aria-label="启用思维球" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
+              <article class="effect-card effect-card--utility" data-effect-card="statusBarItems">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="effectStatusItemsTitle">状态栏项目</h4>
+                    <p class="effect-card__desc" data-i18n="effectStatusItemsDesc">Token 与界面状态栏项的显示开关</p>
+                  </div>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state is-utility" id="statusBarItemsState" data-i18n="effectStatusItemsState">2 项</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupStatusBarItems" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
             </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="orbEnabled">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupOrb" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+          </section>
 
-          <h3 class="effect-group-label" data-i18n="effectGroupStyle" id="effectGroupStyle">风格与皮肤</h3>
-          <article class="effect-card" data-effect-card="metal">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="tabMetal">液态金属</h3>
-                <p class="effect-card__desc" data-i18n="effectMetalDesc">输入框发送/停止按钮的液态金属渲染</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="metal" data-i18n-aria="metalEnabled" aria-label="启用液态金属" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="metal">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="metal" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+          <section class="effect-group" aria-labelledby="effectGroupStyle">
+            <h3 class="effect-group-label" data-i18n="effectGroupStyle" id="effectGroupStyle" tabindex="-1">风格与皮肤</h3>
+            <div class="effect-cards">
+              <article class="effect-card" data-effect-card="metal">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="tabMetal">液态金属</h4>
+                    <p class="effect-card__desc" data-i18n="effectMetalDesc">输入框发送/停止按钮的液态金属渲染</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="metal" data-i18n-aria="metalEnabled" aria-label="启用液态金属" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="metal">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="metal" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <article class="effect-card" data-effect-card="appBackground">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="appBackgroundOptions">Orca 背景</h3>
-                <p class="effect-card__desc" data-i18n="effectBackgroundDesc">为整个 Orca 或指定区域铺背景图</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="appBackground" data-i18n-aria="appBackground" aria-label="启用背景" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="appBackground">已关闭</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupBackground" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+              <article class="effect-card" data-effect-card="appBackground">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="appBackgroundOptions">Orca 背景</h4>
+                    <p class="effect-card__desc" data-i18n="effectBackgroundDesc">为整个 Orca 或指定区域铺背景图</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="appBackground" data-i18n-aria="appBackground" aria-label="启用背景" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="appBackground">已关闭</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupBackground" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <article class="effect-card" data-effect-card="sidebarBeam">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="sidebarBeam">侧栏活动流光</h3>
-                <p class="effect-card__desc" data-i18n="effectSidebarDesc">侧栏标签与活动工作区的活动状态流光</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="sidebarBeam" data-i18n-aria="sidebarBeam" aria-label="侧栏活动流光" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="sidebarBeam">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupSidebar" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+              <article class="effect-card" data-effect-card="composerSkin">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="skinOptions">输入框皮肤</h4>
+                    <p class="effect-card__desc" data-i18n="effectSkinsDesc">输入框纹理与自定义图片</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="composerSkin" data-i18n-aria="composerSkin" aria-label="启用皮肤" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="composerSkin">已关闭</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupSkin" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <article class="effect-card" data-effect-card="composerSkin">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="skinOptions">输入框皮肤</h3>
-                <p class="effect-card__desc" data-i18n="effectSkinsDesc">输入框纹理与自定义图片</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="composerSkin" data-i18n-aria="composerSkin" aria-label="启用皮肤" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
+              <article class="effect-card" data-effect-card="ambientFx">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="ambientFx">环境特效</h4>
+                    <p class="effect-card__desc" data-i18n="effectAmbientDesc">18 种环境材质：雪、花瓣、光幕、气泡与液态金属</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="ambientFx" data-i18n-aria="ambientFx" aria-label="环境特效" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="ambientFx">已关闭</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupAmbient" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
             </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="composerSkin">已关闭</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupSkin" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+          </section>
 
-          <article class="effect-card" data-effect-card="ambientFx">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="ambientFx">环境特效</h3>
-                <p class="effect-card__desc" data-i18n="effectAmbientDesc">18 种环境材质：雪、花瓣、光幕、气泡与液态金属</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="ambientFx" data-i18n-aria="ambientFx" aria-label="环境特效" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="ambientFx">已关闭</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupAmbient" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+          <section class="effect-group" aria-labelledby="effectGroupLayout">
+            <h3 class="effect-group-label" data-i18n="effectGroupLayout" id="effectGroupLayout" tabindex="-1">排版与气泡</h3>
+            <div class="effect-cards">
+              <article class="effect-card" data-effect-card="compact">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="compact">紧凑排版</h4>
+                    <p class="effect-card__desc" data-i18n="effectCompactDesc">收紧消息间距与行高</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="compact" data-i18n-aria="compact" aria-label="紧凑排版" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="compact">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupCompact" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
 
-          <h3 class="effect-group-label" data-i18n="effectGroupLayout" id="effectGroupLayout">排版与气泡</h3>
-          <article class="effect-card" data-effect-card="compact">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="compact">紧凑排版</h3>
-                <p class="effect-card__desc" data-i18n="effectCompactDesc">收紧消息间距与行高</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="compact" data-i18n-aria="compact" aria-label="紧凑排版" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
+              <article class="effect-card" data-effect-card="userBubble">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="userBubble">用户气泡</h4>
+                    <p class="effect-card__desc" data-i18n="effectBubbleDesc">用户消息底色、不透明度与描边（圆角、阴影与对比色自动适配）</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="userBubble" data-i18n-aria="userBubble" aria-label="用户气泡" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="userBubble">已开启</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupUserBubble" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
             </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="compact">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupCompact" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
+          </section>
 
-          <article class="effect-card" data-effect-card="userBubble">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="userBubble">用户气泡</h3>
-                <p class="effect-card__desc" data-i18n="effectBubbleDesc">用户消息底色、不透明度与描边（圆角、阴影与对比色自动适配）</p>
-              </div>
-              <label class="group-toggle effect-card__switch">
-                <input type="checkbox" data-effect-toggle="userBubble" data-i18n-aria="userBubble" aria-label="用户气泡" />
-                <span class="group-toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state" data-effect-state="userBubble">已开启</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupUserBubble" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
-
-          <h3 class="effect-group-label" data-i18n="effectGroupAdvanced" id="effectGroupAdvanced">高级配置</h3>
-          <article class="effect-card effect-card--utility" data-effect-card="statusBarItems">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="effectStatusItemsTitle">状态栏项目</h3>
-                <p class="effect-card__desc" data-i18n="effectStatusItemsDesc">Token 与界面状态栏项的显示开关</p>
-              </div>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state is-utility" id="statusBarItemsState" data-i18n="effectStatusItemsState">2 项</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="groupStatusBarItems" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
-
-          <article class="effect-card effect-card--utility" data-effect-card="general">
-            <div class="effect-card__head">
-              <div class="effect-card__text">
-                <h3 class="effect-card__title" data-i18n="effectGeneralTitle">高级与注入</h3>
-                <p class="effect-card__desc" data-i18n="effectGeneralDesc">自定义 CSS、配置导入导出与后台注入</p>
-              </div>
-            </div>
-            <div class="effect-card__foot">
-              <span class="effect-card__state is-utility" data-i18n="effectGeneralState">高级</span>
-              <button type="button" class="effect-card__tune" data-effect-detail="general" data-i18n="effectTune">调整</button>
-            </div>
-          </article>
         </section>
 
-        <section class="effect-detail" id="effectDetail" hidden>
+        <section class="effect-detail" id="effectDetail" aria-labelledby="effectDetailTitle" hidden>
+          <header class="effect-detail__head">
+            <h2 class="effect-detail__title" id="effectDetailTitle" tabindex="-1"></h2>
+            <button type="button" class="effect-detail__close" id="effectDetailClose" data-i18n="effectDetailClose">收起</button>
+          </header>
           <div class="effect-detail__body" id="effectDetailBody"></div>
         </section>
       </div>
@@ -623,7 +562,7 @@
         <section class="block guard-audit-block">
           <div class="section-head">
             <div>
-              <h2 data-i18n="auditAllEventsTitle">全部事件</h2>
+              <h2 data-i18n="auditAllEventsTitle">审计事件流</h2>
               <p class="hint" data-i18n="auditAllEventsHint">完整审计日志；用筛选器缩小范围，或打开单条事件查看详情。</p>
             </div>
             <div class="audit-head-tools">
@@ -1302,7 +1241,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="statusOptions">状态栏提示</h2>
-                <small class="group-hint" data-i18n="statusEffectHint">状态栏如何按工作、等待、审批、失败等活动状态提示</small>
+                <small class="group-hint" data-i18n="statusEffectHint">设置顶部会话标签在工作、等待、审批、失败等状态下的光轨</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -2123,35 +2062,19 @@
             </div>
           </section>
 
-          <section class="settings-group" id="groupSidebar">
-            <div class="group-head">
-              <div class="group-label">
-                <h2 class="group-title" data-i18n="sidebarBeam">侧栏活动流光</h2>
-                <small class="group-hint" data-i18n="sidebarBeamHint">为侧栏标签与顶部会话标签显示与「状态栏提示」相同的动效</small>
+          <section class="settings-group injection-editor" id="groupCustomCss">
+            <div class="group-head injection-editor__head">
+              <div>
+                <h2 class="group-title" data-i18n="customCss">自定义 CSS</h2>
+                <small class="ui-hint" id="uiCssDraftState" role="status"></small>
               </div>
-              <div class="group-actions">
-                <label class="group-toggle">
-                  <input id="uiSidebarBeam" type="checkbox" checked />
-                  <span class="group-toggle-track" aria-hidden="true"></span>
-                  <span class="sr-only" data-i18n="sidebarBeam">侧栏活动流光</span>
-                </label>
-                <button type="button" class="ui-reset" data-reset="sidebar" data-i18n="resetGroup">重置本组</button>
-              </div>
-            </div>
-            <div class="group-options ui-grid">
-              <small class="ui-hint" data-i18n="sidebarFollowsStatus">样式、位置、颜色和参数跟随「状态栏提示」设置</small>
-            </div>
-          </section>
-
-          <section class="settings-group" id="groupCustomCss">
-            <div class="group-head">
-              <h2 class="group-title" data-i18n="customCss">自定义 CSS</h2>
+              <output id="uiInjectionStatus" class="injection-status" aria-live="polite"></output>
             </div>
             <div class="ui-field ui-field-wide setting-item" data-setting>
               <label class="sr-only" for="uiCustomCss" data-i18n="customCss">自定义 CSS</label>
-              <textarea id="uiCustomCss" class="ui-textarea" spellcheck="false" data-i18n-placeholder="customCssPlaceholder"></textarea>
+              <textarea id="uiCustomCss" class="ui-textarea" spellcheck="false" maxlength="100000" aria-describedby="uiCssDraftState" data-i18n-placeholder="customCssPlaceholder"></textarea>
             </div>
-            <div class="ui-row">
+            <div class="ui-row injection-editor__actions">
               <button id="uiApply" type="button" data-i18n="apply">应用</button>
               <button id="uiRemove" type="button" data-i18n="remove">移除界面修改</button>
             </div>
@@ -2514,17 +2437,11 @@
           tabRequests: '请求',
           tabAbout: '关于',
           effectsHeroBadge: 'UI 特效',
-          effectsKicker: '外观工作台',
-          appBackgroundPreview: '背景预览',
-          appBackgroundPresets: '静谧背景预设',
-          appBackgroundAll: '全部背景设置',
-          effectsHeroHint: '背景、特效与界面密度集中在这里；开关即时生效，参数在原地展开。',
           effectsCardsLabel: '界面特效',
           effectGroupInput: '输入与消息',
           effectGroupStatus: '状态与运行',
           effectGroupStyle: '风格与皮肤',
           effectGroupLayout: '排版与气泡',
-          effectGroupAdvanced: '高级配置',
           effectStatusItemsTitle: '状态栏项目',
           effectStatusItemsDesc: 'Token 与界面状态栏项的显示开关',
           effectStatusItemsState: '2 项',
@@ -2532,8 +2449,6 @@
           effectStatusItemsCount1: '1 项',
           effectStatusItemsCount2: '2 项',
           effectGeneralTitle: '高级与注入',
-          effectGeneralDesc: '自定义 CSS、配置导入导出与后台注入',
-          effectGeneralState: '高级',
           effectDetailClose: '收起',
           effectsSummaryLoading: '正在读取特效状态…',
           effectsEnabledSummary: '已启用 {count} 项界面特效',
@@ -2549,11 +2464,10 @@
           effectComposerBeamDesc: '输入框边缘的流光与配色',
           effectSendDesc: '发送消息时的一次性动画',
           effectApprovalDesc: '审批与提问卡片的注意力提示',
-          effectStatusDesc: '状态栏顶部的动效线条，按工作、等待、审批、失败等活动状态变色',
+          effectStatusDesc: '顶部会话标签的光轨随工作、等待、审批、失败等状态变化',
           effectOrbDesc: '聊天中的动态思维球',
           effectMetalDesc: '输入框发送/停止按钮的液态金属渲染',
           effectBackgroundDesc: '为整个 Orca 或指定区域铺背景图',
-          effectSidebarDesc: '侧栏标签与活动工作区的活动状态流光',
           effectSkinsDesc: '输入框纹理与自定义图片',
           effectCompactDesc: '收紧消息间距与行高',
           effectBubbleDesc: '用户消息底色、不透明度与描边（圆角、阴影与对比色自动适配）',
@@ -2614,6 +2528,8 @@
           currentChatOldData: '这些请求缺少会话 ID，无法按当前聊天筛选。',
           currentChatUnavailableHint: '选择“全部请求”可查看所有记录；切回聊天标签页后会自动恢复。',
           currentChatEmpty: '当前聊天没有匹配的请求。',
+          guardRequestMissing: '这条请求已不在已加载的会话记录中。',
+          guardSessionNoRequests: '本机没有匹配该会话当前筛选条件的请求记录。',
           currentChatFiltered: '当前结果中没有该会话的请求',
           currentChatGuard: '来自守卫会话',
           currentChatGuardHint: '范围已锁定到守卫页选中的真实会话；清除后返回当前聊天。',
@@ -2681,7 +2597,7 @@
           approvalEffectGlow: '呼吸光',
           statusOptions: '状态栏提示',
           statusEffect: '动效',
-          statusEffectHint: '状态栏如何按工作、等待、审批、失败等活动状态提示',
+          statusEffectHint: '设置顶部会话标签在工作、等待、审批、失败等状态下的光轨',
           statusFxStageLabel: '● Agent 工作中',
           statusFxStageMeta: '实测事件驱动',
           statusFxPause: '暂停',
@@ -3121,9 +3037,6 @@
           appBackgroundImageStored: '已保存自定义图片',
           appBackgroundImageEmpty: '未选择图片',
           appBackgroundNeedsImage: '自定义预设需要先选择图片',
-          sidebarBeam: '侧栏活动流光',
-          sidebarBeamHint: '为侧栏标签与顶部会话标签显示与「状态栏提示」相同的动效',
-          sidebarFollowsStatus: '样式、位置、颜色和参数跟随「状态栏提示」设置',
           beamWidth: '粗细',
           beamWidthValue: '粗细数值',
           beamRadius: '圆角弧度',
@@ -3153,6 +3066,9 @@
           customCss: '自定义 CSS',
           customCssPlaceholder: '例如：.native-chat-appearance { --chat-content-max-width: 900px; }',
           apply: '应用',
+          injectionCssDraft: '有未应用的更改',
+          injectionCssSaved: '样式已保存',
+          injectionCssEmpty: '未设置自定义样式',
           remove: '移除界面修改',
           howTo: '后台注入',
           howToHint:
@@ -3398,7 +3314,7 @@
           phaseShowNewest: '显示最近 {shown} / {total} 个步骤。',
           terminal: '终端',
           terminalsUnit: '个终端',
-          auditAllEventsTitle: '全部事件',
+          auditAllEventsTitle: '审计事件流',
           auditAllEventsHint: '完整审计日志；用筛选器缩小范围，或打开单条事件查看详情。',
           auditEvents: '审计事件',
           auditSearchPlaceholder: '工具 / 摘要 / 规则 / 工作区',
@@ -3494,17 +3410,11 @@
           tabRequests: 'Requests',
           tabAbout: 'About',
           effectsHeroBadge: 'UI effects',
-          effectsKicker: 'Appearance workbench',
-          appBackgroundPreview: 'Background preview',
-          appBackgroundPresets: 'Quiet background presets',
-          appBackgroundAll: 'All background settings',
-          effectsHeroHint: 'Background, effects and interface density in one place; toggles apply instantly and parameters expand in place.',
           effectsCardsLabel: 'UI effects',
           effectGroupInput: 'Input and messages',
           effectGroupStatus: 'Status and runtime',
           effectGroupStyle: 'Style and skins',
           effectGroupLayout: 'Layout and bubbles',
-          effectGroupAdvanced: 'Advanced',
           effectStatusItemsTitle: 'Status bar items',
           effectStatusItemsDesc: 'Show or hide the Token and UI status items',
           effectStatusItemsState: '2 items',
@@ -3512,8 +3422,6 @@
           effectStatusItemsCount1: '1 item',
           effectStatusItemsCount2: '2 items',
           effectGeneralTitle: 'Advanced & injection',
-          effectGeneralDesc: 'Custom CSS, config import/export and background injector',
-          effectGeneralState: 'Advanced',
           effectDetailClose: 'Collapse',
           effectsSummaryLoading: 'Reading effect state…',
           effectsEnabledSummary: '{count} UI effects enabled',
@@ -3529,11 +3437,10 @@
           effectComposerBeamDesc: 'Glowing beam around the composer',
           effectSendDesc: 'One-shot animation when a message is sent',
           effectApprovalDesc: 'Attention cue for approval and question cards',
-          effectStatusDesc: 'Animated line along the status bar, coloured by activity state: working, waiting, permission, failed and more',
+          effectStatusDesc: 'Session tab tracks for working, waiting, permission, and failed states',
           effectOrbDesc: 'Animated thinking orb inside the chat',
           effectMetalDesc: 'Liquid metal rendering on the composer send/stop button',
           effectBackgroundDesc: 'Background image for the whole Orca window or a chosen region',
-          effectSidebarDesc: 'Activity-state beam on sidebar tabs and the active workspace card',
           effectSkinsDesc: 'Composer textures and custom images',
           effectCompactDesc: 'Tighter message spacing and line height',
           effectBubbleDesc: 'Tint, opacity and border for user messages (radius, shadow and contrast are automatic)',
@@ -3594,6 +3501,8 @@
           currentChatOldData: 'These requests carry no session ids, so the current chat cannot be scoped.',
           currentChatUnavailableHint: 'Choose "All requests" to see every record; switching back to a chat tab restores this scope.',
           currentChatEmpty: 'No matching requests in the current chat.',
+          guardRequestMissing: 'This request is no longer in the loaded session records.',
+          guardSessionNoRequests: 'No local request records match this session and the current filters.',
           currentChatFiltered: 'no requests for this session in the current result',
           currentChatGuard: 'From a Guard session',
           currentChatGuardHint: 'Scoped to the real session selected in Guard; clear it to follow the current chat again.',
@@ -3661,7 +3570,7 @@
           approvalEffectGlow: 'Glow',
           statusOptions: 'Status bar cue',
           statusEffect: 'Motion',
-          statusEffectHint: 'How the status bar cues working, waiting, permission, failed and other activity states',
+          statusEffectHint: 'Configure session tab tracks for working, waiting, permission, and failed states',
           statusFxStageLabel: '● Agent working',
           statusFxStageMeta: 'Driven by measured events',
           statusFxPause: 'Pause',
@@ -4101,9 +4010,6 @@
           appBackgroundImageStored: 'Custom image saved',
           appBackgroundImageEmpty: 'No image selected',
           appBackgroundNeedsImage: 'Choose an image for the custom preset',
-          sidebarBeam: 'Sidebar activity beam',
-          sidebarBeamHint: 'Show the same Status bar hint effect on sidebar and top-tab session labels',
-          sidebarFollowsStatus: 'Style, position, colour and motion follow the Status bar hint settings',
           beamWidth: 'Width',
           beamWidthValue: 'Width value',
           beamRadius: 'Corner radius',
@@ -4134,6 +4040,9 @@
           customCssPlaceholder:
             'For example: .native-chat-appearance { --chat-content-max-width: 900px; }',
           apply: 'Apply',
+          injectionCssDraft: 'Unapplied changes',
+          injectionCssSaved: 'Styles saved',
+          injectionCssEmpty: 'No custom styles set',
           remove: 'Remove UI tweaks',
           howTo: 'Background injection',
           howToHint:
@@ -4380,7 +4289,7 @@
           phaseShowNewest: 'Showing the newest {shown} of {total} steps.',
           terminal: 'Terminal',
           terminalsUnit: 'terminals',
-          auditAllEventsTitle: 'All events',
+          auditAllEventsTitle: 'Audit event stream',
           auditAllEventsHint: 'The full audit log. Narrow it with the filters, or open a single event for details.',
           auditEvents: 'Audit events',
           auditSearchPlaceholder: 'Tool / summary / rule / workspace',
@@ -5575,12 +5484,6 @@
           appBackgroundVeil: 55,
           appBackgroundTexture: 100,
           appBackgroundMotion: false
-        },
-        sidebar: {
-          sidebarBeam: true,
-          sidebarStyle: 'particle',
-          sidebarPosition: 'both',
-          sidebarPalette: 'sync'
         }
       }
 
@@ -6157,6 +6060,7 @@
         }
         if (state.guard.rendered) renderGuard()
         if (state.ui) renderEffectsHub(state.ui.config, state.ui.status)
+        syncEffectDetailLabels(state.effectDetailReturnFocus)
       }
 
       function notify(message) {
@@ -6220,6 +6124,19 @@
           workspace: byId('workspace').value,
           search: byId('search').value
         }
+      }
+
+      function restoreDataFilters(filters) {
+        if (filters) {
+          state.filters = { ...filters }
+          buildRangeOptions()
+          byId('search').value = filters.search
+        } else {
+          for (const id of ['range', 'provider', 'model', 'workspace']) byId(id).value = 'all'
+          byId('search').value = ''
+          readFilters()
+        }
+        renderActiveFilters()
       }
 
       /**
@@ -7045,6 +6962,7 @@
 
       function setRequestScope(scope) {
         if (scope === 'current' && !state.currentChat) return
+        if (state.scopeBeforeSession?.filters) restoreDataFilters(state.scopeBeforeSession.filters)
         state.requestScope = scope === 'current' ? 'current' : 'all'
         state.requestScopeExplicit = true
         state.requestSession = null
@@ -7066,6 +6984,7 @@
         state.requestScope = next.scope
         state.requestScopeExplicit = next.explicit
         state.page = 1
+        if (previous?.filters) restoreDataFilters(previous.filters)
         void load(false, true)
       }
 
@@ -7079,18 +6998,21 @@
         if (state.requestScope !== 'session') {
           state.scopeBeforeSession = {
             scope: state.requestScope,
-            explicit: state.requestScopeExplicit
+            explicit: state.requestScopeExplicit,
+            filters: { ...state.filters }
           }
         }
         state.requestSession = {
           sessionId,
           title: session.title ?? null,
           agent: session.agent ?? null,
-          workspaceName: session.workspaceName ?? session.workspace ?? null
+          workspaceName: session.workspaceName ?? session.workspace ?? null,
+          requestId: typeof session.requestId === 'string' ? session.requestId : null
         }
         state.requestScope = 'session'
         state.requestScopeExplicit = true
         state.page = 1
+        restoreDataFilters()
         switchTab('requests')
         const tab = byId('tab-requests')
         if (tab && typeof tab.focus === 'function') tab.focus()
@@ -7150,6 +7072,15 @@
         const rows = requestsScope?.scopeRequests
           ? requestsScope.scopeRequests(snapshot.requests, scope, scopeChat)
           : snapshot.requests
+        const target = scope === 'session' ? state.requestSession : null
+        const requestId = target?.requestId
+        let requestedIndex = -1
+        if (requestId && state.snapshotSessionId === target.sessionId) {
+          target.requestId = null
+          requestedIndex = rows.findIndex((item) => String(item.id) === requestId)
+          if (requestedIndex >= 0) state.page = Math.floor(requestedIndex / PAGE_SIZE) + 1
+          else if (snapshot.available) notify(t('guardRequestMissing'))
+        }
         renderRequestsSummary(snapshot, rows)
         const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
         state.page = Math.min(pages, Math.max(1, state.page))
@@ -7158,7 +7089,7 @@
         if (!rows.length) {
           body.append(
             (scope === 'current' && state.currentChat) || scope === 'session'
-              ? emptyScopeRow(body, 14, t('currentChatEmpty'))
+              ? emptyScopeRow(body, 14, t(scope === 'session' ? 'guardSessionNoRequests' : 'currentChatEmpty'))
               : emptyRow(body, 14)
           )
           byId('prevPage').disabled = true
@@ -7168,7 +7099,8 @@
         }
 
         const visible = rows.slice(start, start + PAGE_SIZE)
-        for (const item of visible) {
+        let requestedRow = null
+        for (const [index, item] of visible.entries()) {
           const row = document.createElement('tr')
           row.className = 'request-row'
           row.tabIndex = 0
@@ -7244,11 +7176,13 @@
           actionCell.append(action)
           row.append(actionCell)
           body.append(row)
+          if (start + index === requestedIndex) requestedRow = row
         }
 
         byId('prevPage').disabled = state.page <= 1
         byId('nextPage').disabled = state.page >= pages
         byId('pageInfo').textContent = `${t('page')} ${state.page} / ${pages}`
+        if (requestedRow) openDetail(rows[requestedIndex], requestedRow)
       }
 
       function renderMeta(snapshot) {
@@ -7319,6 +7253,7 @@
           // tab applies the session filter; switching tabs reloads when the
           // required scope differs.
           const wanted = state.tab === 'requests' ? state.requestScope : 'all'
+          const requestSession = wanted === 'session' ? state.requestSession : null
           const sessionId =
             wanted === 'session' && state.requestSession?.sessionId
               ? state.requestSession.sessionId
@@ -7340,6 +7275,11 @@
             readAgentSessions()
           ])
           if (seq !== state.loadSeq) return
+          if (state.tab === 'requests' && state.requestScope === 'session' &&
+              state.requestSession !== requestSession) {
+            state.pendingReload = true
+            return
+          }
           state.focus = focus
           state.snapshot = snapshot
           state.snapshotSessionId = sessionId || null
@@ -8539,135 +8479,6 @@
         gallery.replaceChildren(...groups)
       }
 
-      /**
-       * The effects home opens on the background workbench. The preview reads
-       * the same quiet texture, veil and base the injector will paint, so the
-       * six real materials are the visual subject instead of a brand hero.
-       */
-      function effectBackgroundSource(config) {
-        const preset = config?.appBackgroundPreset
-        const quiet = quietBackgroundEntry(preset)
-        if (quiet) {
-          return {
-            quiet,
-            image: quietBackgroundImage(quiet),
-            name: skinDisplayName(quiet)
-          }
-        }
-        if (preset === 'custom' && config?.appBackgroundImage) {
-          return { image: config.appBackgroundImage, name: t('appBackgroundCustom') }
-        }
-        const skin =
-          preset && preset !== 'none'
-            ? (state.skins ?? []).find((entry) => entry.id === preset)
-            : null
-        if (skin?.image) return { image: skin.image, name: skinDisplayName(skin) }
-        return { image: '', name: t('appBackgroundNone') }
-      }
-
-      function renderEffectBackgroundPresets(config) {
-        const container = byId('fxBgPresets')
-        if (!container) return
-        const entries = Array.isArray(state.quietBackgrounds)
-          ? state.quietBackgrounds
-          : []
-        const light = panelIsLight()
-        const signature = `${light}:${entries.map((entry) => entry.id).join(',')}`
-        if (container.dataset.signature !== signature) {
-          container.dataset.signature = signature
-          const buttons = entries.map((entry) => {
-            const button = element('button', 'fx-bg-preset')
-            button.type = 'button'
-            button.dataset.fxBgPreset = entry.id
-            const description = skinDescription(entry)
-            button.title = description || skinDisplayName(entry)
-            button.setAttribute(
-              'aria-label',
-              description
-                ? `${skinDisplayName(entry)} — ${description}`
-                : skinDisplayName(entry)
-            )
-            const swatch = element('span', 'fx-bg-preset__swatch')
-            swatch.style.backgroundImage = `url(${JSON.stringify(
-              quietBackgroundImage(entry, light)
-            )})`
-            const label = element('span', 'fx-bg-preset__name', skinDisplayName(entry))
-            button.append(swatch, label)
-            button.addEventListener('click', () => selectAppBackground({ id: entry.id }))
-            return button
-          })
-          container.replaceChildren(...buttons)
-        }
-        const current = config?.appBackgroundPreset
-        for (const button of container.querySelectorAll('[data-fx-bg-preset]')) {
-          const selected = button.dataset.fxBgPreset === current
-          button.classList.toggle('is-selected', selected)
-          button.setAttribute('aria-pressed', String(selected))
-        }
-      }
-
-      function renderEffectBackground(config) {
-        const preview = byId('fxBgPreview')
-        if (!preview || !config) return
-        const scope = ['both', 'chat', 'sidebar'].includes(config.appBackgroundScope)
-          ? config.appBackgroundScope
-          : 'both'
-        const enabled = backgroundIsOn(config)
-        const light = panelIsLight()
-        const source = effectBackgroundSource(config)
-        const veilValue = Number(config.appBackgroundVeil)
-        const veil = Math.min(
-          90,
-          Math.max(0, Number.isFinite(veilValue) ? veilValue : 55)
-        )
-        const tint = source.quiet
-          ? quietPreviewTint(source.quiet, config, light)
-          : null
-
-        preview.dataset.enabled = String(enabled)
-        preview.dataset.scope = scope
-        preview.dataset.preset = config.appBackgroundPreset || ''
-        preview.dataset.tone = light ? 'light' : 'dark'
-        preview.dataset.quiet = String(Boolean(source.quiet))
-        preview.style.setProperty(
-          '--fx-bg-image',
-          source.image ? `url(${JSON.stringify(source.image)})` : 'none'
-        )
-        preview.style.setProperty(
-          '--fx-bg-mask',
-          tint ? tint.mask : `color-mix(in srgb, var(--ptv-bg) ${veil}%, transparent)`
-        )
-        preview.style.setProperty('--fx-bg-base', tint ? tint.base : 'transparent')
-
-        const name = byId('fxBgPreviewName')
-        if (name) name.textContent = source.name
-        const scopeLabel = byId('fxBgPreviewScope')
-        if (scopeLabel) {
-          scopeLabel.textContent = enabled
-            ? t(
-                scope === 'chat'
-                  ? 'appBackgroundScopeChat'
-                  : scope === 'sidebar'
-                    ? 'appBackgroundScopeSidebar'
-                    : 'appBackgroundScopeBoth'
-              )
-            : t('effectOff')
-        }
-
-        const toggle = byId('fxBgEnabled')
-        if (toggle) toggle.checked = enabled
-        const motion = byId('fxBgMotion')
-        if (motion) motion.checked = config.appBackgroundMotion === true
-        setRange('fxBgVeil', 'fxBgVeilValue', veil)
-        for (const button of document.querySelectorAll('[data-fx-bg-scope]')) {
-          button.setAttribute(
-            'aria-pressed',
-            String(button.dataset.fxBgScope === scope)
-          )
-        }
-        renderEffectBackgroundPresets(config)
-      }
-
       function applyPanelBackground(config) {
         const root = document.documentElement
         const scope = config.appBackgroundScope
@@ -8740,10 +8551,8 @@
           root.style.removeProperty('--ptv-app-bg-veil')
           return
         }
-        const veil = Math.min(
-          90,
-          Math.max(0, Number(config.appBackgroundVeil) || 55)
-        )
+        const veilValue = Number(config.appBackgroundVeil)
+        const veil = Math.min(90, Math.max(0, Number.isFinite(veilValue) ? veilValue : 55))
         root.dataset.ptvAppBackground = 'on'
         root.style.setProperty('--ptv-app-bg-image', `url(${JSON.stringify(image)})`)
         root.style.setProperty('--ptv-app-bg-veil', `${veil}%`)
@@ -9045,11 +8854,6 @@
               : { appBackground: false }
         },
         {
-          key: 'sidebarBeam',
-          on: (config) => config.sidebarBeam === true,
-          patch: (enabled) => ({ sidebarBeam: enabled })
-        },
-        {
           key: 'composerSkin',
           on: (config) => skinIsOn(config),
           patch: (enabled) =>
@@ -9144,7 +8948,6 @@
         if (statusText) statusText.textContent = status.text
         const dot = byId('effectsStatusDot')
         if (dot) dot.dataset.tone = status.tone
-        renderEffectBackground(config)
       }
 
       /**
@@ -9160,14 +8963,14 @@
         groupOrb: ['groupOrb'],
         metal: ['effectDetailMetal'],
         groupBackground: ['groupBackground'],
-        groupSidebar: ['groupSidebar'],
         groupSkin: ['groupSkin'],
         groupAmbient: ['groupAmbient'],
         groupCaretGlow: ['groupCaretGlow'],
         groupCompact: ['groupCompact'],
         groupUserBubble: ['groupUserBubble'],
         groupStatusBarItems: ['groupStatusBarItems'],
-        general: ['groupCustomCss', 'groupConfigIo', 'groupHowTo']
+        groupConfigIo: ['groupConfigIo'],
+        general: ['groupCustomCss', 'groupHowTo']
       }
 
       function prepareEffectDetails() {
@@ -9197,46 +9000,41 @@
         }
       }
 
-      function effectDetailFocusTarget(detail, first) {
-        const scope = first ?? detail
-        const focusable = scope?.querySelector?.(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        )
-        return focusable ?? detail
+      function syncEffectDetailLabels(activeButton) {
+        for (const button of document.querySelectorAll('[data-effect-detail]')) {
+          const active = button === activeButton
+          button.setAttribute('aria-expanded', String(active))
+          const key = button.dataset.i18n
+          const cardTitle = button.closest('.effect-card')?.querySelector('.effect-card__title')
+          const label = active && cardTitle ? t('effectDetailClose') : t(key)
+          button.textContent = label
+          if (cardTitle) button.setAttribute('aria-label', label + ' · ' + cardTitle.textContent)
+          if (active) byId('effectDetailTitle').textContent = cardTitle?.textContent ?? t(key)
+        }
       }
 
-      function openEffectDetail(target) {
+      function openEffectDetail(button) {
+        const target = button.dataset.effectDetail
         if (!target) return
         const detail = byId('effectDetail')
         const body = byId('effectDetailBody')
         if (!detail || !body) return
         const groups = EFFECT_DETAIL_GROUPS[target] ?? [target]
         for (const group of body.querySelectorAll('.settings-group')) group.hidden = true
-        let first = null
         for (const id of groups) {
           const group = byId(id)
           if (!group) continue
           group.hidden = false
-          if (!first) first = group
         }
-        const button = document.querySelector(`[data-effect-detail="${target}"]`)
-        const card = button?.closest('.effect-card')
+        const card = button.closest('.effect-card')
         for (const open of document.querySelectorAll('.effect-card.is-open')) {
           open.classList.remove('is-open')
         }
-        for (const other of document.querySelectorAll('[data-effect-detail]')) {
-          const active = other === button
-          other.setAttribute('aria-expanded', String(active))
-          other.textContent = t(active ? 'effectDetailClose' : 'effectTune')
-        }
-        state.effectDetailReturnFocus =
-          button instanceof HTMLElement ? button : document.activeElement
+        state.effectDetailReturnFocus = button
+        syncEffectDetailLabels(button)
         card?.classList.add('is-open')
-        const grid = byId('effectCards')
-        if (grid) {
-          if (card?.parentElement === grid) card.after(detail)
-          else grid.append(detail)
-        }
+        if (card) card.after(detail)
+        else byId('effectCards').before(detail)
         detail.hidden = false
         if (target === 'metal') {
           ensureMetalPreview()
@@ -9250,39 +9048,25 @@
         } else {
           disposeAmbientPreview()
         }
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-        const scrollTarget = first ?? detail
-        if (typeof scrollTarget.scrollIntoView === 'function') {
-          scrollTarget.scrollIntoView({
-            block: 'nearest',
-            behavior: reduced ? 'auto' : 'smooth'
-          })
-        }
-        // Keep keyboard focus inside the region that just opened.
-        const focusTarget = effectDetailFocusTarget(detail, first)
-        if (typeof focusTarget?.focus === 'function') focusTarget.focus({ preventScroll: true })
+        byId('effectDetailTitle').focus()
       }
 
-      function closeEffectDetail() {
+      function closeEffectDetail({ restoreFocus = true } = {}) {
         const detail = byId('effectDetail')
-        const body = byId('effectDetailBody')
-        if (!detail) return
+        if (detail.hidden) return
         detail.hidden = true
-        if (body) {
-          for (const group of body.querySelectorAll('.settings-group')) group.hidden = true
+        for (const group of byId('effectDetailBody').querySelectorAll('.settings-group')) {
+          group.hidden = true
         }
         for (const open of document.querySelectorAll('.effect-card.is-open')) {
           open.classList.remove('is-open')
         }
-        for (const button of document.querySelectorAll('[data-effect-detail]')) {
-          button.setAttribute('aria-expanded', 'false')
-          button.textContent = t('effectTune')
-        }
+        syncEffectDetailLabels(null)
         state.metalHandle?.pause()
         disposeAmbientPreview()
         const returnFocus = state.effectDetailReturnFocus
         state.effectDetailReturnFocus = null
-        if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus()
+        if (restoreFocus) returnFocus?.focus()
       }
 
       function onEffectDetailKeydown(event) {
@@ -9294,6 +9078,9 @@
       }
 
       function renderUi(stateData) {
+        const previousCss = state.ui?.config?.customCss ?? ''
+        const cssEditor = byId('uiCustomCss')
+        const hasCssDraft = state.ui && cssEditor.value !== previousCss
         state.ui = stateData
         if (state.pendingUiStatus) {
           state.ui = { ...stateData, status: state.pendingUiStatus }
@@ -9315,7 +9102,6 @@
           sendEffect: 'uiSendEffect',
           statusBarToken: 'uiStatusBarToken',
           statusBarUi: 'uiStatusBarUi',
-          sidebarBeam: 'uiSidebarBeam'
         }
         for (const [key, id] of Object.entries(ids)) {
           byId(id).checked = config[key] === true
@@ -9574,9 +9360,8 @@
           void saveUi({ bubblePreset: value })
         })
 
-        if (document.activeElement !== byId('uiCustomCss')) {
-          byId('uiCustomCss').value = config.customCss || ''
-        }
+        if (!hasCssDraft) cssEditor.value = config.customCss || ''
+        renderInjectionEditor(status)
         byId('uiCommand').textContent =
           launchCommand ||
           (injectorPath ? `node "${injectorPath}" --watch` : t('injectorMissing'))
@@ -9602,7 +9387,21 @@
         if (state.ui) state.ui.status = status
         else state.pendingUiStatus = status
         renderDiagnostics(status)
+        renderInjectionEditor(status)
         if (state.ui) renderEffectsHub(state.ui.config, status)
+      }
+
+      function renderInjectionEditor(status) {
+        const indicator = byId('uiInjectionStatus')
+        const { text, tone } = effectsStatusInfo(status)
+        if (indicator.textContent !== text) indicator.textContent = text
+        indicator.dataset.tone = tone
+        const saved = state.ui?.config?.customCss ?? ''
+        const draft = byId('uiCustomCss').value !== saved
+        const hint = byId('uiCssDraftState')
+        const label = t(draft ? 'injectionCssDraft' : saved ? 'injectionCssSaved' : 'injectionCssEmpty')
+        if (hint.textContent !== label) hint.textContent = label
+        hint.dataset.dirty = String(draft)
       }
 
       /**
@@ -9735,11 +9534,6 @@
           mapping,
           position: STATUS_FX_POSITION_OPTIONS.some(([key]) => key === source.statusFxPosition)
             ? source.statusFxPosition
-            : 'both',
-          sidebarPosition: STATUS_FX_POSITION_OPTIONS.some(
-            ([key]) => key === source.sidebarPosition
-          )
-            ? source.sidebarPosition
             : 'both',
           thickness: Math.min(8, Math.max(1, number(source.statusFxThickness, 4))),
           brightness: Math.min(100, Math.max(0, number(source.statusFxBrightness, 65))),
@@ -11932,6 +11726,7 @@
         if (!host || !root) return null
         state.guard.center = host.create({
           root,
+          initialGraphView: 'overview',
           language: () => state.language,
           // The center owns the Guard model; reuse its exact audit → session
           // links instead of guessing again in the audit table.
@@ -12082,7 +11877,7 @@
       function journalSessionIds() {
         const host = window.OrcaFxGuardOps
         if (host && typeof host.journalSessionIds === 'function') {
-          return host.journalSessionIds(state.guard.agents, state.guard.focus, 8)
+          return host.journalSessionIds(state.guard.agents, state.guard.focus, 8, state.guard.center?.getInspectedSessionId())
         }
         return []
       }
@@ -12314,7 +12109,7 @@
         const next = TABS.includes(tab) ? tab : 'effects'
         state.tab = next
         const isData = DATA_TABS.includes(next)
-        if (next !== 'effects') closeEffectDetail()
+        if (next !== 'effects') closeEffectDetail({ restoreFocus: false })
 
         for (const name of TABS) {
           const button = byId(`tab-${name}`)
@@ -12338,7 +12133,7 @@
           // An explicit "All requests" view has no focus-dependent scope and
           // can reuse the cached snapshot.
           if (next === 'requests' && state.requestScope !== 'all') {
-            void load()
+            void load(false, true)
           } else if (cacheMatches) {
             renderCurrentView()
           } else {
@@ -12379,16 +12174,26 @@
         buildUiOptions()
         bindTabKeys()
         for (const toggle of document.querySelectorAll('[data-effect-toggle]')) {
-          toggle.addEventListener('change', () => {
+          toggle.addEventListener('click', (event) => {
+            if (toggle.getAttribute('aria-busy') === 'true') event.preventDefault()
+          })
+          toggle.addEventListener('change', async () => {
             const card = EFFECT_HUB_CARDS.find(
               (item) => item.key === toggle.dataset.effectToggle
             )
             if (!card) return
-            if (card.metal) {
-              void patchMetal({ enabled: toggle.checked })
-              return
+            const enabled = toggle.checked
+            toggle.setAttribute('aria-busy', 'true')
+            toggle.setAttribute('aria-disabled', 'true')
+            try {
+              const saved = card.metal
+                ? await patchMetal({ enabled })
+                : await saveUi(card.patch(enabled))
+              if (!saved) toggle.checked = state.ui ? card.on(state.ui.config) : !enabled
+            } finally {
+              toggle.removeAttribute('aria-disabled')
+              toggle.removeAttribute('aria-busy')
             }
-            void saveUi(card.patch(toggle.checked))
           })
         }
         for (const link of document.querySelectorAll('[data-effect-detail]')) {
@@ -12397,7 +12202,16 @@
               closeEffectDetail()
               return
             }
-            openEffectDetail(link.dataset.effectDetail)
+            openEffectDetail(link)
+          })
+        }
+        byId('effectDetailClose').addEventListener('click', () => closeEffectDetail())
+        for (const link of document.querySelectorAll('.effects-quick a')) {
+          link.addEventListener('click', (event) => {
+            event.preventDefault()
+            const heading = byId(link.hash.slice(1))
+            heading.focus({ preventScroll: true })
+            heading.scrollIntoView?.({ block: 'start' })
           })
         }
         document.addEventListener('keydown', onEffectDetailKeydown)
@@ -12422,11 +12236,7 @@
         })
 
         byId('resetFilters').addEventListener('click', () => {
-          byId('range').value = 'all'
-          byId('provider').value = 'all'
-          byId('model').value = 'all'
-          byId('workspace').value = 'all'
-          byId('search').value = ''
+          restoreDataFilters()
           onFiltersChanged()
         })
 
@@ -12504,7 +12314,6 @@
           sendEffect: 'uiSendEffect',
           statusBarToken: 'uiStatusBarToken',
           statusBarUi: 'uiStatusBarUi',
-          sidebarBeam: 'uiSidebarBeam'
         }
         for (const [key, id] of Object.entries(toggles)) {
           byId(id).addEventListener('change', (event) => {
@@ -12723,40 +12532,6 @@
             appBackground: false
           })
         })
-
-        // Background workbench on the effects home: the same save paths and
-        // keys as the group controls, so both stay on one source of truth.
-        byId('fxBgEnabled').addEventListener('change', (event) => {
-          void saveUi(
-            event.target.checked
-              ? enableBackgroundPatch(state.ui?.config)
-              : { appBackground: false }
-          )
-        })
-        for (const button of document.querySelectorAll('[data-fx-bg-scope]')) {
-          button.addEventListener('click', () => {
-            const scope = button.dataset.fxBgScope
-            if (scope === 'both' || scope === 'chat' || scope === 'sidebar') {
-              void saveUi({ appBackgroundScope: scope })
-            }
-          })
-        }
-        bindRange('fxBgVeil', 'fxBgVeilValue', 'appBackgroundVeil', 0, 90, 1)
-        byId('fxBgMotion').addEventListener('change', (event) => {
-          void saveUi({ appBackgroundMotion: event.target.checked })
-        })
-        byId('fxBgVeil').addEventListener('input', (event) => {
-          const veil = Number(event.target.value)
-          if (!Number.isFinite(veil)) return
-          renderEffectBackground({
-            ...(state.ui?.config ?? {}),
-            appBackgroundVeil: veil
-          })
-        })
-        byId('fxBgMore').addEventListener('click', () => {
-          openEffectDetail('groupBackground')
-        })
-        byId('fxBgMore').setAttribute('aria-controls', 'effectDetail')
 
         byId('metalEnabled').addEventListener('change', (event) => {
           void patchMetal({ enabled: event.target.checked })
@@ -13343,8 +13118,15 @@
           })
         }
 
-        byId('uiApply').addEventListener('click', () => {
-          void saveUi({ customCss: byId('uiCustomCss').value })
+        byId('uiCustomCss').addEventListener('input', () => renderInjectionEditor(state.ui?.status))
+        byId('uiApply').addEventListener('click', async (event) => {
+          const button = event.currentTarget
+          button.disabled = true
+          try {
+            await saveUi({ customCss: byId('uiCustomCss').value })
+          } finally {
+            button.disabled = false
+          }
         })
         byId('uiRemove').addEventListener('click', () => {
           void saveUi(
@@ -13361,14 +13143,17 @@
               ambientFx: false,
               caretGlow: false,
               appBackground: false,
-              sidebarBeam: false,
               orbEnabled: false,
               metal: { enabled: false },
               customCss: ''
             },
             { silent: true }
           ).then((saved) => {
-            if (saved) notify(t('removed'))
+            if (saved) {
+              byId('uiCustomCss').value = state.ui?.config?.customCss ?? ''
+              renderInjectionEditor(state.ui?.status)
+              notify(t('removed'))
+            }
           })
         })
         byId('uiCopy').addEventListener('click', () => void copyCommand())
@@ -13385,10 +13170,7 @@
           const light = panelIsLight()
           if (light === wasLight) return
           wasLight = light
-          if (state.ui) {
-            renderBackgroundGallery()
-            renderEffectBackground(state.ui.config)
-          }
+          if (state.ui) renderBackgroundGallery()
         }).observe(document.documentElement, {
           attributes: true,
           attributeFilter: ['class']

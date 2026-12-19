@@ -9,9 +9,9 @@
  *
  * The renderer already marks the focused tab (`[data-testid="sortable-tab"][data-active="true"]`)
  * and its tab id carries the agent session id (`structured-agent-session-<id>`).
- * The injector evaluates the tiny probe below and writes only that id, the tab
- * strip's workspace id and a timestamp to `ui-focus.json`. No prompt, message,
- * tool input/output, file path or credential is read or written.
+ * The injector writes the session id, workspace id, optional visible tab
+ * title, timestamp and reason to `ui-focus.json`. The probe reads tab and
+ * workspace attributes and never reads the chat transcript or tool contents.
  *
  * The panel's worker reads the file and exposes it as `dashboard.focus`; the
  * Requests view treats a missing or stale file as "current chat unavailable"
@@ -26,6 +26,7 @@ export const FOCUS_TTL_MS = 60_000
 export const FOCUS_SOURCE = 'active-tab'
 
 const MAX_ID_LENGTH = 512
+const MAX_TITLE_LENGTH = 160
 const UNSAFE_ID = /[\s\u0000-\u001f\u007f]/
 
 /**
@@ -35,104 +36,77 @@ const UNSAFE_ID = /[\s\u0000-\u001f\u007f]/
  */
 export const ACTIVE_CHAT_PROBE = `(() => {
   try {
-    const parse = (raw) => {
-      const match = /^structured-agent-session-(.+)$/.exec(raw || '')
-      return match && match[1] ? match[1] : null
-    }
-    const stripOf = (node) =>
-      node && node.closest
-        ? node.closest('[data-tab-group-strip-id][data-worktree-id]') ||
-          node.closest('[data-worktree-id]')
-        : null
-    // Split panes: Orca marks the focused pane's title bar. Its tab id is the
-    // one the person is actually reading, unlike the first active tab in the
-    // document.
-    let panes = Array.from(
-      document.querySelectorAll('[data-active-pane][data-terminal-tab-id]')
-    )
-    if (panes.length > 1) {
-      const focused = document.activeElement && document.activeElement.closest
-        ? document.activeElement.closest('[data-active-pane]')
-        : null
-      if (focused) {
-        panes = [focused]
-      } else {
-        // A click on a tab makes that tab the active element; match its id to
-        // the pane that actually owns it before falling back to a strip.
-        const activeTab =
-          document.activeElement && document.activeElement.closest
-            ? document.activeElement.closest('[data-terminal-tab-id], [data-tab-id]')
-            : null
-        const activeTabId = activeTab
-          ? activeTab.getAttribute('data-terminal-tab-id') ||
-            activeTab.getAttribute('data-tab-id')
-          : null
-        const byTab = activeTabId
-          ? panes.find((pane) => pane.getAttribute('data-terminal-tab-id') === activeTabId)
-          : null
-        if (byTab) {
-          panes = [byTab]
-        } else {
-          const strip = stripOf(document.activeElement)
-          const scoped = strip ? panes.filter((pane) => stripOf(pane) === strip) : []
-          if (scoped.length === 1) panes = scoped
-        }
-      }
-    }
-    if (panes.length > 1) {
-      return { sessionId: null, workspaceId: null, tabId: null, reason: 'ambiguous-active-tab' }
-    }
-    if (panes.length === 1) {
-      const pane = panes[0]
-      const raw = pane.getAttribute('data-terminal-tab-id') || ''
-      const sessionId = parse(raw)
-      const strip = stripOf(pane)
-      if (!sessionId) {
-        return { sessionId: null, workspaceId: null, tabId: raw || null, reason: 'not-agent-tab' }
-      }
+    const activeTabSelector = '[data-testid="sortable-tab"][data-active="true"][data-tab-id]'
+    const paneSelector = '[data-active-pane][data-terminal-tab-id]'
+    const id = (node, key) => node?.getAttribute(key) || null
+    const workspaceOf = (node) =>
+      id(node.closest('[data-tab-group-strip-id][data-worktree-id], [data-tab-group-body-id][data-worktree-id]'), 'data-worktree-id') ||
+      id(node.closest('[data-workspace-surface-id]'), 'data-workspace-surface-id') ||
+      id(node.closest('[data-worktree-id]'), 'data-worktree-id')
+    const rendered = document.querySelector('[data-rendered-active-worktree-id]')
+    const workspace = id(rendered, 'data-rendered-active-worktree-id')
+    const visible = (node) =>
+      !node.closest('[hidden], [inert], [aria-hidden="true"], [data-worktree-surface-hidden]') &&
+      node.getClientRects().length > 0
+    const inWorkspace = (node) => !workspace || workspaceOf(node) === workspace
+    const tabs = Array.from(document.querySelectorAll(activeTabSelector))
+      .filter((node) => visible(node) && inWorkspace(node))
+    const panes = Array.from(document.querySelectorAll(paneSelector))
+      .filter((node) => visible(node) && inWorkspace(node))
+    const empty = (reason) => ({ sessionId: null, workspaceId: workspace, tabId: null, reason })
+    const read = (node) => {
+      const tabId = id(node, 'data-tab-id') || id(node, 'data-terminal-tab-id')
+      const workspaceId = workspaceOf(node)
+      const sessionId = /^structured-agent-session-(.+)$/.exec(tabId || '')?.[1] || null
+      const tab = node.matches(activeTabSelector)
+        ? node
+        : tabs.find((tab) => id(tab, 'data-tab-id') === tabId && workspaceOf(tab) === workspaceId)
       return {
         sessionId,
-        workspaceId: strip ? strip.getAttribute('data-worktree-id') : null,
-        tabId: raw,
-        reason: 'active-tab'
+        workspaceId,
+        tabId,
+        title: sessionId ? id(tab, 'data-tab-title') : null,
+        reason: sessionId ? 'active-tab' : 'not-agent-tab'
       }
     }
-    const tabs = Array.from(
-      document.querySelectorAll('[data-testid="sortable-tab"][data-active="true"]')
-    )
-    const visible = tabs.filter((tab) => {
-      try {
-        return tab.getClientRects().length > 0
-      } catch {
-        return true
-      }
-    })
-    const read = (tab) => {
-      const raw = tab.getAttribute('data-tab-id') || ''
-      const strip = stripOf(tab)
-      return {
-        sessionId: parse(raw),
-        workspaceId: strip ? strip.getAttribute('data-worktree-id') : null,
-        tabId: raw || null
-      }
+    const resolve = (nodes) => nodes.length === 1
+      ? read(nodes[0])
+      : empty(nodes.length ? 'ambiguous-active-tab' : 'no-active-tab')
+
+    const active = document.activeElement
+    const directTab = active?.closest(activeTabSelector)
+    if (tabs.includes(directTab)) return read(directTab)
+    const directPane = active?.closest('[data-terminal-tab-id]')
+    if (panes.includes(directPane)) return read(directPane)
+
+    const groupNode = active?.closest('[data-tab-group-strip-id], [data-tab-group-body-id]')
+    if (groupNode && visible(groupNode) && inWorkspace(groupNode)) {
+      const groupId = id(groupNode, 'data-tab-group-strip-id') || id(groupNode, 'data-tab-group-body-id')
+      const groupWorkspace = workspaceOf(groupNode)
+      const groupTabs = tabs.filter((tab) =>
+        id(tab.closest('[data-tab-group-strip-id]'), 'data-tab-group-strip-id') === groupId &&
+        workspaceOf(tab) === groupWorkspace
+      )
+      return resolve(groupTabs.length ? groupTabs : panes.filter((pane) =>
+        id(pane.closest('[data-tab-group-body-id]'), 'data-tab-group-body-id') === groupId &&
+        workspaceOf(pane) === groupWorkspace
+      ))
     }
-    const candidates = visible.map(read).filter((item) => item.sessionId)
-    if (candidates.length === 1) return { ...candidates[0], reason: 'active-tab' }
-    if (candidates.length > 1) {
-      try {
-        const strip = stripOf(document.activeElement)
-        const workspaceId = strip ? strip.getAttribute('data-worktree-id') : null
-        if (workspaceId) {
-          const scoped = candidates.filter((item) => item.workspaceId === workspaceId)
-          if (scoped.length === 1) return { ...scoped[0], reason: 'active-tab' }
-        }
-      } catch {}
-      return { sessionId: null, workspaceId: null, tabId: null, reason: 'ambiguous-active-tab' }
+
+    // Orca marks every split group and leaves exactly one group without
+    // data-unfocused-split-group. The host retains that selection in the sidebar.
+    const groups = Array.from(document.querySelectorAll('[data-split-group]'))
+      .filter((group) => visible(group) && (!rendered || rendered.contains(group)) &&
+        (!workspace || id(group.closest('[data-workspace-surface-id]'), 'data-workspace-surface-id') === workspace))
+    if (groups.length) {
+      const focused = groups.filter((group) => !group.hasAttribute('data-unfocused-split-group'))
+      if (focused.length !== 1) return empty('ambiguous-active-tab')
+      const scoped = tabs.filter((tab) => tab.closest('[data-split-group]') === focused[0])
+      return resolve(scoped.length ? scoped : panes.filter((pane) => pane.closest('[data-split-group]') === focused[0]))
     }
-    if (visible.length) {
-      return { sessionId: null, workspaceId: null, tabId: null, reason: 'not-agent-tab' }
-    }
-    return { sessionId: null, workspaceId: null, tabId: null, reason: 'no-active-tab' }
+    // Older renderers have no focused-group marker. A single visible pane
+    // or tab is evidence, but several active candidates are ambiguous.
+    return resolve(panes.length ? panes : tabs)
   } catch {
     return { sessionId: null, workspaceId: null, tabId: null, reason: 'probe-failed' }
   }
@@ -145,11 +119,17 @@ function cleanId(value) {
   return id
 }
 
+function cleanTitle(value) {
+  if (typeof value !== 'string') return null
+  return value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, MAX_TITLE_LENGTH) || null
+}
+
 /** Normalize the probe value without inventing a session. */
 export function normalizeProbeResult(value, now = Date.now()) {
   const source = value && typeof value === 'object' ? value : {}
   const sessionId = cleanId(source.sessionId)
   const workspaceId = cleanId(source.workspaceId)
+  const title = sessionId ? cleanTitle(source.title) : null
   const reason =
     typeof source.reason === 'string' && source.reason
       ? source.reason
@@ -160,6 +140,7 @@ export function normalizeProbeResult(value, now = Date.now()) {
     version: 1,
     sessionId,
     workspaceId,
+    ...(title ? { title } : {}),
     at: Number.isFinite(now) ? now : Date.now(),
     source: sessionId ? FOCUS_SOURCE : null,
     reason: sessionId ? 'active-tab' : reason
@@ -169,7 +150,7 @@ export function normalizeProbeResult(value, now = Date.now()) {
 /** Stable change key; a heartbeat with the same ids does not rewrite the file. */
 export function focusKey(state) {
   const value = state && typeof state === 'object' ? state : {}
-  return `${value.sessionId ?? ''}\u0000${value.workspaceId ?? ''}\u0000${value.reason ?? ''}`
+  return `${value.sessionId ?? ''}\u0000${value.workspaceId ?? ''}\u0000${value.reason ?? ''}\u0000${value.title ?? ''}`
 }
 
 function validRecord(value) {
@@ -260,10 +241,12 @@ export function readActiveChatFocus(path, now = Date.now()) {
       generatedAt
     }
   }
+  const title = cleanTitle(raw.title)
   return {
     available: true,
     sessionId: record.sessionId,
     workspaceId: record.workspaceId,
+    ...(title ? { title } : {}),
     at: record.at,
     source: record.source,
     reason: 'active-tab',

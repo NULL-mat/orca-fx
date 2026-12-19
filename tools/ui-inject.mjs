@@ -149,7 +149,6 @@ const DEFAULT_CONFIG = {
   sendEffectDuration: 460,
   approvalEffect: 'pulse',
   statusEffect: 'sweep',
-  sidebarBeam: true,
   customCss: '',
   beamPalette: 'aurora',
   beamSpeed: 1,
@@ -173,8 +172,6 @@ const DEFAULT_CONFIG = {
   beamPixelDensity: 50,
   beamFlickerRate: 2,
   beamSuccess: false,
-  sidebarStyle: 'sweep',
-  sidebarPalette: 'sync',
   compactFontSize: 13,
   compactLineHeight: 1.3,
   compactFontWeight: 400,
@@ -323,8 +320,8 @@ const STATUS_PATH = join(DATA_DIR, 'ui-status.json')
 /** Written by the worker when the active agent changes; not polled, watched. */
 const LIVE_PATH = join(DATA_DIR, 'ui-live.json')
 /**
- * Which chat is in front, read-only. Only a session id, workspace id and
- * timestamp are written; see tools/active-chat-bridge.mjs. The worker exposes
+ * Which chat is in front, read-only. See tools/active-chat-bridge.mjs for the
+ * cached tab metadata and freshness contract. The worker exposes
  * it to the panel, which never treats it as a guess when it is missing.
  */
 const FOCUS_PATH = join(DATA_DIR, 'ui-focus.json')
@@ -1062,7 +1059,6 @@ function enabled(config) {
       ambientFxEnabled(config) ||
       caretGlowEnabled(config) ||
       config.appBackground ||
-      config.sidebarBeam ||
       orbEnabled(config) ||
       config.metal?.enabled === true ||
       String(config.customCss || '').trim()
@@ -1154,15 +1150,6 @@ const BEAM_PALETTES = {
   neon: ['#00f5ff', '#ff00e5', '#a3ff00'],
   accent: ['#7c9cff', '#c084fc', '#22d3ee'],
   quota: ['#f59e0b', '#ef4444', '#22c55e']
-}
-
-const SIDEBAR_PALETTES = {
-  sync: ['#7c9cff', '#c084fc', '#22d3ee'],
-  gemini: ['#4285f4', '#9b72cb', '#d96570'],
-  aurora: ['#22d3ee', '#a78bfa', '#34d399'],
-  colorful: ['#f43f5e', '#f59e0b', '#22c55e'],
-  neon: ['#00f5ff', '#ff00e5', '#a3ff00'],
-  accent: ['#7c9cff', '#c084fc', '#22d3ee']
 }
 
 const BUBBLE_PRESETS = {
@@ -1841,7 +1828,7 @@ export const SEND_EFFECT_SOURCE = `(() => {
  * writes `powertools-status-fx`; removal clears it, so this becomes a no-op.
  */
 const STATUS_FX_BOOTSTRAP_SOURCE = `${buildStatusFxSource(
-  statusFxSettings({ statusEffect: 'off', sidebarBeam: false }),
+  statusFxSettings({ statusEffect: 'off' }),
   statusFxLive({})
 )}
 ;(() => {
@@ -2124,6 +2111,39 @@ function agentIdentityFor(payload) {
   })
 }
 
+function windowBackgroundChromeSource() {
+  return `(() => {
+    const ui = window.api?.ui;
+    if (!ui?.hasNativeTitleBarOverlay || typeof ui.syncWindowChrome !== 'function') return;
+    const background = document.documentElement.dataset;
+    const active = background.powertoolsBackground === 'on' &&
+      background.powertoolsBackgroundScope === 'both';
+    const current = window.__powertoolsBackgroundChrome;
+    if (!active && !current) return;
+    const zoom = () => 1.2 ** (Number(ui.getZoomLevel?.()) || 0);
+    const paint = () => ui.syncWindowChrome(zoom(), { color: '#00000000' });
+    if (active) {
+      if (!current) {
+        const overlay = navigator.windowControlsOverlay;
+        const theme = new MutationObserver(paint);
+        theme.observe(document.documentElement, {
+          attributes: true, attributeFilter: ['class', 'data-theme', 'data-color-scheme']
+        });
+        overlay?.addEventListener('geometrychange', paint);
+        window.__powertoolsBackgroundChrome = () => {
+          theme.disconnect();
+          overlay?.removeEventListener('geometrychange', paint);
+          ui.syncWindowChrome(zoom(), {});
+        };
+      }
+      paint();
+    } else {
+      current();
+      delete window.__powertoolsBackgroundChrome;
+    }
+  })()`
+}
+
 export function buildSource(config, live = readLive()) {
   if (!enabled(config)) {
     return `(() => {
@@ -2164,7 +2184,7 @@ export function buildSource(config, live = readLive()) {
       }
       for (const key of ${JSON.stringify([...CSS_VARS, ...AGENT_VARS])}) root.style.removeProperty(key);
       return true;
-    })()`
+    })();${windowBackgroundChromeSource()}`
   }
 
   const base = readFileSync(CSS_PATH, 'utf8')
@@ -2175,7 +2195,6 @@ export function buildSource(config, live = readLive()) {
   const css = `${base}${advancedCss}\n${String(config.customCss || '')}`
   const on = (value) => (value ? 'on' : 'off')
   const beamOptions = resolveBeamOptions(config)
-  const sidebar = SIDEBAR_PALETTES[config.sidebarPalette] ?? SIDEBAR_PALETTES.sync
   const bubbleColor =
     config.bubblePreset === 'custom'
       ? config.bubbleColor
@@ -2226,7 +2245,7 @@ export function buildSource(config, live = readLive()) {
     ? config.approvalEffect
     : 'pulse'
   const statusFx = statusFxSettings(config)
-  const statusFxActive = statusFx.statusEnabled || statusFx.sidebarEnabled
+  const statusFxActive = statusFx.statusEnabled
   const statusFxSource = statusFxActive
     ? buildStatusFxSource(statusFx, statusFxLive(live))
     : buildStatusFxDisposeSource()
@@ -2251,9 +2270,6 @@ export function buildSource(config, live = readLive()) {
     '--pt-bubble-text': bubbleText,
     ...beamOptions.vars,
     '--pt-send-duration': `${sendEffectDuration}ms`,
-    '--pt-sidebar-a': sidebar[0],
-    '--pt-sidebar-b': sidebar[1],
-    '--pt-sidebar-c': sidebar[2],
     '--pt-skin-image': skinImage ? `url(${JSON.stringify(skinImage)})` : 'none',
     '--pt-skin-veil': `${skinVeil}%`,
     '--pt-bg-image': backgroundImage ? `url(${JSON.stringify(backgroundImage)})` : 'none',
@@ -2288,9 +2304,6 @@ export function buildSource(config, live = readLive()) {
     powertoolsBackground: on(Boolean(backgroundImage) || quietBackground),
     powertoolsBackgroundScope: backgroundScope,
     powertoolsBackgroundMode: quietBackground ? 'layer' : 'image',
-    powertoolsSidebar: on(config.sidebarBeam),
-    powertoolsSidebarStyle: statusFx.sidebarStyle,
-    powertoolsSidebarPosition: statusFx.sidebarPosition,
     ...beamOptions.attrs,
     powertoolsBeamPalette: config.beamPalette,
     powertoolsBubblePreset: config.bubblePreset,
@@ -2319,6 +2332,10 @@ export function buildSource(config, live = readLive()) {
       }
     } catch {}
     const root = document.documentElement;
+    for (const key of ['powertoolsSidebar', 'powertoolsSidebarStyle', 'powertoolsSidebarPosition', 'powertoolsSidebarCanvas']) {
+      delete root.dataset[key];
+    }
+    for (const key of ['--pt-sidebar-a', '--pt-sidebar-b', '--pt-sidebar-c']) root.style.removeProperty(key);
     for (const [key, value] of Object.entries(${JSON.stringify(attrs)})) root.dataset[key] = value;
     for (const [key, value] of Object.entries(${JSON.stringify(vars)})) root.style.setProperty(key, value);
     let style = document.getElementById('powertools-ui-style');
@@ -2406,7 +2423,8 @@ export function buildSource(config, live = readLive()) {
     } catch {}
   })()
   ;${bubbleAdvancedSource}
-  ${quietBackgroundSource}`
+  ${quietBackgroundSource}
+  ;${windowBackgroundChromeSource()}`
 }
 
 /**
@@ -2424,7 +2442,7 @@ export function buildSource(config, live = readLive()) {
 export function buildLiveUpdateSource(config, live = readLive()) {
   if (!enabled(config)) return ';(() => true)()'
   const statusFx = statusFxSettings(config)
-  const statusActive = statusFx.statusEnabled || statusFx.sidebarEnabled
+  const statusActive = statusFx.statusEnabled
   const statusLive = statusFxLive(live)
   const agentPayload = agentPayloadFrom(live)
   const agentRaw = agentPayload ? JSON.stringify(agentPayload) : ''
@@ -2570,7 +2588,6 @@ async function removeAll(port) {
             sendEffect: false,
             approvalEffect: 'off',
             statusEffect: 'off',
-            sidebarBeam: false,
             composerSkin: false,
             appBackground: false,
             orbEnabled: false,

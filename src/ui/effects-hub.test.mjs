@@ -224,7 +224,7 @@ test('the effects hub follows config and injector status without a reload', asyn
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -255,7 +255,7 @@ test('the effects hub follows config and injector status without a reload', asyn
   // Payloads cross the jsdom realm boundary, so compare their JSON shape.
   assert.equal(lastUiSet(harness), JSON.stringify({ composerSkin: true }))
   assert.equal(doc.querySelector('[data-effect-state="composerSkin"]').classList.contains('is-on'), true)
-  assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 10 项界面特效')
+  assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 9 项界面特效')
 
   // Approval keeps the existing switch semantics: off only parks the style.
   const approvalToggle = doc.querySelector('[data-effect-toggle="approvalEffect"]')
@@ -293,7 +293,7 @@ test('the effects hub follows config and injector status without a reload', asyn
   )
   assert.equal(doc.querySelector('[data-effect-toggle="composerBeam"]').checked, false)
   assert.equal(doc.querySelector('[data-effect-state="composerBeam"]').textContent, '已关闭')
-  assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 7 项界面特效')
+  assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 6 项界面特效')
   assert.equal(doc.getElementById('effectsStatus').textContent, '未连接注入器')
   assert.equal(doc.getElementById('effectsStatusDot').dataset.tone, 'off')
 
@@ -324,7 +324,7 @@ test('enabling a background or skin with no renderable image picks a default pre
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -353,7 +353,7 @@ test('enabling a background or skin with no renderable image picks a default pre
     lastUiSet(harness),
     JSON.stringify({ composerSkin: true, composerSkinPreset: 'frosted-crystal' })
   )
-  assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 11 项界面特效')
+  assert.equal(doc.getElementById('effectsSummary').textContent, '已启用 10 项界面特效')
 })
 
 test('the group switches use the same no-image fallback as the hub', async (t) => {
@@ -373,7 +373,7 @@ test('the group switches use the same no-image fallback as the hub', async (t) =
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -418,7 +418,7 @@ test('a stored on flag without a renderable image is shown as off', async (t) =>
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -660,7 +660,7 @@ test('the procedural crystal preset counts as renderable', async (t) => {
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -682,7 +682,7 @@ test('removing the interface changes also disables the thinking orb', async (t) 
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -705,7 +705,7 @@ test('the beam sweep setting is renamed and previewed as an always-on sweep', as
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -728,7 +728,7 @@ test('the ambient detail mounts a live preview and disposes on close', async (t)
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -780,7 +780,7 @@ test('tune links expand the inline detail without leaving the effects tab', asyn
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent === '已启用 9 项界面特效',
+    () => doc.getElementById('effectsSummary').textContent === '已启用 8 项界面特效',
     'the first ui.get render'
   )
 
@@ -804,7 +804,7 @@ test('tune links expand the inline detail without leaving the effects tab', asyn
   assert.equal(compactButton.textContent, '收起')
   assert.equal(compactButton.getAttribute('aria-expanded'), 'true')
   assert.ok(!doc.getElementById('tab-settings'))
-  assert.equal(doc.getElementById('effectDetailTitle'), null)
+  assert.equal(doc.activeElement, doc.getElementById('effectDetailTitle'))
 
   compactButton.click()
   assert.equal(doc.getElementById('effectDetail').hidden, true)
@@ -900,14 +900,14 @@ test('every tune button opens its own group and Escape closes the detail', async
     groupOrb: ['groupOrb'],
     metal: ['effectDetailMetal'],
     groupBackground: ['groupBackground'],
-    groupSidebar: ['groupSidebar'],
     groupSkin: ['groupSkin'],
     groupAmbient: ['groupAmbient'],
     groupCaretGlow: ['groupCaretGlow'],
     groupCompact: ['groupCompact'],
     groupUserBubble: ['groupUserBubble'],
     groupStatusBarItems: ['groupStatusBarItems'],
-    general: ['groupCustomCss', 'groupConfigIo', 'groupHowTo']
+    groupConfigIo: ['groupConfigIo'],
+    general: ['groupCustomCss', 'groupHowTo']
   }
   const allGroups = [...doc.querySelectorAll('#effectDetailBody .settings-group')]
 
@@ -981,12 +981,17 @@ test('custom CSS, import/export and remove behave like their payloads', async (t
   )
 
   // Apply custom CSS.
-  doc.getElementById('uiCustomCss').value = 'body { color: red; }'
+  const editor = doc.getElementById('uiCustomCss')
+  const cssState = doc.getElementById('uiCssDraftState')
+  editor.value = 'body { color: red; }'
+  editor.dispatchEvent(new window.Event('input', { bubbles: true }))
+  assert.equal(cssState.dataset.dirty, 'true')
   doc.getElementById('uiApply').click()
   await waitFor(
     () => (lastUiSet(harness) ?? '').includes('body { color: red; }'),
     'the custom CSS save'
   )
+  await waitFor(() => cssState.dataset.dirty === 'false', 'the saved CSS state')
   assert.equal(lastUiSet(harness), JSON.stringify({ customCss: 'body { color: red; }' }))
 
   // Export writes the whitelist, never internal fields.
@@ -1010,11 +1015,11 @@ test('custom CSS, import/export and remove behave like their payloads', async (t
 
   // Import accepts the `{ config: ... }` shape and drops unknown keys.
   doc.getElementById('uiConfigJson').value = JSON.stringify({
-    config: { compact: false, bogusField: 'nope' }
+    config: { compact: false, sidebarBeam: true, sidebarStyle: 'pulse', bogusField: 'nope' }
   })
   doc.getElementById('uiImportJson').click()
   await waitFor(
-    () => lastUiSet(harness) === JSON.stringify({ compact: false }),
+    () => lastUiSet(harness) === JSON.stringify({ compact: false, sidebarBeam: true, sidebarStyle: 'pulse' }),
     'the import patch'
   )
 
@@ -1030,7 +1035,6 @@ test('custom CSS, import/export and remove behave like their payloads', async (t
   assert.equal(remove.appBackground, false)
   assert.equal(remove.composerSkin, false)
   assert.equal(remove.ambientFx, false)
-  assert.equal(remove.sidebarBeam, false)
   assert.equal(remove.statusBarToken, false)
   assert.equal(remove.statusBarUi, false)
   assert.equal(remove.approvalEffect, 'off')
@@ -1108,108 +1112,4 @@ test('the bubble custom colour only shows for the custom preset', async (t) => {
 
   harness.handlers['ui.changed'](uiState({ config: { bubblePreset: 'custom' } }))
   assert.equal(doc.getElementById('uiBubbleColorField').hidden, false)
-})
-
-test('the effects home previews and edits the background from one workbench', async (t) => {
-  const harness = mount(
-    uiState({
-      config: {
-        appBackground: true,
-        appBackgroundPreset: 'quiet-sage',
-        appBackgroundScope: 'sidebar',
-        appBackgroundVeil: 40
-      }
-    })
-  )
-  t.after(() => harness.dom.window.close())
-  const { window } = harness.dom
-  const doc = window.document
-  await waitFor(
-    () => doc.querySelectorAll('#fxBgPresets [data-fx-bg-preset]').length === 6,
-    'the six quiet presets'
-  )
-
-  const preview = doc.getElementById('fxBgPreview')
-  assert.equal(preview.dataset.scope, 'sidebar')
-  assert.equal(preview.dataset.enabled, 'true')
-  assert.equal(preview.dataset.preset, 'quiet-sage')
-  assert.match(
-    preview.style.getPropertyValue('--fx-bg-image'),
-    /^url\("data:image\/webp;base64,/
-  )
-  assert.equal(doc.getElementById('fxBgPreviewName').textContent, '青雾')
-  assert.equal(doc.getElementById('fxBgPreviewScope').textContent, '仅侧栏')
-  assert.equal(doc.getElementById('fxBgEnabled').checked, true)
-  assert.equal(
-    doc.querySelector('[data-fx-bg-scope="sidebar"]').getAttribute('aria-pressed'),
-    'true'
-  )
-  assert.equal(doc.getElementById('fxBgVeil').value, '40')
-  assert.equal(doc.getElementById('fxBgVeilValue').textContent, '40')
-  assert.equal(doc.getElementById('fxBgMotion').checked, false)
-  assert.equal(
-    doc.querySelector('[data-fx-bg-preset="quiet-sage"]').classList.contains('is-selected'),
-    true
-  )
-
-  // The motion switch lives with the preview and writes the quiet-only flag.
-  const motion = doc.getElementById('fxBgMotion')
-  motion.checked = true
-  motion.dispatchEvent(new window.Event('change', { bubbles: true }))
-  await waitFor(
-    () => (lastUiSet(harness) ?? '').includes('"appBackgroundMotion":true'),
-    'the motion patch'
-  )
-
-  // Scope buttons write the existing key and the returned state re-renders
-  // both the workbench and the group select.
-  doc.querySelector('[data-fx-bg-scope="chat"]').click()
-  await waitFor(
-    () => lastUiSet(harness) === JSON.stringify({ appBackgroundScope: 'chat' }),
-    'the scope patch'
-  )
-  await waitFor(
-    () => preview.dataset.scope === 'chat',
-    'the workbench scope render'
-  )
-  assert.equal(doc.getElementById('uiAppBackgroundScope').value, 'chat')
-
-  // A preset card selects the real quiet texture and enables the background.
-  doc.querySelector('[data-fx-bg-preset="quiet-moon"]').click()
-  await waitFor(
-    () => (lastUiSet(harness) ?? '').includes('"appBackgroundPreset":"quiet-moon"'),
-    'the preset patch'
-  )
-  await waitFor(
-    () => preview.dataset.preset === 'quiet-moon' && preview.dataset.enabled === 'true',
-    'the preset render'
-  )
-  assert.equal(doc.getElementById('fxBgPreviewName').textContent, '深蓝月色')
-
-  // Veil changes preview immediately and persist through the shared key.
-  const veil = doc.getElementById('fxBgVeil')
-  veil.value = '70'
-  veil.dispatchEvent(new window.Event('input', { bubbles: true }))
-  veil.dispatchEvent(new window.Event('change', { bubbles: true }))
-  await waitFor(
-    () => (lastUiSet(harness) ?? '').includes('"appBackgroundVeil":70'),
-    'the veil patch'
-  )
-  assert.equal(doc.getElementById('fxBgVeilValue').textContent, '70')
-
-  // The workbench switch is honest and writes only the master flag.
-  const toggle = doc.getElementById('fxBgEnabled')
-  toggle.checked = false
-  toggle.dispatchEvent(new window.Event('change', { bubbles: true }))
-  await waitFor(
-    () => preview.dataset.enabled === 'false',
-    'the disable render'
-  )
-  assert.equal(JSON.parse(lastUiSet(harness)).appBackground, false)
-  assert.equal(doc.getElementById('fxBgPreviewScope').textContent, '已关闭')
-
-  // "All background settings" opens the existing inline group, not a new page.
-  doc.getElementById('fxBgMore').click()
-  assert.equal(doc.getElementById('effectDetail').hidden, false)
-  assert.equal(doc.getElementById('groupBackground').hidden, false)
 })

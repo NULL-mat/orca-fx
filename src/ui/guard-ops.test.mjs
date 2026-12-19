@@ -961,6 +961,10 @@ test('journal session ids put the real focus first, dedupe and keep the cap', ()
   assert.equal(ids.length, 8, 'the query keeps its eight-session cap')
   assert.equal(ids[0], 'focus-1', 'the foreground chat is queried first')
   assert.equal(ids.includes('sess-7'), false, 'the eighth agent is the one dropped')
+  assert.deepEqual(
+    plain(guardOps.journalSessionIds(agents, { available: true, sessionId: 'focus-1' }, 3, 'inspected')),
+    ['focus-1', 'inspected', 'sess-0']
+  )
 
   assert.deepEqual(
     plain(

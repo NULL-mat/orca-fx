@@ -158,7 +158,7 @@ const DEFAULTS: UiConfig = {
   statusFxAnimated: STATUS_FX_DEFAULTS.animated,
   statusBarToken: true,
   statusBarUi: true,
-  sidebarBeam: true,
+  sidebarBeam: false, // Legacy import and persistence only.
   customCss: '',
   beamPalette: 'aurora',
   beamSpeed: 1,

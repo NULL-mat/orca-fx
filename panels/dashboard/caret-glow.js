@@ -30,7 +30,7 @@
    * evaluated engine, so without a bump a hot re-apply would keep the old
    * code (and the old frame pacing) running inside Orca.
    */
-  var VERSION = 2
+  var VERSION = 3
   var DEFAULTS = {
     enabled: true,
     style: 'soft-glow',
@@ -941,14 +941,14 @@
     }
   }
 
-  function resolveTextareaCaret(editor, doc) {
+  function resolveTextareaCaret(editor, doc, preview) {
     var start =
       typeof editor.selectionStart === 'number' ? editor.selectionStart : null
     var end =
       typeof editor.selectionEnd === 'number' ? editor.selectionEnd : start
     if (start === null) return fallbackCaret(editor, doc)
     var collapsed = end === null || end === start
-    if (!collapsed) {
+    if (!collapsed && !preview) {
       return {
         collapsed: false,
         x: 0,
@@ -958,7 +958,8 @@
       }
     }
     var value = typeof editor.value === 'string' ? editor.value : ''
-    var before = value.slice(0, start)
+    var caretIndex = collapsed || editor.selectionDirection === 'backward' ? start : end
+    var before = value.slice(0, caretIndex)
     var mirror = measureMirror(editor, before, doc)
     if (mirror) {
       return {
@@ -985,7 +986,7 @@
     if (!editorRect) return null
     if (editorRect.width <= 0 && editorRect.height <= 0) return null
     var result
-    if (isTextControl(editor)) result = resolveTextareaCaret(editor, documentRef)
+    if (isTextControl(editor)) result = resolveTextareaCaret(editor, documentRef, options?.preview)
     else result = resolveContentEditableCaret(editor, documentRef)
     if (!result) return null
     if (result.collapsed === false) return result
@@ -2288,10 +2289,9 @@
       state.focused = editorFocused(editor, doc)
       var active =
         state.config.enabled !== false &&
-        !state.windowBlurred &&
-        computeActive(state.config, doc, editor)
+        (previewMode || (!state.windowBlurred && computeActive(state.config, doc, editor)))
       state.active = active
-      var caret = resolveCaret(editor, doc, { config: state.config })
+      var caret = resolveCaret(editor, doc, { preview: previewMode })
       var hasContext = syncCanvasRect(editor)
       if (!hasContext || !caret) {
         state.hasCaret = false

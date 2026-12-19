@@ -793,7 +793,7 @@ test('the panel exposes the ambient card, detail group and controls', () => {
   }
   assert.match(html, /key: 'ambientFx'/)
   assert.match(html, /groupAmbient: \['groupAmbient'\]/)
-  assert.match(html, /void saveUi\(card\.patch\(toggle\.checked\)\)/)
+  assert.match(html, /await saveUi\(card\.patch\(enabled\)\)/)
   assert.match(html, /bindRange\(\s*'uiAmbientDensity'/)
   assert.match(html, /ambientColor: event\.target\.value/)
   const keys = html.slice(html.indexOf('const UI_CONFIG_KEYS'), html.indexOf('const ARIA_LABELS'))

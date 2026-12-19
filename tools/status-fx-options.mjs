@@ -80,25 +80,9 @@ export const STATUS_FX_STATUS_MAP = {
 }
 
 const LEGACY_STATUS_EFFECT = { sweep: 'fiber', glow: 'soft' }
-const LEGACY_SIDEBAR_STYLE = {
-  sweep: 'fiber',
-  'pulse-inner': 'pulse',
-  'pulse-outside': 'pulse'
-}
-
-export const SIDEBAR_FX_PALETTES = {
-  sync: ['#7c9cff', '#c084fc', '#22d3ee'],
-  gemini: ['#4285f4', '#9b72cb', '#d96570'],
-  aurora: ['#22d3ee', '#a78bfa', '#34d399'],
-  colorful: ['#f43f5e', '#f59e0b', '#22c55e'],
-  neon: ['#00f5ff', '#ff00e5', '#a3ff00'],
-  accent: ['#7c9cff', '#c084fc', '#22d3ee']
-}
-
 export const STATUS_FX_DEFAULTS = {
   mode: 'perState',
   position: 'both',
-  sidebarPosition: 'both',
   thickness: 4,
   brightness: 65,
   speed: 45,
@@ -130,18 +114,7 @@ export function normalizeStatusFxStyle(value, fallback = 'particle') {
   return STATUS_FX_STYLES.includes(value) ? value : fallback
 }
 
-export function normalizeSidebarStyle(value, fallback = 'particle') {
-  if (typeof value === 'string' && LEGACY_SIDEBAR_STYLE[value]) {
-    return LEGACY_SIDEBAR_STYLE[value]
-  }
-  return STATUS_FX_STYLES.includes(value) ? value : fallback
-}
-
-/**
- * Build the manager payload from a persisted config. The worker already
- * sanitises the file; the fallbacks here keep old files and test fixtures
- * working without inventing values.
- */
+// Legacy sidebar fields are accepted by the worker but do not drive rendering.
 export function statusFxSettings(config = {}) {
   const source = config && typeof config === 'object' ? config : {}
   const style = normalizeStatusFxStyle(source.statusEffect, 'particle')
@@ -159,9 +132,6 @@ export function statusFxSettings(config = {}) {
       mapping[state] = STATUS_FX_DEFAULT_MAPPING[state]
     }
   }
-  const palette =
-    SIDEBAR_FX_PALETTES[String(source.sidebarPalette ?? 'sync')] ||
-    SIDEBAR_FX_PALETTES.sync
   return {
     statusEnabled: style !== 'off',
     effect: style === 'off' ? 'particle' : style,
@@ -170,11 +140,6 @@ export function statusFxSettings(config = {}) {
     position: STATUS_FX_POSITIONS.includes(source.statusFxPosition)
       ? source.statusFxPosition
       : STATUS_FX_DEFAULTS.position,
-    sidebarEnabled: source.sidebarBeam === true,
-    sidebarStyle: normalizeSidebarStyle(source.sidebarStyle, 'particle'),
-    sidebarPosition: STATUS_FX_POSITIONS.includes(source.sidebarPosition)
-      ? source.sidebarPosition
-      : STATUS_FX_DEFAULTS.sidebarPosition,
     thickness: clampInt(source.statusFxThickness, 1, 8, STATUS_FX_DEFAULTS.thickness),
     brightness: clampInt(source.statusFxBrightness, 0, 100, STATUS_FX_DEFAULTS.brightness) / 100,
     speed: clampInt(source.statusFxSpeed, 0, 100, STATUS_FX_DEFAULTS.speed) / 100,
@@ -184,7 +149,6 @@ export function statusFxSettings(config = {}) {
     color: hex(source.statusFxColor) || null,
     fps: clampInt(source.statusFxFps, 10, 60, STATUS_FX_DEFAULTS.fps),
     animated: source.statusFxAnimated !== false,
-    paletteColors: palette,
     statusMap: STATUS_FX_STATUS_MAP
   }
 }
