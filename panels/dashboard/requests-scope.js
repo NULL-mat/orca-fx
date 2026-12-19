@@ -1,12 +1,17 @@
 /**
  * Requests-view "current chat" scope.
  *
- * Orca's frame exposes no direct active-chat id, but a panel may call the
- * `agents.list` host method (`agent:read`) to learn which agent sessions are
- * active in the focused workspace. The panel passes those session ids in; the
- * snapshot supplies the readable workspace/model/last-activity context. When
- * the host reports no active session, the newest running session wins, then
- * the newest session in the snapshot (which is the most recent workspace).
+ * Orca's host API exposes a focused *workspace* and every agent in it, but no
+ * focused terminal/tab. Ordering `agents.list` by `stateStartedAt` therefore
+ * picks whichever agent changed state last, not the chat the person is reading:
+ * a background worker can fill the Requests table and the foreground chat can
+ * look empty. This module no longer guesses.
+ *
+ * The injector's read-only DOM probe writes the focused tab's session id to
+ * `ui-focus.json`; the worker returns it as `dashboard.focus`, and the panel
+ * passes it here as `options.focus`. Without that explicit id this resolver
+ * returns null, so the UI shows a recoverable "current chat unavailable" state
+ * instead of mislabelling the newest active session.
  *
  * Every id returned here was reported by Orca or by a snapshot request row;
  * nothing is fabricated. This file is a classic script so the panel can load it
@@ -19,6 +24,10 @@
 
   function asTime(value) {
     return typeof value === 'number' && Number.isFinite(value) ? value : null
+  }
+
+  function asId(value) {
+    return typeof value === 'string' && value.trim() ? value.trim() : null
   }
 
   function requestTime(request) {
@@ -42,8 +51,7 @@
   function summarizeSessions(requests) {
     const sessions = new Map()
     for (const request of Array.isArray(requests) ? requests : []) {
-      const sessionId =
-        request && typeof request.sessionId === 'string' ? request.sessionId.trim() : ''
+      const sessionId = asId(request && request.sessionId)
       if (!sessionId) continue
 
       let session = sessions.get(sessionId)
@@ -79,27 +87,19 @@
     return [...sessions.values()]
   }
 
-  function newest(sessions, predicate) {
-    let best = null
-    for (const session of sessions) {
-      if (predicate && !predicate(session)) continue
-      if (best === null) {
-        best = session
-        continue
-      }
-      const at = session.lastActivityAt ?? -Infinity
-      const bestAt = best.lastActivityAt ?? -Infinity
-      if (at > bestAt || (at === bestAt && session.requestCount > best.requestCount)) {
-        best = session
-      }
+  /** How many rows carry a real session id; old/foreign rows may not. */
+  function sessionIdentityCount(requests) {
+    let count = 0
+    for (const request of Array.isArray(requests) ? requests : []) {
+      if (asId(request && request.sessionId)) count += 1
     }
-    return best
+    return count
   }
 
   /**
    * Ordered active agent sessions for the focused workspace, newest status
-   * change first. Accepts the `agents.list` result as-is and keeps the whole
-   * entry so callers can read the agent label as well as the session id.
+   * change first. Kept for callers that need an activity view; it is not used
+   * to decide which chat is current.
    */
   function activeAgents(agents) {
     const seen = new Set()
@@ -122,54 +122,92 @@
   }
 
   /**
-   * Pick the current chat.
+   * Every real session Orca listed, including idle and done. The current chat
+   * may be a finished conversation, so filtering to "active" states would hide
+   * the very session the person is reading.
+   */
+  function sessionsFromAgents(agents) {
+    const seen = new Set()
+    const rows = []
+    for (const agent of Array.isArray(agents) ? agents : []) {
+      const sessionId = asId(agent && agent.sessionId)
+      if (!sessionId || seen.has(sessionId)) continue
+      seen.add(sessionId)
+      rows.push({
+        sessionId,
+        agent: asId(agent.agent),
+        title: asId(agent.title) || asId(agent.task && agent.task.title),
+        state: asId(agent.state),
+        stateStartedAt: asTime(agent.stateStartedAt),
+        terminalId: asId(agent.terminalId),
+        workspaceId: asId(agent.workspaceId),
+        workspaceName: asId(agent.workspaceName)
+      })
+    }
+    return rows.sort((a, b) => (b.stateStartedAt ?? 0) - (a.stateStartedAt ?? 0))
+  }
+
+  /**
+   * Accept only an explicit, fresh focus from the injector bridge. Anything
+   * else is "no reliable foreground evidence".
+   */
+  function normalizeFocus(focus) {
+    if (!focus || typeof focus !== 'object') return null
+    if (focus.available !== true) return null
+    const sessionId = asId(focus.sessionId)
+    if (!sessionId) return null
+    return {
+      sessionId,
+      workspaceId: asId(focus.workspaceId),
+      at: asTime(focus.at),
+      source: 'focus'
+    }
+  }
+
+  /**
+   * Pick the current chat from the explicit focused-tab session only.
    *
-   * `options.activeSessionIds` (newest first) come from Orca's `agents.list`
-   * and win over the snapshot heuristic. The first active session is the
-   * current chat even when the snapshot has no matching request rows (the
-   * panel then shows its empty state). Without an active session, the newest
-   * running session wins; otherwise the newest session overall is the most
-   * recent workspace's chat. Returns null only when neither source names a
-   * session, and the panel then shows every request.
+   * `options.focus` is `dashboard.focus` (`{ available, sessionId, … }`).
+   * `options.agents` are real `agents.list` rows; they enrich the label but
+   * never choose the session. Returns null when no explicit id is available.
    */
   function resolveCurrentChat(snapshot, options = {}) {
+    const focus = normalizeFocus(options.focus)
+    if (!focus) return null
+
     const sessions = summarizeSessions(snapshot?.requests)
-    const activeIds = [
-      ...new Set(
-        (Array.isArray(options.activeSessionIds) ? options.activeSessionIds : []).filter(
-          (id) => typeof id === 'string' && id
-        )
-      )
-    ]
+    const match = sessions.find((session) => session.sessionId === focus.sessionId) || null
+    const agent =
+      (Array.isArray(options.agents) ? options.agents : []).find(
+        (row) => row && row.sessionId === focus.sessionId
+      ) || null
 
-    if (activeIds.length) {
-      const activeId = activeIds[0]
-      const match = sessions.find((session) => session.sessionId === activeId)
-      return match
-        ? { ...match, source: 'agent' }
-        : {
-            sessionId: activeId,
-            workspaceId: null,
-            workspaceName: null,
-            model: null,
-            requestCount: 0,
-            lastActivityAt: null,
-            running: true,
-            source: 'agent'
-          }
+    const state = asId(agent && agent.state)
+    return {
+      sessionId: focus.sessionId,
+      workspaceId:
+        (match && match.workspaceId) ||
+        (agent && asId(agent.workspaceId)) ||
+        focus.workspaceId ||
+        null,
+      workspaceName:
+        (match && match.workspaceName) || (agent && asId(agent.workspaceName)) || null,
+      model: (match && match.model) || null,
+      requestCount: match ? match.requestCount : 0,
+      lastActivityAt: match ? match.lastActivityAt : null,
+      running: match ? match.running : state === 'working',
+      agent: asId(agent && agent.agent),
+      title: asId(agent && agent.title) || asId(agent && agent.task && agent.task.title),
+      state,
+      source: 'focus'
     }
-
-    if (!sessions.length) return null
-
-    const running = newest(sessions, (session) => session.running)
-    if (running) return { ...running, source: 'running' }
-
-    return { ...newest(sessions), source: 'recent' }
   }
 
   /**
    * Apply the Requests scope to already-fetched rows. `current` keeps only the
-   * selected session; `all` (or no current chat) keeps every row.
+   * selected session; `all` (or no current chat) keeps every row. The panel
+   * also asks the worker to filter by session before its 200-row limit; this
+   * client-side pass keeps the rendered snapshot consistent.
    */
   function scopeRequests(requests, scope, currentChat) {
     const rows = Array.isArray(requests) ? requests : []
@@ -177,11 +215,36 @@
     return rows.filter((request) => request?.sessionId === currentChat.sessionId)
   }
 
+  /**
+   * Restore the scope that was active before a Guard-session drill-down.
+   * A prior explicit "all" wins; otherwise a real current chat can be followed
+   * again. When neither is available the result is an explicit all so the UI
+   * does not silently claim a chat.
+   */
+  function restoreScope(previous, hasCurrentChat) {
+    const scope = previous && typeof previous === 'object' ? previous.scope : null
+    if (scope === 'all') return { scope: 'all', explicit: true }
+    if (scope === 'current') {
+      return {
+        scope: hasCurrentChat ? 'current' : 'all',
+        explicit: previous.explicit === true
+      }
+    }
+    return {
+      scope: hasCurrentChat ? 'current' : 'all',
+      explicit: hasCurrentChat ? false : true
+    }
+  }
+
   global.OrcaFxRequestsScope = Object.freeze({
     activeAgents,
     activeSessionIds,
+    sessionsFromAgents,
     summarizeSessions,
+    sessionIdentityCount,
+    normalizeFocus,
     resolveCurrentChat,
-    scopeRequests
+    scopeRequests,
+    restoreScope
   })
 })(typeof globalThis !== 'undefined' ? globalThis : this)

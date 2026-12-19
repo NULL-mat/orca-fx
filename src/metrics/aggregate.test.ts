@@ -350,3 +350,42 @@ test('summarizes sessions and workspaces from merged turns', () => {
   assert.equal(summary.sessions, 3)
   assert.equal(summary.workspaceCount, 2)
 })
+
+test('scopes to a session before the request limit so a busy background chat cannot hide it', () => {
+  const background = Array.from({ length: 205 }, (_, index) =>
+    turn(`background-${index}`, {
+      sessionId: 'background',
+      startedAt: 10_000 + index,
+      completedAt: 10_000 + index
+    })
+  )
+  const foreground = [
+    turn('foreground-old', { sessionId: 'foreground', startedAt: 1, completedAt: 1 }),
+    turn('foreground-new', { sessionId: 'foreground', startedAt: 2, completedAt: 2 })
+  ]
+  const busy: Dataset = {
+    available: true,
+    dbPath: 'test.db',
+    generatedAt: 0,
+    sessions: 2,
+    items: 207,
+    workspaceCount: 1,
+    turns: [...background, ...foreground]
+  }
+
+  const unfiltered = buildSnapshot(busy, { range: 'all', limit: 200 })
+  assert.equal(unfiltered.requests.length, 200)
+  assert.equal(
+    unfiltered.requests.some((row) => row.sessionId === 'foreground'),
+    false,
+    'the foreground session is outside the newest 200 rows'
+  )
+
+  const scoped = buildSnapshot(busy, { range: 'all', sessionId: 'foreground', limit: 200 })
+  assert.deepEqual(
+    scoped.requests.map((row) => row.id),
+    ['foreground-new', 'foreground-old']
+  )
+  assert.equal(scoped.turns, 2)
+  assert.equal(scoped.sessions, 1)
+})

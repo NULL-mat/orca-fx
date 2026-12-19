@@ -516,6 +516,7 @@ function matchesFilters(
     provider: string | null
     model: string | null
     workspace: string | null
+    sessionId: string | null
     search: string
   }
 ): boolean {
@@ -525,6 +526,7 @@ function matchesFilters(
   if (options.provider !== null && (turn.provider ?? UNKNOWN) !== options.provider) return false
   if (options.model !== null && (turn.model ?? UNKNOWN) !== options.model) return false
   if (options.workspace !== null && (turn.workspaceId ?? UNKNOWN) !== options.workspace) return false
+  if (options.sessionId !== null && turn.sessionId !== options.sessionId) return false
 
   if (options.search) {
     const haystack = [
@@ -613,10 +615,11 @@ export function buildSnapshot(
   const provider = filters.provider && filters.provider !== 'all' ? filters.provider : null
   const model = filters.model && filters.model !== 'all' ? filters.model : null
   const workspace = filters.workspace && filters.workspace !== 'all' ? filters.workspace : null
+  const sessionId = filters.sessionId?.trim() ? filters.sessionId.trim() : null
   const search = filters.search?.trim().toLowerCase() ?? ''
 
   const filtered = dataset.turns.filter((turn) =>
-    matchesFilters(turn, { from, to, provider, model, workspace, search })
+    matchesFilters(turn, { from, to, provider, model, workspace, sessionId, search })
   )
 
   const compactions = detectCompactions(filtered)
