@@ -350,8 +350,6 @@ test('reset-group defaults restore the config defaults', () => {
     statusFxMode: 'perState',
     statusFxMapping: {
       working: { style: 'particle' },
-      thinking: { style: 'pulse' },
-      tool: { style: 'digital' },
       waiting: { style: 'pixel' },
       approval: { style: 'pulse' },
       completed: { style: 'soft' },
@@ -715,8 +713,15 @@ test('status bar effect is a switch plus grouped capsules, not an off select', (
   assert.match(html, /id="uiStatusEffectEnabled"/)
   assert.match(html, /id="uiStatusFxMode"/)
   assert.match(html, /id="uiStatusFxState"/)
-  assert.match(html, /id="uiStatusFxStyles"/)
+  assert.ok(!html.includes('id="uiStatusFxStyles"'), 'the duplicate text style options are gone')
+  assert.ok(!html.includes('renderStatusStyleGroups'), 'no text style pills are rendered')
   assert.match(html, /id="uiStatusFxThumbs"/)
+  assert.match(html, /byId\('uiStatusFxThumbs'\)\.addEventListener\('click'/)
+  assert.match(html, /pickStatusStyle\(style\)/)
+  assert.match(html, /data-i18n="sidebarFollowsStatus"/)
+  assert.ok(!html.includes('id="uiSidebarStyle"'))
+  assert.ok(!html.includes('id="uiSidebarPosition"'))
+  assert.ok(!html.includes('id="uiSidebarPalette"'))
   assert.match(html, /id="uiStatusFxPosition"/)
   assert.match(html, /byId\('uiStatusEffectEnabled'\)\.addEventListener\('change'/)
   assert.match(
@@ -763,6 +768,7 @@ test('status bar effect is a switch plus grouped capsules, not an off select', (
   ]) {
     assert.ok(html.includes(position), `panel lists ${position}`)
   }
+  assert.match(css, /#uiStatusFxState\s*\{[^}]*flex:\s*1 1 100%/, 'state pills wrap onto their own row')
 })
 
 test('approval effect styles are gated by variant and reduced-motion safe', () => {

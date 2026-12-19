@@ -368,7 +368,7 @@ test('status signal defaults to the per-state particle mapping and migrates lega
     assert.equal(config.statusFxBrightness, 65)
     assert.equal(config.statusFxSpeed, 45)
     assert.deepEqual(config.statusFxMapping.working, { style: 'particle' })
-    assert.deepEqual(config.statusFxMapping.thinking, { style: 'pulse' })
+    assert.deepEqual(config.statusFxMapping.waiting, { style: 'pixel' })
     assert.equal(config.sidebarStyle, 'particle')
     assert.equal(config.sidebarPosition, 'both')
   } finally {

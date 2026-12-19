@@ -399,11 +399,16 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     phases: phaseTracker,
     settings: () => currentGuard,
     log: (message) => orca.log(message),
-    onStatus: (event) =>
+    onStatus: (event) => {
+      // A finished run carries its real outcome on mainAgent; a failure must
+      // not be painted as a green "completed" signal.
+      const outcome = event.state === 'done' ? event.mainAgent?.outcome : undefined
+      const state = outcome && outcome !== 'success' ? outcome : event.state
       livePublisher?.schedule({
-        state: event.state,
+        state,
         at: Number.isFinite(event.receivedAt) ? event.receivedAt : Date.now()
-      }),
+      })
+    },
     onActivity: (_kind, at) => livePublisher?.noteActivity(at)
   })
 

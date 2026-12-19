@@ -1266,10 +1266,6 @@
             <div class="status-thumbs" id="uiStatusFxThumbs" role="listbox" aria-label="动效缩略图"></div>
             <div class="group-options ui-grid">
               <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label data-i18n="statusFxStyle">动效</label>
-                <div class="status-style-groups" id="uiStatusFxStyles"></div>
-              </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
                 <label data-i18n="statusFxPosition">位置</label>
                 <div class="pill-group" id="uiStatusFxPosition" role="radiogroup" aria-label="显示位置"></div>
               </div>
@@ -2066,7 +2062,7 @@
             <div class="group-head">
               <div class="group-label">
                 <h2 class="group-title" data-i18n="sidebarBeam">侧栏活动流光</h2>
-                <small class="group-hint" data-i18n="sidebarBeamHint">按活动状态（工作、等待、审批、失败、未读等）为侧栏标签与活动工作区显示流光</small>
+                <small class="group-hint" data-i18n="sidebarBeamHint">为侧栏标签与顶部会话标签显示与「状态栏提示」相同的动效</small>
               </div>
               <div class="group-actions">
                 <label class="group-toggle">
@@ -2078,19 +2074,7 @@
               </div>
             </div>
             <div class="group-options ui-grid">
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label data-i18n="sidebarStyle">样式</label>
-                <div class="pill-group" id="uiSidebarStyle" role="radiogroup" aria-label="侧栏样式"></div>
-              </div>
-              <div class="ui-field ui-field-wide setting-item" data-setting>
-                <label data-i18n="sidebarPosition">位置</label>
-                <div class="pill-group" id="uiSidebarPosition" role="radiogroup" aria-label="侧栏位置"></div>
-              </div>
-              <div class="ui-field setting-item" data-setting>
-                <label for="uiSidebarPalette" data-i18n="palette">配色</label>
-                <select id="uiSidebarPalette"></select>
-                <div id="uiSidebarSwatches" class="ui-swatches"></div>
-              </div>
+              <small class="ui-hint" data-i18n="sidebarFollowsStatus">样式、位置、颜色和参数跟随「状态栏提示」设置</small>
             </div>
           </section>
 
@@ -2619,7 +2603,6 @@
           statusFxPause: '暂停',
           statusFxResume: '继续',
           statusFxReset: '恢复默认',
-          statusFxStyle: '动效',
           statusFxPosition: '位置',
           statusFxThickness: '厚度',
           statusFxBrightness: '亮度',
@@ -2637,17 +2620,11 @@
           statusFxModePerState: '按状态独立',
           statusFxModeUniform: '统一动效',
           statusFxStateWorking: '工作中',
-          statusFxStateThinking: '思考中',
-          statusFxStateTool: '工具调用',
           statusFxStateWaiting: '等待中',
           statusFxStateApproval: '等待审批',
           statusFxStateCompleted: '已完成',
           statusFxStateFailed: '执行失败',
           statusFxStateIdle: '空闲',
-          statusFxGroupFlow: '流动',
-          statusFxGroupSignal: '信号',
-          statusFxGroupField: '场域',
-          statusFxGroupData: '数据',
           statusFxFiber: '光纤流动',
           statusFxPulse: '能量呼吸',
           statusFxSoft: '液态柔光',
@@ -2669,7 +2646,6 @@
           statusFxPositionLocal: '局部能量槽',
           statusFxPositionDots: '悬浮信号点',
           statusFxPositionWave: '微型波形',
-          sidebarPosition: '位置',
           orbOptions: '思维球',
           orbEnabled: '启用思维球',
           orbEnabledHint: 'Agent 工作时在聊天中显示动态思维球',
@@ -3062,8 +3038,8 @@
           appBackgroundImageEmpty: '未选择图片',
           appBackgroundNeedsImage: '自定义预设需要先选择图片',
           sidebarBeam: '侧栏活动流光',
-          sidebarBeamHint: '按活动状态（工作、等待、审批、失败、未读等）为侧栏标签与活动工作区显示流光',
-          palette: '配色',
+          sidebarBeamHint: '为侧栏标签与顶部会话标签显示与「状态栏提示」相同的动效',
+          sidebarFollowsStatus: '样式、位置、颜色和参数跟随「状态栏提示」设置',
           beamWidth: '粗细',
           beamWidthValue: '粗细数值',
           beamRadius: '圆角弧度',
@@ -3072,7 +3048,6 @@
           beamSpeed: '速度',
           beamSpeedValue: '速度数值',
           beamIdleFade: '空闲淡出',
-          sidebarStyle: '样式',
           fontSize: '字号',
           fontSizeValue: '字号数值',
           lineHeight: '行高',
@@ -3590,7 +3565,6 @@
           statusFxPause: 'Pause',
           statusFxResume: 'Resume',
           statusFxReset: 'Restore defaults',
-          statusFxStyle: 'Motion',
           statusFxPosition: 'Position',
           statusFxThickness: 'Thickness',
           statusFxBrightness: 'Brightness',
@@ -3608,17 +3582,11 @@
           statusFxModePerState: 'Per state',
           statusFxModeUniform: 'Uniform',
           statusFxStateWorking: 'Working',
-          statusFxStateThinking: 'Thinking',
-          statusFxStateTool: 'Tool',
           statusFxStateWaiting: 'Waiting',
           statusFxStateApproval: 'Approval',
           statusFxStateCompleted: 'Completed',
           statusFxStateFailed: 'Failed',
           statusFxStateIdle: 'Idle',
-          statusFxGroupFlow: 'Flow',
-          statusFxGroupSignal: 'Signal',
-          statusFxGroupField: 'Field',
-          statusFxGroupData: 'Data',
           statusFxFiber: 'Fiber flow',
           statusFxPulse: 'Energy pulse',
           statusFxSoft: 'Liquid glow',
@@ -3640,7 +3608,6 @@
           statusFxPositionLocal: 'Local slot',
           statusFxPositionDots: 'Floating dots',
           statusFxPositionWave: 'Mini waveform',
-          sidebarPosition: 'Position',
           orbOptions: 'Thinking orb',
           orbEnabled: 'Enable thinking orb',
           orbEnabledHint: 'Show an animated orb in the chat while an agent works',
@@ -4033,8 +4000,8 @@
           appBackgroundImageEmpty: 'No image selected',
           appBackgroundNeedsImage: 'Choose an image for the custom preset',
           sidebarBeam: 'Sidebar activity beam',
-          sidebarBeamHint: 'Show a beam on sidebar tabs and the active workspace card for active states such as working, waiting, permission, failed and unread',
-          palette: 'Palette',
+          sidebarBeamHint: 'Show the same Status bar hint effect on sidebar and top-tab session labels',
+          sidebarFollowsStatus: 'Style, position, colour and motion follow the Status bar hint settings',
           beamWidth: 'Width',
           beamWidthValue: 'Width value',
           beamRadius: 'Corner radius',
@@ -4043,7 +4010,6 @@
           beamSpeed: 'Speed',
           beamSpeedValue: 'Speed value',
           beamIdleFade: 'Fade when idle',
-          sidebarStyle: 'Style',
           fontSize: 'Font size',
           fontSizeValue: 'Font size value',
           lineHeight: 'Line height',
@@ -4509,17 +4475,8 @@
         ['history', 'statusFxHistory']
       ]
 
-      const STATUS_FX_STYLE_GROUPS = [
-        { key: 'flow', label: 'statusFxGroupFlow', options: STATUS_FX_MOTIF_OPTIONS.slice(0, 4) },
-        { key: 'signal', label: 'statusFxGroupSignal', options: STATUS_FX_MOTIF_OPTIONS.slice(4, 8) },
-        { key: 'field', label: 'statusFxGroupField', options: STATUS_FX_MOTIF_OPTIONS.slice(8) },
-        { key: 'data', label: 'statusFxGroupData', options: STATUS_FX_EXTRA_OPTIONS }
-      ]
-
       const STATUS_FX_STATE_OPTIONS = [
         ['working', 'statusFxStateWorking'],
-        ['thinking', 'statusFxStateThinking'],
-        ['tool', 'statusFxStateTool'],
         ['waiting', 'statusFxStateWaiting'],
         ['approval', 'statusFxStateApproval'],
         ['completed', 'statusFxStateCompleted'],
@@ -4544,8 +4501,6 @@
       /** Shipped per-state bindings; mirrored by `src/ui/status-fx.ts`. */
       const STATUS_FX_DEFAULT_MAPPING = {
         working: { style: 'particle' },
-        thinking: { style: 'pulse' },
-        tool: { style: 'digital' },
         waiting: { style: 'pixel' },
         approval: { style: 'pulse' },
         completed: { style: 'soft' },
@@ -4555,8 +4510,6 @@
 
       const STATUS_FX_DEFAULT_COLORS = {
         working: '#78aaff',
-        thinking: '#b69aff',
-        tool: '#66dbe8',
         waiting: '#e6bd71',
         approval: '#ffb657',
         completed: '#65d6a1',
@@ -5369,8 +5322,6 @@
           statusFxMode: 'perState',
           statusFxMapping: {
             working: { style: 'particle' },
-            thinking: { style: 'pulse' },
-            tool: { style: 'digital' },
             waiting: { style: 'pixel' },
             approval: { style: 'pulse' },
             completed: { style: 'soft' },
@@ -8938,7 +8889,6 @@
         if (statusEnabled) state.lastStatusEffect = statusFxStyleValue(config.statusEffect)
         byId('uiStatusEffectEnabled').checked = statusEnabled
         renderStatusFx(config)
-        byId('uiSidebarPalette').value = config.sidebarPalette
         setRange('uiCompactFontSize', 'uiCompactFontSizeValue', config.compactFontSize)
         setRange('uiCompactLineHeight', 'uiCompactLineHeightValue', config.compactLineHeight)
         setRange('uiCompactFontWeight', 'uiCompactFontWeightValue', config.compactFontWeight)
@@ -9126,14 +9076,6 @@
         renderSwatches('uiBeamSwatches', BEAM_SWATCHES, config.beamPalette, (value) => {
           void saveUi({ beamPalette: value })
         })
-        renderSwatches(
-          'uiSidebarSwatches',
-          SIDEBAR_SWATCHES,
-          config.sidebarPalette,
-          (value) => {
-            void saveUi({ sidebarPalette: value })
-          }
-        )
         renderSwatches('uiBubbleSwatches', BUBBLE_SWATCHES, config.bubblePreset, (value) => {
           void saveUi({ bubblePreset: value })
         })
@@ -9349,7 +9291,7 @@
           fps: fx.fps,
           animated: fx.animated && fx.enabled,
           enabled: fx.enabled,
-          color: fx.color || null
+          color: fx.mode === 'uniform' ? fx.color || null : null
         }
       }
 
@@ -9358,35 +9300,6 @@
         if (slider) slider.value = String(value)
         const output = byId(outputId)
         if (output) output.textContent = suffix ? `${value}${suffix}` : String(value)
-      }
-
-      function renderStatusStyleGroups(fx) {
-        const container = byId('uiStatusFxStyles')
-        if (!container) return
-        container.replaceChildren()
-        const selected = statusFxStyleForState(fx, state.statusFxState)
-        for (const group of STATUS_FX_STYLE_GROUPS) {
-          const row = document.createElement('div')
-          row.className = 'status-style-group'
-          const label = document.createElement('span')
-          label.className = 'status-style-group__label'
-          label.textContent = t(group.label)
-          const pills = document.createElement('div')
-          pills.className = 'pill-group'
-          for (const [value, key] of group.options) {
-            const button = document.createElement('button')
-            button.type = 'button'
-            button.className = 'ui-pill'
-            button.dataset.value = value
-            button.setAttribute('role', 'radio')
-            button.setAttribute('aria-pressed', String(value === selected))
-            button.textContent = t(key)
-            button.addEventListener('click', () => pickStatusStyle(value))
-            pills.append(button)
-          }
-          row.append(label, pills)
-          container.append(row)
-        }
       }
 
       function renderStatusFx(config) {
@@ -9403,21 +9316,9 @@
           state.statusFxState = value
           renderStatusFx(state.ui?.config)
         })
-        renderStatusStyleGroups(fx)
         renderPills('uiStatusFxPosition', STATUS_FX_POSITION_OPTIONS, fx.position, (value) => {
           void saveUi({ statusFxPosition: value })
         })
-        renderPills('uiSidebarStyle', SIDEBAR_STYLE_OPTIONS, statusFxStyleValue(config?.sidebarStyle), (value) => {
-          void saveUi({ sidebarStyle: value })
-        })
-        renderPills(
-          'uiSidebarPosition',
-          STATUS_FX_POSITION_OPTIONS,
-          fx.sidebarPosition,
-          (value) => {
-            void saveUi({ sidebarPosition: value })
-          }
-        )
 
         setStatusFxOutput('uiStatusFxThickness', 'uiStatusFxThicknessValue', fx.thickness, 'px')
         setStatusFxOutput('uiStatusFxBrightness', 'uiStatusFxBrightnessValue', fx.brightness, '%')
@@ -9430,13 +9331,15 @@
 
         byId('uiStatusFxColorLabel').textContent =
           fx.mode === 'uniform' ? t('statusFxColor') : t('statusFxColorState')
-        byId('uiStatusFxColor').value = fx.color || statusFxStateColor(fx, stateKey)
+        const stateColor = statusFxStateColor(fx, stateKey)
+        const previewColor = fx.mode === 'uniform' ? fx.color || stateColor : stateColor
+        byId('uiStatusFxColor').value = previewColor
 
         const stage = byId('uiStatusFxStage')
         if (stage) {
           const text = stage.querySelector('span')
           if (text) text.textContent = `● Agent ${t(stateLabel)}`
-          stage.style.setProperty('--pt-status-preview-color', statusFxStateColor(fx, stateKey))
+          stage.style.setProperty('--pt-status-preview-color', previewColor)
         }
         const hint = byId('uiStatusFxHint')
         if (hint) {
@@ -9976,10 +9879,6 @@
         fillUiSelect(
           'uiApprovalEffect',
           APPROVAL_EFFECT_OPTIONS.map(([value, key]) => [value, t(key)])
-        )
-        fillUiSelect(
-          'uiSidebarPalette',
-          SIDEBAR_PALETTE_OPTIONS.map(([value, key]) => [value, t(key)])
         )
         fillUiSelect(
           'uiBubblePreset',
@@ -12021,6 +11920,11 @@
               : 'off'
           })
         })
+        byId('uiStatusFxThumbs').addEventListener('click', (event) => {
+          const thumb = event.target?.closest?.('.status-thumb')
+          const style = thumb?.dataset?.style
+          if (style) pickStatusStyle(style)
+        })
         byId('uiStatusFxPause').addEventListener('click', (event) => {
           state.statusFxPaused = !state.statusFxPaused
           event.currentTarget.setAttribute('aria-pressed', String(state.statusFxPaused))
@@ -12078,9 +11982,6 @@
           delete binding.color
           mapping[key] = binding
           void saveUi({ statusFxMapping: mapping })
-        })
-        byId('uiSidebarPalette').addEventListener('change', (event) => {
-          void saveUi({ sidebarPalette: event.target.value })
         })
         byId('uiBubblePreset').addEventListener('change', (event) => {
           void saveUi({ bubblePreset: event.target.value })

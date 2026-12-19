@@ -2179,7 +2179,9 @@ export function buildSource(config, live = readLive()) {
   const statusFxSource = statusFxActive
     ? buildStatusFxSource(statusFx, statusFxLive(live))
     : buildStatusFxDisposeSource()
-  const statusEffect = statusFx.statusEnabled ? statusFx.effect : 'off'
+  // The bottom status bar no longer carries the status hint effect; keep the
+  // legacy pseudo-element off while the canvas engine drives session labels.
+  const statusEffect = 'off'
   const metalConfig = metalRuntimeApi.normalizeConfig(config.metal)
   const metalMaterial = metalRuntimeApi.getMaterial(metalConfig.material)
   const metalRuntime = METAL_RUNTIME_SOURCE

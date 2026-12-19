@@ -9614,15 +9614,23 @@ input[type="color"] {
 
 .status-preview__toolbar .pill-group {
   flex: 1 1 auto;
+  order: 1;
+}
+
+#uiStatusFxState {
+  flex: 1 1 100%;
+  order: 2;
 }
 
 .status-preview__pause,
 .status-preview__reset {
   flex: none;
+  order: 1;
 }
 
 .status-preview__hint {
   flex: 1 1 100%;
+  order: 3;
   color: var(--ptv-muted-fg);
   font-size: var(--ptv-text-2xs);
 }
@@ -9695,32 +9703,6 @@ input[type="color"] {
   white-space: nowrap;
 }
 
-.status-style-groups {
-  display: grid;
-  gap: 8px;
-}
-
-.status-style-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.status-style-group__label {
-  flex: 0 0 auto;
-  min-width: 34px;
-  color: var(--ptv-muted-fg);
-  font-size: var(--ptv-text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.status-style-group .pill-group {
-  flex: 1 1 auto;
-}
-
 .status-color-row {
   display: flex;
   flex-wrap: wrap;
@@ -9746,9 +9728,4 @@ input[type="color"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .status-style-group {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
-  }
 }

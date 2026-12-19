@@ -45,8 +45,6 @@
   ]
   var STATES = {
     working: { label: '工作中', color: '#78aaff', style: 'particle' },
-    thinking: { label: '思考中', color: '#b69aff', style: 'pulse' },
-    tool: { label: '工具调用', color: '#66dbe8', style: 'digital' },
     waiting: { label: '等待中', color: '#e6bd71', style: 'pixel' },
     approval: { label: '等待审批', color: '#ffb657', style: 'pulse' },
     completed: { label: '已完成', color: '#65d6a1', style: 'soft' },
@@ -70,7 +68,8 @@
     enabled: true,
     fps: 45,
     color: null,
-    preview: false
+    preview: false,
+    activityDynamic: false
   }
   var TAU = Math.PI * 2
   function clamp(v, a, b) {
@@ -129,7 +128,8 @@
       enabled: o.enabled !== false,
       fps: clamp(finite(o.fps, 45), 10, 60),
       color: validColor(o.color) ? o.color.toLowerCase() : null,
-      preview: o.preview === true
+      preview: o.preview === true,
+      activityDynamic: o.activityDynamic === true
     }
   }
   function bindingFor(o) {
@@ -161,7 +161,8 @@
     var h = region.h
     var resolved = resolve(o)
     var color = resolved.color
-    var B = o.brightness
+    var energy = data && Number.isFinite(data.energy) ? clamp(data.energy) : 0
+    var B = o.brightness * (1 + energy * 0.15)
     var H = o.thickness
     var mid = y + h / 2
     var a = clamp(H, 1, h)
@@ -214,7 +215,7 @@
     }
     var time = t * (0.2 + o.speed * 1.8)
     rect(x, mid - 0.5, w, 1, 0.12)
-    if (o.state === 'idle' && resolved.style !== 'history') {
+    if (o.state === 'idle' && resolved.style === 'static') {
       rect(x, mid - a / 2, w, a, 0.13)
       c.restore()
       return
@@ -222,7 +223,7 @@
     if (
       (o.state === 'completed' || o.state === 'failed') &&
       !o.preview &&
-      resolved.style !== 'history'
+      resolved.style === 'static'
     ) {
       rect(x, mid - a / 2, w, a, o.state === 'completed' ? 0.74 : 0.88)
       if (data.since < 1.15 && o.animated) {
@@ -430,8 +431,10 @@
       return old
     }
     var o = normalize(Object.assign({}, DEFAULTS, config || {}))
+    var initialAt = config && Number.isFinite(config.at) ? config.at : Date.now()
     var dead = false
     var last = 0
+    var due = 0
     var clock = 0
     var transitionAt = Date.now()
     var activity = []
@@ -526,8 +529,10 @@
       if (o.state === next && history.length) {
         // A later report of the same state (for example a live file replay)
         // updates the real timestamp without inventing a second transition.
-        if (Number.isFinite(at) && when !== history[history.length - 1].at) {
-          history[history.length - 1].at = when
+        // Older reports must not rewind the transition.
+        var lastEntry = history[history.length - 1]
+        if (Number.isFinite(at) && when > lastEntry.at) {
+          lastEntry.at = when
           lastEvent = when
           transitionAt = when
           dirty = true
@@ -545,7 +550,7 @@
       dirty = true
       return true
     }
-    state(o.state, Date.now())
+    state(o.state, initialAt)
 
     function bandHeight(style) {
       // Same band geometry as the reference renderer: only the five
@@ -615,20 +620,42 @@
       return regions
     }
 
+    function activityLevel() {
+      if (!activity.length) return 0
+      var n = Math.min(activity.length, 12)
+      var sum = 0
+      for (var i = activity.length - n; i < activity.length; i++) sum += activity[i]
+      return sum / n
+    }
+
     function draw(ms) {
       if (dead) return
       resize()
+      // Schedule against a due time instead of comparing the last frame gap.
+      // At 45fps on a 60Hz display a gap check drops every other frame (30fps);
+      // an accumulator occasionally draws two frames closer together so the
+      // average rate follows activeFps while the motion clock stays real-time.
+      var interval = 1000 / activeFps
+      if (last) {
+        if (ms + 0.5 < due) return
+        due += interval
+        if (ms - due > interval) due = ms + interval
+      } else {
+        due = ms + interval
+      }
       var dt = last ? Math.min((ms - last) / 1000, 0.1) : 0
-      if (last && ms - last < 1000 / activeFps - 1) return
       last = ms
       var moving = o.animated && !reduced()
-      if (moving) clock += dt
+      var energy = o.activityDynamic ? activityLevel() : 0
+      if (moving) clock += dt * (1 + energy * 0.45)
       var style = resolve(o).style
-      var terminal = o.state === 'completed' || o.state === 'failed' || o.state === 'idle'
       var since = (Date.now() - transitionAt) / 1000
+      // Only the static motif settles after its terminal sweep. Every animated
+      // motif keeps drawing in completed/failed/idle states; freezing those
+      // made a chosen particle/fiber look stuck after a session ended.
       if (
         !dirty &&
-        (!moving || (terminal && !o.preview && since > 1.3)) &&
+        (!moving || (style === 'static' && !o.preview && since > 1.3)) &&
         style !== 'history'
       ) {
         return
@@ -644,7 +671,8 @@
         activity: activity,
         history: history,
         now: Date.now(),
-        since: reduced() ? 2 : since
+        since: reduced() ? 2 : since,
+        energy: energy
       }
       var opt = reduced() ? Object.assign({}, o, { animated: false }) : o
       var started = global.performance ? performance.now() : Date.now()
@@ -690,6 +718,8 @@
         if (next.fps !== prevFps) {
           activeFps = o.fps
           degraded = false
+          last = 0
+          due = 0
         }
         dirty = true
       },
@@ -775,6 +805,9 @@
           drawCost: drawCost,
           history: history.length,
           activity: activity.length,
+          speed: o.speed,
+          time: clock,
+          energy: o.activityDynamic ? activityLevel() : 0,
           drawn: stats.drawn,
           reduced: reduced(),
           hidden: typeof document !== 'undefined' ? document.hidden === true : false
@@ -808,6 +841,7 @@
     function invalidate() {
       dirty = true
       last = 0
+      due = 0
     }
     try {
       if (media && media.addEventListener) media.addEventListener('change', invalidate)

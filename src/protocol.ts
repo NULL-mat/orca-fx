@@ -300,8 +300,6 @@ export type StatusFxMotif =
 export type StatusFxExtra = 'static' | 'activity' | 'history'
 export type StatusFxStateKey =
   | 'working'
-  | 'thinking'
-  | 'tool'
   | 'waiting'
   | 'approval'
   | 'completed'
