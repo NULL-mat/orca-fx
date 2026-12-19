@@ -18,26 +18,21 @@
   const VERSION = 1
 
   const METRIC_DEFS = [
-    { id: 'sessions', aliases: ['sessions', 'total', 'agents', 'count'] },
     { id: 'working', aliases: ['working', 'active', 'running'] },
     { id: 'done', aliases: ['done', 'completed', 'finished'] },
-    { id: 'waiting', aliases: ['waiting', 'pending', 'needsAttention'] },
-    { id: 'toolCalls', aliases: ['toolCalls', 'tools', 'tool_calls', 'toolCount'] },
+    { id: 'risk', aliases: ['risk', 'riskEvents', 'deniedEvents', 'riskBlocked', 'blocked', 'denied', 'riskOrBlocked', 'riskCount'] },
     {
       id: 'auditEvents',
       aliases: ['auditEvents', 'audit', 'events', 'auditCount']
     },
-    {
-      id: 'risk',
-      aliases: ['risk', 'riskEvents', 'deniedEvents', 'riskBlocked', 'blocked', 'denied', 'riskOrBlocked', 'riskCount']
-    },
+    { id: 'sessions', aliases: ['sessions', 'total', 'agents', 'count'] },
+    { id: 'waiting', aliases: ['waiting', 'pending', 'needsAttention'] },
+    { id: 'toolCalls', aliases: ['toolCalls', 'tools', 'tool_calls', 'toolCount'] },
     { id: 'dropped', aliases: ['dropped', 'droppedEvents', 'drop'] }
   ]
 
   const MESSAGES = {
     'zh-CN': {
-      title: 'Agent 运行中心',
-      eyebrow: 'ORCA GUARD',
       animationsOff: '关闭动效',
       animationsOn: '开启动效',
       metricsLabel: '全局指标',
@@ -63,15 +58,17 @@
       stateUnknown: '状态未知',
       workspaceLabel: '工作区',
       workspaceAll: '全部工作区',
-      workbench: 'Agent 工位',
+      workbench: '会话视图',
       command: '指挥中心',
+      overviewGraph: '实时拓扑',
+      sessionGraph: '会话轨迹',
       fit: '适应',
       zoomIn: '放大',
       zoomOut: '缩小',
       nodeDetail: '节点详情',
       nodePick: '点击拓扑节点查看真实事件。',
       locateAudit: '定位审计记录',
-      safety: '安全中心',
+      safety: '守卫中心',
       modeOff: '关闭',
       modeAudit: '仅审计',
       modeEnforce: '审计并拦截',
@@ -122,6 +119,11 @@
       attentionScopeMixed: '当前会话 + 全局',
       viewAudit: '查看审计',
       focusSession: '前台会话',
+      focusUnavailable: '无法确定前台会话',
+      followForeground: '跟随前台会话',
+      viewingSession: '正在查看',
+      unnamedSession: '未命名会话',
+      viewRequest: '查看请求详情',
       requestRecords: '请求记录',
       requestRecord: '请求',
       requestRecordsNote: '来自本地用量数据的真实请求轮次；不是工具调用。',
@@ -177,8 +179,6 @@
       unknownAgent: '未知 Agent'
     },
     en: {
-      title: 'Agent operations center',
-      eyebrow: 'ORCA GUARD',
       animationsOff: 'Animations off',
       animationsOn: 'Animations on',
       metricsLabel: 'Global metrics',
@@ -204,15 +204,17 @@
       stateUnknown: 'State unknown',
       workspaceLabel: 'Workspace',
       workspaceAll: 'All workspaces',
-      workbench: 'Agent workbench',
+      workbench: 'Sessions',
       command: 'Command center',
+      overviewGraph: 'Live topology',
+      sessionGraph: 'Session trace',
       fit: 'Fit',
       zoomIn: 'Zoom in',
       zoomOut: 'Zoom out',
       nodeDetail: 'Node details',
       nodePick: 'Select a topology node to inspect its real event.',
       locateAudit: 'Locate audit record',
-      safety: 'Safety center',
+      safety: 'Guard center',
       modeOff: 'Off',
       modeAudit: 'Audit only',
       modeEnforce: 'Audit and enforce',
@@ -264,6 +266,11 @@
       attentionScopeMixed: 'selected session + global',
       viewAudit: 'View audit',
       focusSession: 'Focused session',
+      focusUnavailable: 'Foreground session unavailable',
+      followForeground: 'Follow foreground session',
+      viewingSession: 'Viewing',
+      unnamedSession: 'Unnamed session',
+      viewRequest: 'View request details',
       requestRecords: 'Request records',
       requestRecord: 'Request',
       requestRecordsNote: 'Real request turns from local usage data; not tool calls.',
@@ -348,11 +355,6 @@
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value))
-  }
-
-  function shortId(value) {
-    const text = String(value == null ? '' : value)
-    return text.length > 12 ? text.slice(0, 8) + '…' : text
   }
 
   function pad2(value) {
@@ -1124,7 +1126,7 @@
   const LAYOUT_GAP_Y = 34
   const LAYOUT_MARGIN = 14
 
-  function layoutTopology(topology) {
+  function layoutTopology(topology, canvasWidth) {
     const nodes = topology.nodes.map((node) => Object.assign({}, node))
     if (!nodes.length) return { nodes, edges: topology.edges, width: 320, height: 180 }
     const positioned = nodes.every((node) => finite(node.x) && finite(node.y))
@@ -1145,7 +1147,28 @@
       return { nodes, edges: topology.edges, width: 640, height: 360 }
     }
 
-    const byId = new Map(nodes.map((node) => [node.id, node]))
+    // A small set of direct session relationships reads as a hub on wide panels.
+    const session = nodes.find((node) => node.type === 'session')
+    if (
+      canvasWidth >= 480 && session && nodes.length >= 3 && nodes.length <= 7 &&
+      topology.edges.length === nodes.length - 1 &&
+      new Set(topology.edges.filter((edge) => edge.from === session.id).map((edge) => edge.to)).size === nodes.length - 1
+    ) {
+      const width = 560
+      const height = 300
+      session.cx = width / 2
+      session.cy = height / 2
+      const children = nodes.filter((node) => node !== session)
+      const leftCount = Math.floor(children.length / 2)
+      children.forEach((node, index) => {
+        const left = index < leftCount
+        const row = left ? index : index - leftCount
+        const rows = left ? leftCount : children.length - leftCount
+        node.cx = left ? 90 : width - 90
+        node.cy = height / 2 + (row - (rows - 1) / 2) * (NODE_HEIGHT + LAYOUT_GAP_Y)
+      })
+      return { nodes, edges: topology.edges, width, height }
+    }
     const depth = new Map(nodes.map((node) => [node.id, 0]))
     const incoming = new Map(nodes.map((node) => [node.id, 0]))
     for (const edge of topology.edges) {
@@ -1223,14 +1246,14 @@
     const y1 = from.cy
     const x2 = to.cx
     const y2 = to.cy
-    if (Math.abs(y2 - y1) < 8) {
-      const bend = Math.max(18, Math.abs(x2 - x1) / 2)
+    if (Math.abs(x2 - x1) > Math.abs(y2 - y1)) {
+      const middle = (x1 + x2) / 2
       return (
         'M ' + x1 + ' ' + y1 +
-        ' C ' + (x1 + bend) + ' ' + y1 + ', ' + (x2 - bend) + ' ' + y2 + ', ' + x2 + ' ' + y2
+        ' C ' + middle + ' ' + y1 + ', ' + middle + ' ' + y2 + ', ' + x2 + ' ' + y2
       )
     }
-    const bend = Math.max(16, Math.abs(y2 - y1) / 2)
+    const bend = Math.sign(y2 - y1) * Math.max(16, Math.abs(y2 - y1) / 2)
     return (
       'M ' + x1 + ' ' + y1 +
       ' C ' + x1 + ' ' + (y1 + bend) + ', ' + x2 + ' ' + (y2 - bend) + ', ' + x2 + ' ' + y2
@@ -1494,7 +1517,8 @@
       metrics: {},
       selectedId: null,
       /** A person's session choice wins over later focus updates. */
-      manualSelection: false,
+      inspectedSession: null,
+      unnamedSessions: new Map(),
       /** The last session whose request view this view asked for. */
       lastRequestedViewId: null,
       selectedNodeId: null,
@@ -1503,6 +1527,8 @@
       workspaceFilter: 'all',
       search: '',
       topology: { nodes: [], edges: [], width: 640, height: 360 },
+      graphView: config.initialGraphView === 'overview' ? 'overview' : 'session',
+      graphSize: { width: 640, height: 360 },
       topologyEmpty: false,
       timeline: { events: [], truncated: false },
       timelineSessionId: null,
@@ -1579,16 +1605,8 @@
       root.innerHTML =
         '<div class="gc-head">' +
         '<div class="gc-head__title">' +
-        '<span class="gc-eyebrow">' + label('eyebrow') + '</span>' +
-        '<h3 data-gc="title">' + label('title') + '</h3>' +
         '<span class="gc-mapping" data-gc="mapping"></span>' +
         '<span class="gc-source" data-gc="source" hidden></span>' +
-        '</div>' +
-        '<div class="gc-health" data-gc="health" role="status" aria-live="polite">' +
-        '<span class="gc-health__label">' + label('health') + '</span>' +
-        '<span class="gc-health__mode" data-gc="health-mode"></span>' +
-        '<span class="gc-health__count" data-gc="health-count"></span>' +
-        '<span class="gc-health__track" data-gc="health-track" role="img" aria-label=""></span>' +
         '</div>' +
         '<div class="gc-head__actions">' +
         '<button type="button" class="gc-toggle" data-gc-action="focus-audit">' +
@@ -1605,27 +1623,21 @@
         '</div>' +
         '<div data-gc="metrics-slot"></div>' +
         '<div class="gc-main" data-gc="main">' +
-        '<section class="gc-workbench" aria-labelledby="gc-workbench-title">' +
-        '<div class="gc-section-head">' +
-        '<h4 id="gc-workbench-title">' + label('workbench') + '</h4>' +
-        '<span class="gc-count" data-gc="session-count"></span>' +
-        '</div>' +
-        '<div class="gc-filters">' +
-        '<label class="gc-field gc-field--search"><span class="sr-only">' + label('search') + '</span>' +
-        '<input type="search" data-gc="search" autocomplete="off" placeholder="' + label('search') + '" /></label>' +
-        '<label class="gc-field"><span class="sr-only">' + label('stateLabel') + '</span>' +
-        '<select data-gc="state" aria-label="' + label('stateLabel') + '"></select></label>' +
-        '<label class="gc-field"><span class="sr-only">' + label('workspaceLabel') + '</span>' +
-        '<select data-gc="workspace" aria-label="' + label('workspaceLabel') + '"></select></label>' +
-        '</div>' +
-        '<div class="gc-robots" data-gc="robots" role="list"></div>' +
-        '</section>' +
         '<section class="gc-command" aria-labelledby="gc-command-title">' +
         '<div class="gc-section-head">' +
         '<h4 id="gc-command-title">' + label('command') + '</h4>' +
         '<span class="gc-count" data-gc="command-title"></span>' +
         '</div>' +
+        '<div class="gc-foreground">' +
+        '<span class="gc-source-chip" data-gc="foreground" role="status"></span>' +
+        '<button type="button" class="gc-toggle" data-gc-action="follow-foreground" data-gc="follow-foreground" aria-pressed="true">' +
+        label('followForeground') + '</button></div>' +
+        '<div class="gc-graph-tabs">' +
+        '<button type="button" data-gc-action="graph-overview">' + label('overviewGraph') + '</button>' +
+        '<button type="button" data-gc-action="graph-session">' + label('sessionGraph') + '</button>' +
+        '</div>' +
         '<p class="gc-source-state" data-gc="source-state" role="status"></p>' +
+        '<div class="gc-session-actions" data-gc="session-actions"></div>' +
         '<div class="gc-canvas" data-gc="canvas">' +
         '<svg data-gc="svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
         label('command') +
@@ -1640,9 +1652,20 @@
         '<p class="gc-canvas__empty" data-gc="topology-empty" hidden></p>' +
         '</div>' +
         '<div class="gc-node-detail" data-gc="node-detail"></div>' +
-        '<div class="gc-session-actions" data-gc="session-actions"></div>' +
-        '</section>' +
+        '<details class="gc-workbench" data-gc="workbench">' +
+        '<summary><span>' + label('workbench') + '</span>' +
+        '<span class="gc-count" data-gc="session-count"></span></summary>' +
+        '<div class="gc-filters">' +
+        '<label class="gc-field gc-field--search"><span class="sr-only">' + label('search') + '</span>' +
+        '<input type="search" data-gc="search" autocomplete="off" placeholder="' + label('search') + '" /></label>' +
+        '<label class="gc-field"><span class="sr-only">' + label('stateLabel') + '</span>' +
+        '<select data-gc="state" aria-label="' + label('stateLabel') + '"></select></label>' +
+        '<label class="gc-field"><span class="sr-only">' + label('workspaceLabel') + '</span>' +
+        '<select data-gc="workspace" aria-label="' + label('workspaceLabel') + '"></select></label>' +
         '</div>' +
+        '<div class="gc-robots" data-gc="robots" role="list"></div>' +
+        '</details>' +
+        '</section>' +
         '<section class="gc-safety" data-gc="safety" aria-labelledby="gc-safety-title">' +
         '<div class="gc-section-head"><h4 id="gc-safety-title">' + label('safety') + '</h4></div>' +
         '<div data-gc="mode-slot"></div>' +
@@ -1664,7 +1687,14 @@
         ' <span class="gc-count" data-gc="attention-scope"></span></h5>' +
         '<div data-gc="attention-slot"></div></section>' +
         '</div>' +
+        '<div class="gc-health" data-gc="health" role="status" aria-live="polite">' +
+        '<span class="gc-health__label">' + label('health') + '</span>' +
+        '<span class="gc-health__mode" data-gc="health-mode"></span>' +
+        '<span class="gc-health__count" data-gc="health-count"></span>' +
+        '<span class="gc-health__track" data-gc="health-track" role="img" aria-label=""></span>' +
+        '</div>' +
         '</section>' +
+        '</div>' +
         '<section class="gc-timeline" data-gc="timeline" aria-labelledby="gc-timeline-title">' +
         '<div class="gc-section-head"><h4 id="gc-timeline-title">' + label('timeline') + '</h4>' +
         '<span class="gc-count" data-gc="timeline-note"></span></div>' +
@@ -1910,11 +1940,11 @@
       return typeof id === 'string' && id ? id : null
     }
 
-    function preferredSession(visible) {
+    function foregroundSession() {
       const id = focusSessionId()
       if (!id) return null
       return (
-        visible.find((session) => session.id === id || session.realSessionId === id) || null
+        state.sessions.find((session) => session.id === id || session.realSessionId === id) || null
       )
     }
 
@@ -1925,11 +1955,11 @@
     function ensureSelection(visible) {
       const selectedVisible =
         state.selectedId && visible.some((session) => session.id === state.selectedId)
-      if (state.manualSelection) {
-        if (selectedVisible) return
-        state.manualSelection = false
+      if (state.inspectedSession) {
+        if (selectedSession()) return
+        state.inspectedSession = null
       }
-      const preferred = preferredSession(visible)
+      const preferred = foregroundSession()
       if (preferred) {
         if (preferred.id !== state.selectedId) {
           state.selectedId = preferred.id
@@ -1957,7 +1987,28 @@
 
     function sessionLabel(session) {
       if (!session) return '—'
-      return session.title || session.agent || shortId(session.id)
+      if (session.title || session.agent) return session.title || session.agent
+      const names = state.unnamedSessions
+      if (!names.has(session.id)) names.set(session.id, names.size + 1)
+      return msg('unnamedSession') + ' ' + names.get(session.id)
+    }
+
+    function renderForeground() {
+      const session = foregroundSession()
+      setText('foreground', session ? msg('focusSession') + ' · ' + sessionLabel(session) : msg('focusUnavailable'))
+      const status = ref('foreground')
+      if (status) status.title = session ? [sessionLabel(session), session.realSessionId].filter(Boolean).join(' · ') : ''
+      const follow = ref('follow-foreground')
+      if (follow) {
+        follow.setAttribute('aria-pressed', String(!state.inspectedSession))
+        follow.disabled = !state.inspectedSession
+      }
+    }
+
+    function inspectSession(session) {
+      if (!session) return
+      state.inspectedSession = publicSession(session)
+      renderForeground()
     }
 
     function sessionStateLabel(session) {
@@ -1973,6 +2024,10 @@
 
     function nodeLabel(node) {
       if (!node) return '—'
+      if (node.type === 'session' && node.meta?.modelSessionId) {
+        const session = state.sessions.find((item) => item.id === node.meta.modelSessionId)
+        if (session) return sessionLabel(session)
+      }
       return node.type === 'request' ? requestRecordLabel(node.label) : node.label
     }
 
@@ -2238,9 +2293,6 @@
         Boolean(payload.sessionViewError) &&
         payload.sessionViewSessionId === session.id &&
         !session.requestView
-      if (session.focus) {
-        parts.push(element(doc, 'span', 'gc-source-chip', msg('focusSession')))
-      }
       if (session.requestFallback) {
         parts.push(
           element(
@@ -2578,7 +2630,7 @@
     }
 
     function nodeStateOf(node) {
-      if (state.replay) {
+      if (state.graphView === 'session' && state.replay) {
         if (state.replay.present && !state.replay.present.has(node.id)) return 'future'
         if (state.replay.active.has(node.id)) {
           if (
@@ -2598,6 +2650,68 @@
       return node.state
     }
 
+    function overviewTopology(canvasWidth) {
+      const visible = visibleSessions()
+      const selected = selectedSession()
+      const sessionIds = new Set()
+      const sessions = [selected, foregroundSession(), ...visible].filter((session) => {
+        if (!session || sessionIds.has(session.id)) return false
+        sessionIds.add(session.id)
+        return true
+      }).slice(0, 4)
+      const wide = canvasWidth >= 550
+      const width = wide ? 830 : 350
+      const height = wide ? 360 : 465
+      const hub = { id: 'overview:orca', type: 'hub', label: 'Orca', state: 'active', cx: width / 2, cy: wide ? 180 : 192 }
+      const nodes = sessions.length ? [hub] : []
+      const edges = []
+      sessions.forEach((session, index) => {
+        const left = index % 2 === 0
+        const direction = left ? -1 : 1
+        const upper = sessions.length === 2 ? index === 0 : index < 2
+        const agent = {
+          id: 'overview:session:' + session.id,
+          type: 'agent',
+          openSessionId: session.id,
+          agent: session.agent,
+          label: sessionLabel(session),
+          detail: sessionLabel(session),
+          foreground: session.focus,
+          state: session.state,
+          cx: hub.cx + direction * (wide ? 163 : 87),
+          cy: wide ? (upper ? 103 : 257) : (upper ? 89 : 298)
+        }
+        nodes.push(agent)
+        edges.push({ from: hub.id, to: agent.id, active: session.state === 'working' })
+        const trace = normalizeTopology(callData('topologyFor', [session.id]))
+        const recent = trace.nodes.filter((node) => node.type !== 'session').slice(wide && sessions.length <= 2 ? -2 : -1)
+        recent.forEach((event, eventIndex) => {
+          const node = {
+            ...event,
+            id: agent.id + ':event:' + event.id,
+            openSessionId: session.id,
+            openEventId: event.id,
+            openRequestId: event.type === 'request' ? event.meta?.requestId : null,
+            cx: wide ? hub.cx + direction * 333 : agent.cx,
+            cy: wide
+              ? agent.cy + (eventIndex - (recent.length - 1) / 2) * 70
+              : agent.cy + (upper ? -57 : 63)
+          }
+          nodes.push(node)
+          edges.push({ from: agent.id, to: node.id })
+        })
+      })
+      return { nodes, edges, width, height }
+    }
+
+    function setGraphView(view) {
+      if (state.graphView === view) return
+      state.graphView = view
+      state.selectedNodeId = null
+      state.view = { tx: 0, ty: 0, k: 1 }
+      renderTopology()
+    }
+
     function renderTopology() {
       const edgesHost = ref('edges')
       const nodesHost = ref('nodes')
@@ -2606,7 +2720,14 @@
       if (!edgesHost || !nodesHost || !svg) return
       edgesHost.replaceChildren()
       nodesHost.replaceChildren()
-      const topology = state.topology
+      const overview = state.graphView === 'overview'
+      const canvas = ref('canvas')
+      const topology = overview ? overviewTopology(canvas.clientWidth) : state.topology
+      state.graphSize = topology
+      canvas.dataset.graphView = state.graphView
+      for (const button of root.querySelectorAll('[data-gc-action^="graph-"]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.gcAction === 'graph-' + state.graphView))
+      }
       if (!topology.nodes.length) {
         svg.setAttribute('viewBox', '0 0 640 360')
         if (empty) {
@@ -2639,6 +2760,10 @@
                   ? 'completed'
                   : 'idle'
         path.setAttribute('data-state', edgeState)
+        if (overview) {
+          const agent = to.agent || from.agent
+          if (agent) paintAgent(path, agent)
+        }
         const title = svgElement(doc, 'title')
         title.textContent = (edge.label || from.label + ' → ' + to.label) + ' · ' + edgeState
         path.append(title)
@@ -2662,6 +2787,25 @@
         group.setAttribute('tabindex', '0')
         group.setAttribute('role', 'button')
         group.setAttribute('aria-label', nodeLabel(node) + ' · ' + stateLabel(lang(), nodeState))
+        if (node.openSessionId) group.dataset.openSession = node.openSessionId
+        if (node.foreground) group.dataset.foreground = 'true'
+        if (node.openEventId) group.dataset.openEvent = node.openEventId
+        if (node.openRequestId) group.dataset.openRequest = node.openRequestId
+        if (node.agent && node.type === 'agent') paintAgent(group, node.agent)
+        if (node.type === 'hub') {
+          group.removeAttribute('tabindex')
+          group.removeAttribute('role')
+          group.innerHTML = '<ellipse class="gc-hub__orbit" rx="116" ry="92"/><ellipse class="gc-hub__orbit" rx="131" ry="108"/>' +
+            '<ellipse class="gc-hub__body" rx="63" ry="44"/><ellipse class="gc-hub__mark" cx="0" cy="-19" rx="14" ry="10"/>' +
+            '<text class="gc-hub__label" y="8">Orca</text>'
+          const subtitle = svgElement(doc, 'text', 'gc-hub__subtitle')
+          subtitle.setAttribute('y', '25')
+          subtitle.textContent = msg('command')
+          group.append(subtitle)
+          group.setAttribute('transform', 'translate(' + node.cx + ' ' + node.cy + ')')
+          nodesHost.append(group)
+          continue
+        }
         const rect = svgElement(doc, 'rect', 'gc-node__box')
         rect.setAttribute('x', String(node.cx - NODE_WIDTH / 2))
         rect.setAttribute('y', String(node.cy - NODE_HEIGHT / 2))
@@ -2683,10 +2827,12 @@
         kind.setAttribute('x', String(node.cx - NODE_WIDTH / 2 + 22))
         kind.setAttribute('y', String(node.cy + 10))
         const kindText =
-          node.type === 'request'
+          node.type === 'agent'
+            ? stateLabel(lang(), node.state)
+            : node.type === 'request'
             ? msg('requestRecord')
             : node.kind || stateLabel(lang(), node.state)
-        kind.textContent = kindText + ' · ' + stateLabel(lang(), nodeState)
+        kind.textContent = node.type === 'agent' ? kindText : kindText + ' · ' + stateLabel(lang(), nodeState)
         group.append(rect, marker, label, kind)
         if (node.id === state.selectedNodeId) group.classList.add('is-selected')
         nodesHost.append(group)
@@ -2788,6 +2934,13 @@
         grid.append(element(doc, 'dt', null, key), element(doc, 'dd', null, value))
       }
       host.append(grid)
+      if (session?.realSessionId && node.type === 'request' && node.meta?.requestId) {
+        const request = element(doc, 'button', 'gc-link', msg('viewRequest'))
+        request.type = 'button'
+        request.dataset.gcAction = 'open-requests'
+        request.dataset.requestId = node.meta.requestId
+        host.append(request)
+      }
       const auditRef = nodeAuditRef(node)
       if (auditRef) {
         const locate = element(doc, 'button', 'gc-link', msg('locateAudit'))
@@ -2904,6 +3057,7 @@
     }
 
     function setReplay(index, options) {
+      if (state.graphView === 'overview') setGraphView('session')
       const events = state.timeline.events
       if (!events.length) {
         state.replayIndex = null
@@ -2972,7 +3126,9 @@
     }
 
     function refreshSelection() {
+      renderForeground()
       const session = selectedSession()
+      setText('command-title', session ? msg('viewingSession') + ' · ' + sessionLabel(session) : '')
       if (!session) {
         state.topology = { nodes: [], edges: [], width: 640, height: 360 }
         state.timeline = { events: [], truncated: false }
@@ -3014,7 +3170,7 @@
       if (!topologyRaw && session.raw && session.raw.topology) topologyRaw = session.raw.topology
       const normalizedTopology = normalizeTopology(topologyRaw)
       state.topology = {
-        ...layoutTopology(normalizedTopology),
+        ...layoutTopology(normalizedTopology, ref('canvas')?.clientWidth || 0),
         graph: normalizedTopology.graph
       }
 
@@ -3077,18 +3233,12 @@
       renderTopology()
       renderTimeline()
       renderNodeDetail()
-
-      const command = ref('command-title')
-      if (command) {
-        command.textContent =
-          sessionLabel(session) + (session.agent ? ' · ' + session.agent : '')
-      }
     }
 
     function selectSession(id, notify) {
       const session = state.sessions.find((item) => item.id === id) || null
       if (!session) return
-      state.manualSelection = true
+      inspectSession(session)
       state.selectedId = session.id
       state.selectedNodeId = null
       state.replayIndex = null
@@ -3240,6 +3390,7 @@
         model = ops.buildModel({
           agents: state.payload.agents || null,
           focus: state.payload.focus || null,
+          inspection: state.inspectedSession,
           sessionView: state.payload.sessionView || null,
           phases: state.payload.phases || null,
           audit: state.payload.audit || null,
@@ -3306,6 +3457,18 @@
     }
 
     function onAction(name, target) {
+      if (name === 'follow-foreground') {
+        if (!state.inspectedSession) return
+        stopPlay()
+        state.inspectedSession = null
+        render(state.payload)
+        return
+      }
+      if (name === 'graph-overview' || name === 'graph-session') {
+        stopPlay()
+        setGraphView(name === 'graph-overview' ? 'overview' : 'session')
+        return
+      }
       if (name === 'animations') {
         state.animationsOff = !state.animationsOff
         root.dataset.animations = state.animationsOff ? 'off' : 'on'
@@ -3360,13 +3523,7 @@
         const session = id
           ? state.sessions.find((candidate) => candidate.id === id)
           : selectedSession()
-        if (
-          session &&
-          session.realSessionId &&
-          typeof config.onOpenRequests === 'function'
-        ) {
-          config.onOpenRequests(publicSession(session))
-        }
+        openSessionRequests(session, target.dataset.requestId)
         return
       }
       if (name === 'zoom-in') {
@@ -3383,18 +3540,21 @@
         return
       }
       if (name === 'replay-prev') {
+        inspectSession(selectedSession())
         stopPlay()
         const index = state.replayIndex == null ? 0 : state.replayIndex
         setReplay(index - 1)
         return
       }
       if (name === 'replay-next') {
+        inspectSession(selectedSession())
         stopPlay()
         const index = state.replayIndex == null ? -1 : state.replayIndex
         setReplay(index + 1)
         return
       }
       if (name === 'replay-play') {
+        inspectSession(selectedSession())
         togglePlay()
         return
       }
@@ -3412,8 +3572,8 @@
     function zoomBy(factor) {
       const next = clamp(state.view.k * factor, 0.4, 2.6)
       const ratio = next / state.view.k
-      const centerX = 320
-      const centerY = 180
+      const centerX = state.graphSize.width / 2
+      const centerY = state.graphSize.height / 2
       state.view.tx = centerX - (centerX - state.view.tx) * ratio
       state.view.ty = centerY - (centerY - state.view.ty) * ratio
       state.view.k = next
@@ -3433,6 +3593,9 @@
       }
       if (id === 'auditEvents' || id === 'dropped') {
         if (typeof config.onFocusAudit === 'function') config.onFocusAudit(null)
+      } else {
+        const workbench = ref('workbench')
+        if (workbench) workbench.open = true
       }
       if (ref('state')) ref('state').value = state.stateFilter
       const visible = visibleSessions()
@@ -3441,6 +3604,46 @@
       renderRobots()
       refreshSelection()
       renderSafety()
+    }
+
+    function openSessionRequests(session, requestId) {
+      if (!session?.realSessionId || typeof config.onOpenRequests !== 'function') return false
+      config.onOpenRequests({
+        ...publicSession(session),
+        title: sessionLabel(session),
+        requestId: requestId || null
+      })
+      return true
+    }
+
+    function activateGraphNode(target) {
+      if (target.dataset.openSession) {
+        if (target.dataset.openRequest) {
+          const session = state.sessions.find((item) => item.id === target.dataset.openSession)
+          if (openSessionRequests(session, target.dataset.openRequest)) return
+        }
+        const eventId = target.dataset.openEvent
+        setGraphView('session')
+        selectSession(target.dataset.openSession, true)
+        if (!eventId) return
+        const event = state.topology.nodes.find((node) => node.id === eventId)
+        if (!event) return
+        state.selectedNodeId = event.id
+        const index = findTimelineIndexForNode(event)
+        if (index >= 0) setReplay(index, { stop: true })
+        else renderTopology()
+        return
+      }
+      if (state.graphView === 'overview') return
+      const id = target.getAttribute('data-node-id')
+      state.selectedNodeId = id
+      const node = state.topology.nodes.find((item) => item.id === id)
+      const index = findTimelineIndexForNode(node)
+      if (index >= 0) {
+        inspectSession(selectedSession())
+        setReplay(index, { stop: true })
+      }
+      else renderTopology()
     }
 
     function onClick(event) {
@@ -3458,19 +3661,12 @@
       }
       const node = target.closest('[data-node-id]')
       if (node) {
-        const id = node.getAttribute('data-node-id')
-        state.selectedNodeId = id
-        const findNode = state.topology.nodes.find((item) => item.id === id)
-        const index = findTimelineIndexForNode(findNode)
-        if (index >= 0) setReplay(index, { stop: true })
-        else {
-          renderTopology()
-          renderNodeDetail()
-        }
+        activateGraphNode(node)
         return
       }
       const step = target.closest('[data-timeline-index]')
       if (step) {
+        inspectSession(selectedSession())
         setReplay(Number(step.dataset.timelineIndex), { stop: true })
       }
     }
@@ -3481,14 +3677,7 @@
       if (!target || !target.getAttribute) return
       if (target.getAttribute('data-node-id')) {
         event.preventDefault()
-        state.selectedNodeId = target.getAttribute('data-node-id')
-        const findNode = state.topology.nodes.find((item) => item.id === state.selectedNodeId)
-        const index = findTimelineIndexForNode(findNode)
-        if (index >= 0) setReplay(index, { stop: true })
-        else {
-          renderTopology()
-          renderNodeDetail()
-        }
+        activateGraphNode(target)
       }
     }
 
@@ -3506,7 +3695,10 @@
       }
       if (target === ref('scrub') && !state.playing) {
         const value = Number(target.value)
-        if (Number.isFinite(value)) setReplay(value, { stop: true })
+        if (Number.isFinite(value)) {
+          inspectSession(selectedSession())
+          setReplay(value, { stop: true })
+        }
       }
     }
 
@@ -3542,15 +3734,15 @@
     }
 
     function onWheel(event) {
+      if (!event.ctrlKey || !event.deltaY || !event.cancelable) return
       const svg = ref('svg')
-      if (!svg || !state.topology.nodes.length) return
-      if (!event.deltaY) return
-      if (event.cancelable) event.preventDefault()
+      if (!svg || !svg.contains(event.target) || !ref('nodes')?.childElementCount) return
+      event.preventDefault()
       const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : null
-      const width = rect && rect.width ? rect.width : 640
-      const height = rect && rect.height ? rect.height : 360
-      const pointerX = rect ? ((event.clientX - rect.left) / width) * 640 : 320
-      const pointerY = rect ? ((event.clientY - rect.top) / height) * 360 : 180
+      const { width, height } = state.graphSize
+      const scale = rect ? Math.min(rect.width / width, rect.height / height) : 0
+      const pointerX = scale ? (event.clientX - rect.left - (rect.width - width * scale) / 2) / scale : width / 2
+      const pointerY = scale ? (event.clientY - rect.top - (rect.height - height * scale) / 2) / scale : height / 2
       const factor = event.deltaY < 0 ? 1.12 : 0.89
       const next = clamp(state.view.k * factor, 0.4, 2.6)
       const ratio = next / state.view.k
@@ -3608,6 +3800,17 @@
       setPaused(doc.visibilityState === 'hidden')
     }
 
+    function onResize() {
+      const canvas = ref('canvas')
+      if (state.graphView !== 'overview' || !canvas?.clientWidth) return
+      const wide = canvas.clientWidth >= 550
+      if (wide !== (state.graphSize.width === 830)) {
+        state.view = { tx: 0, ty: 0, k: 1 }
+        renderTopology()
+      }
+    }
+
+    win.addEventListener('resize', onResize)
     root.addEventListener('click', onClick)
     root.addEventListener('keydown', onKeydown)
     root.addEventListener('input', onInput)
@@ -3639,6 +3842,7 @@
     const handle = {
       version: VERSION,
       render,
+      getInspectedSessionId: () => state.inspectedSession?.realSessionId || null,
       destroy: function () {
         state.destroyed = true
         stopPlay()
@@ -3653,6 +3857,7 @@
         root.removeEventListener('input', onInput)
         root.removeEventListener('change', onChange)
         root.removeEventListener('wheel', onWheel)
+        win.removeEventListener('resize', onResize)
         root.removeEventListener('pointerdown', onPointerDown)
         root.removeEventListener('pointermove', onPointerMove)
         root.removeEventListener('pointerup', onPointerUp)

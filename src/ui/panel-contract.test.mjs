@@ -454,12 +454,7 @@ test('reset-group defaults restore the config defaults', () => {
     appBackgroundTexture: 100,
     appBackgroundMotion: false
   })
-  assert.deepEqual(defaults.sidebar, {
-    sidebarBeam: true,
-    sidebarStyle: 'particle',
-    sidebarPosition: 'both',
-    sidebarPalette: 'sync'
-  })
+  assert.equal(defaults.sidebar, undefined)
 })
 
 test('frosted crystal controls appear for the preset and persist every field', () => {
@@ -580,41 +575,10 @@ test('panel settings cover the two status bar config keys', () => {
   }
 })
 
-test('sidebar card beam only follows the active chat surface', () => {
-  const animated = uiCss.slice(0, uiCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'))
-  const cardRules = [
-    ...animated.matchAll(
-      /body:has\((.*?)\)\s*\[data-worktree-card-surface\]\[data-worktree-card-active\]/gs
-    )
-  ]
-  assert.ok(cardRules.length >= 6, `found ${cardRules.length} active-card rules`)
-  for (const [, conditions] of cardRules) {
-    assert.match(
-      conditions,
-      /\[data-active-chat-surface\]\s+\[data-shell-top-strip\]\[data-worktree-id\]\s+\[data-agent-activity-status=/,
-      'the active card only lights from the visible chat surface'
-    )
-  }
-  for (const status of [
-    'working',
-    'monitoring',
-    'permission',
-    'blocked',
-    'waiting',
-    'failed',
-    'interrupted',
-    'unconfirmed',
-    'unread'
-  ]) {
-    assert.ok(
-      animated.includes(`[data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="${status}"]`),
-      `the active card styles ${status} through the active chat surface`
-    )
-  }
-  // The tab keeps its own activity status selector.
-  assert.match(animated, /\[data-testid="sortable-tab"\]:is\(/)
-  // The native status bar keeps its document-wide activity scan.
-  assert.match(animated, /body:has\(\s+\[data-agent-activity-status="working"\]/)
+test('status FX preserve native selection and status indicators', () => {
+  assert.doesNotMatch(uiCss, /data-powertools-sidebar(?:-canvas)?=/)
+  assert.match(uiCss, /body:has\(\s+\[data-agent-activity-status="working"\]/)
+  assert.match(uiCss, /\[data-orca-status-bar\]::before/)
 })
 
 test('the panel never renders the database path', () => {
@@ -642,12 +606,11 @@ test('each effect group pairs its switch with its own options', () => {
     'uiComposerSkin',
     'uiAmbientFx',
     'uiCaretGlow',
-    'uiAppBackground',
-    'uiSidebarBeam'
+    'uiAppBackground'
   ])
   assert.equal(
     (html.match(/class="group-options ui-grid/g) ?? []).length,
-    11,
+    10,
     'every effect group has one options container'
   )
   assert.ok(!html.includes('data-reset="toggles"'), 'the standalone switch group is gone')
@@ -659,8 +622,7 @@ test('each effect group pairs its switch with its own options', () => {
     'approval',
     'status',
     'skin',
-    'background',
-    'sidebar'
+    'background'
   ]) {
     assert.ok(html.includes(`data-reset="${reset}"`), `group ${reset} can be reset`)
   }
@@ -679,8 +641,7 @@ test('each effect group pairs its switch with its own options', () => {
     'statusOptions',
     'composerSkin',
     'appBackgroundOptions',
-    'appBackground',
-    'sidebarBeam'
+    'appBackground'
   ]) {
     assert.ok(
       html.includes(`data-i18n="${key}"`),
@@ -718,7 +679,7 @@ test('status bar effect is a switch plus grouped capsules, not an off select', (
   assert.match(html, /id="uiStatusFxThumbs"/)
   assert.match(html, /byId\('uiStatusFxThumbs'\)\.addEventListener\('click'/)
   assert.match(html, /pickStatusStyle\(style\)/)
-  assert.match(html, /data-i18n="sidebarFollowsStatus"/)
+  assert.doesNotMatch(html, /id="groupSidebar"|data-effect-card="sidebarBeam"/)
   assert.ok(!html.includes('id="uiSidebarStyle"'))
   assert.ok(!html.includes('id="uiSidebarPosition"'))
   assert.ok(!html.includes('id="uiSidebarPalette"'))
@@ -925,18 +886,12 @@ test('Orca background CSS paints the whole shell or a single surface behind a ve
     /\[data-powertools-background-scope="sidebar"\]\s+\[data-sidebar-content-shell\]/,
     /\[data-powertools-background-scope="sidebar"\]\s+#workspace-list-region/,
     /\[data-powertools-background-scope="sidebar"\]\s+\[data-right-sidebar-panel-card\]/,
-    /\[data-powertools-background-scope="both"\]\s+body\s*\{/,
-    /\[data-powertools-background-scope="both"\]\s+\[data-shell-card\]/,
-    /\[data-powertools-background-scope="both"\]\s+\[data-workspace-shell-content\]/,
-    /\[data-powertools-background-scope="both"\]\s+\.tab-group-canvas/,
-    /\[data-powertools-background-scope="both"\]\s+\[data-orca-status-bar\]/,
-    /\[data-powertools-background-scope="both"\]\s+\[data-right-sidebar-panel-card\]/,
-    /\[data-powertools-background-scope="both"\]\s+\.native-chat-appearance\s+\.bg-chat-pane/
+    /\[data-powertools-background-mode="image"\]\[data-powertools-background-scope="both"\]\s+:is\(body, :fullscreen\)\s*\{/,
+    /\[data-powertools-background-scope="both"\]\s+\[data-workspace-shell-content\]::before\s*\{/
   ]) {
     assert.match(uiCss, selector)
   }
   assert.match(uiCss, /--pt-bg-veil/)
-  assert.match(uiCss, /\[data-active-chat-surface\] \[data-shell-top-strip\]\[data-worktree-id\]/)
   assert.match(uiCss, /var\(--pt-bg-image, none\)/)
   assert.match(uiCss, /background-size:\s*cover, cover\s*!important/)
   assert.match(uiCss, /background-position:\s*center, center\s*!important/)
@@ -948,34 +903,42 @@ test('Orca background CSS paints the whole shell or a single surface behind a ve
     uiCss.indexOf('/* ---- quiet background layer')
   )
   assert.ok(block.length > 0, 'app background block is present')
+  const shellRule = block.match(/\[data-powertools-background-scope="both"\]\s+:is\(([^)]+)\):not\(:fullscreen\),[\s\S]*?\{([^}]+)\}/)
+  assert.ok(shellRule, 'both background modes share transparent window shells')
+  for (const shell of ['[data-shell-card]', '[data-shell-top-strip]', '[data-right-sidebar-panel-card]', '.tab-group-canvas', '[data-orca-status-bar]']) {
+    assert.ok(shellRule[1].includes(shell), shell)
+  }
+  assert.match(shellRule[2], /background-image:\s*none\s*!important/)
   for (const token of ['animation:', 'filter:', 'backdrop-filter:']) {
     assert.ok(!block.includes(token), `app background is static (no ${token})`)
   }
-  // The sidebar rail is a scope host in the quiet engine; the static image
-  // path must paint it too, or the rail stays on its opaque theme colour.
-  assert.match(
-    block,
-    /\[data-powertools-background-scope="sidebar"\]\s+nav\.bg-worktree-sidebar/
+})
+
+test('window backgrounds can show through native workspace, sidebar and tab controls', () => {
+  const controls = uiCss.slice(
+    uiCss.indexOf('/* Header controls have their own theme fills'),
+    uiCss.indexOf('/* ---- app background')
   )
-  // Whole-window image mode clears the same inner shells as the quiet layer:
-  // the shell top strip, composer field, settings route and workspace ::before
-  // otherwise stop the image at the header, above the composer, or on the
-  // settings page.
+  assert.match(controls, /@media \(forced-colors: none\)/)
   assert.match(
-    block,
-    /\[data-powertools-background-scope="both"\]\s+\[data-shell-top-strip\]/
+    controls,
+    /html\[data-powertools-background="on"\]:is\(\s*\[data-powertools-background-scope="both"\],\s*\[data-powertools-background-scope="sidebar"\]\s*\)\s*\[data-sidebar-header-actions\] > \.bg-worktree-sidebar\s*\{\s*background-color: transparent !important/
   )
   assert.match(
-    block,
-    /\[data-powertools-background-scope="both"\]\s+\[data-composer-field\]/
+    controls,
+    /\[data-powertools-background-scope="both"\]\s+\[data-testid="sortable-tab"\],/
   )
   assert.match(
-    block,
-    /\[data-powertools-background-scope="both"\]\s+:is\(\.settings-view-shell, \[data-settings-sidebar\], \[data-settings-card\]\)/
+    controls,
+    /\.right-sidebar-activity-strip \[data-activity-item-id\]\s*\{\s*--tab-active: transparent/
   )
+  assert.match(controls, /\[data-active="true"\][\s\S]+?border-color: color-mix/)
+})
+
+test('the chat background shows through Orca’s floating pane buttons', () => {
   assert.match(
-    block,
-    /\[data-powertools-background-scope="both"\]\s+\[data-workspace-shell-content\]::before/
+    uiCss,
+    /html\[data-powertools-background="on"\]:is\(\s*\[data-powertools-background-scope="both"\],\s*\[data-powertools-background-scope="chat"\]\s*\)\s*\.native-chat-appearance\s+\.pane-title-bar\[data-chromeless\]\s+:is\(\.pane-title-split-trigger, \.pane-title-close\)::before\s*\{\s*background-image: none !important;\s*\}/
   )
 })
 
@@ -999,13 +962,8 @@ test('quiet background layer is pointer-free, static by default and motion-gated
   assert.match(block, /prefers-reduced-motion:\s*reduce[\s\S]*animation:\s*none\s*!important/)
   // The quiet layer adds only CSS; no canvas/WebGL/frame loop is involved.
   assert.ok(!/requestAnimationFrame|getContext\(|createElement\(['"]canvas|webgl/i.test(block))
-  // Layer mode clears shell backgrounds so the single layer shows through.
   assert.match(block, /\[data-powertools-background-mode="layer"\]/)
-  assert.match(block, /\[data-shell-card\][\s\S]*background-color:\s*transparent\s*!important/)
-  assert.match(block, /\[data-workspace-shell-content\]::before\s*\{[^}]*background:\s*transparent\s*!important/)
-  assert.match(block, /\[data-shell-top-strip\]/)
-  assert.match(block, /#workspace-list-region/)
-  assert.match(block, /\[data-right-sidebar-panel-card\]/)
+  assert.match(block, /:is\(body, :fullscreen\) > \.orca-quiet-bg-layer\s*\{\s*position:\s*fixed/)
   // The panel preview carries the same layer rules and quiet tint selectors.
   assert.match(css, /\.orca-quiet-bg-layer\s*\{/)
   assert.match(css, /\[data-ptv-app-background="quiet"\]/)
@@ -1115,7 +1073,7 @@ test('requests scope control exposes an explicit current chat and all requests',
   assert.match(html, /byId\('scopeSessionClear'\)\.addEventListener\('click'/)
 
   // The empty current-chat state offers a way back to every request.
-  assert.match(html, /emptyScopeRow\(body, 14, t\('currentChatEmpty'\)\)/)
+  assert.match(html, /emptyScopeRow\(body, 14, t\(scope === 'session' \? 'guardSessionNoRequests' : 'currentChatEmpty'\)\)/)
   assert.match(html, /action\.addEventListener\('click', \(\) => setRequestScope\('all'\)\)/)
   assert.match(html, /t\('viewAllRequests'\)/)
 })
@@ -1175,11 +1133,7 @@ test('UI effects lead the tabs and the panel opens on the hub', () => {
   assert.match(html, /tab: 'effects'/)
   assert.match(html, /const next = TABS\.includes\(tab\) \? tab : 'effects'/)
   assert.match(html, /subtitle: '组件 UI 特效与界面增强'/)
-  // The divider keeps both groups inside one tablist, so arrow keys still
-  // walk every tab in order.
-  assert.match(html, /id="tab-effects"[\s\S]*?class="tab-divider"[\s\S]*?id="tab-overview"/)
-  assert.match(css, /\.tab-divider\s*\{/)
-  assert.match(css, /\.tabs\s*\{[^}]*flex-wrap:\s*wrap/)
+  assert.match(css, /\.tabs\s*\{[^}]*grid-template-columns:\s*repeat\(5,/)
   assert.ok(!html.includes('id="tab-metal"'), 'liquid metal has no separate tab')
   assert.ok(!html.includes('id="tab-settings"'), 'settings has no separate tab')
 })
@@ -1197,13 +1151,12 @@ test('the effects hub exposes one working card per UI effect', () => {
     'orbEnabled',
     'metal',
     'appBackground',
-    'sidebarBeam',
     'composerSkin',
     'ambientFx',
     'compact',
     'userBubble'
   ]
-  assert.deepEqual(cards, effectCards.concat(['statusBarItems', 'general']))
+  assert.deepEqual(cards, [...effectCards.slice(0, 6), 'statusBarItems', ...effectCards.slice(6)])
   for (const key of effectCards) {
     assert.ok(html.includes(`data-effect-toggle="${key}"`), `${key} has a quick switch`)
     assert.ok(html.includes(`data-effect-state="${key}"`), `${key} shows its state`)
@@ -1212,7 +1165,7 @@ test('the effects hub exposes one working card per UI effect', () => {
   // spell `data-effect-toggle="` and `data-effect-state="`.
   const markup = html.slice(0, html.indexOf('<script'))
   assert.equal((markup.match(/data-effect-toggle="/g) ?? []).length, effectCards.length)
-  assert.equal((markup.match(/data-effect-detail="/g) ?? []).length, cards.length)
+  assert.equal((markup.match(/data-effect-detail="/g) ?? []).length, cards.length + 2)
   assert.equal((markup.match(/data-effect-state="/g) ?? []).length, effectCards.length)
   assert.ok(!markup.includes('data-effect-link="'), 'tune links stay in the page')
   const links = [...html.matchAll(/data-effect-detail="([A-Za-z]+)"/g)].map(
@@ -1226,7 +1179,7 @@ test('the effects hub exposes one working card per UI effect', () => {
   }
   assert.match(html, /id="effectDetail"/)
   assert.match(html, /id="effectDetailBody"/)
-  assert.doesNotMatch(html, /id="effectDetailClose"/)
+  assert.match(html, /id="effectDetailClose"/)
   assert.match(html, /function prepareEffectDetails\(/)
   assert.match(html, /function openEffectDetail\(/)
   assert.match(html, /function closeEffectDetail\(/)
@@ -1234,8 +1187,8 @@ test('the effects hub exposes one working card per UI effect', () => {
   assert.match(html, /id="effectsSummary"/)
   assert.match(html, /function renderEffectsHub\(/)
   assert.match(html, /renderEffectsHub\(config, status\)/)
-  assert.match(html, /void saveUi\(card\.patch\(toggle\.checked\)\)/)
-  assert.match(html, /void patchMetal\(\{ enabled: toggle\.checked \}\)/)
+  assert.match(html, /await saveUi\(card\.patch\(enabled\)\)/)
+  assert.match(html, /await patchMetal\(\{ enabled \}\)/)
   assert.match(html, /effectsEnabledSummary/)
 })
 
@@ -1261,7 +1214,6 @@ test('settings split UI effects from general controls with stable anchors', () =
     'groupOrb',
     'groupSkin',
     'groupBackground',
-    'groupSidebar',
     'groupCustomCss'
   ]) {
     assert.equal(html.split(`id="${id}"`).length - 1, 1, `exactly one #${id}`)
@@ -1278,7 +1230,6 @@ test('settings split UI effects from general controls with stable anchors', () =
     'uiOrbEnabled',
     'uiComposerSkin',
     'uiAppBackground',
-    'uiSidebarBeam',
     'uiCompact',
     'uiUserBubble'
   ]) {
@@ -1308,7 +1259,6 @@ test('effects hub labels exist in both languages', () => {
   for (const key of [
     'tabEffects',
     'effectsHeroBadge',
-    'effectsHeroHint',
     'effectsCardsLabel',
     'effectsSummaryLoading',
     'effectsEnabledSummary',
@@ -1328,7 +1278,6 @@ test('effects hub labels exist in both languages', () => {
     'effectOrbDesc',
     'effectMetalDesc',
     'effectBackgroundDesc',
-    'effectSidebarDesc',
     'effectSkinsDesc',
     'effectCompactDesc',
     'effectBubbleDesc',
@@ -1336,8 +1285,6 @@ test('effects hub labels exist in both languages', () => {
     'effectStatusItemsDesc',
     'effectStatusItemsState',
     'effectGeneralTitle',
-    'effectGeneralDesc',
-    'effectGeneralState',
     'effectDetailClose',
     'settingsSectionEffects',
     'settingsSectionEffectsHint',
@@ -1356,7 +1303,6 @@ test('effects hub uses the audited naming in both languages', () => {
     statusOptions: ['状态栏提示', 'Status bar cue'],
     statusEffect: ['动效', 'Motion'],
     approvalOptions: ['审批与提问提示', 'Approval & question cue'],
-    sidebarBeam: ['侧栏活动流光', 'Sidebar activity beam'],
     skinOptions: ['输入框皮肤', 'Composer skins'],
     effectGeneralTitle: ['高级与注入', 'Advanced & injection'],
     settingsSectionGeneral: ['高级与注入', 'Advanced & injection'],
@@ -1371,13 +1317,11 @@ test('effects hub uses the audited naming in both languages', () => {
   }
   for (const key of [
     'effectStatusDesc',
-    'effectSidebarDesc',
     'effectApprovalDesc',
     'effectBackgroundDesc',
     'effectBubbleDesc',
     'effectMetalDesc',
     'userBubbleHint',
-    'sidebarBeamHint',
     'statusEffectHint',
     'approvalEffectHint',
     'appBackgroundHint',
@@ -1399,7 +1343,6 @@ test('effects hub uses the audited naming in both languages', () => {
   for (const label of [
     '状态栏提示',
     '审批与提问提示',
-    '侧栏活动流光',
     '输入框皮肤',
     '高级与注入',
     '配色方案',
@@ -1410,6 +1353,7 @@ test('effects hub uses the audited naming in both languages', () => {
   }
   for (const old of [
     '状态栏特效',
+    '侧栏活动流光',
     '底部状态栏',
     '侧栏运行流光',
     '通用设置',
@@ -1550,7 +1494,7 @@ test('native chat FX are pure CSS and reduced-motion safe', () => {
   assert.ok(!html.includes('chatFx'), 'no chat FX config key was added')
 })
 
-test('sidebar beam matches the real activity status enum', () => {
+test('status bar CSS matches the real supported activity status enum', () => {
   for (const status of [
     'working',
     'monitoring',
@@ -1559,12 +1503,11 @@ test('sidebar beam matches the real activity status enum', () => {
     'waiting',
     'failed',
     'interrupted',
-    'unconfirmed',
-    'unread'
+    'unconfirmed'
   ]) {
     assert.ok(
       uiCss.includes(`data-agent-activity-status="${status}"`),
-      `sidebar styles ${status}`
+      `status bar styles ${status}`
     )
   }
   assert.ok(
@@ -1960,6 +1903,58 @@ test('beam variants drive the always-present ring without specificity fights', (
   )
 })
 
+
+test('a Guard drill-down during a request read loads the newly selected session', async () => {
+  const start = html.indexOf('      async function load(manual = false, queueIfBusy = false)')
+  const end = html.indexOf('      function resolveLanguage(', start)
+  assert.ok(start >= 0 && end > start)
+  const state = {
+    tab: 'requests',
+    requestScope: 'session',
+    requestSession: { sessionId: 'first' },
+    loadSeq: 0
+  }
+  const calls = []
+  let finishFirst
+  let startFirst
+  const firstStarted = new Promise((resolve) => { startFirst = resolve })
+  const firstResponse = new Promise((resolve) => { finishFirst = resolve })
+  let rendered
+  const renderedSnapshot = new Promise((resolve) => { rendered = resolve })
+  const dependencies = {
+    state,
+    frame: { plugin: { request(_method, { sessionId }) {
+      calls.push(sessionId)
+      if (sessionId === 'first') {
+        startFirst()
+        return firstResponse
+      }
+      return Promise.resolve({ sessionId })
+    } } },
+    byId: () => ({}),
+    t: (key) => key,
+    setBusy: (busy) => { state.loading = busy },
+    updateRequestsStatus() {},
+    readActiveFocus: async () => ({ available: false }),
+    readAgentSessions: async () => [],
+    resolveCurrentChat: () => null,
+    fillFilterSelects() {},
+    render: rendered,
+    REQUEST_LIMIT: 200
+  }
+  const load = new Function(...Object.keys(dependencies), html.slice(start, end) + '\nreturn load;')(
+    ...Object.values(dependencies)
+  )
+
+  const initial = load()
+  await firstStarted
+  state.requestSession = { sessionId: 'second' }
+  await load(false, true)
+  finishFirst({ sessionId: 'first' })
+  await initial
+  assert.equal((await renderedSnapshot).sessionId, 'second')
+  assert.deepEqual(calls, ['first', 'second'])
+})
 
 test('guard loads the focused session and a bounded request view', () => {
   assert.match(html, /frame\.plugin\.request\('dashboard\.focus'/)

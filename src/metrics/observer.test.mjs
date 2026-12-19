@@ -87,7 +87,7 @@ test('diagnostics source reports selector fallbacks and useful status fields', (
   assert.match(source, /editorFallback/)
 })
 
-test('disabled configuration removes styles without reading injected CSS', () => {
+test('legacy sidebar enablement alone takes the full cleanup path', () => {
   const source = buildSource({
     compact: false,
     userBubble: false,
@@ -95,7 +95,7 @@ test('disabled configuration removes styles without reading injected CSS', () =>
     sendEffect: false,
     approvalEffect: 'off',
     statusEffect: 'off',
-    sidebarBeam: false,
+    sidebarBeam: true,
     customCss: ''
   })
   assert.doesNotThrow(() => new Function(source))
@@ -203,7 +203,7 @@ test('the live path writes only the status payload and the tint', () => {
     assert.equal(style.textContent, '', 'the live path never rewrites the stylesheet')
     assert.ok(window.localStorage.getItem('powertools-agent'))
     assert.ok(window.localStorage.getItem('powertools-status-fx'))
-    assert.equal(calls.settings.sidebarEnabled, true)
+    assert.equal(calls.settings.statusEnabled, true)
 
     // A new status sample with the same identity keeps the tint untouched and
     // still persists the fresh updatedAt.

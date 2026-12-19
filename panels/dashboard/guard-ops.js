@@ -393,6 +393,7 @@
     return {
       sessionId: sessionId,
       workspaceId: text(record.workspaceId),
+      title: text(record.title),
       at: finite(record.at)
     }
   }
@@ -404,7 +405,7 @@
    * Agent ids follow, duplicates collapse, and the request keeps its existing
    * eight-session cap.
    */
-  function journalSessionIds(agents, focus, limit) {
+  function journalSessionIds(agents, focus, limit, inspectedId) {
     var cap = finite(limit)
     if (cap === null || cap < 1) cap = 8
     var ids = []
@@ -418,6 +419,7 @@
     }
     var focused = asRecord(focus)
     if (focused && focused.available === true) add(focused.sessionId)
+    add(inspectedId)
     var list = normalizeAgents(agents)
     for (var index = 0; index < list.length; index += 1) {
       add(list[index].sessionId)
@@ -663,14 +665,14 @@
    * Guard center can select and describe it; no agent, title or state is
    * invented.
    */
-  function ensureFocusSession(sessions, focus, view) {
-    if (!focus) return null
+  function ensureKnownSession(sessions, evidence, view, source) {
+    if (!evidence || !evidence.sessionId) return null
     var match = null
     for (var index = 0; index < sessions.length; index += 1) {
       var session = sessions[index]
       if (
-        session.realSessionId === focus.sessionId ||
-        session.id === focus.sessionId
+        session.realSessionId === evidence.sessionId ||
+        session.id === evidence.sessionId
       ) {
         match = session
         break
@@ -678,30 +680,28 @@
     }
     if (!match) {
       var workspaceName = null
-      if (view && view.workspaces && view.workspaces.length) {
+      if (view && view.sessionId === evidence.sessionId && view.workspaces.length) {
         workspaceName = view.workspaces[0].name
       }
       match = createSession(
         {
-          sessionId: focus.sessionId,
+          sessionId: evidence.sessionId,
           terminalId: null,
-          agent: null,
-          title: null,
+          agent: evidence.agent,
+          title: evidence.title,
           task: null,
           state: null,
           stateStartedAt: null,
-          workspaceId: focus.workspaceId,
+          workspaceId: evidence.workspaceId,
           workspaceName: workspaceName
         },
         sessions.length
       )
-      match.meta.source = 'focus'
-      match.meta.idSource = 'focus'
+      match.meta.source = source
+      match.meta.idSource = source
       sessions.push(match)
     }
-    match.meta.focus = true
-    match.meta.focusAt = focus.at
-    if (!match.workspaceId && focus.workspaceId) match.workspaceId = focus.workspaceId
+    if (!match.workspaceId && evidence.workspaceId) match.workspaceId = evidence.workspaceId
     return match
   }
 
@@ -1897,7 +1897,21 @@
     for (var index = 0; index < agentEntries.length; index += 1) {
       sessions.push(createSession(agentEntries[index], index))
     }
-    ensureFocusSession(sessions, focus, sessionView)
+    var inspected = asRecord(source.inspection)
+    if (inspected && text(inspected.realSessionId)) {
+      ensureKnownSession(sessions, {
+        sessionId: text(inspected.realSessionId),
+        workspaceId: text(inspected.workspaceId),
+        title: text(inspected.title),
+        agent: text(inspected.agent)
+      }, sessionView, 'inspection')
+    }
+    var foreground = ensureKnownSession(sessions, focus, sessionView, 'focus')
+    if (foreground) {
+      if (focus.title) foreground.title = focus.title
+      foreground.meta.focus = true
+      foreground.meta.focusAt = focus.at
+    }
 
     var terminalStates = new Map()
     for (var terminalIndex = 0; terminalIndex < phaseTerminals.length; terminalIndex += 1) {

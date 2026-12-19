@@ -33,8 +33,83 @@ function probeWindow(body) {
     runScripts: 'outside-only',
     pretendToBeVisual: true
   })
+  dom.window.HTMLElement.prototype.getClientRects = function () {
+    return this.closest('[hidden], [aria-hidden="true"], [inert]') ? [] : [{}]
+  }
   return dom.window
 }
+
+test('real split-group markers retain the foreground tab through sidebar focus', () => {
+  const group = (id, type, title, inactive = '') => `
+    <div data-split-group ${inactive}>
+      <div data-tab-group-strip-id="${id}" data-worktree-id="ws">
+        <div tabindex="0" data-testid="sortable-tab" data-active="true"
+          data-tab-id="${type}" data-tab-title="${title}"></div>
+      </div>
+      <div data-tab-group-body-id="${id}" data-worktree-id="ws">
+        <div data-pane-card data-active-pane><textarea></textarea></div>
+      </div>
+    </div>`
+  const window = probeWindow(`
+    <div data-rendered-active-worktree-id="ws">
+      <div data-workspace-surface-id="ws">
+        ${group('left', 'structured-agent-session-a', 'Chat A')}
+        ${group('right', 'structured-agent-session-b', 'Chat B', 'data-unfocused-split-group')}
+      </div>
+      <div data-workspace-surface-id="other" aria-hidden="true" inert>
+        ${group('other-right', 'structured-agent-session-old', 'Other chat').replaceAll('data-worktree-id="ws"', 'data-worktree-id="other"')}
+      </div>
+    </div>
+    <button id="sidebar">Plugin sidebar</button>`)
+  const doc = window.document
+  const read = () => window.eval(ACTIVE_CHAT_PROBE)
+  const sidebar = doc.querySelector('#sidebar')
+  const [left, right] = doc.querySelectorAll('[data-workspace-surface-id="ws"] [data-split-group]')
+  sidebar.focus()
+  assert.equal(read().sessionId, 'a')
+  assert.equal(read().title, 'Chat A')
+
+  // Focus inside a group can be observed before the native marker commits.
+  right.querySelector('textarea').focus()
+  assert.equal(read().sessionId, 'b')
+  left.setAttribute('data-unfocused-split-group', '')
+  right.removeAttribute('data-unfocused-split-group')
+  sidebar.focus()
+  assert.equal(read().sessionId, 'b')
+  assert.equal(read().title, 'Chat B')
+
+  const tab = right.querySelector('[data-tab-id]')
+  tab.setAttribute('data-tab-id', 'terminal-not-chat')
+  assert.equal(read().reason, 'not-agent-tab')
+  assert.equal(read().sessionId, null)
+
+  doc.querySelector('[data-rendered-active-worktree-id]').setAttribute('data-rendered-active-worktree-id', 'other')
+  assert.equal(read().sessionId, null, 'old visible tabs cannot cross workspace')
+  const active = doc.querySelector('[data-workspace-surface-id="other"]')
+  active.removeAttribute('aria-hidden')
+  active.removeAttribute('inert')
+  assert.equal(read().sessionId, 'old')
+
+  doc.querySelector('[data-rendered-active-worktree-id]').setAttribute('data-rendered-active-worktree-id', 'ws')
+  right.removeAttribute('data-unfocused-split-group')
+  left.removeAttribute('data-unfocused-split-group')
+  assert.equal(read().reason, 'ambiguous-active-tab')
+  tab.focus()
+  assert.equal(read().reason, 'not-agent-tab', 'exact focused terminal wins over another group')
+  window.close()
+})
+
+test('a tab rename refreshes its bounded display title without changing its identity', () => {
+  const path = tempPath()
+  const now = Date.now()
+  const first = { sessionId: 'a', workspaceId: 'ws', title: ' Chat A ' }
+  const renamed = { ...first, title: 'Renamed A' }
+  assert.notEqual(focusKey(first), focusKey(renamed))
+  writeActiveChatFocus(path, first, now)
+  assert.equal(readActiveChatFocus(path, now).title, 'Chat A')
+  assert.equal(normalizeProbeResult({ ...first, title: 'x'.repeat(500) }).title.length, 160)
+  assert.equal(readActiveChatFocus(path, now + FOCUS_TTL_MS + 1).title ?? null, null)
+})
 
 test('split panes follow the focused pane and refuse to guess when neither is focused', () => {
   const body =

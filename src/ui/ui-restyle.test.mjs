@@ -18,7 +18,10 @@ const css = readFileSync(
 
 const marker = 'Design system v2'
 const restyleAt = css.indexOf(marker)
-const restyle = restyleAt >= 0 ? css.slice(restyleAt) : ''
+const guardDashboardAt = css.indexOf('/* Guard and audit dashboard */', restyleAt)
+const restyle = restyleAt >= 0
+  ? css.slice(restyleAt, guardDashboardAt >= 0 ? guardDashboardAt : undefined)
+  : ''
 
 function rule(source, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -103,7 +106,7 @@ test('shared components are restyled with layered surfaces and edge lights', () 
   assert.match(restyle, /\.scope-button\[aria-pressed="true"\]/)
 })
 
-test('effects hub becomes a grouped, premium overview', () => {
+test('effects hub shows semantic groups with responsive cards', () => {
   const hero = rule(restyle, '.effects-hero')
   assert.match(hero, /background:\s*var\(--ptv-gradient-hero\)/)
   assert.match(hero, /border-radius:\s*var\(--ptv-radius-xl\)/)
@@ -119,11 +122,7 @@ test('effects hub becomes a grouped, premium overview', () => {
     /\.group-toggle input:checked \+ \.group-toggle-track\s*\{[^}]*linear-gradient/
   )
 
-  // Group labels are full-width grid rows and preserve the card order.
-  assert.match(
-    restyle,
-    /\.effect-group-label\s*\{[^}]*grid-column:\s*1 \/ -1/
-  )
+  assert.match(css, /\.effect-group \.effect-cards\s*\{[^}]*grid-template-columns:/)
   const markup = html.slice(
     html.indexOf('id="effectCards"'),
     html.indexOf('class="effect-detail"')
@@ -135,15 +134,13 @@ test('effects hub becomes a grouped, premium overview', () => {
     'effectGroupInput',
     'effectGroupStatus',
     'effectGroupStyle',
-    'effectGroupLayout',
-    'effectGroupAdvanced'
+    'effectGroupLayout'
   ])
   const anchors = [
     ['effectGroupInput', 'data-effect-card="composerBeam"'],
     ['effectGroupStatus', 'data-effect-card="statusEffect"'],
     ['effectGroupStyle', 'data-effect-card="metal"'],
-    ['effectGroupLayout', 'data-effect-card="compact"'],
-    ['effectGroupAdvanced', 'data-effect-card="statusBarItems"']
+    ['effectGroupLayout', 'data-effect-card="compact"']
   ]
   for (const [key, card] of anchors) {
     assert.ok(

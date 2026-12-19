@@ -289,6 +289,8 @@ export type ActiveChatFocus = {
   available: boolean
   sessionId: string | null
   workspaceId: string | null
+  /** Optional display title from Orca's foreground tab. Identity remains sessionId. */
+  title?: string
   at: number | null
   /** `active-tab` when a focused tab reported a session; null when unavailable. */
   source: 'active-tab' | null

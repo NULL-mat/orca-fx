@@ -150,7 +150,7 @@ function makePlainElement(rectValue, extra = {}) {
 test('runtime is a classic script with the documented API', () => {
   assert.ok(!/^\s*(?:import|export)\s/m.test(runtime), 'no module syntax')
   const { api } = loadRuntime()
-  assert.equal(api.version, 2)
+  assert.equal(api.version, 3)
   for (const name of [
     'normalizeConfig',
     'normalizeHex',
@@ -1559,8 +1559,9 @@ test('preview mode attaches the same runtime to a textarea host in isolation', (
   const { api, sandbox, body, textarea, host } = harness
   assert.equal(harness.sandbox.__powertoolsCaretGlow, undefined)
 
-  // Focus the preview textarea with content so content trigger is active.
-  harness.setActive(textarea)
+  textarea.value = ''
+  textarea.selectionStart = 0
+  textarea.selectionEnd = 0
   const controller = api.attach(
     { ...api.DEFAULTS, enabled: true, trigger: 'content', style: 'aurora' },
     { editor: textarea, host, preview: true }
@@ -1579,6 +1580,7 @@ test('preview mode attaches the same runtime to a textarea host in isolation', (
   const diagnostics = controller.diagnostics()
   assert.equal(diagnostics.mode, 'preview')
   assert.equal(diagnostics.attached, true)
+  assert.equal(diagnostics.focused, false, 'the preview does not take focus')
   assert.equal(diagnostics.active, true)
   assert.equal(diagnostics.style, 'aurora')
   assert.equal(diagnostics.caret.source, 'mirror')
@@ -1589,12 +1591,17 @@ test('preview mode attaches the same runtime to a textarea host in isolation', (
   controller.update({
     ...api.DEFAULTS,
     enabled: true,
-    trigger: 'content',
+    trigger: 'focus',
     style: 'pixel',
     theme: 'sunset'
   })
   assert.equal(controller.diagnostics().style, 'pixel')
   assert.equal(controller.diagnostics().theme, 'sunset')
+  assert.equal(controller.diagnostics().active, true, 'focus trigger is only enforced for real inputs')
+  Object.assign(textarea, { value: 'preview', selectionStart: 1, selectionEnd: 4 })
+  controller.refresh()
+  assert.equal(controller.diagnostics().caret.source, 'mirror')
+  assert.deepEqual([textarea.selectionStart, textarea.selectionEnd], [1, 4])
   harness.runFrames(6, 0, 40)
   assert.deepEqual(harness.errors, [])
   assert.ok(controller.diagnostics().frames > 0)
@@ -2110,7 +2117,7 @@ test('panel preview attaches to the preview textarea and follows config changes'
   const { window } = harness.dom
   const doc = window.document
   await waitFor(
-    () => doc.getElementById('effectsSummary').textContent.includes('已启用 9 项'),
+    () => doc.getElementById('effectsSummary').textContent.includes('已启用 8 项'),
     'initial ui render'
   )
 

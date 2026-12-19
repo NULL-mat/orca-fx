@@ -22,7 +22,7 @@
 ;(function (root) {
   'use strict'
 
-  var VERSION = 2
+  var VERSION = 3
   var DEFAULT_THEME = 'quiet-sage'
 
   var THEME_LIST = [
@@ -357,6 +357,11 @@
     if (!doc || !doc.body) return []
     if (scope === 'chat') return outermost(queryAll(doc, SCOPE_SELECTORS.chat))
     if (scope === 'sidebar') return outermost(queryAll(doc, SCOPE_SELECTORS.sidebar))
+    // A DOM fullscreen pane is in the browser’s top layer, above the body.
+    var fullscreen = doc.fullscreenElement
+    if (fullscreen && fullscreen.matches('div, main, section, article, aside, body')) {
+      return [fullscreen]
+    }
     return [doc.body]
   }
 
@@ -373,10 +378,9 @@
     var view = (doc && doc.defaultView) || root
 
     /**
-     * A whole-window layer always binds to <body>, so React re-renders inside
-     * it cannot change the host; only a document that has no <body> yet needs
-     * the subtree observer. Chat and sidebar hosts can be replaced at any
-     * time, so those scopes keep watching.
+     * Whole-window mode follows <body> and fullscreenchange. It only needs
+     * the subtree observer before <body> exists. Chat and sidebar hosts can
+     * be replaced at any time, so those scopes keep watching.
      */
     function wantsDomObserver() {
       if (singleHost || !doc) return false
@@ -457,8 +461,13 @@
       applyAll(false)
     }
 
+    function onFullscreenChange() {
+      if (cfg.scope === 'both') sync()
+    }
+
     sync()
     if (doc) {
+      if (!singleHost) doc.addEventListener('fullscreenchange', onFullscreenChange)
       try {
         if (typeof MutationObserver === 'function') {
           htmlObserver = new MutationObserver(onThemeChange)
@@ -509,6 +518,7 @@
       destroy: function () {
         if (destroyed) return
         destroyed = true
+        if (!singleHost && doc) doc.removeEventListener('fullscreenchange', onFullscreenChange)
         if (syncTimer) {
           clearTimeout(syncTimer)
           syncTimer = 0

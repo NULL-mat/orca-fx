@@ -8,7 +8,6 @@
  *   --pt-compact-paragraph-gap
  *   --pt-bubble-color / --pt-bubble-opacity / --pt-bubble-border / --pt-bubble-text
  *   --pt-beam-a/b/c / --pt-beam-speed / --pt-beam-width
- *   --pt-sidebar-a/b/c
  *
  * Theme contract (verified against the Orca 1.4.310 renderer):
  *   - --chat-* tokens live on :root / .native-chat-appearance.
@@ -18,7 +17,7 @@
  *     are the panel/main-window fallbacks. If Orca renames a token, the final
  *     hard-coded value in each var() chain still renders.
  *
- * Feature detection: :has() (sidebar card beam) and color-mix() are present in
+ * Feature detection: :has() (status bar signal) and color-mix() are present in
  * Orca's Chromium. The tab-level [data-agent-activity-status] ring remains the
  * fallback when :has() is unavailable. contrast-color() is progressively
  * enhanced behind @supports; older builds keep the configured bubble ink.
@@ -36,7 +35,6 @@
   --pt-glow-strength: 70%;
   --pt-bubble-shadow-alpha: 35%;
   --pt-composer-glow-alpha: 22%;
-  --pt-sidebar-glow-alpha: 45%;
   --pt-focus-ring: var(--chat-focus-ring, var(--ring, var(--orca-ring, #7c9cff)));
   --pt-link: var(--chat-link, var(--text-link, var(--primary, #7c9cff)));
   --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
@@ -49,7 +47,6 @@ html:not(.dark) {
   --pt-glow-strength: 45%;
   --pt-bubble-shadow-alpha: 18%;
   --pt-composer-glow-alpha: 14%;
-  --pt-sidebar-glow-alpha: 30%;
   --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
 }
 
@@ -57,7 +54,6 @@ html.dark {
   --pt-glow-strength: 75%;
   --pt-bubble-shadow-alpha: 42%;
   --pt-composer-glow-alpha: 26%;
-  --pt-sidebar-glow-alpha: 50%;
   --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #0b0d12)));
 }
 
@@ -67,7 +63,6 @@ html[data-powertools-ui="on"] [data-native-chat-scheme="light"] {
   --pt-glow-strength: 45%;
   --pt-bubble-shadow-alpha: 18%;
   --pt-composer-glow-alpha: 14%;
-  --pt-sidebar-glow-alpha: 30%;
   --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #ffffff)));
 }
 
@@ -75,7 +70,6 @@ html[data-powertools-ui="on"] [data-native-chat-scheme="dark"] {
   --pt-glow-strength: 75%;
   --pt-bubble-shadow-alpha: 42%;
   --pt-composer-glow-alpha: 26%;
-  --pt-sidebar-glow-alpha: 50%;
   --pt-canvas: var(--chat-canvas, var(--background, var(--orca-background, #0b0d12)));
 }
 
@@ -836,6 +830,58 @@ html[data-powertools-crystal="on"] .native-chat-composer-card {
   pointer-events: none;
 }
 
+/* Header controls have their own theme fills, separate from the shell.
+   Outlines distinguish selected controls while the wallpaper remains visible. */
+@media (forced-colors: none) {
+  html[data-powertools-background="on"]:is(
+      [data-powertools-background-scope="both"],
+      [data-powertools-background-scope="sidebar"]
+    )
+    [data-sidebar-header-actions] > .bg-worktree-sidebar {
+    background-color: transparent !important;
+  }
+
+  html[data-powertools-background="on"]:is(
+      [data-powertools-background-scope="both"],
+      [data-powertools-background-scope="sidebar"]
+    )
+    [data-sidebar-header-actions] [data-contextual-tour-target="workspace-create-control"]:not(:hover):not(:focus-visible) {
+    color: var(--foreground);
+  }
+
+  html[data-powertools-background="on"][data-powertools-background-scope="both"]
+    [data-testid="sortable-tab"],
+  html[data-powertools-background="on"]:is(
+      [data-powertools-background-scope="both"],
+      [data-powertools-background-scope="sidebar"]
+    )
+    .right-sidebar-activity-strip [data-activity-item-id] {
+    --tab-active: transparent !important;
+    --tab-inactive: transparent !important;
+    --strip-bg-unfocused-group: transparent !important;
+  }
+
+  html[data-powertools-background="on"][data-powertools-background-scope="both"]
+    [data-testid="sortable-tab"][data-active="true"],
+  html[data-powertools-background="on"]:is(
+      [data-powertools-background-scope="both"],
+      [data-powertools-background-scope="sidebar"]
+    )
+    .right-sidebar-activity-strip [data-activity-item-id] > .bg-pill-active-bg {
+    border-color: color-mix(in srgb, var(--foreground) 48%, transparent);
+    text-shadow: 0 1px 2px var(--background);
+  }
+
+  html[data-powertools-background="on"]:is(
+      [data-powertools-background-scope="both"],
+      [data-powertools-background-scope="sidebar"]
+    )
+    :is([data-contextual-tour-target="workspace-create-control"], .right-sidebar-activity-strip [data-activity-item-id] > .bg-pill-active-bg)
+    svg {
+    filter: drop-shadow(0 1px 1px var(--background));
+  }
+}
+
 /* ---- app background ----------------------------------------------------- */
 
 /*
@@ -846,11 +892,11 @@ html[data-powertools-crystal="on"] .native-chat-composer-card {
  * transparent. "chat" and "sidebar" keep the image on the single surface and
  * also clear the chat pane's own opaque layer so the image is actually visible.
  *
- * Static only: no animation, filter or blur, so scrolling and occlusion stay
- * unaffected.
+ * Whole-window presets share one viewport-sized surface. The chat and sidebar
+ * scopes keep their own surfaces.
  */
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  body {
+html[data-powertools-background="on"][data-powertools-background-mode="image"][data-powertools-background-scope="both"]
+  :is(body, :fullscreen) {
   background-image:
     linear-gradient(
       color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-bg-veil, 55%), transparent),
@@ -872,23 +918,7 @@ html[data-powertools-background="on"][data-powertools-background-scope="sidebar"
 html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
   #workspace-list-region,
 html[data-powertools-background="on"][data-powertools-background-scope="sidebar"]
-  [data-right-sidebar-panel-card],
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  [data-shell-card],
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  .titlebar-left,
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  nav.bg-worktree-sidebar,
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  [data-sidebar-content-shell],
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  #workspace-list-region,
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  [data-right-sidebar-panel-card],
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  [data-workspace-shell-content],
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  [data-orca-status-bar] {
+  [data-right-sidebar-panel-card] {
   background-image:
     linear-gradient(
       color-mix(in srgb, var(--pt-canvas, #111827) var(--pt-bg-veil, 55%), transparent),
@@ -910,41 +940,36 @@ html[data-powertools-background="on"][data-powertools-background-scope="sidebar"
   background-color: transparent !important;
   background-image: none !important;
 }
-/* Inner layers stay transparent so the surface image above shows through.
-   The shell top strip and composer field paint their own theme surface in some
-   themes; clear them for the whole-window scope as the layer mode already
-   does, otherwise the image stops at the top bar or above the composer. */
+/* Keep the surface assigned to a native fullscreen element itself. */
 html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  .tab-group-canvas,
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  .native-chat-appearance,
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  .native-chat-appearance .bg-chat-pane,
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  [data-shell-top-strip],
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  [data-composer-field],
+  :is(
+    [data-shell-card],
+    .titlebar-left,
+    nav.bg-worktree-sidebar,
+    [data-sidebar-content-shell],
+    #workspace-list-region,
+    [data-right-sidebar-panel-card],
+    [data-workspace-shell-content],
+    [data-orca-status-bar],
+    .tab-group-canvas,
+    [data-shell-top-strip],
+    .native-chat-appearance,
+    .native-chat-appearance .bg-chat-pane,
+    [data-composer-field],
+    .settings-view-shell,
+    [data-settings-sidebar],
+    [data-settings-card]
+  ):not(:fullscreen),
 html[data-powertools-background="on"][data-powertools-background-scope="chat"]
   .native-chat-appearance .bg-chat-pane {
   background-color: transparent !important;
   background-image: none !important;
 }
 
-/* Settings is a separate native route inside the same window. Its sidebar and
-   setting cards paint their own surfaces, so whole-window mode clears them
-   just like the quiet layer mode below; the image stays behind the controls. */
-html[data-powertools-background="on"][data-powertools-background-scope="both"]
-  :is(.settings-view-shell, [data-settings-sidebar], [data-settings-card]) {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-/* The workspace wrapper paints an opaque ::before sheet behind the pane grid.
-   Clear it in whole-window image mode too, not only in quiet layer mode. */
+/* The native wrapper can paint a separate sheet behind its pane grid. */
 html[data-powertools-background="on"][data-powertools-background-scope="both"]
   [data-workspace-shell-content]::before {
   background: transparent !important;
-  background-image: none !important;
 }
 
 /* Sticky project/settings rows and the active session card paint their own
@@ -961,6 +986,18 @@ html[data-powertools-background="on"]:is(
   )
   [data-worktree-card-surface][data-worktree-card-active] {
   background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Orca adds an opaque radial backing to the floating chat pane buttons.
+   Let the chat background show through while leaving the buttons' own
+   hover and focus styles intact. */
+html[data-powertools-background="on"]:is(
+    [data-powertools-background-scope="both"],
+    [data-powertools-background-scope="chat"]
+  )
+  .native-chat-appearance .pane-title-bar[data-chromeless]
+  :is(.pane-title-split-trigger, .pane-title-close)::before {
   background-image: none !important;
 }
 
@@ -990,6 +1027,11 @@ html[data-powertools-background="on"]:is(
   background-size: cover;
   background-position: var(--oq-position, center);
   background-repeat: no-repeat;
+}
+
+html[data-powertools-background="on"][data-powertools-background-scope="both"]
+  :is(body, :fullscreen) > .orca-quiet-bg-layer {
+  position: fixed;
 }
 
 .orca-quiet-bg-layer::before {
@@ -1054,75 +1096,8 @@ html[data-powertools-background="on"]:is(
   }
 }
 
-/*
- * The legacy image mode above paints the image on every shell. In layer mode
- * those shells instead become transparent so the single layer shows through.
- * Only backgrounds change; no box model, layout, spacing or text colour is
- * modified.
- */
 html[data-powertools-background="on"][data-powertools-background-mode="layer"]
   body {
-  background-image: none !important;
-}
-
-/* The workspace wrapper paints its own opaque ::before sheet behind the pane
-   grid. Clear it in whole-window mode so the quiet layer shows through. */
-html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
-  [data-workspace-shell-content]::before {
-  background: transparent !important;
-  background-image: none !important;
-}
-
-/* Settings is a separate native route inside the same window; let the layer
-   show behind its sidebar and content while the setting cards stay opaque. */
-html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
-  :is(.settings-view-shell, [data-settings-sidebar], [data-settings-card]) {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-html[data-powertools-background="on"][data-powertools-background-mode="layer"][data-powertools-background-scope="both"]
-  :is(
-    [data-shell-card],
-    .titlebar-left,
-    nav.bg-worktree-sidebar,
-    [data-sidebar-content-shell],
-    #workspace-list-region,
-    [data-right-sidebar-panel-card],
-    [data-workspace-shell-content],
-    [data-orca-status-bar],
-    .tab-group-canvas,
-    [data-shell-top-strip],
-    .native-chat-appearance,
-    .native-chat-appearance .bg-chat-pane,
-    [data-composer-field]
-  ) {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
-    [data-powertools-background-scope="both"],
-    [data-powertools-background-scope="chat"]
-  )
-  .native-chat-appearance .bg-chat-pane,
-html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
-    [data-powertools-background-scope="both"],
-    [data-powertools-background-scope="sidebar"]
-  )
-  [data-right-sidebar-panel-card] :is(.bg-sidebar, .bg-app-canvas),
-html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
-    [data-powertools-background-scope="both"],
-    [data-powertools-background-scope="sidebar"]
-  )
-  [data-sidebar-content-shell]
-  :is(.sticky.bg-worktree-sidebar, .sticky.bg-worktree-sidebar .bg-worktree-sidebar),
-html[data-powertools-background="on"][data-powertools-background-mode="layer"]:is(
-    [data-powertools-background-scope="both"],
-    [data-powertools-background-scope="sidebar"]
-  )
-  [data-worktree-card-surface][data-worktree-card-active] {
-  background-color: transparent !important;
   background-image: none !important;
 }
 
@@ -1683,8 +1658,8 @@ html[data-powertools-ui="on"]:is(
   background: linear-gradient(
     90deg,
     transparent,
-    var(--pt-status-a, var(--pt-sidebar-a, var(--pt-link, #7c9cff))),
-    var(--pt-status-b, var(--pt-sidebar-b, var(--chat-unread, #c084fc))),
+    var(--pt-status-a, var(--pt-link, #7c9cff)),
+    var(--pt-status-b, var(--chat-unread, #c084fc)),
     transparent
   );
   opacity: 0;
@@ -1714,7 +1689,7 @@ html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
   box-shadow: inset 0 8px 18px -8px
     color-mix(
       in srgb,
-      var(--pt-status-b, var(--pt-sidebar-b, var(--chat-unread, #c084fc))) 45%,
+      var(--pt-status-b, var(--chat-unread, #c084fc)) 45%,
       transparent
     );
   transform: none;
@@ -1860,238 +1835,6 @@ html[data-powertools-ui="on"][data-powertools-status-effect="glow"]
   }
 }
 
-/* ---- sidebar running-session beam --------------------------------------- */
-
-html[data-powertools-sidebar="on"] [data-sidebar-content-shell],
-html[data-powertools-sidebar="on"]
-  [data-testid="sortable-tab"][data-agent-activity-status],
-html[data-powertools-sidebar="on"]
-  [data-worktree-card-surface][data-worktree-card-active] {
-  position: relative;
-}
-
-/* The running session card in Orca's left sidebar is the active workspace card
-   ([data-worktree-card-active]); the chat tab is the other session surface.
-   Status colours are assigned below from the real activity enum. */
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="sweep"]
-  :is(
-    [data-testid="sortable-tab"]:is(
-      [data-agent-activity-status="working"],
-      [data-agent-activity-status="monitoring"],
-      [data-agent-activity-status="permission"],
-      [data-agent-activity-status="blocked"],
-      [data-agent-activity-status="waiting"],
-      [data-agent-activity-status="unread"],
-      [data-agent-activity-status="failed"],
-      [data-agent-activity-status="interrupted"],
-      [data-agent-activity-status="unconfirmed"]
-    ),
-    body:has(
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="working"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="monitoring"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
-      )
-      [data-worktree-card-surface][data-worktree-card-active]
-  )::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  z-index: 3;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 5%,
-    var(--pt-sidebar-a, var(--pt-link, #7c9cff)) 35%,
-    var(--pt-sidebar-b, var(--primary, #c084fc)) 52%,
-    var(--pt-sidebar-c, var(--chat-unread, #22d3ee)) 68%,
-    transparent 95%
-  );
-  filter: drop-shadow(
-    0 0 5px
-      color-mix(
-        in srgb,
-        var(--pt-sidebar-a, var(--pt-link, #7c9cff))
-          var(--pt-sidebar-glow-alpha, 45%),
-        transparent
-      )
-  );
-  animation: pt-sweep 2.6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* Pulse inner: an inset ring and glow. */
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-inner"]
-  :is(
-    [data-testid="sortable-tab"]:is(
-      [data-agent-activity-status="working"],
-      [data-agent-activity-status="monitoring"],
-      [data-agent-activity-status="permission"],
-      [data-agent-activity-status="blocked"],
-      [data-agent-activity-status="waiting"],
-      [data-agent-activity-status="unread"],
-      [data-agent-activity-status="failed"],
-      [data-agent-activity-status="interrupted"],
-      [data-agent-activity-status="unconfirmed"]
-    ),
-    body:has(
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="working"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="monitoring"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
-      )
-      [data-worktree-card-surface][data-worktree-card-active]
-  )::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 2px var(--pt-sidebar-a, var(--pt-link, #7c9cff)),
-    inset 0 0 34px
-      color-mix(
-        in srgb,
-        var(--pt-sidebar-b, var(--primary, #c084fc))
-          var(--pt-sidebar-glow-alpha, 45%),
-        transparent
-      );
-  animation: pt-pulse 2s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* Pulse outside: an outer halo plus an inset ring for clipped cards. */
-html[data-powertools-sidebar="on"][data-powertools-sidebar-style="pulse-outside"]
-  :is(
-    [data-testid="sortable-tab"]:is(
-      [data-agent-activity-status="working"],
-      [data-agent-activity-status="monitoring"],
-      [data-agent-activity-status="permission"],
-      [data-agent-activity-status="blocked"],
-      [data-agent-activity-status="waiting"],
-      [data-agent-activity-status="unread"],
-      [data-agent-activity-status="failed"],
-      [data-agent-activity-status="interrupted"],
-      [data-agent-activity-status="unconfirmed"]
-    ),
-    body:has(
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="working"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="monitoring"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
-      )
-      [data-worktree-card-surface][data-worktree-card-active]
-  )::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  box-shadow:
-    0 0 0 2px var(--pt-sidebar-a, var(--pt-link, #7c9cff)),
-    0 0 26px
-      color-mix(
-        in srgb,
-        var(--pt-sidebar-b, var(--primary, #c084fc))
-          var(--pt-sidebar-glow-alpha, 45%),
-        transparent
-      ),
-    inset 0 0 0 1px var(--pt-sidebar-a, var(--pt-link, #7c9cff));
-  animation: pt-pulse 2s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* Orca 1.4.310 exposes these [data-agent-activity-status] values:
-   working / monitoring (cool), permission / blocked / waiting (amber),
-   failed / interrupted / unconfirmed (red), unread (accent). There is no
-   "attention" value, so the old amber branch never matched. Tokens are set on
-   both the tab and the active card so every beam style inherits them; only
-   colours change, never an animation shape. */
-html[data-powertools-sidebar="on"]
-  :is(
-    [data-testid="sortable-tab"]:is(
-      [data-agent-activity-status="permission"],
-      [data-agent-activity-status="blocked"],
-      [data-agent-activity-status="waiting"]
-    ),
-    body:has(
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="permission"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="blocked"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="waiting"]
-      )
-      [data-worktree-card-surface][data-worktree-card-active]
-  ) {
-  --pt-sidebar-a: var(--chat-warning, var(--status-warning, #f59e0b));
-  --pt-sidebar-b: var(--status-warning, var(--chat-warning, #fbbf24));
-  --pt-sidebar-c: var(--chat-warning, var(--status-warning, #f59e0b));
-}
-
-html[data-powertools-sidebar="on"]
-  :is(
-    [data-testid="sortable-tab"]:is(
-      [data-agent-activity-status="failed"],
-      [data-agent-activity-status="interrupted"],
-      [data-agent-activity-status="unconfirmed"]
-    ),
-    body:has(
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="failed"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="interrupted"],
-        [data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unconfirmed"]
-      )
-      [data-worktree-card-surface][data-worktree-card-active]
-  ) {
-  --pt-sidebar-a: var(--orca-destructive, var(--destructive, #ef4444));
-  --pt-sidebar-b: var(--status-danger, var(--destructive, #f87171));
-  --pt-sidebar-c: var(--orca-destructive, var(--destructive, #b91c1c));
-}
-
-/* Unread is a completion notice, not "needs you": keep the accent hue but
-   halve the glow so it reads as a light edge rather than an alert. */
-html[data-powertools-sidebar="on"]
-  :is(
-    [data-testid="sortable-tab"]:is(
-      [data-agent-activity-status="unread"]
-    ),
-    body:has([data-active-chat-surface] [data-shell-top-strip][data-worktree-id] [data-agent-activity-status="unread"])
-      [data-worktree-card-surface][data-worktree-card-active]
-  ) {
-  --pt-sidebar-a: var(--chat-unread, var(--primary, #7c9cff));
-  --pt-sidebar-b: var(--chat-link, var(--primary, #c084fc));
-  --pt-sidebar-c: var(--chat-unread, var(--primary, #22d3ee));
-  --pt-sidebar-glow-alpha: 24%;
-}
-
-@keyframes pt-sweep {
-  0% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(110%);
-  }
-}
-
-@keyframes pt-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
 /* ---- focus-visible rings ------------------------------------------------ */
 
 html[data-powertools-ui="on"]
@@ -2107,12 +1850,6 @@ html[data-powertools-ui="on"]
     select,
     summary
   ):focus-visible {
-  outline: 2px solid var(--pt-focus-ring) !important;
-  outline-offset: 2px;
-}
-
-html[data-powertools-sidebar="on"]
-  [data-worktree-card-surface]:focus-visible {
   outline: 2px solid var(--pt-focus-ring) !important;
   outline-offset: 2px;
 }
@@ -2147,12 +1884,7 @@ html[data-powertools-composer="on"][data-powertools-ui="on"]
   html[data-powertools-composer="on"] .native-chat-composer-card::before,
   html[data-powertools-composer="on"][data-powertools-beam-success="on"]
     .native-chat-composer-card::after,
-  .pt-beam-canvas,
-  html[data-powertools-sidebar="on"]
-    [data-testid="sortable-tab"][data-agent-activity-status]::after,
-  html[data-powertools-sidebar="on"]
-    body:has([data-agent-activity-status])
-    [data-worktree-card-surface][data-worktree-card-active]::after {
+  .pt-beam-canvas {
     animation: none !important;
   }
 
@@ -2344,11 +2076,6 @@ html[data-powertools-agent]:is(
   pointer-events: none;
 }
 
-html[data-powertools-agent][data-powertools-sidebar="on"]
-  [data-worktree-card-surface][data-worktree-card-active] {
-  box-shadow: inset 0 0 0 1px var(--pt-agent-accent-soft, transparent);
-}
-
 html[data-powertools-agent] .pt-orb-canvas {
   filter: drop-shadow(
     0 0 6px color-mix(in srgb, var(--pt-agent-accent, #9aa4b2) 32%, transparent)
@@ -2367,14 +2094,6 @@ html[data-powertools-status-fx-canvas="on"]
   content: none !important;
   animation: none !important;
   opacity: 0 !important;
-}
-
-html[data-powertools-sidebar-canvas="on"]
-  [data-testid="sortable-tab"]::after,
-html[data-powertools-sidebar-canvas="on"]
-  [data-worktree-card-surface][data-worktree-card-active]::after {
-  content: none !important;
-  animation: none !important;
 }
 
 /* The overlay canvas must never change the host's layout or hit testing. */

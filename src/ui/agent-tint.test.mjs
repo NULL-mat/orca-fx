@@ -151,5 +151,5 @@ test('the tint keeps user palettes and the effect switches intact', () => {
   assert.match(tint, /\[data-powertools-status-effect="glow"\]/)
   // Each attached effect is gated by its own switch.
   assert.match(tint, /\[data-powertools-composer="on"\]/)
-  assert.match(tint, /\[data-powertools-sidebar="on"\]/)
+  assert.doesNotMatch(tint, /\[data-powertools-sidebar="on"\]/)
 })

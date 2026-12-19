@@ -431,7 +431,7 @@ test('the runtime paints session tracks and leaves the bottom status bar untouch
     statusFxMode: 'perState',
     statusFxMapping: { working: { style: 'aurora' } },
     statusFxPosition: 'both',
-    sidebarBeam: true,
+    sidebarBeam: false,
     sidebarStyle: 'particle',
     sidebarPosition: 'both'
   })
@@ -452,16 +452,15 @@ test('the runtime paints session tracks and leaves the bottom status bar untouch
   const runtime = window.__powertoolsStatusFx
   assert.ok(runtime)
   const diagnostics = runtime.diagnostics()
-  assert.equal(diagnostics.sidebar.surfaces, 2)
-  assert.equal(diagnostics.status, null)
-  assert.ok(diagnostics.sidebar.activity >= 6, 'measured activity reaches every canvas')
-  assert.ok(diagnostics.sidebar.history >= 4, 'real transitions reach every canvas')
+  assert.equal(diagnostics.tracks.surfaces, 2)
+  assert.ok(diagnostics.tracks.activity >= 6, 'measured activity reaches every canvas')
+  assert.ok(diagnostics.tracks.history >= 4, 'real transitions reach every canvas')
   assert.ok(
-    diagnostics.sidebar.states.every((item) => item.energy > 0),
+    diagnostics.tracks.states.every((item) => item.energy > 0),
     'activity energy is computed per canvas'
   )
   assert.equal(doc.documentElement.dataset.powertoolsStatusFxCanvas, undefined)
-  assert.equal(doc.documentElement.dataset.powertoolsSidebarCanvas, 'on')
+  assert.equal(doc.documentElement.dataset.powertoolsSidebarCanvas, undefined)
   assert.equal(doc.querySelectorAll('.orca-status-signal-layer').length, 2)
   assert.equal(
     doc.querySelector('[data-orca-status-bar]').querySelector('.orca-status-signal-layer'),
@@ -472,7 +471,7 @@ test('the runtime paints session tracks and leaves the bottom status bar untouch
   // Session tracks consume the same per-state mapping as the status bar;
   // the legacy sidebarStyle override no longer masks the working aurora.
   assert.deepEqual(
-    Array.from(runtime.diagnostics().sidebar.states.map((item) => item.style)),
+    Array.from(runtime.diagnostics().tracks.states.map((item) => item.style)),
     ['aurora', 'pixel']
   )
 
@@ -481,13 +480,13 @@ test('the runtime paints session tracks and leaves the bottom status bar untouch
   tabs[1].setAttribute('data-agent-activity-status', 'failed')
   runtime.sync()
   const states = Array.from(
-    runtime.diagnostics().sidebar.states.map((item) => item.state)
+    runtime.diagnostics().tracks.states.map((item) => item.state)
   ).sort()
   assert.deepEqual(states, ['failed', 'working'])
 
   // Switching off the status bar hint clears every session track as well.
   runtime.apply(statusFxSettings({ statusEffect: 'off', sidebarBeam: true }), live)
-  assert.equal(runtime.diagnostics().sidebar.surfaces, 0)
+  assert.equal(runtime.diagnostics().tracks.surfaces, 0)
 
   window.eval(buildStatusFxDisposeSource())
   assert.equal(window.__powertoolsStatusFx, undefined)
@@ -504,7 +503,7 @@ test('the runtime paints session tracks and leaves the bottom status bar untouch
   }
 })
 
-test('worktree cards paint their own session state and drop stale tracks', () => {
+test('legacy sidebar enablement leaves native worktree indicators intact', () => {
   const dom = new JSDOM(
     `<!doctype html><html><body>
       <div data-testid="sortable-tab" data-active="true" data-agent-activity-status="done" data-tab-id="structured-agent-session-a"></div>
@@ -546,76 +545,19 @@ test('worktree cards paint their own session state and drop stale tracks', () =>
         height: 40
       })
     }
-    const settings = statusFxSettings({
-      statusFxMode: 'perState',
-      statusFxMapping: {
-        working: { style: 'fiber' },
-        approval: { style: 'gather' },
-        completed: { style: 'particle' },
-        idle: { style: 'soft' }
-      },
-      sidebarBeam: true
-    })
-    window.eval(
-      buildStatusFxSource(settings, { status: null, sessions: [], history: [], activity: [] })
-    )
+    const config = { statusEffect: 'particle', sidebarBeam: true, sidebarStyle: 'pulse' }
+    const live = { sessions: [], history: [], activity: [] }
+    const cards = Array.from(doc.querySelectorAll('[data-worktree-card-surface]'))
+    const nativeMarkup = cards.map((card) => card.outerHTML)
+    window.eval(buildStatusFxSource(statusFxSettings(config), live))
     const runtime = window.__powertoolsStatusFx
-    const tab = doc.querySelector('[data-testid="sortable-tab"]')
-    const activeCard = doc.querySelector('[data-worktree-card-active]')
-    const workingCard = doc
-      .querySelector('[data-worktree-card-slot="working"]')
-      .closest('[data-worktree-card-surface]')
-    const needsCard = doc
-      .querySelector('[data-worktree-card-slot="needs"]')
-      .closest('[data-worktree-card-surface]')
+    assert.equal(runtime.diagnostics().tracks.surfaces, 1)
+    assert.equal(runtime.diagnostics().tracks.states[0].state, 'completed')
+    assert.deepEqual(cards.map((card) => card.outerHTML), nativeMarkup)
 
-    const states = () =>
-      Array.from(
-        runtime.diagnostics().sidebar.states.map((item) => `${item.state}/${item.style}`)
-      ).sort()
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 4)
-    assert.deepEqual(states(), [
-      'approval/gather',
-      'completed/particle',
-      'idle/soft',
-      'working/fiber'
-    ])
-
-    // The card's own slot decides, not another card or the focused tab. Orca's
-    // unread result is only exposed as an sr-only title prefix.
-    workingCard.querySelector('[data-worktree-card-slot]').setAttribute('data-worktree-card-slot', 'time')
-    workingCard.querySelector('[data-agent-mark-badge]').remove()
-    workingCard.querySelector('[data-agent-spinner]').remove()
-    const unread = doc.createElement('span')
-    unread.className = 'sr-only'
-    unread.textContent = '未读：'
-    workingCard.querySelector('[data-worktree-card-slot]').before(unread)
-    runtime.sync()
-    assert.deepEqual(states(), [
-      'approval/gather',
-      'completed/particle',
-      'completed/particle',
-      'idle/soft'
-    ])
-
-    // A connected card that stops being active must lose its canvas.
-    activeCard.removeAttribute('data-worktree-card-active')
-    runtime.sync()
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 3)
-    assert.equal(activeCard.querySelector('.orca-status-signal-layer'), null)
-    assert.equal(doc.querySelectorAll('.orca-status-signal-layer').length, 3)
-
-    // A quiet background card is not a session surface.
-    needsCard.querySelector('[data-agent-mark-badge]').remove()
-    needsCard
-      .querySelector('[data-worktree-card-slot]')
-      .setAttribute('data-worktree-card-slot', 'time')
-    runtime.sync()
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 2)
-    assert.equal(doc.querySelectorAll('.orca-status-signal-layer').length, 2)
-    assert.equal(tab.querySelector('.orca-status-signal-layer')?.tagName, 'CANVAS')
-
-    window.eval(buildStatusFxDisposeSource())
+    runtime.apply(statusFxSettings({ ...config, statusEffect: 'off' }), live)
+    assert.equal(doc.querySelectorAll('.orca-status-signal-layer').length, 0)
+    assert.deepEqual(cards.map((card) => card.outerHTML), nativeMarkup)
   } finally {
     try {
       window.__powertoolsStatusFx?.dispose?.()
@@ -678,11 +620,10 @@ test('the bottom status bar stays untouched while session tracks follow real sta
     window.eval(buildStatusFxSource(settings, live))
     const runtime = window.__powertoolsStatusFx
     const diagnostics = runtime.diagnostics()
-    assert.equal(diagnostics.status, null)
     assert.equal(diagnostics.liveHistory, 2)
-    assert.equal(diagnostics.sidebar.surfaces, 1)
-    assert.equal(diagnostics.sidebar.states[0].state, 'completed')
-    assert.equal(diagnostics.sidebar.states[0].style, 'soft')
+    assert.equal(diagnostics.tracks.surfaces, 1)
+    assert.equal(diagnostics.tracks.states[0].state, 'completed')
+    assert.equal(diagnostics.tracks.states[0].style, 'soft')
     assert.equal(
       doc.querySelector('[data-orca-status-bar]').querySelector('.orca-status-signal-layer'),
       null
@@ -691,10 +632,10 @@ test('the bottom status bar stays untouched while session tracks follow real sta
     // Without any live status, the tab still carries its own real state; the
     // bottom bar still gets no canvas.
     runtime.apply(settings, { ...live, status: null, statusAt: null })
-    assert.equal(runtime.diagnostics().sidebar.states[0].state, 'completed')
+    assert.equal(runtime.diagnostics().tracks.states[0].state, 'completed')
     doc.querySelector('[data-testid="sortable-tab"]').remove()
     runtime.sync()
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 0)
+    assert.equal(runtime.diagnostics().tracks.surfaces, 0)
     assert.equal(
       doc.querySelector('[data-orca-status-bar]').querySelector('.orca-status-signal-layer'),
       null
@@ -844,10 +785,7 @@ test('activity samples accelerate motion and history feeds the history motif', (
 test('raw Orca signals refine motion parameters without changing the configured state', () => {
   const dom = new JSDOM(
     `<!doctype html><html><body>
-      <div data-worktree-card-surface="true">
-        <span data-worktree-card-slot="working"></span>
-        <span data-agent-mark-badge="monitoring"></span>
-      </div>
+      <div data-testid="sortable-tab" data-agent-activity-status="monitoring"></div>
     </body></html>`,
     { pretendToBeVisual: true, runScripts: 'outside-only' }
   )
@@ -864,11 +802,10 @@ test('raw Orca signals refine motion parameters without changing the configured 
     window.HTMLCanvasElement.prototype.getContext = () => canvasStub()
     Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true })
     const doc = window.document
-    const card = doc.querySelector('[data-worktree-card-surface]')
-    const badge = doc.querySelector('[data-agent-mark-badge]')
-    Object.defineProperty(card, 'clientWidth', { value: 220, configurable: true })
-    Object.defineProperty(card, 'clientHeight', { value: 40, configurable: true })
-    card.getBoundingClientRect = () => ({
+    const tab = doc.querySelector('[data-testid="sortable-tab"]')
+    Object.defineProperty(tab, 'clientWidth', { value: 220, configurable: true })
+    Object.defineProperty(tab, 'clientHeight', { value: 40, configurable: true })
+    tab.getBoundingClientRect = () => ({
       left: 0,
       top: 0,
       right: 220,
@@ -891,23 +828,23 @@ test('raw Orca signals refine motion parameters without changing the configured 
       })
     )
     const runtime = window.__powertoolsStatusFx
-    const state = () => runtime.diagnostics().sidebar.states[0]
+    const state = () => runtime.diagnostics().tracks.states[0]
 
-    // monitoring folds into working but runs calmer than a plain working card.
+    // monitoring folds into working but runs calmer than a plain working tab.
     assert.equal(state().state, 'working')
     assert.equal(state().raw, 'monitoring')
     assert.equal(state().style, 'fiber')
     assert.ok(state().speed < 0.5)
     assert.ok(state().energy > 0.85)
 
-    badge.setAttribute('data-agent-mark-badge', 'working')
+    tab.setAttribute('data-agent-activity-status', 'working')
     runtime.sync()
     assert.equal(state().raw, 'working')
     assert.equal(state().state, 'working')
     assert.ok(Math.abs(state().speed - 0.5) < 1e-9)
 
     // needs is a distinct raw signal on the approval state and runs more urgent.
-    badge.setAttribute('data-agent-mark-badge', 'needs')
+    tab.setAttribute('data-agent-activity-status', 'needs')
     runtime.sync()
     assert.equal(state().raw, 'needs')
     assert.equal(state().state, 'approval')
@@ -935,7 +872,7 @@ test('the bottom and dual-line positions remain available for session labels', (
     assert.equal(resolveStatusFxSettings({ statusFxPosition: 'bottom' }).position, 'bottom')
     assert.equal(resolveStatusFxSettings({ sidebarPosition: 'both' }).sidebarPosition, 'both')
     assert.equal(statusFxSettings({ statusFxPosition: 'bottom' }).position, 'bottom')
-    assert.equal(statusFxSettings({ sidebarPosition: 'both' }).sidebarPosition, 'both')
+    assert.equal(statusFxSettings({ sidebarPosition: 'both' }).position, 'both')
   } finally {
     dom.window.close()
   }
@@ -999,9 +936,8 @@ test('the runtime recognises every state and updates all surfaces live', () => {
       tab.setAttribute('data-agent-activity-status', raw)
       runtime.sync()
       const diagnostics = runtime.diagnostics()
-      assert.equal(diagnostics.status, null, `${raw} leaves the bottom bar untouched`)
-      assert.equal(diagnostics.sidebar.states[0].state, state, `${raw} -> sidebar state`)
-      assert.equal(diagnostics.sidebar.states[0].style, style, `${raw} -> sidebar style`)
+      assert.equal(diagnostics.tracks.states[0].state, state, `${raw} -> track state`)
+      assert.equal(diagnostics.tracks.states[0].style, style, `${raw} -> track style`)
     }
     window.eval(buildStatusFxDisposeSource())
   } finally {
@@ -1191,7 +1127,7 @@ test('the runtime skips identical replays and still applies config, live, state 
     })
     window.eval(buildStatusFxSource(settings, live))
     const runtime = window.__powertoolsStatusFx
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 2)
+    assert.equal(runtime.diagnostics().tracks.surfaces, 2)
     const start = runtime.diagnostics().counters
     const clone = (value) => JSON.parse(JSON.stringify(value))
 
@@ -1218,7 +1154,7 @@ test('the runtime skips identical replays and still applies config, live, state 
     assert.equal(counters.updateFeeds - start.updateFeeds, 2)
     assert.equal(counters.historyFeeds - start.historyFeeds, 0, 'unchanged live is not re-fed')
     assert.deepEqual(
-      Array.from(runtime.diagnostics().sidebar.states.map((item) => item.style)).sort(),
+      Array.from(runtime.diagnostics().tracks.states.map((item) => item.style)).sort(),
       ['aurora', 'comet']
     )
 
@@ -1237,22 +1173,22 @@ test('the runtime skips identical replays and still applies config, live, state 
     runtime.sync()
     counters = runtime.diagnostics().counters
     assert.equal(counters.stateFeeds - start.stateFeeds, 1)
-    assert.equal(runtime.diagnostics().sidebar.states[0].state, 'failed')
+    assert.equal(runtime.diagnostics().tracks.states[0].state, 'failed')
 
     // Removing a surface drops its canvas; re-inserting it mounts a new one
     // that receives the persisted history and activity again.
     const tab = tabs[0]
     tab.remove()
     runtime.sync()
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 1)
+    assert.equal(runtime.diagnostics().tracks.surfaces, 1)
     doc.body.append(tab)
     runtime.sync()
     counters = runtime.diagnostics().counters
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 2)
+    assert.equal(runtime.diagnostics().tracks.surfaces, 2)
     assert.equal(counters.mounts, 3, 'two initial mounts plus the remount')
     assert.equal(tab.querySelectorAll('.orca-status-signal-layer').length, 1)
-    assert.ok(runtime.diagnostics().sidebar.history >= 4, 'remount receives history')
-    assert.ok(runtime.diagnostics().sidebar.activity >= 6, 'remount receives activity')
+    assert.ok(runtime.diagnostics().tracks.history >= 4, 'remount receives history')
+    assert.ok(runtime.diagnostics().tracks.activity >= 6, 'remount receives activity')
 
     window.eval(buildStatusFxDisposeSource())
   } finally {
@@ -1413,7 +1349,7 @@ test('local placement remeasures its text box when only the font size changes', 
     engine.build = build
     window.eval(source)
     const runtime = window.__powertoolsStatusFx
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 1)
+    assert.equal(runtime.diagnostics().tracks.surfaces, 1)
     assert.ok(rects.length >= 1)
     assert.ok(Math.abs(rects.at(-1).w - 62.59) < 0.5, 'first measure uses the 14px text range')
 
@@ -1496,7 +1432,7 @@ test('an unchanged apply retries a surface that was zero-sized at discovery', ()
     }
     window.eval(buildStatusFxSource(settings, live))
     const runtime = window.__powertoolsStatusFx
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 0, 'zero-sized surface is not mounted')
+    assert.equal(runtime.diagnostics().tracks.surfaces, 0, 'zero-sized surface is not mounted')
     assert.equal(runtime.diagnostics().counters.pendingMounts, 1)
     const start = runtime.diagnostics().counters
 
@@ -1510,17 +1446,17 @@ test('an unchanged apply retries a surface that was zero-sized at discovery', ()
     assert.equal(counters.mounts - start.mounts, 1)
     assert.equal(counters.pendingRetries - start.pendingRetries, 1)
     assert.equal(runtime.diagnostics().counters.pendingMounts, 0)
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 1)
-    assert.equal(doc.documentElement.dataset.powertoolsSidebarCanvas, 'on')
+    assert.equal(runtime.diagnostics().tracks.surfaces, 1)
+    assert.equal(doc.documentElement.dataset.powertoolsSidebarCanvas, undefined)
     assert.equal(tab.querySelectorAll('.orca-status-signal-layer').length, 1)
-    assert.ok(runtime.diagnostics().sidebar.history >= 3, 'retry feeds persisted history')
-    assert.ok(runtime.diagnostics().sidebar.activity >= 3, 'retry feeds persisted activity')
+    assert.ok(runtime.diagnostics().tracks.history >= 3, 'retry feeds persisted history')
+    assert.ok(runtime.diagnostics().tracks.activity >= 3, 'retry feeds persisted activity')
 
     // Once mounted, another identical replay does not remount it.
     runtime.apply(JSON.parse(JSON.stringify(settings)), JSON.parse(JSON.stringify(live)))
     counters = runtime.diagnostics().counters
     assert.equal(counters.mounts - start.mounts, 1)
-    assert.equal(runtime.diagnostics().sidebar.surfaces, 1)
+    assert.equal(runtime.diagnostics().tracks.surfaces, 1)
 
     window.eval(buildStatusFxDisposeSource())
   } finally {
@@ -1533,14 +1469,14 @@ test('an unchanged apply retries a surface that was zero-sized at discovery', ()
   }
 })
 
-test('legacy status and sidebar values migrate without losing a user style', () => {
+test('legacy status styles migrate independently of obsolete sidebar settings', () => {
   assert.deepEqual(sanitizeStatusFxMapping(null).working, { style: 'particle' })
   assert.equal(resolveStatusFxSettings({ statusEffect: 'sweep' }).style, 'fiber')
   assert.equal(resolveStatusFxSettings({ statusEffect: 'glow' }).style, 'soft')
   assert.equal(resolveStatusFxSettings({ statusEffect: 'off' }).enabled, false)
   const node = statusFxSettings({ statusEffect: 'sweep', sidebarStyle: 'pulse-inner' })
   assert.equal(node.effect, 'fiber')
-  assert.equal(node.sidebarStyle, 'pulse')
+  assert.deepEqual(node, statusFxSettings({ statusEffect: 'sweep' }))
   assert.equal(mapRawStatus('permission'), 'approval')
   assert.equal(mapRawStatus('needs'), 'approval', 'worktree cards expose needs')
   assert.equal(mapRawStatus('monitor'), 'idle', 'unknown states are not guessed')

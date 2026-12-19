@@ -333,6 +333,27 @@ test('attach follows scope changes, host replacement and cleans up every layer',
   assert.equal(doc.querySelectorAll('.orca-quiet-bg-layer').length, 0)
 })
 
+test('whole-window quiet background follows a fullscreen pane and returns to the body', (t) => {
+  const dom = makeDom('<main id="pane"></main>')
+  const { window } = dom
+  t.after(() => window.close())
+  const doc = window.document
+  const pane = doc.getElementById('pane')
+  let fullscreen = null
+  Object.defineProperty(doc, 'fullscreenElement', { get: () => fullscreen })
+  const fx = window.OrcaQuietBG.attach({ scope: 'both' })
+  assert.equal(fx.layer.parentElement, doc.body)
+  fullscreen = pane
+  doc.dispatchEvent(new window.Event('fullscreenchange', { bubbles: true }))
+  assert.equal(fx.layer.parentElement, pane)
+  assert.equal(doc.querySelectorAll('.orca-quiet-bg-layer').length, 1)
+  fullscreen = null
+  doc.dispatchEvent(new window.Event('fullscreenchange', { bubbles: true }))
+  assert.equal(fx.layer.parentElement, doc.body)
+  assert.equal(pane.style.isolation, '')
+  fx.destroy()
+})
+
 test('whole-window scope skips subtree observation and redundant style writes', async (t) => {
   const dom = new JSDOM(
     '<!doctype html><html class="dark"><body><div class="native-chat-appearance"></div></body></html>',

@@ -4,8 +4,8 @@
  *
  * The renderer is `panels/dashboard/status-fx.js`, a classic script shared by
  * the dashboard preview and the CDP injector. This wrapper hosts it inside
- * Orca: it finds the real status bar and the real session surfaces, maps their
- * authoritative status attributes onto the six state keys, feeds measured
+ * Orca: it finds the session tabs, maps their authoritative status attributes
+ * onto the six state keys, feeds measured
  * activity samples and tears every canvas down again.
  *
  * No state is inferred. A status is only painted when the live worker file or
@@ -61,7 +61,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   }
   const engine = window.OrcaStatusFX
   if (!engine) return
-  const VERSION = 'status-fx:5:${build}'
+  const VERSION = 'status-fx:6:${build}'
   let settings = ${JSON.stringify(settings)}
   let settingsSignature = JSON.stringify(settings)
   const liveIn = ${JSON.stringify(live)}
@@ -134,8 +134,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   let rootObserver = null
   let discoverTimer = 0
   let motionQuery = null
-  const status = { host: null, fx: null, state: null, at: null }
-  const sidebar = new Map()
+  const tracks = new Map()
   // Surfaces discovered while still zero-sized cannot take a canvas yet. They
   // are retried on the next synchronisation, including a byte-identical apply:
   // a host can reveal a tab through CSS without any observed DOM mutation.
@@ -160,8 +159,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     localRectReads: 0,
     localRectFeeds: 0,
     localRectNoops: 0,
-    pendingRetries: 0,
-    flagWrites: 0
+    pendingRetries: 0
   }
   // Options are pure for a given persisted settings payload, so one cached
   // object per raw mood string replaces rebuilding the object per surface per
@@ -205,43 +203,6 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     const match = /structured-agent-session-(.+)$/.exec(id)
     return match ? match[1] : ''
   }
-  const activeDomStatus = () => {
-    const active = document.querySelector(
-      '[data-testid="sortable-tab"][data-active="true"][data-agent-activity-status]'
-    )
-    if (active) {
-      return {
-        state: mapState(active.getAttribute('data-agent-activity-status')),
-        at: null
-      }
-    }
-    if (document.querySelector('[data-native-chat-working="true"]')) {
-      return { state: 'working', at: null }
-    }
-    return null
-  }
-  const statusBarState = () => {
-    // The focused chat tab carries the state of the conversation the person
-    // is looking at. Worker status events cover every terminal/pane in the
-    // app, so they are only a fallback when no focused tab is exposed.
-    const focused = activeDomStatus()
-    if (focused) return focused
-    const current = live.status
-      ? { state: mapState(live.status), at: live.statusAt || null }
-      : null
-    const latest = live.history.length ? live.history[live.history.length - 1] : null
-    if (current) {
-      // A real transition newer than the polled status wins.
-      if (latest && current.at !== null && latest.at > current.at) {
-        return { state: latest.state, at: latest.at }
-      }
-      return current
-    }
-    // A persisted history without a current status is not live truth: do not
-    // resurrect the last historical state when the worker has no active agent.
-    return { state: 'idle', at: null }
-  }
-
   const baseOptions = () => {
     const mode = settings.mode === 'uniform' ? 'uniform' : 'perState'
     return {
@@ -280,11 +241,6 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     unread: { speed: 0.95 },
     failed: { speed: 0.9 }
   }
-  // Cached above as optionsFor(); the same raw mood returns the same object
-  // reference so syncSidebar can detect a no-op with === instead of rebuilding
-  // and re-normalising the option object per surface.
-  const sidebarOptions = optionsFor
-
   function textRect(el) {
     if (!el || !document.createRange) return null
     try {
@@ -345,63 +301,6 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     return { x, y, w: Math.min(w, 160), h }
   }
 
-  function destroyStatus() {
-    try {
-      status.fx?.destroy()
-    } catch {}
-    status.fx = null
-    status.host = null
-    status.state = null
-    status.at = null
-  }
-
-  // The bottom status bar is no longer a target surface: its native layout
-  // stays untouched. The same effect still paints the session labels in the
-  // sidebar, top tabs and active worktree card below.
-  function syncStatus() {
-    if (disposed) return
-    destroyStatus()
-  }
-
-  // A worktree card exposes its own session state: the slot carries working /
-  // monitoring / needs / failed / unread / time, and the mark badge refines
-  // working into monitoring or needs. Never substitute another card's status.
-  function cardSignal(el) {
-    const badge = el.querySelector('[data-agent-mark-badge]')
-    if (badge) return String(badge.getAttribute('data-agent-mark-badge') || '').trim().toLowerCase()
-    if (el.querySelector('[data-agent-spinner]')) return 'working'
-    // Orca's v2 card draws an unread result as an sr-only title prefix and has
-    // no data attribute for it; the older layout exposes the lane marker.
-    if (
-      el.querySelector(
-        '[data-worktree-status-lane-unread], [data-worktree-unread-alert], span.sr-only'
-      )
-    ) {
-      return 'unread'
-    }
-    // The slot lives on a child span, and a card can also carry a separate
-    // time slot; the session signal wins over the clock.
-    const slots = Array.from(el.querySelectorAll('[data-worktree-card-slot]')).map((node) =>
-      String(node.getAttribute('data-worktree-card-slot') || '').trim().toLowerCase()
-    )
-    const root = String(el.getAttribute('data-worktree-card-slot') || '').trim().toLowerCase()
-    if (root) slots.unshift(root)
-    return slots.find((value) => value && value !== 'time' && value !== 'quiet') || slots[0] || ''
-  }
-
-  function cardState(el) {
-    const raw = cardSignal(el)
-    if (!raw || raw === 'time' || raw === 'quiet' || raw === 'offline') {
-      // The active worktree still owns the configured idle baseline; quiet
-      // background cards stay untouched instead of animating every row.
-      return el.hasAttribute('data-worktree-card-active')
-        ? { state: 'idle', raw: 'idle', at: null }
-        : null
-    }
-    if (raw === 'needs') return { state: 'approval', raw, at: null }
-    return { state: mapState(raw), raw, at: null }
-  }
-
   function tabState(el) {
     // The tab attribute is the live projection of the focused pane's agent
     // status. A matching live session only adds its real transition time.
@@ -426,26 +325,22 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       : null
   }
 
-  function sidebarState(el) {
-    return el.matches('[data-testid="sortable-tab"]') ? tabState(el) : cardState(el)
-  }
-
   function destroySurface(el) {
-    const state = sidebar.get(el)
+    const state = tracks.get(el)
     if (!state) return
     try {
       state.fx.destroy()
     } catch {}
-    sidebar.delete(el)
+    tracks.delete(el)
   }
 
-  function destroySidebar() {
-    for (const el of Array.from(sidebar.keys())) destroySurface(el)
+  function destroyTracks() {
+    for (const el of Array.from(tracks.keys())) destroySurface(el)
     pendingMounts.clear()
   }
 
   function mountSurface(el) {
-    if (sidebar.has(el)) return true
+    if (tracks.has(el)) return true
     if (!el.isConnected) {
       pendingMounts.delete(el)
       return false
@@ -458,10 +353,10 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       return false
     }
     pendingMounts.delete(el)
-    const initial = sidebarState(el)
+    const initial = tabState(el)
     if (!initial) return false
     try {
-      const options = sidebarOptions(initial.raw)
+      const options = optionsFor(initial.raw)
       const fx = engine.mount(el, {
         ...options,
         state: initial.state,
@@ -473,7 +368,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
         counters.historyFeeds += 1
         counters.activityFeeds += 1
       } catch {}
-      sidebar.set(el, {
+      tracks.set(el, {
         fx,
         state: initial.state,
         raw: initial.raw,
@@ -511,8 +406,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
   }
 
   function retryPendingMounts() {
-    if (!pendingMounts.size) return false
-    let mounted = false
+    if (!pendingMounts.size) return
     for (const el of Array.from(pendingMounts)) {
       if (!el.isConnected) {
         pendingMounts.delete(el)
@@ -520,15 +414,13 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       }
       if (mountSurface(el)) {
         counters.pendingRetries += 1
-        mounted = true
       }
     }
-    return mounted
   }
 
   function refreshLocalRects() {
     const position = settings.position || 'both'
-    for (const [el, entry] of sidebar) {
+    for (const [el, entry] of tracks) {
       if (!el.isConnected) continue
       try {
         syncLocalRect(el, entry, position)
@@ -536,56 +428,37 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     }
   }
 
-  function surfaces() {
-    const list = Array.from(
-      document.querySelectorAll(
-        '[data-testid="sortable-tab"][data-agent-activity-status]'
-      )
-    )
-    // Every card with its own session signal gets its own track; the active
-    // worktree is included even while idle so the baseline follows the
-    // configured idle state. Quiet background cards stay untouched.
-    for (const card of document.querySelectorAll('[data-worktree-card-surface]')) {
-      if (card.hasAttribute('data-worktree-card-active') || cardSignal(card)) {
-        list.push(card)
-      }
-    }
-    return list
-  }
-
-  function syncSidebar() {
-    if (disposed) return
-    // The status bar effect is the single master surface: switching it off
-    // clears every session track too, while sidebarBeam still allows hiding
-    // the sidebar/top-tab tracks on their own.
-    if (settings.statusEnabled === false || settings.sidebarEnabled === false) {
-      destroySidebar()
+  function syncTracks() {
+    if (settings.statusEnabled === false) {
+      destroyTracks()
       return
     }
-    const wanted = new Set(surfaces())
+    // Status bar hints follow the activity of the top session tabs. The
+    // native bottom bar and sidebar worktree cards own their own appearance.
+    const wanted = new Set(
+      document.querySelectorAll('[data-testid="sortable-tab"][data-agent-activity-status]')
+    )
     // Drop pending candidates that no longer qualify as a surface.
     for (const el of Array.from(pendingMounts)) {
       if (!el.isConnected || !wanted.has(el)) pendingMounts.delete(el)
     }
-    // A card can lose its active flag or its session signal while staying
-    // connected; its canvas must go with it.
-    for (const el of Array.from(sidebar.keys())) {
+    for (const el of Array.from(tracks.keys())) {
       if (!el.isConnected || !wanted.has(el)) destroySurface(el)
     }
     const position = settings.position || 'both'
     for (const el of wanted) {
       if (!mountSurface(el)) continue
-      const entry = sidebar.get(el)
+      const entry = tracks.get(el)
       if (!entry) continue
       try {
-        const next = sidebarState(el)
+        const next = tabState(el)
         if (!next) {
           destroySurface(el)
           continue
         }
         // The option object is cached per raw mood; identity means the engine
         // would normalise to the same values, so skip the update entirely.
-        const options = sidebarOptions(next.raw)
+        const options = optionsFor(next.raw)
         if (entry.options !== options) {
           entry.fx.update(options)
           entry.options = options
@@ -622,27 +495,10 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     }
   }
 
-  function publishFlags() {
-    const statusFlag = status.fx ? 'on' : ''
-    if ((root.dataset.powertoolsStatusFxCanvas || '') !== statusFlag) {
-      if (statusFlag) root.dataset.powertoolsStatusFxCanvas = statusFlag
-      else delete root.dataset.powertoolsStatusFxCanvas
-      counters.flagWrites += 1
-    }
-    const sidebarFlag = sidebar.size ? 'on' : ''
-    if ((root.dataset.powertoolsSidebarCanvas || '') !== sidebarFlag) {
-      if (sidebarFlag) root.dataset.powertoolsSidebarCanvas = sidebarFlag
-      else delete root.dataset.powertoolsSidebarCanvas
-      counters.flagWrites += 1
-    }
-  }
-
   function sync() {
     if (disposed) return
     counters.syncs += 1
-    syncStatus()
-    syncSidebar()
-    publishFlags()
+    syncTracks()
   }
 
   function scheduleDiscover() {
@@ -683,11 +539,10 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       // by CSS alone, and the local slot can move when only the font changes.
       if (!settingsChanged && !liveChanged) {
         counters.applySkips += 1
-        const active = settings.statusEnabled !== false && settings.sidebarEnabled !== false
+        const active = settings.statusEnabled !== false
         if (active) {
-          const retried = retryPendingMounts()
+          retryPendingMounts()
           if ((settings.position || 'both') === 'local') refreshLocalRects()
-          if (retried) publishFlags()
         }
         return
       }
@@ -695,18 +550,17 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     },
     sync,
     diagnostics() {
-      const statusStats = status.fx ? status.fx.stats() : null
-      let sidebarCanvases = 0
-      let sidebarHistory = 0
-      let sidebarActivity = 0
-      const sidebarStates = []
-      for (const state of sidebar.values()) {
+      let visibleTracks = 0
+      let trackHistory = 0
+      let trackActivity = 0
+      const trackStates = []
+      for (const state of tracks.values()) {
         try {
           const stats = state.fx.stats()
-          if (stats.visible) sidebarCanvases += 1
-          sidebarHistory += stats.history || 0
-          sidebarActivity += stats.activity || 0
-          sidebarStates.push({
+          if (stats.visible) visibleTracks += 1
+          trackHistory += stats.history || 0
+          trackActivity += stats.activity || 0
+          trackStates.push({
             state: stats.state,
             raw: state.raw,
             style: stats.style,
@@ -716,16 +570,14 @@ export function buildStatusFxSource(settings = {}, live = {}) {
         } catch {}
       }
       return {
-        status: statusStats,
-        sidebar: {
-          surfaces: sidebar.size,
-          visible: sidebarCanvases,
-          history: sidebarHistory,
-          activity: sidebarActivity,
-          states: sidebarStates
+        tracks: {
+          surfaces: tracks.size,
+          visible: visibleTracks,
+          history: trackHistory,
+          activity: trackActivity,
+          states: trackStates
         },
         position: settings.position || 'both',
-        sidebarPosition: settings.position || 'both',
         mode: settings.mode === 'uniform' ? 'uniform' : 'perState',
         reduced: reduced(),
         hidden: document.hidden === true,
@@ -742,10 +594,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
       if (discoverTimer) clearTimeout(discoverTimer)
       discoverTimer = 0
       optionCache = new Map()
-      destroyStatus()
-      destroySidebar()
-      delete root.dataset.powertoolsStatusFxCanvas
-      delete root.dataset.powertoolsSidebarCanvas
+      destroyTracks()
       try {
         observer?.disconnect()
       } catch {}
@@ -786,10 +635,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
         attributeFilter: [
           'data-agent-activity-status',
           'data-native-chat-working',
-          'data-active',
-          'data-worktree-card-active',
-          'data-worktree-card-slot',
-          'data-agent-mark-badge'
+          'data-active'
         ]
       })
     } else {
@@ -804,10 +650,7 @@ export function buildStatusFxSource(settings = {}, live = {}) {
             attributeFilter: [
               'data-agent-activity-status',
               'data-native-chat-working',
-              'data-active',
-              'data-worktree-card-active',
-              'data-worktree-card-slot',
-              'data-agent-mark-badge'
+              'data-active'
             ]
           })
           sync()

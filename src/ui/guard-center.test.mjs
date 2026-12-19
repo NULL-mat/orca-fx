@@ -14,6 +14,7 @@ const paletteSource = readFileSync(
   new URL('../../panels/dashboard/agent-palette.js', import.meta.url),
   'utf8'
 )
+const guardOpsSource = readFileSync(new URL('../../panels/dashboard/guard-ops.js', import.meta.url), 'utf8')
 const html = readFileSync(
   new URL('../../panels/dashboard/index.html', import.meta.url),
   'utf8'
@@ -353,11 +354,12 @@ function setup(options = {}) {
   })
   window.eval(paletteSource)
   window.eval(source)
+  if (options.realOps) window.eval(guardOpsSource)
   const root = window.document.getElementById('guardCenter')
-  const calls = { select: [], audit: [], sessions: [], focus: [], requests: [], views: [], attribution: [] }
+  const calls = { select: [], audit: [], sessions: [], focus: [], requests: [], requestDetails: [], views: [], attribution: [] }
   let loadCount = 0
   const model = options.model || stubModel()
-  const ops = Object.prototype.hasOwnProperty.call(options, 'ops')
+  const ops = options.realOps ? window.OrcaFxGuardOps : Object.prototype.hasOwnProperty.call(options, 'ops')
     ? options.ops
     : stubOps(model)
   const center = window.OrcaFxGuardCenter.create({
@@ -365,6 +367,7 @@ function setup(options = {}) {
     window,
     document: window.document,
     ops,
+    initialGraphView: options.initialGraphView,
     animationsOff: options.animationsOff !== false,
     language: () => options.language || 'zh-CN',
     now: () => BASE,
@@ -373,8 +376,10 @@ function setup(options = {}) {
       return options.loadOps ? options.loadOps() : Promise.resolve(null)
     },
     onSelectSession: (session) => calls.select.push(session && session.id),
-    onOpenRequests: (session) =>
-      calls.requests.push(session && (session.realSessionId || session.id)),
+    onOpenRequests: (session) => {
+      calls.requests.push(session && (session.realSessionId || session.id))
+      calls.requestDetails.push(session?.requestId)
+    },
     onLoadSessionView: (session) =>
       calls.views.push(session && (session.realSessionId || session.id)),
     onLocateAudit: (ref) => calls.audit.push(ref),
@@ -401,11 +406,11 @@ test('renders eight global metrics from the model, not from invented values', ()
   const metrics = [...root.querySelectorAll('.gc-metric')]
   assert.deepEqual(
     metrics.map((node) => node.dataset.metric),
-    ['sessions', 'working', 'done', 'waiting', 'toolCalls', 'auditEvents', 'risk', 'dropped']
+    ['working', 'done', 'risk', 'auditEvents', 'sessions', 'waiting', 'toolCalls', 'dropped']
   )
   assert.deepEqual(
     metrics.map((node) => node.querySelector('.gc-metric__value').textContent),
-    ['3', '1', '1', '1', '4', '3', '1', '0']
+    ['1', '1', '1', '3', '3', '1', '4', '0']
   )
   assert.equal(root.querySelector('#guardSummary'), root.querySelector('[data-gc="metrics"]'))
 })
@@ -416,8 +421,8 @@ test('robot cards publish the shared agent accent and keep state separate', () =
   const palette = window.OrcaFxAgentPalette
   assert.ok(palette, 'the panel palette is loaded')
 
-  const claude = root.querySelector('[data-session-id="s1"]')
-  const codex = root.querySelector('[data-session-id="s2"]')
+  const claude = root.querySelector('.gc-robot[data-session-id="s1"]')
+  const codex = root.querySelector('.gc-robot[data-session-id="s2"]')
   assert.equal(claude.dataset.agent, 'claude')
   assert.equal(claude.dataset.agentKey, 'claude')
   assert.equal(claude.dataset.agentKnown, 'true')
@@ -482,16 +487,16 @@ test('renders one industrial robot card per real session with search and state f
 test('selecting a session updates the command center, safety and timeline', () => {
   const { root, window, center, calls } = setup()
   center.render(payload())
-  const first = root.querySelector('[data-session-id="s1"]')
+  const first = root.querySelector('.gc-robot[data-session-id="s1"]')
   assert.ok(first.classList.contains('is-selected'))
-  assert.equal(text(root, '[data-gc="command-title"]'), 'Guard center UI · claude')
+  assert.equal(text(root, '[data-gc="command-title"]'), '正在查看 · Guard center UI')
   assert.equal(root.querySelectorAll('.gc-step').length, 3)
   assert.equal(root.querySelectorAll('.gc-node').length, 4)
 
-  click(window, root.querySelector('[data-session-id="s2"]'))
+  click(window, root.querySelector('.gc-robot[data-session-id="s2"]'))
   assert.deepEqual(calls.select, ['s2'])
-  assert.ok(root.querySelector('[data-session-id="s2"]').classList.contains('is-selected'))
-  assert.equal(text(root, '[data-gc="command-title"]'), 'Data model · codex')
+  assert.ok(root.querySelector('.gc-robot[data-session-id="s2"]').classList.contains('is-selected'))
+  assert.equal(text(root, '[data-gc="command-title"]'), '正在查看 · Data model')
   assert.equal(root.querySelectorAll('.gc-step').length, 2)
   assert.equal(root.querySelectorAll('.gc-node').length, 3)
   assert.equal(root.querySelector('#guardModeBanner').dataset.mode, 'audit')
@@ -522,6 +527,94 @@ test('clicking a topology node shows its real event and locates the audit record
   click(window, locate)
   assert.equal(calls.audit.length, 1)
   assert.equal(calls.audit[0].auditKey, 'k2')
+})
+
+test('the live topology links real sessions to Orca and opens a real session trace', () => {
+  const { root, window, center } = setup({ initialGraphView: 'overview' })
+  const canvas = root.querySelector('[data-gc="canvas"]')
+  Object.defineProperty(canvas, 'clientWidth', { value: 800 })
+  center.render(payload())
+  assert.equal(canvas.dataset.graphView, 'overview')
+  assert.equal(root.querySelectorAll('.gc-node[data-kind="hub"]').length, 1)
+  assert.equal(root.querySelectorAll('.gc-node[data-kind="agent"]').length, 3)
+  assert.equal(root.querySelector('[data-gc="svg"]').getAttribute('viewBox'), '0 0 830 360')
+  const session = root.querySelector('.gc-node[data-kind="agent"][data-open-session="s2"]')
+  session.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  assert.equal(canvas.dataset.graphView, 'session')
+  assert.equal(center.getState().selectedId, 's2')
+  click(window, root.querySelector('[data-gc-action="graph-overview"]'))
+  assert.equal(canvas.dataset.graphView, 'overview')
+})
+
+test('Guard follows tab titles, keeps a manually inspected focus-only chat, and resumes in one click', () => {
+  const { root, window, center } = setup({ realOps: true })
+  const render = (id, title) => center.render({ agents: [], focus: { available: !!id, sessionId: id, title, workspaceId: 'ws' } })
+  const foreground = '[data-gc="foreground"]'
+  const trace = '.gc-node[data-kind="session"] .gc-node__label'
+  render('session-a', 'Chat A')
+  assert.equal(text(root, foreground), '前台会话 · Chat A')
+  assert.equal(text(root, trace), 'Chat A')
+  render('session-b', 'Chat B')
+  assert.equal(text(root, trace), 'Chat B')
+  assert.equal(center.getState().selectedId, 'session-b')
+  click(window, root.querySelector('.gc-robot[data-session-id="session-b"]'))
+  render('session-a', 'Chat A')
+  assert.equal(text(root, foreground), '前台会话 · Chat A')
+  assert.equal(text(root, trace), 'Chat B')
+  assert.equal(center.getState().selectedId, 'session-b')
+  const follow = root.querySelector('[data-gc-action="follow-foreground"]')
+  assert.equal(follow.getAttribute('aria-pressed'), 'false')
+  click(window, follow)
+  assert.equal(center.getState().selectedId, 'session-a')
+  assert.equal(text(root, trace), 'Chat A')
+  assert.equal(follow.getAttribute('aria-pressed'), 'true')
+  render(null, null)
+  assert.equal(text(root, foreground), '无法确定前台会话')
+})
+
+test('unnamed topology sessions use readable labels and requests open their own records', () => {
+  const model = stubModel()
+  model.sessions = model.sessions.map((session, index) => index === 0
+    ? { ...session, title: null, agent: null, focus: true }
+    : session)
+  const ops = stubOps(model)
+  const topologyFor = ops.topologyFor
+  ops.topologyFor = (value, id) => id === 's1'
+    ? {
+        nodes: [
+          { id: 'session:s1', type: 'session', label: '8a305a37' },
+          { id: 'request:s1:record-1', type: 'request', label: 'model', meta: { requestId: 'record-1' } }
+        ],
+        edges: [{ from: 'session:s1', to: 'request:s1:record-1' }]
+      }
+    : topologyFor(value, id)
+  const { root, window, center, calls } = setup({ model, ops, initialGraphView: 'overview' })
+  center.render(payload())
+  assert.equal(root.querySelector('[data-open-session="s1"] .gc-node__label').textContent, '未命名会话 1')
+  click(window, root.querySelector('[data-open-request="record-1"]'))
+  assert.deepEqual(calls.requests, ['session-s1'])
+  assert.deepEqual(calls.requestDetails, ['record-1'])
+})
+
+test('the wheel scrolls the panel unless Ctrl is held over the topology', () => {
+  const { root, window, center } = setup()
+  center.render(payload())
+  const svg = root.querySelector('[data-gc="svg"]')
+  const viewport = root.querySelector('[data-gc="viewport"]')
+  const before = viewport.getAttribute('transform')
+  const wheel = (target, ctrlKey = false) =>
+    target.dispatchEvent(new window.WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY: -120,
+      ctrlKey
+    }))
+
+  assert.equal(wheel(svg), true)
+  assert.equal(wheel(root.querySelector('[data-gc="node-detail"]'), true), true)
+  assert.equal(viewport.getAttribute('transform'), before)
+  assert.equal(wheel(svg, true), false)
+  assert.notEqual(viewport.getAttribute('transform'), before)
 })
 
 test('replay walks only loaded events and states when history is truncated', () => {
@@ -602,7 +695,7 @@ test('metric counters settle on the real value without animation', async () => {
   center.render(payload())
   await new Promise((resolve) => setTimeout(resolve, 520))
   const values = [...root.querySelectorAll('.gc-metric__value')].map((node) => node.textContent)
-  assert.deepEqual(values, ['3', '1', '1', '1', '4', '3', '1', '0'])
+  assert.deepEqual(values, ['1', '1', '1', '3', '3', '1', '4', '0'])
 })
 
 test('the panel wires the center, agents.list and the audit session filter', () => {
@@ -1001,6 +1094,24 @@ test('a refresh keeps the replay event and playing state when it still exists', 
   assert.equal(center.getState().timerActive, true)
   center.destroy()
   assert.equal(center.getState().timerActive, false, 'destroy clears the replay timer')
+})
+
+test('starting replay keeps the inspected session when the foreground changes', () => {
+  const { root, window, center } = setup()
+  const render = (sessionId) => center.render({ ...payload(), focus: { available: true, sessionId } })
+  render('session-s1')
+  click(window, root.querySelector('[data-gc-action="replay-prev"]'))
+  click(window, root.querySelector('[data-gc-action="replay-play"]'))
+  render('session-s2')
+  assert.equal(text(root, '[data-gc="foreground"]'), '前台会话 · Data model')
+  assert.equal(center.getState().selectedId, 's1')
+  assert.equal(center.getState().replayEventId, 'e2')
+  assert.equal(center.getState().playing, true)
+  click(window, root.querySelector('[data-gc-action="follow-foreground"]'))
+  assert.equal(center.getState().selectedId, 's2')
+  assert.equal(center.getState().replayEventId, 'f2')
+  assert.equal(center.getState().playing, false)
+  center.destroy()
 })
 
 test('a live refresh follows the newest event, and a vanished cursor falls back to live', () => {
