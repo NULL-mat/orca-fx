@@ -399,6 +399,26 @@ function text(root, selector) {
   return node ? node.textContent.trim() : null
 }
 
+test('only the graph background captures the pointer for panning', (t) => {
+  const { dom, root, window, center } = setup({ initialGraphView: 'session' })
+  t.after(() => dom.window.close())
+  center.render(payload())
+  const svg = root.querySelector('[data-gc="svg"]')
+  const captures = []
+  svg.setPointerCapture = (id) => captures.push(id)
+  const pointerDown = (target, id) => {
+    const event = new window.MouseEvent('pointerdown', { bubbles: true })
+    Object.defineProperty(event, 'pointerId', { value: id })
+    target.dispatchEvent(event)
+  }
+
+  pointerDown(root.querySelector('[data-gc-action="zoom-in"]'), 1)
+  pointerDown(root.querySelector('[data-gc-action="replay-play"]'), 2)
+  pointerDown(root.querySelector('[data-node-id]'), 3)
+  pointerDown(svg, 4)
+  assert.deepEqual(captures, [4])
+})
+
 test('renders eight global metrics from the model, not from invented values', () => {
   const { root, center } = setup()
   const result = center.render(payload())
@@ -674,6 +694,8 @@ test('a model with no sessions or topology shows honest empty states', () => {
   assert.match(text(root, '[data-gc="topology-empty"]'), /没有真实的拓扑节点/)
   assert.match(text(root, '[data-gc="timeline-track"]'), /没有可回放的已加载事件/)
   assert.equal(root.querySelectorAll('.gc-step').length, 0)
+  assert.equal(root.querySelector('[data-gc-action="replay-play"]').disabled, true)
+  assert.equal(root.querySelector('[data-gc-action="zoom-in"]').disabled, true)
 })
 
 test('reduced motion and the animations switch stop decorative loops', () => {

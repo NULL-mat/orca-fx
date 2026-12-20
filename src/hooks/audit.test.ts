@@ -162,6 +162,20 @@ test('clears both files and forgets queued events', () => {
   }
 })
 
+test('reports a failed deletion and keeps pending audit entries', () => {
+  const { env, log, cleanup } = fixture()
+  try {
+    const path = auditPath(env)
+    mkdirSync(path, { recursive: true })
+    log.append(event({ at: 5 }))
+
+    assert.throws(() => log.clear())
+    assert.equal(log.status().queued, 1)
+  } finally {
+    cleanup()
+  }
+})
+
 test('skips malformed and foreign lines', () => {
   const { root, env, log, cleanup } = fixture()
   try {

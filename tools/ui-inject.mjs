@@ -379,9 +379,6 @@ let lockError = null
 let shutdownRequested = false
 let autoRelaunchRequested = false
 let lastRelaunchProbe = null
-let lastRelaunchLogKey = ''
-let lastRelaunchLogAt = 0
-
 const log = (...args) => console.log('[powertools-ui]', ...args)
 
 function readJson(path, fallback) {
@@ -475,14 +472,9 @@ export function missingPortStatus({
     }
   }
   if (relaunch?.reason === 'not-cold-start' || relaunch?.reason === 'cooldown') {
-    const ageSeconds = Math.round((relaunch?.info?.ageMs ?? 0) / 1000)
-    const why =
-      relaunch.reason === 'cooldown'
-        ? '自动重启冷却中'
-        : `已运行 ${ageSeconds} 秒，超过自动重启窗口`
     return {
       reconnecting: false,
-      message: `Orca 正在运行但没有调试端口（${why}）。请退出 Orca 后使用带 --remote-debugging-port=0 的快捷方式启动。`
+      message: '特效连接未启用。请退出 Orca 后通过已配置的快捷方式重新启动，或使用面板中的启动命令。'
     }
   }
   return {
@@ -860,22 +852,10 @@ function releaseLock() {
 }
 
 async function ensureLock(role, wait) {
-  let warned = false
   for (;;) {
     lockError = null
-    if (tryAcquireLock(role)) {
-      log(`已获取注入器单实例锁（${role}）`)
-      return true
-    }
-    if (lockError) return false
-    if (!wait) {
-      log('另一个注入器实例正在运行，当前实例不重复注入')
-      return false
-    }
-    if (!warned) {
-      log('另一个注入器实例正在运行，等待锁释放…')
-      warned = true
-    }
+    if (tryAcquireLock(role)) return true
+    if (lockError || !wait) return false
     await new Promise((done) => setTimeout(done, 5000))
     if (shutdownRequested) return false
   }
@@ -889,10 +869,7 @@ async function handleWorkerDispose() {
     // A reload can start a newer worker before this one finishes disposing.
     // Only the lock holder may remove the styles, or the old worker would
     // strip the new worker's injection and leave the panel showing offline.
-    if (!heldLock) {
-      log('注入器锁已由新实例接管，跳过移除')
-      return
-    }
+    if (!heldLock) return
     const port = readPort()
     if (port) await removeAll(port)
   } catch (error) {
@@ -2540,8 +2517,7 @@ async function applyToClient(client, config, live = readLive()) {
       returnByValue: true
     })
     return evaluateValue(response) ?? null
-  } catch (error) {
-    log(`功能检测失败：${error instanceof Error ? error.message : String(error)}`)
+  } catch {
     return null
   }
 }
@@ -2630,7 +2606,6 @@ function findMainOrcaPid() {
 }
 
 function killOrca(pid) {
-  log(`正在关闭 Orca（PID ${pid}）…`)
   if (process.platform === 'win32') {
     execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
   } else {
@@ -2641,7 +2616,6 @@ function killOrca(pid) {
 function spawnOrca() {
   const exe = orcaExecutable()
   if (!existsSync(exe)) throw new Error(`找不到 Orca 可执行文件：${exe}`)
-  log(`正在启动 ${exe}（--remote-debugging-port=0）`)
   const child = spawn(exe, ['--remote-debugging-port=0'], {
     detached: true,
     stdio: 'ignore',
@@ -2757,16 +2731,6 @@ function maybeAutoRelaunch() {
     updated: info?.updated === true
   })
   if (!decision.ok) {
-    const key = `${decision.reason}:${info?.pid ?? 'none'}`
-    if (info && (key !== lastRelaunchLogKey || now - lastRelaunchLogAt > 30_000)) {
-      lastRelaunchLogKey = key
-      lastRelaunchLogAt = now
-      log(
-        `未自动重启 Orca：${decision.reason}（已运行 ${Math.round(info.ageMs / 1000)} 秒${
-          info.updated ? '，--updated' : ''
-        }）`
-      )
-    }
     lastRelaunchProbe = { launched: false, reason: decision.reason, info, at: now }
     return lastRelaunchProbe
   }
@@ -2785,11 +2749,6 @@ function maybeAutoRelaunch() {
       ? 'Orca 更新后没有调试端口，正在后台带 --remote-debugging-port=0 重启…'
       : 'Orca 冷启动时没有调试端口，正在后台带 --remote-debugging-port=0 重启…'
   try {
-    log(
-      `Orca ${
-        info.updated ? '更新后' : '冷启动'
-      } ${Math.round(info.ageMs / 1000)} 秒且没有调试端口，正在后台带调试端口重启…`
-    )
     spawnRelaunchHelper()
   } catch (error) {
     autoRelaunchRequested = false
@@ -2950,7 +2909,6 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     lastLiveKey = JSON.stringify(live)
     currentPort = port
     writeConnectedStatus()
-    log(`已连接 ${clients.length} 个渲染目标（端口 ${port}）`)
   }
 
   const ensurePortSafe = async (options) => {
@@ -3048,9 +3006,7 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
         const reconnecting =
           error instanceof InjectorError ? error.reconnecting !== false : false
         const now = Date.now()
-        // Do not rewrite status or spam logs every 3 seconds while Orca runs
-        // without a usable debug port; report the same failure at most every
-        // 30s.
+        // Avoid rewriting the same connection status on every retry.
         if (message !== lastFailureMessage || now - lastFailureAt > 30_000) {
           lastFailureAt = now
           lastFailureMessage = message
@@ -3065,7 +3021,6 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
               selectors: null
             })
           )
-          log(`${reconnecting ? '重新连接中' : '连接失败'}：${message}`)
         }
       }
     })().finally(() => {
@@ -3105,7 +3060,6 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     void enqueueApply(async () => {
       if (stopping) return
       const next = readConfig()
-      log('配置已变化，重新注入')
       if (clients.length === 0) {
         await reconnect()
         return
@@ -3154,11 +3108,6 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       const liveKey = JSON.stringify(live)
       const config = readConfig()
       if (clients.length > 0 && liveKey === lastLiveKey) return
-      log(
-        live.agent
-          ? `活动 Agent 变化，应用身份色：${live.label ?? live.agent}`
-          : '没有活动 Agent，移除身份色'
-      )
       if (clients.length === 0) {
         await reconnect()
         return
@@ -3223,7 +3172,6 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
     // changed while the old page target is still around.
     const port = readPort()
     if (port && port !== currentPort) {
-      log(`检测到新的调试端口 ${port}，重新连接…`)
       lastFailureMessage = ''
       writeStatus(
         statusPayload({
@@ -3267,11 +3215,6 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
               (state.bubbleSkin && state.bubbleSkin !== 'off' && state.bubbleEngine !== true))
           ) {
             await enqueueApply(() => applyToClient(client, readConfig(), readLive()))
-            log(
-              state.style === false
-                ? '检测到注入样式丢失，已重新注入'
-                : '检测到进阶气泡运行时丢失，已重新注入'
-            )
           }
         } catch {
           // A navigation can close the execution context; the next tick
@@ -3308,7 +3251,6 @@ async function watchLoop({ restart, launch, autoRestart, autoRelaunch = false })
       })
     )
     releaseLock()
-    log('注入器已停止')
     process.exit(0)
   }
   process.once('SIGINT', stop)
@@ -3420,7 +3362,6 @@ async function main() {
       completedAt: Date.now(),
       port
     })
-    log(`Orca 已带调试端口重启：${port}`)
     return
   }
   if (args.has('--help') || args.has('-h')) {

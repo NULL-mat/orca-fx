@@ -864,9 +864,7 @@ export function uiStatusBarState(
 ): { tooltip: string; tone: 'success' | 'accent' | 'neutral' } {
   if (status.connected) {
     return {
-      tooltip: zh
-        ? `FX for Orca 界面：已连接 ${status.targets} 个目标`
-        : `FX for Orca UI: connected · ${status.targets} target(s)`,
+      tooltip: zh ? 'FX for Orca 界面：已连接' : 'FX for Orca UI: connected',
       tone: 'success'
     }
   }

@@ -576,12 +576,9 @@
         try {
           engine = createEngine()
           if (!engine) engineFailed = true
-        } catch (error) {
+        } catch {
           engineFailed = true
           engine = null
-          try {
-            console.warn('[orca-fx] V3 material engine unavailable:', error && error.message)
-          } catch (ignored) {}
         }
       }
       if (engine && !engine.lost()) {
@@ -602,12 +599,9 @@
           )
           rendered = true
           item.fallback = false
-        } catch (error) {
+        } catch {
           engineFailed = true
           engine = null
-          try {
-            console.warn('[orca-fx] V3 material render fallback:', error && error.message)
-          } catch (ignored) {}
         }
       }
       if (!rendered) paintFallback(item)

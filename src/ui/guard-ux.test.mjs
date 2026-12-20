@@ -1,11 +1,11 @@
 // Guard UX contract: the Guard tab must explain what the guard protects,
 // summarize activity, describe rules in plain language, surface blocked or
 // failed events, and keep the audit table as the secondary "all events" view.
-// Like the panel-contract tests, these are static checks against the HTML and
-// stylesheet because the panel is one self-contained HTML document.
+// Check the panel's text and layout contracts and exercise its audit controls.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { JSDOM } from 'jsdom'
 
 const html = readFileSync(
   new URL('../../panels/dashboard/index.html', import.meta.url),
@@ -321,7 +321,6 @@ test('audit table keeps filters, search, pagination and the existing RPCs', () =
   assert.match(html, /byId\('auditSearch'\)\.addEventListener\('input'/)
   assert.match(html, /byId\('auditPrevPage'\)\.addEventListener/)
   assert.match(html, /byId\('auditNextPage'\)\.addEventListener/)
-  assert.match(html, /window\.confirm\(t\('guardClearConfirm'\)\)/)
   assert.match(html, /AUDIT_FETCH_LIMIT/)
   assert.match(html, /AUDIT_PAGE_SIZE/)
   // All events is the secondary view: the summary/rules/attention come first.
@@ -331,6 +330,105 @@ test('audit table keeps filters, search, pagination and the existing RPCs', () =
   assert.ok(guard.indexOf('id="guardAttention"') < guard.indexOf('id="phaseTimeline"'))
   assert.ok(guard.indexOf('id="phaseTimeline"') < guard.indexOf('id="auditTable"'))
   assert.match(html, /data-i18n="guardDetails"/)
+})
+
+test('Guard opens the audit table from its shortcuts and confirms clearing inside the panel', async (t) => {
+  const events = Array.from({ length: 101 }, (_, index) => ({
+    at: Date.UTC(2026, 0, 1) + 100 - index,
+    tool: 'Read',
+    agent: 'claude',
+    decision: index === 100 ? 'deny' : 'allow',
+    rule: index === 100 ? 'R1' : undefined
+  }))
+  const calls = []
+  let clearFails = true
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    url: 'http://localhost/panels/dashboard/index.html',
+    beforeParse(window) {
+      window.matchMedia = () => ({ matches: false, addEventListener() {} })
+      window.HTMLCanvasElement.prototype.getContext = () => null
+      window.HTMLElement.prototype.scrollIntoView = function () {
+        this.dataset.scrolled = 'true'
+      }
+      window.HTMLDialogElement.prototype.showModal = function () { this.open = true }
+      window.HTMLDialogElement.prototype.close = function () { this.open = false }
+      window.confirm = () => false
+      for (const file of ['guard-ops.js', 'guard-center.js']) {
+        window.eval(readFileSync(new URL(`../../panels/dashboard/${file}`, import.meta.url), 'utf8'))
+      }
+      window.orca = {
+        locale: 'en',
+        on() {},
+        settings: { async get() { return { language: 'en' } }, onDidChange() {} },
+        plugin: {
+          on() {},
+          async request(name) {
+            calls.push(name)
+            if (name === 'guard.status') return { mode: 'audit' }
+            if (name === 'audit.list') return { available: true, events: events.slice() }
+            if (name === 'audit.clear') {
+              if (clearFails) throw new Error('EPERM: raw filesystem path')
+              events.length = 0
+              return { cleared: true }
+            }
+            return {}
+          }
+        }
+      }
+    }
+  })
+  t.after(() => dom.window.close())
+  const doc = dom.window.document
+  const byId = (id) => doc.getElementById(id)
+  async function waitFor(predicate) {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if (predicate()) return
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    assert.ok(predicate(), 'dashboard did not finish rendering')
+  }
+
+  await waitFor(() => calls.includes('ui.get'))
+  byId('tab-guard').click()
+  await waitFor(() => doc.querySelector('[data-gc-action="locate-audit"]'))
+  const audit = doc.querySelector('.guard-audit-block')
+  byId('auditCollapse').click()
+  assert.equal(audit.classList.contains('is-collapsed'), true)
+  doc.querySelector('[data-gc-action="focus-audit"]').click()
+  assert.equal(audit.classList.contains('is-collapsed'), false)
+  assert.equal(audit.dataset.scrolled, 'true')
+
+  byId('auditCollapse').click()
+  const search = byId('auditSearch')
+  search.value = 'excluded'
+  search.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+  doc.querySelector('[data-gc-action="locate-audit"]').click()
+  assert.equal(audit.classList.contains('is-collapsed'), false)
+  assert.match(byId('auditPageInfo').textContent, /2 \/ 2/)
+  assert.equal(search.value, '')
+  assert.equal(byId('auditTable').querySelector('.is-focused')?.dataset.scrolled, 'true')
+
+  byId('guardClear').click()
+  assert.equal(byId('guardClearDialog')?.open, true)
+  byId('guardClearCancel').click()
+  assert.equal(byId('guardClearDialog').open, false)
+  assert.equal(calls.includes('audit.clear'), false)
+
+  byId('guardClear').click()
+  byId('guardClearConfirm').click()
+  await waitFor(() => !byId('guardClear').disabled)
+  assert.equal(events.length, 101)
+  assert.match(doc.body.textContent, /Could not clear the audit records/)
+  assert.doesNotMatch(doc.body.textContent, /EPERM: raw filesystem path/)
+
+  clearFails = false
+  byId('guardClear').click()
+  byId('guardClearConfirm').click()
+  byId('guardClearConfirm').click()
+  await waitFor(() => byId('auditTable').rows.length === 0)
+  assert.equal(calls.filter((name) => name === 'audit.clear').length, 2)
 })
 
 test('guard i18n keys stay in sync across languages', () => {
@@ -359,7 +457,6 @@ test('new Guard layout classes exist in the single stylesheet', () => {
     'guard-rule-name',
     'guard-rule-desc',
     'guard-rule-meta',
-    'guard-meta-details',
     'guard-attention',
     'attention-item',
     'attention-head',

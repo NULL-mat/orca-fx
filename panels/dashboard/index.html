@@ -513,6 +513,13 @@
           ></section>
         </section>
 
+        <dialog id="guardClearDialog" class="guard-clear-dialog" aria-labelledby="guardClearPrompt">
+          <p id="guardClearPrompt" data-i18n="guardClearConfirm">清空全部审计记录？此操作不可撤销。</p>
+          <div class="guard-actions">
+            <button id="guardClearCancel" type="button" data-i18n="guardClearCancel" autofocus>取消</button>
+            <button id="guardClearConfirm" type="button" class="danger-button" data-i18n="guardClear">清空审计</button>
+          </div>
+        </dialog>
         <div id="guardCenter" class="guard-center" data-guard-center></div>
 
         <section class="block guard-classic-rules">
@@ -523,10 +530,6 @@
             </div>
           </div>
           <div id="guardStatus" class="guard-status"></div>
-          <details class="guard-meta-details">
-            <summary data-i18n="guardMetaSummary">技术细节</summary>
-            <dl id="guardBackendMeta" class="detail-list guard-meta"></dl>
-          </details>
         </section>
 
         <section class="block guard-classic-attention">
@@ -2107,10 +2110,10 @@
               <button id="uiCopy" type="button" data-i18n="copyCommand">复制 Orca 启动命令</button>
             </div>
             <p class="ui-hint" data-i18n="howToHint" data-setting>
-              注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。
+              请使用 Orca 快捷方式启动以应用主界面特效。Windows 上，如果刚启动的 Orca 未启用特效连接，插件可能会自动重启 Orca 一次，当前窗口会关闭。
             </p>
             <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
-            <small class="ui-hint" data-i18n="copyCommandHint">复制 Orca 的调试端口启动命令；不可用时回退为注入器脚本命令</small>
+            <small class="ui-hint" data-i18n="copyCommandHint">可复制下方的启动命令</small>
             <p class="hint" data-i18n="statusBarHint">注入器由插件后台线程自动维护，无需手动启动。</p>
           </section>
         </div>
@@ -2165,51 +2168,9 @@
                   <th scope="row" data-i18n="requiredOrca">所需 Orca</th>
                   <td><span id="aboutRequiredOrca" class="code-inline">—</span></td>
                 </tr>
-                <tr>
-                  <th scope="row" data-i18n="selectorBaseline">选择器基准</th>
-                  <td><span id="aboutSelectorBaseline" class="code-inline">—</span></td>
-                </tr>
-                <tr>
-                  <th scope="row" data-i18n="hostApi">Host API</th>
-                  <td id="aboutHostApi">—</td>
-                </tr>
               </tbody>
             </table>
           </div>
-        </section>
-
-        <section class="block about-panel">
-          <div class="section-head">
-            <h2 data-i18n="diagnostics">诊断</h2>
-          </div>
-          <dl class="detail-list">
-            <div class="detail-row">
-              <dt data-i18n="diagnosticsDb">数据库读取</dt>
-              <dd id="diagnosticsDb">—</dd>
-            </div>
-            <div class="detail-row">
-              <dt data-i18n="diagnosticsSelectors">主选择器命中</dt>
-              <dd id="diagnosticsSelectors">—</dd>
-            </div>
-            <div class="detail-row">
-              <dt data-i18n="diagnosticsMissing">缺失选择器</dt>
-              <dd id="diagnosticsMissing">—</dd>
-            </div>
-            <div class="detail-row">
-              <dt data-i18n="orbDiagnostics">思维球挂载</dt>
-              <dd id="diagnosticsOrb">—</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section class="block about-panel">
-          <div class="section-head">
-            <h2 data-i18n="selectorsTitle">注入选择器</h2>
-          </div>
-          <p class="hint" data-i18n="selectorNote">
-            主界面注入选择器基于 Orca 1.4.310（如 data-native-chat-*、data-worktree-card-surface、data-native-chat-working）。Orca 升级后若界面属性变化，需更新 tools/powertools-ui.css。
-          </p>
-          <code class="ui-code">data-native-chat-* · data-worktree-card-surface · data-native-chat-working</code>
         </section>
 
         <section class="block about-panel">
@@ -2356,8 +2317,7 @@
         version: '0.2.1',
         id: 'local.fx',
         publisher: 'local',
-        requiredOrca: '>=1.4.310',
-        selectorBaseline: 'Orca 1.4.310'
+        requiredOrca: '>=1.4.310'
       })
       const REQUEST_LIMIT = 200
       const PAGE_SIZE = 50
@@ -2453,7 +2413,7 @@
           effectsSummaryLoading: '正在读取特效状态…',
           effectsEnabledSummary: '已启用 {count} 项界面特效',
           effectsStatusIdle: '等待注入器状态',
-          effectsStatusConnected: '已连接 · {targets} 个目标',
+          effectsStatusConnected: '已连接',
           effectsStatusReconnecting: '正在重新连接注入器…',
           effectsStatusDisconnected: '未连接注入器',
           effectsStatusError: '注入异常：{error}',
@@ -2577,6 +2537,7 @@
           bubbleSkinBorder: '皮肤描边',
           bubbleSkinStateOff: '已关闭',
           bubbleSkinStatePreview: '预览中',
+          bubbleSkinPreviewUnavailable: '预览不可用',
           bubbleSkinParamHint: '专属参数',
           composerBeam: '输入框流光',
           composerBeamHint: '按触发方式显示流光',
@@ -2686,7 +2647,6 @@
           orbPause: '暂停',
           orbResume: '继续',
           orbReset: '恢复默认',
-          orbDiagnostics: '思维球挂载',
           orbLive: '运行中',
           orbPausedState: '已暂停',
           beamTrigger: '触发方式',
@@ -3072,14 +3032,14 @@
           remove: '移除界面修改',
           howTo: '后台注入',
           howToHint:
-            '注入由插件后台线程自动完成，无需终端。主界面效果要求 Orca 带 --remote-debugging-port=0 启动：安装脚本会给桌面和开始菜单的 Orca 快捷方式追加该参数。若 Windows 上的 Orca 冷启动 2 分钟内没有调试端口，插件会自动带参数重启一次（当前窗口会关闭）；运行较久的 Orca 不会被自动重启。',
+            '请使用 Orca 快捷方式启动以应用主界面特效。Windows 上，如果刚启动的 Orca 未启用特效连接，插件可能会自动重启 Orca 一次，当前窗口会关闭。',
           statusBarHint: '注入器由插件后台线程自动维护，无需手动启动。',
           statusBarItems: '状态栏项目',
           statusBarItemsHint: '选择状态栏中显示哪些插件项',
           statusBarToken: 'Token 用量',
           statusBarUi: '界面状态',
           copyCommand: '复制 Orca 启动命令',
-          copyCommandHint: '复制 Orca 的调试端口启动命令；不可用时回退为注入器脚本命令',
+          copyCommandHint: '可复制下方的启动命令',
           disconnected: '注入器未连接',
           injectorMissing: '未找到注入器脚本',
           configIo: '配置导入导出',
@@ -3100,16 +3060,6 @@
           publisher: '发布者',
           publisherNote: '由安装来源决定（本地文件夹为 local）',
           requiredOrca: '所需 Orca',
-          selectorBaseline: '选择器基准',
-          hostApi: 'Host API',
-          diagnostics: '诊断',
-          diagnosticsDb: '数据库读取',
-          diagnosticsSelectors: '主选择器命中',
-          diagnosticsMissing: '缺失选择器',
-          none: '无',
-          selectorsTitle: '注入选择器',
-          selectorNote:
-            '主界面注入选择器基于 Orca 1.4.310（如 data-native-chat-*、data-worktree-card-surface、data-native-chat-working）。Orca 升级后若界面属性变化，需更新 tools/powertools-ui.css。',
           dataSource: '数据来源',
           dataSourceNote: '只读读取 Orca 本地会话数据库；不写入 Orca 数据库，也不读取凭据。',
           paletteAurora: '极光',
@@ -3180,7 +3130,9 @@
           guardHint: '只读显示守卫模式与工具审计；拦截只在 Claude Code 上生效。',
           guardClear: '清空审计',
           guardClearConfirm: '清空全部审计记录？此操作不可撤销。',
+          guardClearCancel: '取消',
           guardCleared: '审计已清空',
+          guardClearFailed: '无法清空审计记录。请检查数据目录权限后重试。',
           guardCollapse: '折叠',
           guardExpand: '展开',
           guardSession: '会话',
@@ -3283,13 +3235,7 @@
           guardAttentionDenyExplainNoRule: '守卫在执行前拦截了这次调用。',
           guardAttentionErrorTitle: '处理失败：{tool}',
           guardAttentionErrorExplain: '该事件处理失败，结果未知。',
-          guardPath: '审计文件',
-          guardDropped: '丢弃记录',
           guardDroppedHint: '队列已满，有 {n} 条事件被丢弃，最近记录可能不完整。',
-          guardHooks: '钩子事件',
-          guardHooksErrors: '{n} 个钩子错误',
-          guardDenyAgents: '可拦截 Agent',
-          guardMetaSummary: '技术细节',
           phaseTimeline: '阶段时间线',
           phaseEmpty: '暂无阶段事件',
           phaseUnavailable: '活动时间线不可用。',
@@ -3348,10 +3294,9 @@
           metalResume: '继续',
           metalReset: '恢复默认',
           metalStatusIdle: '等待预览…',
-          metalModeWebgl: 'WebGL2 金属',
-          metalModeFallback: 'SVG 降级',
-          metalModeOff: '未启用',
-          metalNodes: '组件',
+          metalPreviewReady: '预览中',
+          metalPreviewOff: '未启用',
+          metalPreviewUnavailable: '预览不可用',
           metalMaterial: '材质',
           metalMaterialLiquidSilver: '液态银',
           metalMaterialMirrorChrome: '镜面铬',
@@ -3426,7 +3371,7 @@
           effectsSummaryLoading: 'Reading effect state…',
           effectsEnabledSummary: '{count} UI effects enabled',
           effectsStatusIdle: 'Waiting for injector status',
-          effectsStatusConnected: 'Connected · {targets} targets',
+          effectsStatusConnected: 'Connected',
           effectsStatusReconnecting: 'Reconnecting to injector…',
           effectsStatusDisconnected: 'Injector not connected',
           effectsStatusError: 'Injection error: {error}',
@@ -3550,6 +3495,7 @@
           bubbleSkinBorder: 'Skin border',
           bubbleSkinStateOff: 'Off',
           bubbleSkinStatePreview: 'Previewing',
+          bubbleSkinPreviewUnavailable: 'Preview unavailable',
           bubbleSkinParamHint: 'Skin parameters',
           composerBeam: 'Composer beam',
           composerBeamHint: 'Show the beam according to the trigger',
@@ -3659,7 +3605,6 @@
           orbPause: 'Pause',
           orbResume: 'Resume',
           orbReset: 'Reset defaults',
-          orbDiagnostics: 'Thinking orb',
           orbLive: 'live',
           orbPausedState: 'paused',
           beamTrigger: 'Trigger',
@@ -4046,14 +3991,14 @@
           remove: 'Remove UI tweaks',
           howTo: 'Background injection',
           howToHint:
-            'Injection runs in a plugin background thread; no terminal is needed. The main-UI effects need Orca started with --remote-debugging-port=0: the installer adds that flag to the desktop and Start-menu Orca shortcuts. On Windows, if a cold-started Orca (under two minutes) has no debug port, the plugin relaunches it once with the flag — the current window closes. A long-running Orca is never restarted automatically.',
+            'Launch Orca from its shortcut to apply effects to its main interface. On Windows, the plugin may restart a newly opened Orca once to enable effects, closing the current window.',
           statusBarHint: 'The injector is maintained automatically by the plugin worker.',
           statusBarItems: 'Status bar items',
           statusBarItemsHint: 'Choose which plugin items appear in the status bar',
           statusBarToken: 'Token usage',
           statusBarUi: 'UI status',
           copyCommand: 'Copy Orca launch command',
-          copyCommandHint: 'Copies the Orca debug-port launch command; falls back to the injector script command when unavailable',
+          copyCommandHint: 'Copy the launch command below',
           disconnected: 'Injector not connected',
           injectorMissing: 'Injector script not found',
           configIo: 'Config import & export',
@@ -4074,16 +4019,6 @@
           publisher: 'Publisher',
           publisherNote: 'Derived from the install source (local for a local folder)',
           requiredOrca: 'Required Orca',
-          selectorBaseline: 'Selector baseline',
-          hostApi: 'Host API',
-          diagnostics: 'Diagnostics',
-          diagnosticsDb: 'Database read',
-          diagnosticsSelectors: 'Primary selectors matched',
-          diagnosticsMissing: 'Missing selectors',
-          none: 'None',
-          selectorsTitle: 'Injection selectors',
-          selectorNote:
-            'Injection selectors target Orca 1.4.310 (e.g. data-native-chat-*, data-worktree-card-surface, data-native-chat-working). If Orca changes its DOM, update tools/powertools-ui.css.',
           dataSource: 'Data source',
           dataSourceNote:
             "Read-only access to Orca's local session database; no Orca database is written and no credentials are read.",
@@ -4155,7 +4090,9 @@
           guardHint: 'Read-only guard mode and tool audit; blocking applies to Claude Code only.',
           guardClear: 'Clear audit',
           guardClearConfirm: 'Clear every audit record? This cannot be undone.',
+          guardClearCancel: 'Cancel',
           guardCleared: 'Audit cleared',
+          guardClearFailed: 'Could not clear the audit records. Check the data folder permissions and try again.',
           guardCollapse: 'Collapse',
           guardExpand: 'Expand',
           guardSession: 'Session',
@@ -4258,13 +4195,7 @@
           guardAttentionDenyExplainNoRule: 'The guard stopped this call before it ran.',
           guardAttentionErrorTitle: 'Failed: {tool}',
           guardAttentionErrorExplain: 'This event could not be processed; its outcome is unknown.',
-          guardPath: 'Audit file',
-          guardDropped: 'Dropped records',
           guardDroppedHint: 'The queue filled and dropped {n} events, so the newest records may be incomplete.',
-          guardHooks: 'Hook events',
-          guardHooksErrors: '{n} hook errors',
-          guardDenyAgents: 'Can deny',
-          guardMetaSummary: 'Technical details',
           phaseTimeline: 'Phase timeline',
           phaseEmpty: 'No phase events yet',
           phaseUnavailable: 'The activity timeline is unavailable.',
@@ -4323,10 +4254,9 @@
           metalResume: 'Resume',
           metalReset: 'Reset defaults',
           metalStatusIdle: 'Waiting for preview…',
-          metalModeWebgl: 'WebGL2 metal',
-          metalModeFallback: 'SVG fallback',
-          metalModeOff: 'Off',
-          metalNodes: 'components',
+          metalPreviewReady: 'Previewing',
+          metalPreviewOff: 'Off',
+          metalPreviewUnavailable: 'Preview unavailable',
           metalMaterial: 'Material',
           metalMaterialLiquidSilver: 'Liquid silver',
           metalMaterialMirrorChrome: 'Mirror chrome',
@@ -5877,11 +5807,9 @@
           everLoaded: false,
           failures: [],
           status: null,
-          statusError: null,
           phases: null,
           phasesError: null,
           agents: null,
-          agentsError: null,
           focus: null,
           sessionView: null,
           sessionViewSessionId: null,
@@ -7384,67 +7312,6 @@
         }
       }
 
-      function renderDiagnostics(status) {
-        const db = status?.diagnostics?.db
-        const selectors = status?.diagnostics?.selectors
-        byId('diagnosticsDb').textContent = db
-          ? [
-              db.mode,
-              db.mode === 'cache' ? '' : db.cacheHit ? 'cache' : 'no-cache',
-              db.lastQueryMs === null || db.lastQueryMs === undefined
-                ? ''
-                : `${Math.round(db.lastQueryMs)}ms`,
-              `${formatCount(db.turns)} ${t('turns')}`
-            ]
-              .filter(Boolean)
-              .join(' · ')
-          : '—'
-        byId('diagnosticsDb').dataset.state = db ? 'neutral' : 'unknown'
-
-        const flags = selectors
-          ? [
-              selectors.editor,
-              selectors.transcript,
-              selectors.userMessage,
-              selectors.worktreeCard,
-              selectors.working,
-              selectors.statusGlyph,
-              selectors.style
-            ]
-          : []
-        const hits = flags.filter(Boolean).length
-        byId('diagnosticsSelectors').textContent = selectors
-          ? `${hits}/${flags.length}`
-          : '—'
-        byId('diagnosticsSelectors').dataset.state = selectors
-          ? hits === flags.length
-            ? 'good'
-            : 'warn'
-          : 'unknown'
-        const missing = (selectors?.missing ?? []).filter(Boolean)
-        byId('diagnosticsMissing').textContent = selectors
-          ? missing.length
-            ? missing.join(', ')
-            : t('none')
-          : '—'
-        byId('diagnosticsMissing').dataset.state = selectors
-          ? missing.length
-            ? 'bad'
-            : 'good'
-          : 'unknown'
-
-        const orb = selectors?.orb
-        byId('diagnosticsOrb').textContent = orb
-          ? `${orb.style} · ${orb.size}px · ${orb.particles}p · ${
-              orb.paused ? t('orbPausedState') : t('orbLive')
-            }`
-          : selectors?.orbHost
-            ? t('orbLive')
-            : '—'
-        byId('diagnosticsOrb').dataset.state =
-          orb || selectors?.orbHost ? 'good' : 'unknown'
-      }
-
       function updateRangeProgress(range) {
         const minValue = Number(range.min)
         const maxValue = Number(range.max)
@@ -8009,11 +7876,8 @@
         }
         instance.apply(orbEngineConfig(config))
         instance.setPaused(state.orbPreview.paused)
-        const info = instance.diagnostics()
         if (stateNode) {
-          stateNode.textContent = `${info.style} · ${info.size}px · ${info.particles}p · ${
-            state.orbPreview.paused ? t('orbPausedState') : t('orbLive')
-          }`
+          stateNode.textContent = t(state.orbPreview.paused ? 'orbPausedState' : 'orbLive')
         }
       }
 
@@ -8214,12 +8078,13 @@
         if (!definition || !engine) {
           state.bubbleSkinPreview?.destroy?.()
           state.bubbleSkinPreview = null
+          if (definition && stateNode) stateNode.textContent = t('bubbleSkinPreviewUnavailable')
           return
         }
         try {
           state.bubbleSkinPreview = engine.mount(preview, bubbleSkinEngineConfig(config))
-        } catch (error) {
-          console.warn('[bubble-skin-preview]', error)
+        } catch {
+          if (stateNode) stateNode.textContent = t('bubbleSkinPreviewUnavailable')
         }
         const pause = byId('bubbleSkinPause')
         if (pause) {
@@ -8557,23 +8422,16 @@
         root.style.setProperty('--ptv-app-bg-image', `url(${JSON.stringify(image)})`)
         root.style.setProperty('--ptv-app-bg-veil', `${veil}%`)
       }
-      function metalModeLabel(mode) {
-        return t(
-          mode === 'webgl2'
-            ? 'metalModeWebgl'
-            : mode === 'fallback'
-              ? 'metalModeFallback'
-              : 'metalModeOff'
-        )
-      }
-
-      function renderMetalStatus(diagnostic) {
+      function renderMetalStatus(previewState) {
         const status = byId('metalStatus')
         if (!status) return
-        const enabled = state.ui?.config.metal?.enabled !== false
-        const mode = enabled ? (diagnostic?.mode ?? 'off') : 'off'
-        const nodes = enabled ? Number(diagnostic?.nodes) || 0 : 0
-        status.textContent = `${metalModeLabel(mode)} · ${nodes} ${t('metalNodes')}`
+        if (state.ui?.config.metal?.enabled === false) {
+          status.textContent = t('metalPreviewOff')
+          return
+        }
+        status.textContent = t(
+          previewState?.mode === 'off' ? 'metalPreviewUnavailable' : 'metalPreviewReady'
+        )
       }
 
       /**
@@ -8886,10 +8744,7 @@
         if (!uiStatus) return { text: t('effectsStatusIdle'), tone: 'idle' }
         if (uiStatus.connected) {
           return {
-            text: t('effectsStatusConnected').replace(
-              '{targets}',
-              String(uiStatus.targets ?? 0)
-            ),
+            text: t('effectsStatusConnected'),
             tone: 'on'
           }
         }
@@ -9093,7 +8948,6 @@
         const { config, status, injectorPath, launchCommand } = state.ui
 
         applyPanelBackground(config)
-        renderDiagnostics(status)
 
         const ids = {
           compact: 'uiCompact',
@@ -9369,7 +9223,6 @@
         byId('aboutPluginId').textContent = PLUGIN_META.id
         byId('aboutPublisher').textContent = PLUGIN_META.publisher
         byId('aboutRequiredOrca').textContent = PLUGIN_META.requiredOrca
-        byId('aboutSelectorBaseline').textContent = PLUGIN_META.selectorBaseline
 
         renderEffectsHub(config, status)
       }
@@ -9386,7 +9239,6 @@
         if (!status) return
         if (state.ui) state.ui.status = status
         else state.pendingUiStatus = status
-        renderDiagnostics(status)
         renderInjectionEditor(status)
         if (state.ui) renderEffectsHub(state.ui.config, status)
       }
@@ -10956,46 +10808,6 @@
           host.append(card)
         }
         if (!rules.length) host.append(guardEmpty(t('guardNoRules')))
-        renderGuardBackendMeta()
-      }
-
-      function renderGuardBackendMeta() {
-        const list = byId('guardBackendMeta')
-        if (!list) return
-        list.replaceChildren()
-        const status = state.guard.status ?? {}
-        const mode = resolvedGuardMode()
-        const auditPath = status.auditPath ?? status.path ?? status.audit?.path
-        if (typeof auditPath === 'string' && auditPath) {
-          appendDetailRow(list, t('guardPath'), auditPath, auditPath)
-        }
-        const dropped = status.dropped ?? status.audit?.dropped
-        if (Number.isFinite(dropped)) {
-          appendDetailRow(list, t('guardDropped'), formatCount(dropped))
-        }
-        const hooks = Array.isArray(status.hooks) ? status.hooks : []
-        if (hooks.length) {
-          const hookText = hooks
-            .map((hook) => `${hook.event} ${formatCount(hook.handled)}`)
-            .join(' · ')
-          const errors = hooks.reduce((sum, hook) => sum + (Number(hook.errors) || 0), 0)
-          appendDetailRow(
-            list,
-            t('guardHooks'),
-            hookText,
-            errors > 0 ? t('guardHooksErrors').replace('{n}', formatCount(errors)) : hookText
-          )
-        }
-        const denyAgents = status.coverage?.denyAgents
-        if (Array.isArray(denyAgents) && denyAgents.length) {
-          appendDetailRow(list, t('guardDenyAgents'), denyAgents.join(', '))
-        } else if (mode) {
-          // Before the hooks backend lands, state the coverage we can rely on.
-          appendDetailRow(list, t('guardDenyAgents'), 'claude', 'claude')
-        }
-        if (!list.childElementCount) {
-          appendDetailRow(list, t('guardMetaSummary'), t('noData'))
-        }
       }
 
       function phaseExplain(event) {
@@ -11045,7 +10857,7 @@
           if (summary) summary.textContent = ''
           wrap.append(
             guardEmpty(
-              `${t('phaseUnavailable')} ${t('phaseUnavailableHint')} (${state.guard.phasesError})`
+              `${t('phaseUnavailable')} ${t('phaseUnavailableHint')}`
             )
           )
           return
@@ -11499,7 +11311,7 @@
         }
         if (state.guard.audit.error) {
           setEmpty(
-            `${t('guardUnavailable')} ${t('guardUnavailableNext')} (${state.guard.audit.error})`
+            `${t('guardUnavailable')} ${t('guardUnavailableNext')}`
           )
           return
         }
@@ -11511,7 +11323,7 @@
             reason !== null && !['audit-not-found', 'audit-empty'].includes(reason)
           setEmpty(
             unavailable
-              ? `${t('auditUnavailable')}: ${reason}. ${t('guardUnavailableNext')}`
+              ? `${t('auditUnavailable')} ${t('guardUnavailableNext')}`
               : auditEmptyMessage(false)
           )
           return
@@ -11549,9 +11361,7 @@
         }
         if (state.guard.audit.writeError) {
           notices.push(
-            `${t('auditWriteFailed')}: ${state.guard.audit.writeError}. ${t(
-              'auditWriteFailedHint'
-            )}`
+            `${t('auditWriteFailed')} ${t('auditWriteFailedHint')}`
           )
         }
         if (notice) {
@@ -11636,10 +11446,8 @@
         if (typeof call !== 'function') return
         try {
           state.guard.agents = normalizeAgentList(await call('agents.list', {}))
-          state.guard.agentsError = null
-        } catch (error) {
+        } catch {
           state.guard.agents = null
-          state.guard.agentsError = guardError(error)
         }
       }
 
@@ -11666,13 +11474,18 @@
           if (seq !== state.guard.sessionViewSeq) return
           state.guard.sessionView = view && typeof view === 'object' ? view : null
           state.guard.sessionViewLoading = false
-        } catch (error) {
+        } catch {
           if (seq !== state.guard.sessionViewSeq) return
           state.guard.sessionView = null
           state.guard.sessionViewLoading = false
-          state.guard.sessionViewError = guardError(error)
+          state.guard.sessionViewError = true
         }
         if (state.tab === 'guard') renderGuard()
+      }
+
+      function focusAudit(target = byId('view-guard')?.querySelector('.guard-audit-block')) {
+        setAuditCollapsed(false)
+        target?.scrollIntoView?.({ block: target.matches('tr') ? 'center' : 'start', behavior: 'smooth' })
       }
 
       function locateAudit(ref) {
@@ -11687,7 +11500,7 @@
         let row = key ? findRow() : null
         if (!row) {
           const index = state.guard.audit.events.findIndex((event) => {
-            if (key && auditKey(event) === key) return true
+            if (key) return auditKey(event) === key
             return (
               ref.at != null &&
               Number(event.at) === Number(ref.at) &&
@@ -11704,18 +11517,14 @@
             }
             state.guard.page = Math.floor(index / AUDIT_PAGE_SIZE) + 1
             renderAudit()
-            row = findRow()
-            if (!row) {
-              row =
-                [...table.querySelectorAll('tr.audit-row')][index % AUDIT_PAGE_SIZE] ?? null
-            }
+            row = key ? findRow() : table.rows[index % AUDIT_PAGE_SIZE]
           }
         }
         if (!row) return
+        clearTimeout(auditSearchTimer)
+        byId('auditSearch').value = state.guard.filters.search
         row.classList.add('is-focused')
-        if (typeof row.scrollIntoView === 'function') {
-          row.scrollIntoView({ block: 'center', behavior: 'smooth' })
-        }
+        focusAudit(row)
         setTimeout(() => row.classList.remove('is-focused'), 1800)
       }
 
@@ -11761,19 +11570,8 @@
             renderAudit()
           },
           onLoadSessionView: (session) => loadGuardSessionView(session),
-          onFocusAudit: () => {
-            const block = byId('view-guard')?.querySelector('.guard-audit-block')
-            if (block && typeof block.scrollIntoView === 'function') {
-              block.scrollIntoView({ block: 'start', behavior: 'smooth' })
-            }
-          },
+          onFocusAudit: () => focusAudit(),
           onLocateAudit: (ref) => locateAudit(ref),
-          onSelectSession: (session) => {
-            if (!session || session.id == null || session.id === '') return
-            state.guard.filters.session = String(session.id)
-            state.guard.page = 1
-            renderAudit()
-          },
           onOpenRequests: (session) => openRequestsForSession(session),
           onStateChange: (result) => {
             const view = byId('view-guard')
@@ -11839,13 +11637,13 @@
         const payload = state.guard.journal
         if (state.guard.journalError) {
           node.dataset.state = 'unavailable'
-          node.textContent = `${t('journalUnavailable')}: ${state.guard.journalError}`
+          node.textContent = t('journalUnavailable')
           return
         }
         if (!payload || payload.available === false) {
           node.dataset.state = 'unavailable'
           node.textContent = payload?.reason
-            ? `${t('journalUnavailable')}: ${payload.reason}`
+            ? t('journalUnavailable')
             : t('journalOff')
           return
         }
@@ -11864,9 +11662,6 @@
         }
         node.dataset.state = 'on'
         node.textContent = parts.join(' · ')
-        node.title = Array.isArray(payload.coverage?.notes)
-          ? payload.coverage.notes.join(' ')
-          : ''
       }
 
       /**
@@ -11942,10 +11737,10 @@
           if (token !== guardJournalLoad) return
           state.guard.journal = payload && typeof payload === 'object' ? payload : null
           state.guard.journalError = null
-        } catch (error) {
+        } catch {
           if (token !== guardJournalLoad) return
           state.guard.journal = null
-          state.guard.journalError = guardError(error)
+          state.guard.journalError = true
         } finally {
           if (token === guardJournalLoad) {
             state.guard.journalLoading = false
@@ -11974,7 +11769,6 @@
         if (stateNode) {
           stateNode.hidden = !notes.length
           stateNode.textContent = notes.join(' ')
-          stateNode.title = failures.length ? failures.join(', ') : ''
           stateNode.classList.toggle(
             'is-error',
             !guardInitialLoading() && failures.length >= 3
@@ -11992,10 +11786,6 @@
         renderAuditDetail()
         renderAudit()
         setAuditCollapsed(state.guard.auditCollapsed)
-      }
-
-      function guardError(error) {
-        return error?.message ?? String(error)
       }
 
       async function loadGuard(manual = false) {
@@ -12017,11 +11807,9 @@
         try {
           const status = await frame.plugin.request('guard.status', {})
           state.guard.status = status && typeof status === 'object' ? status : null
-          state.guard.statusError = null
           state.guard.journalEnabled = status?.settings?.journalLedger === true
-        } catch (error) {
+        } catch {
           state.guard.status = null
-          state.guard.statusError = guardError(error)
           state.guard.journalEnabled = false
           failures.push('guard.status')
         }
@@ -12033,9 +11821,9 @@
           const phases = await frame.plugin.request('phases.snapshot', {})
           state.guard.phases = phases && typeof phases === 'object' ? phases : null
           state.guard.phasesError = null
-        } catch (error) {
+        } catch {
           state.guard.phases = null
-          state.guard.phasesError = guardError(error)
+          state.guard.phasesError = true
           failures.push('phases.snapshot')
         }
 
@@ -12044,13 +11832,13 @@
             limit: AUDIT_FETCH_LIMIT
           })
           applyAuditPayload(payload)
-        } catch (error) {
+        } catch {
           state.guard.audit = {
             events: [],
             available: false,
             total: 0,
             reason: null,
-            error: guardError(error),
+            error: true,
             warnings: []
           }
           failures.push('audit.list')
@@ -12094,14 +11882,22 @@
       }
 
       async function clearAudit() {
-        if (!window.confirm(t('guardClearConfirm'))) return
+        const dialog = byId('guardClearDialog')
+        if (!dialog.open) return
+        const trigger = byId('guardClear')
+        dialog.close()
+        trigger.disabled = true
         try {
           await frame.plugin.request('audit.clear', {})
+          closeAuditDetail()
           notify(t('guardCleared'))
           state.guard.page = 1
           await loadGuard(true)
-        } catch (error) {
-          notify(`${t('readFailed')}: ${guardError(error)}`)
+        } catch {
+          notify(t('guardClearFailed'))
+          void loadGuard()
+        } finally {
+          trigger.disabled = false
         }
       }
 
@@ -12241,7 +12037,9 @@
         })
 
         byId('guardRefresh').addEventListener('click', () => void loadGuard(true))
-        byId('guardClear').addEventListener('click', () => void clearAudit())
+        byId('guardClear').addEventListener('click', () => byId('guardClearDialog').showModal())
+        byId('guardClearCancel').addEventListener('click', () => byId('guardClearDialog').close())
+        byId('guardClearConfirm').addEventListener('click', () => void clearAudit())
         byId('guardDetailClose').addEventListener('click', closeAuditDetail)
         byId('auditDecision').addEventListener('change', () => {
           state.guard.filters.decision = byId('auditDecision').value
@@ -13225,9 +13023,6 @@
         prepareEffectDetails()
         bindEvents()
         restartTimer()
-        const api = frame.api
-        byId('aboutHostApi').textContent =
-          api && Number.isFinite(api.major) ? `${api.major}.${api.minor}` : '—'
         await Promise.all([load(), loadUi()])
         switchTab(state.tab)
         observeChartWidth()

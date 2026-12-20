@@ -221,12 +221,13 @@ test('key layout classes exist in both the panel and the stylesheet', () => {
     'skin-gallery',
     'drawer',
     'drawer-backdrop',
-    'notice',
-    'detail-row'
+    'notice'
   ]) {
     assert.match(html, new RegExp(`class="[^"]*\\b${name}\\b`), `HTML uses .${name}`)
     assert.match(css, new RegExp(`\\.${name}\\b`), `CSS defines .${name}`)
   }
+  assert.match(html, /element\('div', 'detail-row'\)/)
+  assert.match(css, /\.detail-row\b/)
   assert.match(css, /\.bar-hit\s*\{/)
 })
 
@@ -1404,7 +1405,7 @@ test('guard filter, clear and pagination paths exist', () => {
   assert.match(html, /byId\('auditSearch'\)\.addEventListener\('input'/)
   assert.match(html, /byId\('auditPrevPage'\)\.addEventListener/)
   assert.match(html, /byId\('auditNextPage'\)\.addEventListener/)
-  assert.match(html, /window\.confirm\(t\('guardClearConfirm'\)\)/)
+  assert.match(html, /<dialog id="guardClearDialog"/)
   assert.match(html, /AUDIT_FETCH_LIMIT/)
   assert.match(html, /AUDIT_PAGE_SIZE/)
 })
@@ -1570,7 +1571,7 @@ test('daily chart refresh updates bars in place instead of replaying the grow', 
   // The periodic refresh path calls load() without touching the filter
   // context, so its ticks keep the same key and never replay the entrance.
   const timerStart = html.indexOf('function restartTimer()')
-  const timerEnd = html.indexOf('function renderDiagnostics', timerStart)
+  const timerEnd = html.indexOf('async function copyText', timerStart)
   assert.ok(timerStart > 0 && timerEnd > timerStart, 'restartTimer source is present')
   const timerSource = html.slice(timerStart, timerEnd)
   assert.ok(timerSource.includes('void load()'), 'timer refreshes through load()')

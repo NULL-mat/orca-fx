@@ -264,7 +264,9 @@ test('stale lock and status files are replaced on startup after an update kill',
   )
   assert.equal(status.reconnecting, false)
   assert.equal(status.error, null)
-  assert.match(handle.output(), /已获取注入器单实例锁/)
+  const lock = JSON.parse(readFileSync(join(root, 'orca-fx', 'ui-inject.lock'), 'utf8'))
+  assert.equal(lock.pid, handle.child.pid)
+  assert.notEqual(lock.token, 'dead-owner')
   assert.equal(server.state.applies.length, 1)
   assert.match(server.state.applies[0], /injector-recovery-test/)
   // User config is never rewritten by the injector.
@@ -316,13 +318,15 @@ test('port rotation and a closed CDP client reconnect without duplicate injectio
     () => readStatus(root)?.connected === true && serverOne.state.applies.length === 1,
     'initial injection'
   )
-  // A second injector must wait for the single-instance lock, not attach and
-  // inject a second time.
+  // A second standalone injector must exit when the first one owns the lock.
   second = spawnInjector(root, ['--watch'])
   await waitFor(
-    () => second.output().includes('另一个注入器实例正在运行'),
-    'second injector to wait on the lock'
+    () => second.child.exitCode !== null,
+    'second injector to exit after lock contention'
   )
+  assert.equal(second.child.exitCode, 1, second.output())
+  const lock = JSON.parse(readFileSync(join(root, 'orca-fx', 'ui-inject.lock'), 'utf8'))
+  assert.equal(lock.pid, handle.child.pid)
   assert.equal(serverOne.state.connections, 1)
   assert.equal(
     serverOne.state.applies.length,

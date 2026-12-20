@@ -196,29 +196,21 @@ test('About reads as a product header plus grouped, scannable panels', () => {
   assert.match(about, /data-i18n="aboutCompatibility"/)
   assert.equal(
     (about.match(/class="block about-panel"/g) ?? []).length,
-    5,
-    'identity, compatibility, diagnostics, selectors and data source'
+    3,
+    'identity, compatibility and data source'
   )
   for (const id of [
     'aboutVersion',
     'aboutPluginId',
     'aboutPublisher',
-    'aboutRequiredOrca',
-    'aboutSelectorBaseline',
-    'aboutHostApi',
-    'diagnosticsDb',
-    'diagnosticsSelectors',
-    'diagnosticsMissing',
-    'diagnosticsOrb'
+    'aboutRequiredOrca'
   ]) {
     assert.equal(html.split(`id="${id}"`).length - 1, 1, `one #${id}`)
   }
   assert.match(restyle, /\.about-hero\s*\{[^}]*var\(--ptv-gradient-hero\)/)
   assert.match(restyle, /\.about-mark\s*\{[^}]*linear-gradient/)
-  assert.match(restyle, /\.about-panel \.detail-row dd\[data-state="good"\]/)
-  assert.match(restyle, /\.about-panel \.detail-row dd\[data-state="bad"\]/)
-  assert.match(html, /dataset\.state = db \? 'neutral' : 'unknown'/)
-  assert.match(html, /dataset\.state = selectors/)
+  assert.match(about, /data-i18n="dataSource"/)
+  assert.doesNotMatch(about, /diagnostics|selectorsTitle|selectorBaseline|aboutHostApi/)
 })
 
 test('microinteractions stay short and reduced motion is honoured', () => {

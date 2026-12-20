@@ -772,8 +772,7 @@ test('the panel ships the preview, capsule controls and the shared engine', () =
     'uiOrbSpeed',
     'uiOrbSpeedValue',
     'uiOrbGlow',
-    'uiOrbGlowValue',
-    'diagnosticsOrb'
+    'uiOrbGlowValue'
   ]) {
     assert.equal(HTML.split(`id="${id}"`).length - 1, 1, `exactly one #${id}`)
   }

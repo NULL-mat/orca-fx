@@ -94,7 +94,7 @@
       coverageManual: '手动输入不触发',
       coverageApprovals: '不操作原生审批按钮',
       coverageExact: '会话与事件精确关联',
-      coverageLinkFallback: '会话按终端哈希 / Agent+工作区关联',
+      coverageLinkFallback: '部分事件按终端或 Agent 与工作区关联',
       coverageFilePaths: '文件路径仅保留脱敏名',
       coverageSubAgents: '未识别子 Agent',
       coverageJournal: 'Journal 事件按真实会话 ID 归属',
@@ -134,7 +134,7 @@
       requestState: '请求状态',
       exactEventsCount: '{n} 条已关联事件',
       requestViewLoading: '正在加载该会话的请求记录…',
-      requestViewUnavailable: '请求记录暂不可用：{reason}',
+      requestViewUnavailable: '请求记录暂不可用。',
       requestViewEmpty: '该会话暂无请求记录',
       requestViewLoad: '加载该会话请求记录',
       requestViewRetry: '重试',
@@ -156,8 +156,7 @@
       replayPosition: '{index} / {total}',
       dataUnavailable: '数据层不可用',
       dataUnavailableHint:
-        'guard-ops.js 尚未加载；下方保留原有守卫与审计内容，未生成任何虚构的机器人、拓扑或指标。',
-      dataFailed: '数据层构建失败',
+        '可在下方查看守卫状态和审计记录。',
       dataLoading: '正在连接 Guard 数据层…',
       noSessions: '没有可见的 Agent 会话。',
       noTopology: '该会话没有真实的拓扑节点。',
@@ -241,7 +240,7 @@
       coverageManual: 'Manual input does not trigger',
       coverageApprovals: 'Native approval buttons are untouched',
       coverageExact: 'Sessions link to events exactly',
-      coverageLinkFallback: 'Sessions link by terminal hash / agent + workspace',
+      coverageLinkFallback: 'Some events are linked by terminal or by agent and workspace',
       coverageFilePaths: 'File paths keep redacted basenames only',
       coverageSubAgents: 'Subagents are not identified',
       coverageJournal: 'Journal events map to the real session id',
@@ -281,7 +280,7 @@
       requestState: 'Request state',
       exactEventsCount: '{n} linked events',
       requestViewLoading: 'Loading this session’s request records…',
-      requestViewUnavailable: 'Request records are unavailable: {reason}',
+      requestViewUnavailable: 'Request records are unavailable.',
       requestViewEmpty: 'This session has no request records',
       requestViewLoad: 'Load this session’s request records',
       requestViewRetry: 'Retry',
@@ -303,8 +302,7 @@
       replayPosition: '{index} / {total}',
       dataUnavailable: 'Data layer unavailable',
       dataUnavailableHint:
-        'guard-ops.js has not loaded; the classic Guard and audit content stays below and no robots, topology or metrics were invented.',
-      dataFailed: 'The data layer failed to build a model',
+        'Guard status and audit records are available below.',
       dataLoading: 'Connecting to the Guard data layer…',
       noSessions: 'No visible agent sessions.',
       noTopology: 'This session has no real topology nodes.',
@@ -818,15 +816,14 @@
           ? payload.guard.coverage
           : null
     if (coverage) {
-      const note = Array.isArray(coverage.notes) && coverage.notes.length ? coverage.notes[0] : null
-      if (coverage.sessionMapping === false) return { kind: 'none', exact: false, note }
-      if (coverage.sessionMapping === true) return { kind: 'exact', exact: true, note }
-      if (coverage.exactSessionLink === true) return { kind: 'exact', exact: true, note }
+      if (coverage.sessionMapping === false) return { kind: 'none', exact: false }
+      if (coverage.sessionMapping === true) return { kind: 'exact', exact: true }
+      if (coverage.exactSessionLink === true) return { kind: 'exact', exact: true }
       if (coverage.exactSessionLink === false) {
         const anyMapped = sessions.some(
           (session) => session.mapping && session.mapping !== 'unmapped'
         )
-        return { kind: anyMapped ? 'agent-ws' : 'none', exact: false, note }
+        return { kind: anyMapped ? 'agent-ws' : 'none', exact: false }
       }
     }
     if (sessions.length && sessions.every((session) => session.terminal || session.title)) {
@@ -1512,7 +1509,6 @@
       model: null,
       opsPending: false,
       opsFailed: false,
-      opsError: null,
       sessions: [],
       metrics: {},
       selectedId: null,
@@ -2162,15 +2158,11 @@
       if (journal.available === true) {
         source.dataset.state = 'on'
         source.textContent = msg('sourceJournal') + ' · ' + msg('sourceExact')
-        source.title =
-          msg('coverageJournal') +
-          (journal.joinedAudit
-            ? ' · ' + String(journal.joinedAudit) + ' audit → callIdHash'
-            : '')
+        source.title = msg('coverageJournal')
       } else {
         source.dataset.state = 'off'
         source.textContent = msg('sourceJournal') + ' · ' + msg('sourceUnavailable')
-        source.title = journal.reason ? String(journal.reason) : msg('coverageJournalOff')
+        source.title = msg('coverageJournalOff')
       }
     }
 
@@ -2326,14 +2318,14 @@
             doc,
             'span',
             'gc-source-note',
-            msg('requestViewUnavailable', { reason: payload.sessionViewError })
+            msg('requestViewUnavailable')
           )
         )
       } else if (session.requestUnavailable) {
         const reason =
           session.requestUnavailable === 'disabled'
             ? msg('journalOffHint')
-            : msg('requestViewUnavailable', { reason: session.requestUnavailable })
+            : msg('requestViewUnavailable')
         parts.push(element(doc, 'span', 'gc-source-note', reason))
       } else if (session.requestEmpty) {
         parts.push(element(doc, 'span', 'gc-source-note', msg('requestViewEmpty')))
@@ -2434,7 +2426,6 @@
         const requests = element(doc, 'button', 'gc-link', msg('viewRequests'))
         requests.type = 'button'
         requests.dataset.gcAction = 'open-requests'
-        requests.title = msg('viewRequests') + ' · ' + session.realSessionId
         host.append(requests)
       }
       if (typeof config.onSelectSession === 'function') {
@@ -2584,7 +2575,6 @@
                 requests.type = 'button'
                 requests.dataset.gcAction = 'open-requests'
                 requests.dataset.sessionId = linked.id
-                requests.title = msg('viewRequests') + ' · ' + linked.realSessionId
                 row.append(requests)
               }
             }
@@ -2727,6 +2717,9 @@
       canvas.dataset.graphView = state.graphView
       for (const button of root.querySelectorAll('[data-gc-action^="graph-"]')) {
         button.setAttribute('aria-pressed', String(button.dataset.gcAction === 'graph-' + state.graphView))
+      }
+      for (const button of canvas.querySelectorAll('.gc-canvas__tools button')) {
+        button.disabled = !topology.nodes.length
       }
       if (!topology.nodes.length) {
         svg.setAttribute('viewBox', '0 0 640 360')
@@ -2962,9 +2955,13 @@
       const events = state.timeline.events
       host.replaceChildren()
       const index = state.replayIndex == null ? events.length - 1 : state.replayIndex
+      for (const control of root.querySelectorAll('[data-gc-action^="replay-"], [data-gc="speed"]')) {
+        control.disabled = !events.length
+      }
       if (!events.length) {
         host.append(element(doc, 'p', 'gc-empty', msg('timelineEmpty')))
         if (note) note.textContent = ''
+        setText('replay-pos', '')
         if (scrub) {
           scrub.max = '0'
           scrub.value = '0'
@@ -3317,7 +3314,7 @@
       config.onAuditAttribution(links ? { events: events, links: links } : null)
     }
 
-    function setUnavailable(kind, detail) {
+    function setUnavailable(kind) {
       const box = ref('unavailable')
       const main = ref('main')
       const metrics = ref('metrics')
@@ -3327,11 +3324,11 @@
         box.hidden = false
         setText(
           'unavailable-title',
-          kind === 'failed' ? msg('dataFailed') : msg(kind === 'loading' ? 'dataLoading' : 'dataUnavailable')
+          msg(kind === 'loading' ? 'dataLoading' : 'dataUnavailable')
         )
         setText(
           'unavailable-hint',
-          kind === 'loading' ? '' : detail || msg('dataUnavailableHint')
+          kind === 'loading' ? '' : msg('dataUnavailableHint')
         )
       }
       for (const node of [main, metrics, safety, timeline]) {
@@ -3365,10 +3362,9 @@
             render(state.payload)
           }
         })
-        .catch((error) => {
+        .catch(() => {
           state.opsPending = false
           state.opsFailed = true
-          state.opsError = error && error.message ? error.message : String(error)
           render(state.payload)
         })
     }
@@ -3398,11 +3394,10 @@
           journal: state.payload.journal || null,
           now: now()
         })
-      } catch (error) {
-        state.opsError = error && error.message ? error.message : String(error)
+      } catch {
         state.sessions = []
         state.sessionsSignature = ''
-        return setUnavailable('failed', state.opsError)
+        return setUnavailable('failed')
       }
       if (!model || typeof model !== 'object') {
         state.sessions = []
@@ -3427,7 +3422,6 @@
       const mappingNode = ref('mapping')
       if (mappingNode) {
         mappingNode.dataset.kind = mapping.kind
-        mappingNode.title = mapping.note || mappingText(lang(), mapping)
       }
       renderSourceBadge(model)
 
@@ -3508,13 +3502,16 @@
         return
       }
       if (name === 'select-session') {
+        setGraphView('session')
         selectSession(target.dataset.sessionId, true)
+        ref('canvas')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
         return
       }
       if (name === 'filter-session') {
         const session = selectedSession()
         if (session && typeof config.onSelectSession === 'function') {
           config.onSelectSession(publicSession(session))
+          if (typeof config.onFocusAudit === 'function') config.onFocusAudit()
         }
         return
       }
@@ -3754,17 +3751,17 @@
 
     function onPointerDown(event) {
       if (event.button != null && event.button !== 0) return
+      const svg = ref('svg')
       const target = event.target
-      if (target && target.closest && target.closest('[data-node-id]')) return
-      if (!state.topology.nodes.length) return
+      if (!svg || !svg.contains(target) || target.closest('[data-node-id]')) return
+      if (!ref('nodes')?.childElementCount) return
       state.drag = {
         x: event.clientX,
         y: event.clientY,
         tx: state.view.tx,
         ty: state.view.ty
       }
-      const svg = ref('svg')
-      if (svg && svg.setPointerCapture && event.pointerId != null) {
+      if (svg.setPointerCapture && event.pointerId != null) {
         try {
           svg.setPointerCapture(event.pointerId)
         } catch (error) {

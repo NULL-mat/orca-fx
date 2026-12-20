@@ -54,8 +54,8 @@ export function buildBeamCanvasSource() {
     try {
       ${engine}
       window.OrcaBeamFX.build = ENGINE_BUILD
-    } catch (error) {
-      try { console.warn('[powertools-beam-engine]', error) } catch {}
+    } catch {
+      // The engine availability check below handles setup failure.
     }
   }
   const engine = window.OrcaBeamFX

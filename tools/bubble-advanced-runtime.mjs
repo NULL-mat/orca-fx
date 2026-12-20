@@ -152,8 +152,7 @@ export function buildBubbleAdvancedSource(config = {}) {
     window.__ptBubbleAdvanced = engine.mountAll(settings);
     window.__ptBubbleAdvancedConfig = settings;
     return true;
-  } catch (error) {
-    try { console.warn('[orca-bubble-skin]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

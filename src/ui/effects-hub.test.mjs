@@ -236,7 +236,7 @@ test('the effects hub follows config and injector status without a reload', asyn
   assert.equal(doc.getElementById('tab-overview').getAttribute('aria-selected'), 'false')
 
   // Hero card: injector state and the enabled count come from the same state.
-  assert.equal(doc.getElementById('effectsStatus').textContent, '已连接 · 2 个目标')
+  assert.equal(doc.getElementById('effectsStatus').textContent, '已连接')
   assert.equal(doc.getElementById('effectsStatusDot').dataset.tone, 'on')
   assert.equal(doc.querySelector('[data-effect-toggle="composerBeam"]').checked, true)
   assert.equal(doc.querySelector('[data-effect-toggle="composerSkin"]').checked, false)

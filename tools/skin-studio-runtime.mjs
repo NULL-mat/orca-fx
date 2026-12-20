@@ -245,8 +245,7 @@ export function buildSkinStudioSource(config) {
       window.__powertoolsCrystal = engine.attach(settings);
     }
     return Boolean(window.__powertoolsCrystal);
-  } catch (error) {
-    try { console.warn('[powertools-skin]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

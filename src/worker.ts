@@ -97,7 +97,7 @@ function percent(value: number | null): string {
 function summaryText(totals: StatusTotals, language: unknown): string {
   if (!totals.available) {
     // Keep the local database location (and any reason that may embed it)
-    // out of the status bar; the panel exposes typed diagnostics instead.
+    // out of the status bar.
     return 'FX for Orca: unavailable'
   }
 
@@ -360,7 +360,6 @@ function startUiWorker(orca: OrcaWorkerApi): void {
     }, delay)
   })
   uiWorker = worker
-  orca.log('UI 注入线程已启动（无独立终端）')
 }
 
 async function applySettings(orca: OrcaWorkerApi): Promise<WorkerSettings> {
@@ -456,7 +455,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
   orca.panels.handle('audit.clear', () => {
     if (!auditLog) return { cleared: true as const, path: '', removedFiles: 0 }
-    orca.log('FX for Orca 审计日志已清空')
     return auditLog.clear()
   })
   orca.panels.handle('phases.snapshot', () =>
@@ -512,8 +510,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   startRefreshTimer(orca, settings.refreshSeconds)
   // One immediate identity read, then only on status events (coalesced).
   void livePublisher?.publishNow()
-
-  orca.log(`FX for Orca 工作线程已就绪；每 ${settings.refreshSeconds} 秒刷新一次`)
 }
 
 export function deactivate(): void {

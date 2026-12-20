@@ -1276,12 +1276,8 @@
       if (this.instances.has(root)) continue
       try {
         this.instances.set(root, new Instance(root, this.config, this))
-      } catch (error) {
-        try {
-          global.console.warn('[orca-bubble-skin]', error)
-        } catch {
-          /* ignore */
-        }
+      } catch {
+        // Continue with the remaining bubbles.
       }
     }
     for (const [root, instance] of this.instances) {
