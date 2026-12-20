@@ -3173,11 +3173,8 @@
       state.triggerActive = isTriggerActive()
       try {
         state.controller = state.material.create(state.card, buildOptions())
-      } catch (error) {
+      } catch {
         state.controller = null
-        try {
-          console.warn('[powertools-skin]', error)
-        } catch (ignored) {}
         return
       }
       state.layer = findLayer()

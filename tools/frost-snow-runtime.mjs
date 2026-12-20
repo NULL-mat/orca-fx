@@ -84,8 +84,7 @@ export function buildFrostSnowSource(config) {
       window.__powertoolsFrostSnow = engine.attach(settings);
     }
     return Boolean(window.__powertoolsFrostSnow);
-  } catch (error) {
-    try { console.warn('[powertools-frost-snow]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

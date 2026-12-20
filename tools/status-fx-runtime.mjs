@@ -55,8 +55,8 @@ export function buildStatusFxSource(settings = {}, live = {}) {
     try {
       ${engine}
       window.OrcaStatusFX.build = ENGINE_BUILD
-    } catch (error) {
-      try { console.warn('[powertools-status-fx-engine]', error) } catch {}
+    } catch {
+      // The engine availability check below handles setup failure.
     }
   }
   const engine = window.OrcaStatusFX

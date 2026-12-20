@@ -78,8 +78,7 @@ export function buildOrbSource(config) {
       window.__powertoolsOrb = engine.attach(settings);
     }
     return Boolean(window.__powertoolsOrb);
-  } catch (error) {
-    try { console.warn('[powertools-orb]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

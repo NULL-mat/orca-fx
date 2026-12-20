@@ -183,7 +183,8 @@ test('stale port on a no-flag updated process triggers the relaunch path', () =>
     }
   })
   assert.equal(permanent.reconnecting, false)
-  assert.match(permanent.message, /没有调试端口/)
+  assert.match(permanent.message, /退出 Orca 后.*重新启动/)
+  assert.doesNotMatch(permanent.message, /调试端口|900 秒|--remote-debugging-port/)
 
   // Missing port while the probe is still inconclusive stays reconnecting.
   const waiting = missingPortStatus({ port: null })

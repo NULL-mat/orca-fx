@@ -69,7 +69,7 @@ FX for Orca（Orca FX）是面向 Orca 的组件 UI 特效与界面增强插件�
     - 紧凑排版：字号 12–18px、行高 1.2–1.8、字重 300–700、代码字号 10–16px、消息间距 0–12px、段落间距 0–0.6em。
     - 用户气泡：7 套预设 + 自定义颜色、0–100% 不透明度、描边开关；圆角、阴影与对比色自动适配。
     - 旧版配置中的侧栏流光字段仍可读取和导入。顶部会话光轨由状态栏提示控制。
-  - `关于`：版本、插件 ID、发布者、所需 Orca、选择器基准与 `db` / `selectors` / `missing` 诊断。
+  - `关于`：版本、插件 ID、发布者、所需 Orca 版本与数据来源。
   - **当前聊天身份契约**：注入器读取 Orca 当前工作区的活跃标签或窗格，按 `structured-agent-session-<sessionId>` 确定身份。`ui-focus.json` 保存会话 ID、工作区 ID、时间戳、原因与可选的 Orca 标签标题（最多 160 字符）。worker 的 `dashboard.focus` 在 60 秒后将记录视为过期。点击分屏后，Orca 的分屏标记会保留最近聚焦的组，侧栏可据此确定前台；多组仍无法唯一确定时显示“无法确定当前聊天”。请求页用真实 `sessionId` 在 worker 的 200 条上限之前筛选，守卫打开某会话的请求后可以恢复此前的显式范围。
   - 面板视觉系统位于 `panels/dashboard/visual.css`（唯一样式源），跟随 Orca 明暗主题；Agent 身份色用于面板会话卡与当前活跃 Agent 的全局光效染色。
 - **状态栏**：`Token` 显示总 Token；`界面` 是注入器连接状态的**唯一**位置，并显示当前紧凑/界面状态。两项均无 `command`，点击不会执行插件命令；可在 `特效 → 状态栏项目` 中分别隐藏。
@@ -111,6 +111,7 @@ FX for Orca（Orca FX）是面向 Orca 的组件 UI 特效与界面增强插件�
 - **守卫模式**：`off` / `audit` / `enforce`，来自设置 `guardMode` 与 `guard.status`；面板只展示，不提供切换。
 - **规则**：R1 灾难性 Shell 命令、R2 常见凭据读取、R3 Orca 发起的灾难性终端写入；R2/R3 默认只审计。
 - **审计表**：时间 / 来源 / 工具 / 决策 / 规则 / 脱敏摘要 / 工作区；支持决策与来源过滤、搜索、每页 100 条分页；最近最多读取 1000 条（受 `auditMaxEntries` 限制），超出时在表头提示。
+  “查看审计”和“定位审计”会展开审计表。定位时，若筛选条件隐藏了目标记录，会重置筛选并跳到目标页。清空审计需在面板内确认。
 - **阶段时间线**：每个终端最近 20 个推断阶段（prompt / working / tool / blocked / waiting / done / guard-deny）。
 - **Journal 会话账本（实验，默认关闭）**：设置 `journalLedger` 打开后，worker 只读打开 Orca 内部的 `agent-session-domain.db`（`PRAGMA query_only = ON`），按 `session_id` 查询 `journal_items` 中的工具调用、问题/审批、diff、压缩、agent-start/handoff 与子 Agent 分组，并用 12 位 `callIdHash` 把审计事件精确归属到会话。只返回工具名、状态、时间、哈希 ID、脱敏文件名/命令首词与计数；不返回提示、消息正文、工具输入/输出、diff 补丁、问题文本或凭据。该表是 Orca 内部非公开 schema，升级后可能失效：探测失败或数据库不可用时接口返回 `{ available: false, reason }`，面板保留原有守卫视图。单次最多 8 个会话、每会话 400 条事件，并受 1200 条响应预算限制；缓存按数据库/WAL 时间戳 + 会话 + 上限失效。
 - **清空**：二次确认后调用 `audit.clear`，删除 `audit.jsonl` 与 `audit.1.jsonl`。

@@ -83,8 +83,7 @@ export function buildCrystalSource(config) {
       window.__powertoolsCrystal = engine.attach(settings);
     }
     return Boolean(window.__powertoolsCrystal);
-  } catch (error) {
-    try { console.warn('[powertools-crystal]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

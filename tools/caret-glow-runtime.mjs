@@ -86,8 +86,7 @@ export function buildCaretGlowSource(config) {
       window.__powertoolsCaretGlow = engine.attach(settings);
     }
     return Boolean(window.__powertoolsCaretGlow);
-  } catch (error) {
-    try { console.warn('[powertools-caret-glow]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

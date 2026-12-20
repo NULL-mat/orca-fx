@@ -136,8 +136,7 @@ export function buildAmbientSource(config) {
     }
     ${buildAmbientPulseSource()}
     return Boolean(window.__powertoolsAmbientFx);
-  } catch (error) {
-    try { console.warn('[powertools-ambient-fx]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

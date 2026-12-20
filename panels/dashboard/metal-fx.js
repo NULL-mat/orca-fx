@@ -436,10 +436,9 @@
         shared = null
       })
       return shared
-    } catch (error) {
+    } catch {
       glFailed = true
       shared = null
-      if (global.console && global.console.warn) global.console.warn('Orca Metal FX: Canvas 2D fallback', error)
       return null
     }
   }

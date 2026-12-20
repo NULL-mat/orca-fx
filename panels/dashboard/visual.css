@@ -2858,6 +2858,27 @@ td .badge {
   gap: var(--ptv-space-2);
 }
 
+.guard-clear-dialog {
+  max-width: min(380px, calc(100% - 32px));
+  padding: var(--ptv-space-4);
+  border: 1px solid var(--ptv-border);
+  border-radius: 12px;
+  background: var(--ptv-surface);
+  color: var(--ptv-fg);
+}
+
+.guard-clear-dialog::backdrop {
+  background: rgb(0 0 0 / 42%);
+}
+
+.guard-clear-dialog p {
+  margin: 0 0 var(--ptv-space-4);
+}
+
+.guard-clear-dialog .guard-actions {
+  justify-content: flex-end;
+}
+
 .danger-button {
   border-color: color-mix(in srgb, var(--ptv-danger) 45%, var(--ptv-border));
   color: var(--ptv-danger);
@@ -3039,23 +3060,6 @@ td .badge {
 
 .guard-rule-stat {
   font-variant-numeric: tabular-nums;
-}
-
-.guard-meta-details {
-  margin-top: var(--ptv-space-3);
-  padding-top: var(--ptv-space-2);
-  border-top: 1px dashed var(--ptv-border);
-}
-
-.guard-meta-details summary {
-  color: var(--ptv-muted-fg);
-  font-size: var(--ptv-text-xs);
-  cursor: pointer;
-}
-
-.guard-meta {
-  margin-top: var(--ptv-space-2);
-  font-size: var(--ptv-text-xs);
 }
 
 /* Needs attention list. */
@@ -7122,71 +7126,6 @@ td.empty {
   line-height: 1.6;
 }
 
-.about-panel .detail-list {
-  gap: var(--ptv-space-2);
-}
-
-.about-panel .detail-row {
-  grid-template-columns: 148px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--ptv-space-3);
-  padding: var(--ptv-space-2) var(--ptv-space-3);
-  border: 1px solid color-mix(in srgb, var(--ptv-border) 60%, transparent);
-  border-radius: var(--ptv-radius-sm);
-  background: var(--ptv-surface-well);
-}
-
-.about-panel .detail-row dt {
-  font-size: var(--ptv-text-xs);
-  font-weight: 600;
-}
-
-.about-panel .detail-row dd {
-  margin: 0;
-  font-size: var(--ptv-text-xs);
-}
-
-.about-panel .detail-row dd[data-state] {
-  display: inline-block;
-  justify-self: start;
-  max-width: 100%;
-  padding: 2px 9px;
-  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, currentcolor 8%, transparent);
-  color: var(--ptv-muted-fg);
-  font-weight: 600;
-}
-
-.about-panel .detail-row dd[data-state]::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: currentcolor;
-  opacity: 0.85;
-  vertical-align: 1px;
-}
-
-.about-panel .detail-row dd[data-state="good"] {
-  color: var(--ptv-success);
-}
-
-.about-panel .detail-row dd[data-state="warn"] {
-  color: var(--ptv-warning);
-}
-
-.about-panel .detail-row dd[data-state="bad"] {
-  color: var(--ptv-danger);
-}
-
-.about-panel .detail-row dd[data-state="unknown"],
-.about-panel .detail-row dd[data-state="neutral"] {
-  color: var(--ptv-muted-fg);
-}
-
 /* ---- drawer and toast --------------------------------------------------- */
 
 .notice {
@@ -7260,11 +7199,6 @@ td.empty {
 
   #view-overview .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .about-panel .detail-row {
-    grid-template-columns: 1fr;
-    gap: 3px;
   }
 
   .effect-cards {
@@ -8877,37 +8811,6 @@ input[type="color"] {
   padding: 6px 9px;
 }
 
-.about-panel .detail-list {
-  gap: 0;
-}
-
-.about-panel .detail-row {
-  grid-template-columns: 148px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--ptv-space-3);
-  padding: 5px 0;
-  border: 0;
-  border-bottom: 1px solid var(--ptv-border-soft);
-  border-radius: 0;
-  background: transparent;
-}
-
-.about-panel .detail-row:last-child {
-  border-bottom: 0;
-}
-
-.about-panel .detail-row dt {
-  font-family: var(--ptv-mono);
-  font-size: var(--ptv-text-2xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.about-panel .detail-row dd {
-  font-family: var(--ptv-mono);
-  font-size: var(--ptv-text-xs);
-}
-
 .ui-code {
   border-radius: var(--ptv-radius-sm);
   background: var(--ptv-surface-sunken);
@@ -9036,10 +8939,6 @@ input[type="color"] {
     gap: 1px;
   }
 
-  .about-panel .detail-row {
-    grid-template-columns: 1fr;
-    gap: 3px;
-  }
 }
 
 /* ---- reduced motion ----------------------------------------------------- */

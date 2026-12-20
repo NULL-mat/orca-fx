@@ -187,8 +187,7 @@ export function buildQuietBgSource(config) {
       window.__powertoolsQuietBg = engine.attach(settings);
     }
     return Boolean(window.__powertoolsQuietBg);
-  } catch (error) {
-    try { console.warn('[powertools-quiet-bg]', error); } catch {}
+  } catch {
     return false;
   }
 })()`

@@ -193,7 +193,7 @@ test('panel polls injector status and shows reconnecting distinctly', async (t) 
     error: null
   }
   await waitFor(
-    () => doc.getElementById('effectsStatus').textContent === '已连接 · 1 个目标',
+    () => doc.getElementById('effectsStatus').textContent === '已连接',
     'polled connected status'
   )
   assert.equal(doc.getElementById('effectsStatusDot').dataset.tone, 'on')

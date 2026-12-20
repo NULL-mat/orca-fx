@@ -344,12 +344,12 @@ export class AuditLog {
     let removedFiles = 0
     for (const path of [this.path, this.rotatedPath]) {
       try {
-        if (existsSync(path)) {
-          unlinkSync(path)
-          removedFiles += 1
-        }
-      } catch {
-        // Report what was removed; a locked file stays and the next read shows it.
+        unlinkSync(path)
+        removedFiles += 1
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+        this.refreshSizes()
+        throw error
       }
     }
     this.queue = []
