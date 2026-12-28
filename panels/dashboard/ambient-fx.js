@@ -379,14 +379,18 @@
       active: raw.ambientFx === undefined ? raw.frostSnow === true : raw.ambientFx === true,
       effect: effect,
       position: raw.ambientPlacement,
-      density: number(profileValues.density, number(raw.ambientDensity, 50)) / 50,
-      size: number(profileValues.size, number(raw.ambientSize, 50)) / 50,
-      speed: number(profileValues.speed, number(raw.ambientSpeed, 50)) / 50,
-      opacity: number(profileValues.opacity, number(raw.ambientOpacity, 85)) / 100,
-      glow: number(profileValues.glow, number(raw.ambientGlow, 45)) / 100,
-      wind: number(profileValues.wind, number(raw.ambientWind, 0)) / 50,
+      // The panel shows and edits the flat shared controls; they are the
+      // authoritative current values. The per-effect profile is kept for
+      // params and as a fallback (and for switching effects), so a stale
+      // profile can never pull a shared slider back to an older value.
+      density: number(raw.ambientDensity, number(profileValues.density, 50)) / 50,
+      size: number(raw.ambientSize, number(profileValues.size, 50)) / 50,
+      speed: number(raw.ambientSpeed, number(profileValues.speed, 50)) / 50,
+      opacity: number(raw.ambientOpacity, number(profileValues.opacity, 85)) / 100,
+      glow: number(raw.ambientGlow, number(profileValues.glow, 45)) / 100,
+      wind: number(raw.ambientWind, number(profileValues.wind, 0)) / 50,
       accumulation: number(raw.ambientAccumulation, 60) / 100,
-      extent: number(profileValues.extent, number(raw.ambientExtent, 108)),
+      extent: number(raw.ambientExtent, number(profileValues.extent, 108)),
       interaction: raw.ambientInteraction !== false,
       caretGravity: raw.ambientCaretGravity !== false,
       animated: raw.ambientAnimated !== false,

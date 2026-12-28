@@ -1113,3 +1113,76 @@ test('the bubble custom colour only shows for the custom preset', async (t) => {
   harness.handlers['ui.changed'](uiState({ config: { bubblePreset: 'custom' } }))
   assert.equal(doc.getElementById('uiBubbleColorField').hidden, false)
 })
+
+test('rapid ambient adjustments keep the latest shared values and params', async (t) => {
+  const sakuraProfile = {
+    density: 50,
+    size: 80,
+    speed: 50,
+    opacity: 85,
+    glow: 45,
+    wind: 0,
+    extent: 108,
+    params: { rest: 42, flip: 70 }
+  }
+  const harness = mount(
+    uiState({
+      config: {
+        ambientFx: true,
+        ambientEffect: 'sakura',
+        ambientPlacement: 'top',
+        ambientDensity: 50,
+        ambientSize: 80,
+        ambientSpeed: 50,
+        ambientOpacity: 85,
+        ambientGlow: 45,
+        ambientWind: 0,
+        ambientColorMode: 'preset',
+        ambientColor: '#c8e7ff',
+        ambientExtent: 108,
+        ambientInteraction: true,
+        ambientCaretGravity: true,
+        ambientAnimated: true,
+        ambientTrigger: 'always',
+        ambientProfiles: { sakura: sakuraProfile }
+      }
+    })
+  )
+  t.after(() => harness.dom.window.close())
+  const { window } = harness.dom
+  const doc = window.document
+  await waitFor(
+    () => doc.getElementById('uiAmbientParam_rest') && doc.getElementById('uiAmbientSize')?.value === '80',
+    'ambient controls to render'
+  )
+
+  // Release a shared slider (immediate save), then adjust an effect-specific
+  // parameter in the same tick while the first `ui.set` reply is still in
+  // flight. The second patch must build its profile from the new size, not
+  // from the pre-save state.
+  const size = doc.getElementById('uiAmbientSize')
+  size.value = '88'
+  size.dispatchEvent(new window.Event('input', { bubbles: true }))
+  size.dispatchEvent(new window.Event('change', { bubbles: true }))
+  const rest = doc.getElementById('uiAmbientParam_rest')
+  rest.value = '60'
+  rest.dispatchEvent(new window.Event('input', { bubbles: true }))
+
+  await waitFor(
+    () => {
+      const config = harness.getState().config
+      const profile = config.ambientProfiles?.sakura
+      return config.ambientSize === 88 && profile?.size === 88 && profile?.params?.rest === 60
+    },
+    'saved ambient profile to keep both adjustments'
+  )
+  const config = harness.getState().config
+  assert.equal(config.ambientSize, 88)
+  assert.equal(config.ambientProfiles.sakura.size, 88)
+  assert.equal(config.ambientProfiles.sakura.params.rest, 60)
+  assert.equal(doc.getElementById('uiAmbientSize').value, '88')
+  assert.equal(doc.getElementById('uiAmbientParam_rest').value, '60')
+  const payload = JSON.parse(lastUiSet(harness))
+  assert.equal(payload.ambientProfiles.sakura.size, 88)
+  assert.equal(payload.ambientProfiles.sakura.params.rest, 60)
+})

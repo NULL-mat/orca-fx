@@ -21,6 +21,7 @@ import {
 } from './data/orca-db'
 import { readSkinLibrary } from './ui/skins'
 import { readQuietBackgrounds } from './ui/quiet-bg'
+import { readCornerCharmAssets } from './ui/corner-charms'
 import {
   METAL_MATERIALS,
   visibleMetalParams
@@ -432,6 +433,9 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
 
   orca.panels.handle('ui.get', () => makeUiState())
+  // The six charm materials are read from local plugin files only when the
+  // panel asks, so slider saves do not carry ~800 KB of data URLs each time.
+  orca.panels.handle('cornerCharm.assets', () => readCornerCharmAssets())
   orca.panels.handle('ui.status.get', () => withDiagnostics(readUiStatus()))
   orca.panels.handle('ui.set', async (input) => {
     const config = writeUiConfig(input ?? {})

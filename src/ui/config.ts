@@ -41,6 +41,10 @@ import {
 } from './ambient-fx'
 import { CARET_GLOW_DEFAULTS, sanitizeCaretGlowPatch } from './caret-glow'
 import {
+  CORNER_CHARM_DEFAULTS,
+  sanitizeCornerCharmPatch
+} from './corner-charms'
+import {
   STATUS_FX_DEFAULTS,
   cloneStatusFxMapping,
   migrateStatusFxMode,
@@ -213,6 +217,7 @@ const DEFAULTS: UiConfig = {
   ...FROST_SNOW_DEFAULTS,
   ...AMBIENT_DEFAULTS,
   ...CARET_GLOW_DEFAULTS,
+  ...CORNER_CHARM_DEFAULTS,
   appBackground: false,
   appBackgroundScope: 'both',
   appBackgroundPreset: 'nebula',
@@ -612,6 +617,8 @@ function sanitizePatch(
   Object.assign(clean, sanitizeAmbientPatch(patch))
   // Caret Glow uses the same flat-key pattern and one shared sanitiser.
   Object.assign(clean, sanitizeCaretGlowPatch(patch))
+  // Corner Charms (输入框角饰) follows the same flat-key contract.
+  Object.assign(clean, sanitizeCornerCharmPatch(patch))
   if (patch.appBackgroundScope !== undefined) {
     clean.appBackgroundScope = oneOf(
       patch.appBackgroundScope,
