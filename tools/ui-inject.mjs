@@ -93,6 +93,13 @@ import {
   readCaretGlowEngine
 } from './caret-glow-runtime.mjs'
 import {
+  buildCornerCharmsBootstrapSource,
+  buildCornerCharmsDisposeSource,
+  buildCornerCharmsLiveSource,
+  buildCornerCharmsSource,
+  cornerCharmsEnabled
+} from './corner-charms-runtime.mjs'
+import {
   ambientUiSettings,
   buildAmbientDisposeSource,
   buildAmbientRestoreSource,
@@ -279,6 +286,18 @@ const DEFAULT_CONFIG = {
   caretGlowBreathRate: 0.6,
   caretGlowOpacity: 95,
   caretGlowSmoothing: 55,
+  cornerCharm: false,
+  cornerCharmStyle: 'santa',
+  cornerCharmCorner: 'top-right',
+  cornerCharmSize: 80,
+  cornerCharmOffsetX: 0,
+  cornerCharmOffsetY: 0,
+  cornerCharmSpeed: 1,
+  cornerCharmAnimation: 'auto',
+  cornerCharmTrigger: 'always',
+  cornerCharmTriggerBehavior: 'animate',
+  cornerCharmMirrorLeft: true,
+  cornerCharmRespectReducedMotion: true,
   appBackground: false,
   appBackgroundScope: 'both',
   appBackgroundPreset: 'nebula',
@@ -1035,6 +1054,7 @@ function enabled(config) {
       frostSnowEnabled(config) ||
       ambientFxEnabled(config) ||
       caretGlowEnabled(config) ||
+      cornerCharmsEnabled(config) ||
       config.appBackground ||
       orbEnabled(config) ||
       config.metal?.enabled === true ||
@@ -1942,6 +1962,9 @@ export const AGENT_TINT_SOURCE = `(() => {
  * bootstrap replays the latest config after a reload. Removal clears the
  * localStorage keys, so the bootstrap becomes a no-op.
  */
+/** Replays the stored Corner Charms config + local materials on reload. */
+const CORNER_CHARMS_BOOTSTRAP_SOURCE = buildCornerCharmsBootstrapSource()
+
 const BOOTSTRAP_SOURCE = `(() => {
   try {
     const css = localStorage.getItem('powertools-ui-css');
@@ -1973,6 +1996,7 @@ const BOOTSTRAP_SOURCE = `(() => {
 ;${FROST_SNOW_RUNTIME_SOURCE}
 ;${AMBIENT_RUNTIME_SOURCE}
 ;${CARET_GLOW_RUNTIME_SOURCE}
+;${CORNER_CHARMS_BOOTSTRAP_SOURCE}
 ;(() => {
   try {
     const raw = localStorage.getItem('powertools-metal');
@@ -2149,7 +2173,8 @@ export function buildSource(config, live = readLive()) {
       window.__powertoolsCaretGlow?.dispose?.();
       ${buildStatusFxDisposeSource()};
       ${buildQuietBgDisposeSource()};
-      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas, .pt-caret-glow-canvas, .pt-ambient-canvas, .orca-status-signal-layer').forEach((el) => el.remove());
+      ${buildCornerCharmsDisposeSource()};
+      document.querySelectorAll('.pt-send-fx, .pt-send-host, .pt-beam-canvas, .pt-crystal-canvas, .pt-frost-snow-canvas, .pt-caret-glow-canvas, .pt-ambient-canvas, .orca-status-signal-layer, .fx-corner-charm').forEach((el) => el.remove());
       document.querySelectorAll('.pt-skin-studio-canvas').forEach((el) => el.remove());
       ${buildOrbDisposeSource()};
       document.querySelectorAll('.pt-orb-host').forEach((el) => el.remove());
@@ -2204,6 +2229,10 @@ export function buildSource(config, live = readLive()) {
   const caretGlowSource = caretGlowActive
     ? buildCaretGlowSource(config)
     : buildCaretGlowDisposeSource()
+  const cornerCharmActive = cornerCharmsEnabled(config)
+  const cornerCharmSource = cornerCharmActive
+    ? buildCornerCharmsSource(config, live)
+    : buildCornerCharmsDisposeSource()
   const backgroundImage = resolveBackgroundImage(config)
   const quietBackground = quietBgEnabled(config)
   const backgroundVeil = Math.min(90, Math.max(0, Number(config.appBackgroundVeil) || 0))
@@ -2401,6 +2430,7 @@ export function buildSource(config, live = readLive()) {
   })()
   ;${bubbleAdvancedSource}
   ${quietBackgroundSource}
+  ;${cornerCharmSource}
   ;${windowBackgroundChromeSource()}`
 }
 
@@ -2425,6 +2455,10 @@ export function buildLiveUpdateSource(config, live = readLive()) {
   const agentRaw = agentPayload ? JSON.stringify(agentPayload) : ''
   const agentIdentity = agentIdentityFor(agentPayload)
   const statusRaw = statusActive ? JSON.stringify({ settings: statusFx, live: statusLive }) : ''
+  const cornerActive = cornerCharmsEnabled(config)
+  const cornerLiveSource = cornerActive
+    ? buildCornerCharmsLiveSource(live, true)
+    : 'true'
   return `;(() => {
     const AGENT_IDENTITY = ${JSON.stringify(agentIdentity)}
     const AGENT_RAW = ${JSON.stringify(agentRaw)}
@@ -2485,6 +2519,16 @@ export function buildLiveUpdateSource(config, live = readLive()) {
       // identical apply is a no-op there while every renderer still receives
       // the new sample.
       try { fx.apply(STATUS_SETTINGS, STATUS_LIVE) } catch { ok = false }
+    }
+    if (${cornerActive ? 'true' : 'false'}) {
+      // The host keeps the existing controller and only updates working state;
+      // a missing host makes this live pass fail so the caller re-applies the
+      // full source (for example after a renderer reload).
+      try {
+        if (!(${cornerLiveSource})) ok = false
+      } catch {
+        ok = false
+      }
     }
     return ok
   })()`

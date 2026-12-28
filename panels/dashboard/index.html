@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>FX for Orca</title>
     <link rel="stylesheet" href="visual.css" />
+    <link rel="stylesheet" href="corner-charms.css" />
     <link rel="stylesheet" href="../../tools/bubble-advanced.css" />
   </head>
   <body>
@@ -153,6 +154,22 @@
                 <div class="effect-card__foot">
                   <span class="effect-card__state" data-effect-state="caretGlow">已关闭</span>
                   <button type="button" class="effect-card__tune" data-effect-detail="groupCaretGlow" data-i18n="effectTune">调整</button>
+                </div>
+              </article>
+              <article class="effect-card" data-effect-card="cornerCharm">
+                <div class="effect-card__head">
+                  <div class="effect-card__text">
+                    <h4 class="effect-card__title" data-i18n="cornerCharm">输入框角饰</h4>
+                    <p class="effect-card__desc" data-i18n="effectCornerCharmDesc">输入框边角的独立透明挂件，不占用布局</p>
+                  </div>
+                  <label class="group-toggle effect-card__switch">
+                    <input type="checkbox" data-effect-toggle="cornerCharm" data-i18n-aria="cornerCharm" aria-label="输入框角饰" />
+                    <span class="group-toggle-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="effect-card__foot">
+                  <span class="effect-card__state" data-effect-state="cornerCharm">已关闭</span>
+                  <button type="button" class="effect-card__tune" data-effect-detail="groupCornerCharm" data-i18n="effectTune">调整</button>
                 </div>
               </article>
             </div>
@@ -2009,6 +2026,140 @@
             </div>
           </section>
 
+          <section class="settings-group" id="groupCornerCharm">
+            <div class="group-head">
+              <div class="group-label">
+                <h2 class="group-title" data-i18n="cornerCharm">输入框角饰</h2>
+                <small class="group-hint" data-i18n="groupCornerCharmHint">贴在真实输入框边角的独立透明挂件，不改变布局、命中区与正文</small>
+              </div>
+              <div class="group-actions">
+                <label class="group-toggle">
+                  <input id="uiCornerCharm" type="checkbox" />
+                  <span class="group-toggle-track" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="cornerCharm">输入框角饰</span>
+                </label>
+                <button type="button" class="ui-reset" data-reset="cornerCharm" data-i18n="resetGroup">重置本组</button>
+              </div>
+            </div>
+            <div class="group-options ui-grid corner-charm-options">
+              <div class="ui-field ui-field-wide setting-item corner-charm-preview-field" data-setting>
+                <div class="corner-charm-preview">
+                  <div class="corner-charm-preview__stage" id="uiCornerCharmPreviewStage">
+                    <div class="corner-charm-preview__composer" id="uiCornerCharmPreviewComposer">
+                      <textarea
+                        id="uiCornerCharmPreviewInput"
+                        class="corner-charm-preview__editor"
+                        rows="2"
+                        spellcheck="false"
+                        placeholder="在此输入文字，预览角饰的聚焦、输入与内容触发…"
+                        data-i18n-placeholder="cornerCharmPreviewPlaceholder"
+                        aria-label="输入框角饰实时预览"
+                        data-i18n-aria="cornerCharmPreviewAria"
+                      ></textarea>
+                      <div class="corner-charm-preview__bar" aria-hidden="true">
+                        <span class="corner-charm-preview__pill">＋</span>
+                        <span class="corner-charm-preview__pill" data-i18n="cornerCharmPreviewModel">模型</span>
+                        <span class="corner-charm-preview__send">↑</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="corner-charm-preview__meta">
+                    <span class="corner-charm-preview__label" data-i18n="cornerCharmPreview">实时输入框预览</span>
+                    <span class="corner-charm-preview__live" id="uiCornerCharmLive" role="status">与实机使用同一渲染器、素材和参数</span>
+                  </div>
+                  <div class="corner-charm-preview__actions">
+                    <button type="button" class="ui-pill" id="uiCornerCharmPreviewWorking" aria-pressed="false" data-i18n="cornerCharmPreviewWorking">预览 Agent 工作中</button>
+                    <button type="button" class="ui-pill" id="uiCornerCharmPreviewSend" data-i18n="cornerCharmPreviewSend">预览发送</button>
+                    <span class="corner-charm-preview__hint" data-i18n="cornerCharmPreviewHint">输入、聚焦与悬停由核心自动监听；工作与发送仅用于预览触发</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="cornerCharmStyle">挂件</span>
+                <div class="corner-charm-choices" id="uiCornerCharmStyles" role="radiogroup" aria-label="挂件" data-i18n-aria="cornerCharmStyle"></div>
+              </div>
+              <div class="ui-field ui-field-wide setting-item" data-setting>
+                <span data-i18n="cornerCharmCorner">位置</span>
+                <div class="corner-charm-corners" id="uiCornerCharmCorners" role="radiogroup" aria-label="位置" data-i18n-aria="cornerCharmCorner">
+                  <button type="button" class="corner-charm-corner" data-corner="top-left" aria-pressed="false" data-i18n="cornerCharmCornerTopLeft">左上</button>
+                  <button type="button" class="corner-charm-corner" data-corner="top-right" aria-pressed="true" data-i18n="cornerCharmCornerTopRight">右上</button>
+                  <button type="button" class="corner-charm-corner" data-corner="bottom-left" aria-pressed="false" data-i18n="cornerCharmCornerBottomLeft">左下</button>
+                  <button type="button" class="corner-charm-corner" data-corner="bottom-right" aria-pressed="false" data-i18n="cornerCharmCornerBottomRight">右下</button>
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCornerCharmSize" data-i18n="cornerCharmSize">大小</label>
+                <div class="range-row">
+                  <input id="uiCornerCharmSize" type="range" min="32" max="160" step="1" aria-label="大小" />
+                  <input id="uiCornerCharmSizeValue" type="number" min="32" max="160" step="1" aria-label="大小数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCornerCharmSpeed" data-i18n="cornerCharmSpeed">动画速度</label>
+                <div class="range-row">
+                  <input id="uiCornerCharmSpeed" type="range" min="0.25" max="3" step="0.05" aria-label="动画速度" />
+                  <input id="uiCornerCharmSpeedValue" type="number" min="0.25" max="3" step="0.05" aria-label="动画速度数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCornerCharmOffsetX" data-i18n="cornerCharmOffsetX">水平偏移</label>
+                <div class="range-row">
+                  <input id="uiCornerCharmOffsetX" type="range" min="-100" max="100" step="1" aria-label="水平偏移" />
+                  <input id="uiCornerCharmOffsetXValue" type="number" min="-100" max="100" step="1" aria-label="水平偏移数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCornerCharmOffsetY" data-i18n="cornerCharmOffsetY">垂直偏移</label>
+                <div class="range-row">
+                  <input id="uiCornerCharmOffsetY" type="range" min="-100" max="100" step="1" aria-label="垂直偏移" />
+                  <input id="uiCornerCharmOffsetYValue" type="number" min="-100" max="100" step="1" aria-label="垂直偏移数值" />
+                </div>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCornerCharmAnimation" data-i18n="cornerCharmAnimation">动画</label>
+                <select id="uiCornerCharmAnimation" aria-label="动画" data-i18n-aria="cornerCharmAnimation">
+                  <option value="auto" data-i18n="cornerCharmAnimationAuto">跟随挂件</option>
+                  <option value="static" data-i18n="cornerCharmAnimationStatic">静态</option>
+                  <option value="swing" data-i18n="cornerCharmAnimationSwing">摇摆</option>
+                  <option value="breathe" data-i18n="cornerCharmAnimationBreathe">呼吸</option>
+                  <option value="bob" data-i18n="cornerCharmAnimationBob">浮动</option>
+                  <option value="wiggle" data-i18n="cornerCharmAnimationWiggle">轻晃</option>
+                  <option value="pulse" data-i18n="cornerCharmAnimationPulse">微光脉冲</option>
+                </select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCornerCharmTrigger" data-i18n="cornerCharmTrigger">触发条件</label>
+                <select id="uiCornerCharmTrigger" aria-label="触发条件" data-i18n-aria="cornerCharmTrigger">
+                  <option value="always" data-i18n="cornerCharmTriggerAlways">始终</option>
+                  <option value="focus" data-i18n="cornerCharmTriggerFocus">聚焦输入框</option>
+                  <option value="typing" data-i18n="cornerCharmTriggerTyping">正在输入</option>
+                  <option value="has-content" data-i18n="cornerCharmTriggerContent">输入框有内容</option>
+                  <option value="hover" data-i18n="cornerCharmTriggerHover">鼠标悬停</option>
+                  <option value="working" data-i18n="cornerCharmTriggerWorking">Agent 工作中</option>
+                  <option value="send" data-i18n="cornerCharmTriggerSend">发送消息时</option>
+                </select>
+              </div>
+              <div class="ui-field setting-item" data-setting>
+                <label for="uiCornerCharmTriggerBehavior" data-i18n="cornerCharmTriggerBehavior">未触发时</label>
+                <select id="uiCornerCharmTriggerBehavior" aria-label="未触发时" data-i18n-aria="cornerCharmTriggerBehavior">
+                  <option value="animate" data-i18n="cornerCharmBehaviorAnimate">保留挂件，停止动画</option>
+                  <option value="show" data-i18n="cornerCharmBehaviorShow">隐藏挂件</option>
+                </select>
+              </div>
+              <div class="ui-field ui-field-wide setting-item corner-charm-checks" data-setting>
+                <label class="ui-check">
+                  <input id="uiCornerCharmMirrorLeft" type="checkbox" />
+                  <span data-i18n="cornerCharmMirrorLeft">左角自动水平镜像</span>
+                </label>
+                <label class="ui-check">
+                  <input id="uiCornerCharmRespectReducedMotion" type="checkbox" />
+                  <span data-i18n="cornerCharmRespectReducedMotion">跟随系统减少动态效果</span>
+                </label>
+              </div>
+              <small class="group-hint ui-field-wide" data-i18n="cornerCharmNote">挂件为单图层透明素材，以整体微动与少量粒子呈现；不改变输入框高度、点击命中区、正文与滚动行为。</small>
+            </div>
+          </section>
+
           <section class="settings-group" id="groupBackground">
             <div class="group-head">
               <div class="group-label">
@@ -2204,6 +2355,7 @@
     <script src="ambient-preview.js"></script>
     <script src="thinking-orb.js"></script>
     <script src="caret-glow.js"></script>
+    <script src="corner-charms.js"></script>
     <!-- Procedural materials register on window.OrcaSkinV2Materials so the skin
          gallery can render live previews with the same engine as the composer. -->
     <script src="skin-renderers/frost.js"></script>
@@ -2974,6 +3126,63 @@
           caretGlowOpacityValue: '整体透明度数值',
           caretGlowSmoothing: '动画平滑程度',
           caretGlowSmoothingValue: '动画平滑程度数值',
+          cornerCharm: '输入框角饰',
+          effectCornerCharmDesc: '输入框边角的独立透明挂件，不占用布局',
+          groupCornerCharmHint: '贴在真实输入框边角的独立透明挂件，不改变布局、命中区与正文',
+          cornerCharmPreview: '实时输入框预览',
+          cornerCharmPreviewPlaceholder: '在此输入文字，预览角饰的聚焦、输入与内容触发…',
+          cornerCharmPreviewAria: '输入框角饰实时预览',
+          cornerCharmPreviewModel: '模型',
+          cornerCharmPreviewWorking: '预览 Agent 工作中',
+          cornerCharmPreviewSend: '预览发送',
+          cornerCharmPreviewHint: '输入、聚焦与悬停由核心自动监听；工作与发送仅用于预览触发',
+          cornerCharmLiveAnimating: '动画运行中',
+          cornerCharmLiveStatic: '静态悬挂',
+          cornerCharmLiveHidden: '当前触发条件未激活（已隐藏）',
+          cornerCharmPreviewOnly: '预览（实机未开启）',
+          cornerCharmUnavailable: '挂件素材不可用，已自动隐藏',
+          cornerCharmStyle: '挂件',
+          cornerCharmSanta: '圣诞帽',
+          cornerCharmBell: '复古铃铛',
+          cornerCharmSeal: '围巾小海豹',
+          cornerCharmPixelcat: '像素小猫',
+          cornerCharmMoon: '月亮星坠',
+          cornerCharmPine: '冬日松枝',
+          cornerCharmCorner: '位置',
+          cornerCharmCornerTopLeft: '左上',
+          cornerCharmCornerTopRight: '右上',
+          cornerCharmCornerBottomLeft: '左下',
+          cornerCharmCornerBottomRight: '右下',
+          cornerCharmSize: '大小',
+          cornerCharmSizeValue: '大小数值',
+          cornerCharmSpeed: '动画速度',
+          cornerCharmSpeedValue: '动画速度数值',
+          cornerCharmOffsetX: '水平偏移',
+          cornerCharmOffsetXValue: '水平偏移数值',
+          cornerCharmOffsetY: '垂直偏移',
+          cornerCharmOffsetYValue: '垂直偏移数值',
+          cornerCharmAnimation: '动画',
+          cornerCharmAnimationAuto: '跟随挂件',
+          cornerCharmAnimationStatic: '静态',
+          cornerCharmAnimationSwing: '摇摆',
+          cornerCharmAnimationBreathe: '呼吸',
+          cornerCharmAnimationBob: '浮动',
+          cornerCharmAnimationWiggle: '轻晃',
+          cornerCharmAnimationPulse: '微光脉冲',
+          cornerCharmTrigger: '触发条件',
+          cornerCharmTriggerAlways: '始终',
+          cornerCharmTriggerFocus: '聚焦输入框',
+          cornerCharmTriggerTyping: '正在输入',
+          cornerCharmTriggerContent: '输入框有内容',
+          cornerCharmTriggerHover: '鼠标悬停',
+          cornerCharmTriggerWorking: 'Agent 工作中',
+          cornerCharmTriggerSend: '发送消息时',
+          cornerCharmTriggerBehavior: '未触发时',
+          cornerCharmBehaviorAnimate: '保留挂件，停止动画',
+          cornerCharmBehaviorShow: '隐藏挂件',
+          cornerCharmMirrorLeft: '左角自动水平镜像',
+          cornerCharmRespectReducedMotion: '跟随系统减少动态效果',
+          cornerCharmNote: '挂件为单图层透明素材，以整体微动与少量粒子呈现；不改变输入框高度、点击命中区、正文与滚动行为。',
           appBackground: '启用背景',
           appBackgroundOptions: 'Orca 背景',
           appBackgroundHint: '为整个 Orca（含标题栏、侧栏、聊天画布和状态栏）或指定区域铺一层背景图或静谧材质',
@@ -3932,6 +4141,63 @@
           caretGlowOpacityValue: 'Overall opacity value',
           caretGlowSmoothing: 'Motion smoothing',
           caretGlowSmoothingValue: 'Motion smoothing value',
+          cornerCharm: 'Corner Charms',
+          effectCornerCharmDesc: 'Transparent charms hung on the composer corners without taking layout space',
+          groupCornerCharmHint: 'Independent transparent charms on the real composer edge; layout, hit area and text stay untouched',
+          cornerCharmPreview: 'Live composer preview',
+          cornerCharmPreviewPlaceholder: 'Type here to preview focus, typing and content triggers…',
+          cornerCharmPreviewAria: 'Live corner charm preview',
+          cornerCharmPreviewModel: 'Model',
+          cornerCharmPreviewWorking: 'Preview agent working',
+          cornerCharmPreviewSend: 'Preview send',
+          cornerCharmPreviewHint: 'Input, focus and hover are observed by the core; working and send only drive this preview',
+          cornerCharmLiveAnimating: 'Animation running',
+          cornerCharmLiveStatic: 'Static hanging pose',
+          cornerCharmLiveHidden: 'Trigger inactive (hidden)',
+          cornerCharmPreviewOnly: 'Preview (live effect is off)',
+          cornerCharmUnavailable: 'Charm material unavailable; hidden',
+          cornerCharmStyle: 'Charm',
+          cornerCharmSanta: 'Santa Hat',
+          cornerCharmBell: 'Vintage Bell',
+          cornerCharmSeal: 'Scarf Seal',
+          cornerCharmPixelcat: 'Pixel Cat',
+          cornerCharmMoon: 'Moon Pendant',
+          cornerCharmPine: 'Winter Pine',
+          cornerCharmCorner: 'Corner',
+          cornerCharmCornerTopLeft: 'Top left',
+          cornerCharmCornerTopRight: 'Top right',
+          cornerCharmCornerBottomLeft: 'Bottom left',
+          cornerCharmCornerBottomRight: 'Bottom right',
+          cornerCharmSize: 'Size',
+          cornerCharmSizeValue: 'Size value',
+          cornerCharmSpeed: 'Animation speed',
+          cornerCharmSpeedValue: 'Animation speed value',
+          cornerCharmOffsetX: 'Horizontal offset',
+          cornerCharmOffsetXValue: 'Horizontal offset value',
+          cornerCharmOffsetY: 'Vertical offset',
+          cornerCharmOffsetYValue: 'Vertical offset value',
+          cornerCharmAnimation: 'Animation',
+          cornerCharmAnimationAuto: 'Match charm',
+          cornerCharmAnimationStatic: 'Static',
+          cornerCharmAnimationSwing: 'Swing',
+          cornerCharmAnimationBreathe: 'Breathe',
+          cornerCharmAnimationBob: 'Float',
+          cornerCharmAnimationWiggle: 'Wiggle',
+          cornerCharmAnimationPulse: 'Glow pulse',
+          cornerCharmTrigger: 'Trigger',
+          cornerCharmTriggerAlways: 'Always',
+          cornerCharmTriggerFocus: 'Composer focused',
+          cornerCharmTriggerTyping: 'Typing',
+          cornerCharmTriggerContent: 'Composer has content',
+          cornerCharmTriggerHover: 'Hover',
+          cornerCharmTriggerWorking: 'Agent working',
+          cornerCharmTriggerSend: 'Sending a message',
+          cornerCharmTriggerBehavior: 'When inactive',
+          cornerCharmBehaviorAnimate: 'Keep charm, pause animation',
+          cornerCharmBehaviorShow: 'Hide charm',
+          cornerCharmMirrorLeft: 'Mirror artwork on left corners',
+          cornerCharmRespectReducedMotion: 'Respect system reduced motion',
+          cornerCharmNote: 'Single-layer transparent artwork with subtle whole-art motion and a few particles; composer height, hit area, text and scrolling are unchanged.',
           appBackground: 'Enable background',
           appBackgroundOptions: 'Orca background',
           appBackgroundHint: 'Paint a background image or quiet material across the whole Orca window (titlebar, sidebar, canvas and status bar) or a chosen region',
@@ -5406,6 +5672,20 @@
           caretGlowOpacity: 95,
           caretGlowSmoothing: 55
         },
+        cornerCharm: {
+          cornerCharm: false,
+          cornerCharmStyle: 'santa',
+          cornerCharmCorner: 'top-right',
+          cornerCharmSize: 80,
+          cornerCharmOffsetX: 0,
+          cornerCharmOffsetY: 0,
+          cornerCharmSpeed: 1,
+          cornerCharmAnimation: 'auto',
+          cornerCharmTrigger: 'always',
+          cornerCharmTriggerBehavior: 'animate',
+          cornerCharmMirrorLeft: true,
+          cornerCharmRespectReducedMotion: true
+        },
         background: {
           appBackground: false,
           appBackgroundScope: 'both',
@@ -5560,6 +5840,18 @@
         'caretGlowBreathRate',
         'caretGlowOpacity',
         'caretGlowSmoothing',
+        'cornerCharm',
+        'cornerCharmStyle',
+        'cornerCharmCorner',
+        'cornerCharmSize',
+        'cornerCharmOffsetX',
+        'cornerCharmOffsetY',
+        'cornerCharmSpeed',
+        'cornerCharmAnimation',
+        'cornerCharmTrigger',
+        'cornerCharmTriggerBehavior',
+        'cornerCharmMirrorLeft',
+        'cornerCharmRespectReducedMotion',
         'appBackground',
         'appBackgroundScope',
         'appBackgroundPreset',
@@ -5706,6 +5998,14 @@
         uiCaretGlowOpacityValue: 'caretGlowOpacityValue',
         uiCaretGlowSmoothing: 'caretGlowSmoothing',
         uiCaretGlowSmoothingValue: 'caretGlowSmoothingValue',
+        uiCornerCharmSize: 'cornerCharmSize',
+        uiCornerCharmSizeValue: 'cornerCharmSizeValue',
+        uiCornerCharmSpeed: 'cornerCharmSpeed',
+        uiCornerCharmSpeedValue: 'cornerCharmSpeedValue',
+        uiCornerCharmOffsetX: 'cornerCharmOffsetX',
+        uiCornerCharmOffsetXValue: 'cornerCharmOffsetXValue',
+        uiCornerCharmOffsetY: 'cornerCharmOffsetY',
+        uiCornerCharmOffsetYValue: 'cornerCharmOffsetYValue',
         uiAppBackgroundVeil: 'appBackgroundVeil',
         uiAppBackgroundVeilValue: 'appBackgroundVeilValue',
         uiAppBackgroundTexture: 'appBackgroundTexture',
@@ -5798,6 +6098,11 @@
           mode: 'orb'
         },
         caretGlowPreview: null,
+        cornerCharmPreview: null,
+        cornerCharmPreviewWorking: false,
+        cornerCharmPreviewObserver: null,
+        cornerCharmAssets: null,
+        cornerCharmAssetsLoading: false,
         ambientPreview: null,
         ambientPreviewWorking: false,
         guard: {
@@ -5840,6 +6145,14 @@
       let auditSearchTimer = null
       let uiSaveTimer = null
       let pendingUiPatch = null
+      // Patches already handed to `ui.set` and not yet acknowledged. They are
+      // applied on top of `state.ui.config` so a fast follow-up adjustment is
+      // built from the latest local values instead of an in-flight round trip
+      // that still carries the previous parameters (Ambient FX profiles make
+      // that stale read visible as a revert after a moment).
+      const sentUiPatches = []
+      let uiSaveChain = null
+      let uiSavePending = 0
       let drawerReturnFocus = null
       let guardJournalLoad = 0
 
@@ -8730,6 +9043,11 @@
           patch: (enabled) => ({ caretGlow: enabled })
         },
         {
+          key: 'cornerCharm',
+          on: (config) => config.cornerCharm === true,
+          patch: (enabled) => ({ cornerCharm: enabled })
+        },
+        {
           key: 'compact',
           on: (config) => config.compact === true,
           patch: (enabled) => ({ compact: enabled })
@@ -8821,6 +9139,7 @@
         groupSkin: ['groupSkin'],
         groupAmbient: ['groupAmbient'],
         groupCaretGlow: ['groupCaretGlow'],
+        groupCornerCharm: ['groupCornerCharm'],
         groupCompact: ['groupCompact'],
         groupUserBubble: ['groupUserBubble'],
         groupStatusBarItems: ['groupStatusBarItems'],
@@ -8898,6 +9217,8 @@
           state.metalHandle?.pause()
         }
         if (target === 'groupCaretGlow') updateCaretGlowPreview(state.ui?.config ?? {})
+        if (target === 'groupCornerCharm') updateCornerCharmPreview(state.ui?.config ?? {})
+        else disposeCornerCharmPreview()
         if (target === 'groupAmbient') {
           updateAmbientPreview(state.ui?.config ?? {})
         } else {
@@ -8919,6 +9240,7 @@
         syncEffectDetailLabels(null)
         state.metalHandle?.pause()
         disposeAmbientPreview()
+        disposeCornerCharmPreview()
         const returnFocus = state.effectDetailReturnFocus
         state.effectDetailReturnFocus = null
         if (restoreFocus) returnFocus?.focus()
@@ -8932,7 +9254,7 @@
         closeEffectDetail()
       }
 
-      function renderUi(stateData) {
+      function renderUi(stateData, options = {}) {
         const previousCss = state.ui?.config?.customCss ?? ''
         const cssEditor = byId('uiCustomCss')
         const hasCssDraft = state.ui && cssEditor.value !== previousCss
@@ -8940,6 +9262,16 @@
         if (state.pendingUiStatus) {
           state.ui = { ...stateData, status: state.pendingUiStatus }
           state.pendingUiStatus = null
+        }
+        if (state.ui?.config) {
+          // A save reply can be older than a newer local/queued patch, so it
+          // keeps the optimistic layers. Pushed/loaded state is authoritative
+          // (only an unsent debounced patch rides on top), otherwise a stale
+          // in-flight save reply would overwrite a newer push.
+          const config = options.optimistic
+            ? mergeUiLocalConfig(state.ui.config)
+            : mergeUiPatchConfig(state.ui.config, pendingUiPatch)
+          state.ui = { ...state.ui, config }
         }
         state.skins = Array.isArray(state.ui.skins) ? state.ui.skins : state.skins
         state.quietBackgrounds = Array.isArray(state.ui.quietBackgrounds)
@@ -9179,6 +9511,8 @@
           config.caretGlowSmoothing ?? caretGlowDefaults.caretGlowSmoothing
         )
         updateCaretGlowPreview(config)
+        renderCornerCharmControls(config)
+        if (state.cornerCharmPreview) updateCornerCharmPreview(config)
         renderSkinGallery()
         byId('uiAppBackground').checked = backgroundIsOn(config)
         byId('uiAppBackgroundScope').value = config.appBackgroundScope
@@ -9271,6 +9605,38 @@
         }
       }
 
+      /** Merge one config patch the same way the worker persists it. */
+      function mergeUiPatchConfig(base, patch) {
+        const source = base && typeof base === 'object' ? base : {}
+        if (!patch || typeof patch !== 'object') return { ...source }
+        const next = { ...source, ...patch }
+        // `metal` patches are partial key merges; `null` asks the worker to
+        // restore defaults and is left for the authoritative reply.
+        if (patch.metal === null) {
+          delete next.metal
+          if (source.metal !== undefined) next.metal = source.metal
+        } else if (patch.metal && typeof patch.metal === 'object') {
+          next.metal = {
+            ...(source.metal && typeof source.metal === 'object' ? source.metal : {}),
+            ...patch.metal
+          }
+        }
+        return next
+      }
+
+      /** Server config plus local patches not yet reflected in it. */
+      function mergeUiLocalConfig(baseConfig) {
+        let config = baseConfig && typeof baseConfig === 'object' ? baseConfig : {}
+        for (const layer of sentUiPatches) config = mergeUiPatchConfig(config, layer)
+        if (pendingUiPatch) config = mergeUiPatchConfig(config, pendingUiPatch)
+        return config
+      }
+
+      /** Latest locally intended config, including debounced/in-flight patches. */
+      function uiLocalConfig() {
+        return mergeUiLocalConfig(state.ui?.config ?? {})
+      }
+
       async function saveUi(patch, options = {}) {
         // A direct save (toggle, reset, import) must not overtake a debounced
         // slider patch: merge the pending patch and cancel its timer.
@@ -9279,14 +9645,33 @@
           pendingUiPatch = null
           clearTimeout(uiSaveTimer)
         }
-        try {
-          renderUi(await frame.plugin.request('ui.set', patch))
-          if (!options.silent) notify(t('saved'))
-          return true
-        } catch (error) {
-          notify(`${t('disconnected')}: ${error?.message ?? String(error)}`)
-          return false
+        const layer = { ...(patch && typeof patch === 'object' ? patch : {}) }
+        sentUiPatches.push(layer)
+        uiSavePending += 1
+        const send = async () => {
+          try {
+            const next = await frame.plugin.request('ui.set', layer)
+            const index = sentUiPatches.indexOf(layer)
+            if (index >= 0) sentUiPatches.splice(index, 1)
+            renderUi(next, { optimistic: true })
+            if (!options.silent) notify(t('saved'))
+            return true
+          } catch (error) {
+            const index = sentUiPatches.indexOf(layer)
+            if (index >= 0) sentUiPatches.splice(index, 1)
+            notify(`${t('disconnected')}: ${error?.message ?? String(error)}`)
+            return false
+          } finally {
+            uiSavePending -= 1
+            if (uiSavePending === 0) uiSaveChain = null
+          }
         }
+        // Keep the idle path immediate (one promise hop, like before); only
+        // queue behind a request that is actually still unfinished.
+        const previous = uiSavePending > 1 ? uiSaveChain : null
+        const task = previous ? previous.then(send, send) : send()
+        uiSaveChain = task
+        return task
       }
 
       /** Theme colours for the panel preview; mirrors BEAM_THEMES in ui-inject. */
@@ -9708,6 +10093,296 @@
       }
 
       /*
+       * Corner Charms live preview. It mounts the same `OrcaCornerCharms`
+       * engine, assets and parameter translator the injector applies to the
+       * real composer; only the host element belongs to this panel.
+       */
+      const CORNER_CHARM_NAME_KEYS = {
+        santa: 'cornerCharmSanta',
+        bell: 'cornerCharmBell',
+        seal: 'cornerCharmSeal',
+        pixelcat: 'cornerCharmPixelcat',
+        moon: 'cornerCharmMoon',
+        pine: 'cornerCharmPine'
+      }
+
+      function cornerCharmFallbackAssets() {
+        const engine = window.OrcaCornerCharms
+        const assets = {}
+        if (!engine?.CHARMS) return assets
+        for (const [id, def] of Object.entries(engine.CHARMS)) {
+          assets[id] = new URL(`../../assets/corner-charms/${def.file}`, document.baseURI).href
+        }
+        return assets
+      }
+
+      function ensureCornerCharmAssets() {
+        if (!state.cornerCharmAssets) state.cornerCharmAssets = cornerCharmFallbackAssets()
+        return state.cornerCharmAssets
+      }
+
+      async function loadCornerCharmAssets() {
+        // A local relative fallback keeps the preview usable in plain file
+        // previews; the worker RPC resolves the same plugin files into data
+        // URLs so the panel frame never depends on an external image host.
+        ensureCornerCharmAssets()
+        if (state.cornerCharmAssetsLoading) return
+        state.cornerCharmAssetsLoading = true
+        try {
+          const assets = await frame.plugin.request('cornerCharm.assets')
+          if (assets && typeof assets === 'object') {
+            const merged = { ...ensureCornerCharmAssets() }
+            for (const [id, url] of Object.entries(assets)) {
+              if (typeof url === 'string' && url) merged[id] = url
+            }
+            state.cornerCharmAssets = merged
+            if (state.cornerCharmPreview) {
+              const config = uiLocalConfig()
+              disposeCornerCharmPreview()
+              updateCornerCharmPreview(config)
+            }
+            if (state.ui) renderCornerCharmStyles(state.ui.config)
+          }
+        } catch {
+          /* Keep the local relative fallback when the RPC is unavailable. */
+        } finally {
+          state.cornerCharmAssetsLoading = false
+        }
+      }
+
+      function cornerCharmEngineConfig(config) {
+        const engine = window.OrcaCornerCharms
+        if (!engine?.configFromUi) return null
+        // The preview always demonstrates the selected charm; the master
+        // switch governs only the real composer.
+        return engine.configFromUi(config ?? {}, { enabled: true })
+      }
+
+      function cornerCharmLiveLabel(controller, config) {
+        const node = byId('uiCornerCharmLive')
+        if (!node) return
+        if (!controller) {
+          node.textContent = t('cornerCharmUnavailable')
+          return
+        }
+        const data = controller.element?.dataset ?? {}
+        let text = t('cornerCharmLiveHidden')
+        if (data.visible === 'true') {
+          text = data.running === 'true' ? t('cornerCharmLiveAnimating') : t('cornerCharmLiveStatic')
+        }
+        if (data.failed === 'true') {
+          text = t('cornerCharmUnavailable')
+        } else if (config && config.cornerCharm !== true) {
+          text = `${text} · ${t('cornerCharmPreviewOnly')}`
+        }
+        node.textContent = text
+      }
+
+      function syncCornerCharmPreviewStatus(config) {
+        cornerCharmLiveLabel(state.cornerCharmPreview, config)
+      }
+
+      function ensureCornerCharmPreview(config) {
+        const composer = byId('uiCornerCharmPreviewComposer')
+        const stage = byId('uiCornerCharmPreviewStage')
+        if (!composer || !stage) return null
+        const engine = window.OrcaCornerCharms
+        if (!engine?.mountCornerCharm) return null
+        if (state.cornerCharmPreview && !state.cornerCharmPreview.element?.isConnected) {
+          disposeCornerCharmPreview()
+        }
+        if (state.cornerCharmPreview) return state.cornerCharmPreview
+        const engineConfig = cornerCharmEngineConfig(config)
+        if (!engineConfig) return null
+        try {
+          const controller = engine.mountCornerCharm(composer, {
+            config: engineConfig,
+            assetUrls: ensureCornerCharmAssets(),
+            portal: stage
+          })
+          state.cornerCharmPreview = controller
+          controller.setState({ working: state.cornerCharmPreviewWorking })
+          if (typeof MutationObserver === 'function') {
+            state.cornerCharmPreviewObserver = new MutationObserver(() => {
+              syncCornerCharmPreviewStatus(uiLocalConfig())
+            })
+            state.cornerCharmPreviewObserver.observe(controller.element, {
+              attributes: true,
+              attributeFilter: ['data-visible', 'data-running', 'data-active', 'data-failed']
+            })
+          }
+        } catch {
+          state.cornerCharmPreview = null
+          state.cornerCharmPreviewObserver = null
+        }
+        return state.cornerCharmPreview
+      }
+
+      function cornerCharmPreviewPadding(config) {
+        const engine = window.OrcaCornerCharms
+        const defaults = RESET_DEFAULTS.cornerCharm
+        const size = Math.min(
+          160,
+          Math.max(32, Number(config?.cornerCharmSize ?? defaults.cornerCharmSize))
+        )
+        if (!engine?.CHARMS || !engine.resolveAnchor) {
+          return { top: 20, right: 20, bottom: 20, left: 20 }
+        }
+        const normalized = engine.normalizeConfig(
+          engine.configFromUi(config ?? {}, { enabled: true })
+        )
+        const def = engine.CHARMS[normalized.charm] ?? engine.CHARMS.santa
+        const anchor = engine.resolveAnchor(normalized)
+        const aspect = Number(def.aspect) > 0 ? Number(def.aspect) : 1
+        const width = aspect >= 1 ? size : size * aspect
+        const height = aspect >= 1 ? size / aspect : size
+        const edge = (value) => Math.max(16, Math.round(value) + 12)
+        const base = 14
+        return {
+          top: anchor.bottom ? base : edge(anchor.y * height),
+          right: anchor.left ? base : edge((1 - anchor.x) * width),
+          bottom: anchor.bottom ? edge((1 - anchor.y) * height) : base,
+          left: anchor.left ? edge(anchor.x * width) : base
+        }
+      }
+
+      function updateCornerCharmPreview(config) {
+        if (!config) return
+        const stage = byId('uiCornerCharmPreviewStage')
+        if (stage) {
+          // Size each side from the selected artwork's real overhang so the
+          // stage stays compact while the full hanging charm remains visible.
+          const pad = cornerCharmPreviewPadding(config)
+          stage.style.setProperty('--corner-charm-preview-pad-top', `${pad.top}px`)
+          stage.style.setProperty('--corner-charm-preview-pad-right', `${pad.right}px`)
+          stage.style.setProperty('--corner-charm-preview-pad-bottom', `${pad.bottom}px`)
+          stage.style.setProperty('--corner-charm-preview-pad-left', `${pad.left}px`)
+        }
+        const controller = ensureCornerCharmPreview(config)
+        if (!controller) {
+          syncCornerCharmPreviewStatus(config)
+          return
+        }
+        const engineConfig = cornerCharmEngineConfig(config)
+        if (!engineConfig) return
+        try {
+          controller.update(engineConfig)
+        } catch {
+          /* The preview is optional; the injector remains the source of truth. */
+        }
+        controller.setState({ working: state.cornerCharmPreviewWorking })
+        syncCornerCharmPreviewStatus(config)
+      }
+
+      function previewCornerCharmPatch(patch) {
+        const merged = { ...uiLocalConfig(), ...patch }
+        updateCornerCharmPreview(merged)
+      }
+
+      function disposeCornerCharmPreview() {
+        try {
+          state.cornerCharmPreviewObserver?.disconnect?.()
+        } catch {}
+        state.cornerCharmPreviewObserver = null
+        try {
+          state.cornerCharmPreview?.destroy?.()
+        } catch {}
+        state.cornerCharmPreview = null
+        state.cornerCharmPreviewWorking = false
+        const workingButton = byId('uiCornerCharmPreviewWorking')
+        if (workingButton) workingButton.setAttribute('aria-pressed', 'false')
+      }
+
+      function renderCornerCharmStyles(config) {
+        const container = byId('uiCornerCharmStyles')
+        if (!container) return
+        const engine = window.OrcaCornerCharms
+        if (!engine?.CHARMS) {
+          container.replaceChildren()
+          return
+        }
+        const assets = ensureCornerCharmAssets()
+        const current =
+          config?.cornerCharmStyle ?? RESET_DEFAULTS.cornerCharm.cornerCharmStyle
+        if (!container.children.length) {
+          for (const id of Object.keys(engine.CHARMS)) {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'corner-charm-choice'
+            button.dataset.charm = id
+            button.setAttribute('role', 'radio')
+            button.setAttribute('aria-checked', 'false')
+            const img = document.createElement('img')
+            img.alt = ''
+            img.draggable = false
+            img.decoding = 'async'
+            img.className = 'corner-charm-choice__art'
+            const label = document.createElement('span')
+            label.className = 'corner-charm-choice__label'
+            button.append(img, label)
+            container.append(button)
+          }
+        }
+        for (const button of container.children) {
+          const id = button.dataset.charm
+          const selected = id === current
+          button.setAttribute('aria-checked', String(selected))
+          button.setAttribute('aria-pressed', String(selected))
+          button.classList.toggle('is-selected', selected)
+          const img = button.querySelector('img')
+          const src = assets[id] || ''
+          if (img) {
+            if (src && img.getAttribute('src') !== src) img.setAttribute('src', src)
+            if (!src) img.removeAttribute('src')
+            img.hidden = !src
+          }
+          const label = button.querySelector('.corner-charm-choice__label')
+          if (label) label.textContent = t(CORNER_CHARM_NAME_KEYS[id] ?? id)
+        }
+      }
+
+      function renderCornerCharmControls(config) {
+        const defaults = RESET_DEFAULTS.cornerCharm
+        byId('uiCornerCharm').checked = config.cornerCharm === true
+        byId('uiCornerCharmAnimation').value =
+          config.cornerCharmAnimation ?? defaults.cornerCharmAnimation
+        byId('uiCornerCharmTrigger').value =
+          config.cornerCharmTrigger ?? defaults.cornerCharmTrigger
+        byId('uiCornerCharmTriggerBehavior').value =
+          config.cornerCharmTriggerBehavior ?? defaults.cornerCharmTriggerBehavior
+        byId('uiCornerCharmMirrorLeft').checked = config.cornerCharmMirrorLeft !== false
+        byId('uiCornerCharmRespectReducedMotion').checked =
+          config.cornerCharmRespectReducedMotion !== false
+        setRange(
+          'uiCornerCharmSize',
+          'uiCornerCharmSizeValue',
+          config.cornerCharmSize ?? defaults.cornerCharmSize
+        )
+        setRange(
+          'uiCornerCharmSpeed',
+          'uiCornerCharmSpeedValue',
+          config.cornerCharmSpeed ?? defaults.cornerCharmSpeed
+        )
+        setRange(
+          'uiCornerCharmOffsetX',
+          'uiCornerCharmOffsetXValue',
+          config.cornerCharmOffsetX ?? defaults.cornerCharmOffsetX
+        )
+        setRange(
+          'uiCornerCharmOffsetY',
+          'uiCornerCharmOffsetYValue',
+          config.cornerCharmOffsetY ?? defaults.cornerCharmOffsetY
+        )
+        const currentCorner = config.cornerCharmCorner ?? defaults.cornerCharmCorner
+        for (const button of byId('uiCornerCharmCorners')?.children ?? []) {
+          const selected = button.dataset.corner === currentCorner
+          button.setAttribute('aria-pressed', String(selected))
+          button.classList.toggle('is-selected', selected)
+        }
+        renderCornerCharmStyles(config)
+      }
+
+      /*
        * Ambient FX live preview. It drives the same engine and option
        * translator as the injector (`panels/dashboard/ambient-fx.js`), but the
        * canvas, stage and controller belong to this panel only.
@@ -9796,7 +10471,7 @@
       function selectAmbientEffect(next) {
         const engine = window.OrcaAmbientFX
         if (!engine?.PRESETS?.[next]) return
-        const current = { ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) }
+        const current = uiLocalConfig()
         const previous = current.ambientEffect ?? 'snow'
         if (next === previous) return
         // Save where the person left the previous effect before loading next.
@@ -9882,7 +10557,7 @@
                 if (!Number.isFinite(value)) return
                 range.value = String(value)
                 number.value = String(value)
-                const base = { ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) }
+                const base = uiLocalConfig()
                 const profiles = ambientProfilesWith(base, effect, null, { [def.key]: value })
                 const merged = { ...base, ambientProfiles: profiles }
                 if (state.ambientPreview) updateAmbientPreview(merged)
@@ -10110,7 +10785,7 @@
         // Dragging a beam slider previews immediately, before the debounced
         // save round-trip. Nothing is persisted until flushUiSave runs.
         if (state.ui?.config && Object.keys(patch).some((key) => key.startsWith('beam'))) {
-          const merged = { ...state.ui.config, ...pendingUiPatch }
+          const merged = uiLocalConfig()
           updateBeamPreview(merged)
           updateBeamVisibility(merged)
         }
@@ -10118,21 +10793,28 @@
           state.ui?.config &&
           Object.keys(patch).some((key) => key.startsWith('bubbleSkin'))
         ) {
-          const merged = { ...state.ui.config, ...pendingUiPatch }
+          const merged = uiLocalConfig()
           updateBubbleSkinPreview(merged)
         }
         if (
           state.ui?.config &&
           Object.keys(patch).some((key) => key.startsWith('caretGlow'))
         ) {
-          const merged = { ...state.ui.config, ...pendingUiPatch }
+          const merged = uiLocalConfig()
           updateCaretGlowPreview(merged)
+        }
+        if (
+          state.ui?.config &&
+          Object.keys(patch).some((key) => key.startsWith('cornerCharm'))
+        ) {
+          const merged = uiLocalConfig()
+          updateCornerCharmPreview(merged)
         }
         if (
           state.ui?.config &&
           Object.keys(patch).some((key) => key.startsWith('statusFx'))
         ) {
-          const merged = { ...state.ui.config, ...pendingUiPatch }
+          const merged = uiLocalConfig()
           renderStatusFx(merged)
         }
         if (
@@ -10140,7 +10822,7 @@
           state.ui?.config &&
           Object.keys(patch).some((key) => key.startsWith('ambient'))
         ) {
-          const merged = { ...state.ui.config, ...pendingUiPatch }
+          const merged = uiLocalConfig()
           updateAmbientPreview(merged)
         }
         clearTimeout(uiSaveTimer)
@@ -12664,7 +13346,7 @@
         byId('uiSkinApplySaved').addEventListener('click', applySkinCustom)
         byId('uiSkinResetPreset').addEventListener('click', resetSkinPreset)
         const ambientRangePatch = (key, profileKey) => (value) => {
-          const base = { ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) }
+          const base = uiLocalConfig()
           const effect = base.ambientEffect ?? 'snow'
           return {
             [key]: value,
@@ -12744,11 +13426,7 @@
           ['uiAmbientColorMode', 'ambientColorMode']
         ]) {
           byId(id).addEventListener('change', (event) => {
-            const merged = {
-              ...(state.ui?.config ?? {}),
-              ...(pendingUiPatch ?? {}),
-              [key]: event.target.value
-            }
+            const merged = { ...uiLocalConfig(), [key]: event.target.value }
             updateAmbientPreview(merged)
             void saveUi({ [key]: event.target.value })
           })
@@ -12759,11 +13437,7 @@
           ['uiAmbientAnimated', 'ambientAnimated']
         ]) {
           byId(id).addEventListener('change', (event) => {
-            const merged = {
-              ...(state.ui?.config ?? {}),
-              ...(pendingUiPatch ?? {}),
-              [key]: event.target.checked
-            }
+            const merged = { ...uiLocalConfig(), [key]: event.target.checked }
             updateAmbientPreview(merged)
             void saveUi({ [key]: event.target.checked })
           })
@@ -12774,13 +13448,13 @@
           const paused = handle.diagnostics?.().paused === true
           if (paused) handle.resume()
           else handle.pause()
-          renderAmbientPreviewControls({ ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) })
+          renderAmbientPreviewControls(uiLocalConfig())
         })
         byId('uiAmbientPreviewWorking').addEventListener('click', () => {
           state.ambientPreviewWorking = !state.ambientPreviewWorking
           const handle = state.ambientPreview
           if (handle) handle.setWorking(state.ambientPreviewWorking)
-          renderAmbientPreviewControls({ ...(state.ui?.config ?? {}), ...(pendingUiPatch ?? {}) })
+          renderAmbientPreviewControls(uiLocalConfig())
         })
         bindRange('uiCaretGlowWidth', 'uiCaretGlowWidthValue', 'caretGlowWidth', 1, 5, 0.5)
         bindRange(
@@ -12876,6 +13550,92 @@
               : (state.ui?.config?.caretGlowColor ??
                 RESET_DEFAULTS.caretGlow.caretGlowColor)
         })
+        byId('uiCornerCharm').addEventListener('change', (event) => {
+          const checked = event.target.checked
+          previewCornerCharmPatch({ cornerCharm: checked })
+          void saveUi({ cornerCharm: checked })
+        })
+        byId('uiCornerCharmStyles').addEventListener('click', (event) => {
+          const button = event.target.closest?.('[data-charm]')
+          if (!button) return
+          const charm = button.dataset.charm
+          previewCornerCharmPatch({ cornerCharmStyle: charm })
+          void saveUi({ cornerCharmStyle: charm })
+        })
+        byId('uiCornerCharmCorners').addEventListener('click', (event) => {
+          const button = event.target.closest?.('[data-corner]')
+          if (!button) return
+          const corner = button.dataset.corner
+          previewCornerCharmPatch({ cornerCharmCorner: corner })
+          void saveUi({ cornerCharmCorner: corner })
+        })
+        for (const [id, key] of [
+          ['uiCornerCharmAnimation', 'cornerCharmAnimation'],
+          ['uiCornerCharmTrigger', 'cornerCharmTrigger'],
+          ['uiCornerCharmTriggerBehavior', 'cornerCharmTriggerBehavior']
+        ]) {
+          byId(id).addEventListener('change', (event) => {
+            const value = event.target.value
+            previewCornerCharmPatch({ [key]: value })
+            void saveUi({ [key]: value })
+          })
+        }
+        for (const [id, key] of [
+          ['uiCornerCharmMirrorLeft', 'cornerCharmMirrorLeft'],
+          ['uiCornerCharmRespectReducedMotion', 'cornerCharmRespectReducedMotion']
+        ]) {
+          byId(id).addEventListener('change', (event) => {
+            const checked = event.target.checked
+            previewCornerCharmPatch({ [key]: checked })
+            void saveUi({ [key]: checked })
+          })
+        }
+        bindRange('uiCornerCharmSize', 'uiCornerCharmSizeValue', 'cornerCharmSize', 32, 160, 1)
+        bindRange(
+          'uiCornerCharmSpeed',
+          'uiCornerCharmSpeedValue',
+          'cornerCharmSpeed',
+          0.25,
+          3,
+          0.05
+        )
+        bindRange(
+          'uiCornerCharmOffsetX',
+          'uiCornerCharmOffsetXValue',
+          'cornerCharmOffsetX',
+          -100,
+          100,
+          1
+        )
+        bindRange(
+          'uiCornerCharmOffsetY',
+          'uiCornerCharmOffsetYValue',
+          'cornerCharmOffsetY',
+          -100,
+          100,
+          1
+        )
+        byId('uiCornerCharmPreviewWorking').addEventListener('click', (event) => {
+          state.cornerCharmPreviewWorking = !state.cornerCharmPreviewWorking
+          event.currentTarget.setAttribute(
+            'aria-pressed',
+            String(state.cornerCharmPreviewWorking)
+          )
+          state.cornerCharmPreview?.setState?.({
+            working: state.cornerCharmPreviewWorking
+          })
+          syncCornerCharmPreviewStatus(uiLocalConfig())
+        })
+        byId('uiCornerCharmPreviewSend').addEventListener('click', () => {
+          const controller = state.cornerCharmPreview
+          if (!controller) return
+          controller.notifySend()
+          const input = byId('uiCornerCharmPreviewInput')
+          if (input) {
+            input.value = ''
+            controller.refresh()
+          }
+        })
         bindRange('uiAppBackgroundVeil', 'uiAppBackgroundVeilValue', 'appBackgroundVeil', 0, 90, 1)
         bindRange(
           'uiAppBackgroundTexture',
@@ -12940,6 +13700,7 @@
               composerSkin: false,
               ambientFx: false,
               caretGlow: false,
+              cornerCharm: false,
               appBackground: false,
               orbEnabled: false,
               metal: { enabled: false },
@@ -13023,6 +13784,7 @@
         prepareEffectDetails()
         bindEvents()
         restartTimer()
+        void loadCornerCharmAssets()
         await Promise.all([load(), loadUi()])
         switchTab(state.tab)
         observeChartWidth()

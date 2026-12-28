@@ -10366,3 +10366,248 @@ input[type="color"] {
     padding: 10px;
   }
 }
+
+/* ---- input-box corner charms -------------------------------------------- */
+
+/* The preview must stay visible while tuning, even before the master switch
+   is turned on; the master switch still governs the real composer only. */
+.settings-group#groupCornerCharm:has(.group-toggle input:not(:checked)) .group-options {
+  display: grid;
+}
+
+.corner-charm-options {
+  align-items: start;
+}
+
+.corner-charm-preview-field {
+  margin-bottom: var(--ptv-space-1);
+}
+
+.corner-charm-preview {
+  display: grid;
+  gap: 8px;
+}
+
+.corner-charm-preview__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  padding:
+    var(--corner-charm-preview-pad-top, 20px)
+    var(--corner-charm-preview-pad-right, 20px)
+    var(--corner-charm-preview-pad-bottom, 20px)
+    var(--corner-charm-preview-pad-left, 20px);
+  border: 1px solid color-mix(in srgb, var(--ptv-border) 72%, transparent);
+  border-radius: var(--ptv-radius-lg, 14px);
+  background:
+    radial-gradient(
+      circle at 18% 0%,
+      color-mix(in srgb, var(--ptv-accent) 12%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at 92% 100%,
+      color-mix(in srgb, var(--ptv-fg) 5%, transparent),
+      transparent 52%
+    ),
+    var(--ptv-muted);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 10px 24px rgb(5 8 18 / 14%);
+  transition: padding var(--ptv-dur, 150ms) ease;
+}
+
+.corner-charm-preview__composer {
+  position: relative;
+  width: min(100%, 340px);
+  min-width: 0;
+  padding: 12px 14px 10px;
+  border: 1px solid color-mix(in srgb, var(--ptv-border-strong) 72%, transparent);
+  border-radius: 18px;
+  background: var(--ptv-card);
+  box-shadow: 0 12px 28px rgb(15 23 42 / 14%);
+}
+
+html.dark .corner-charm-preview__composer {
+  box-shadow: 0 12px 28px rgb(0 0 0 / 42%);
+}
+
+.corner-charm-preview__editor {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ptv-fg);
+  caret-color: var(--ptv-accent);
+  font: inherit;
+  font-size: var(--ptv-text-base);
+  line-height: 1.5;
+}
+
+.corner-charm-preview__editor::placeholder {
+  color: var(--ptv-muted-fg);
+}
+
+.corner-charm-preview__editor:focus-visible {
+  outline: none;
+}
+
+.corner-charm-preview__bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.corner-charm-preview__pill {
+  flex: none;
+  padding: 2px 8px;
+  white-space: nowrap;
+  border: 1px solid var(--ptv-border);
+  border-radius: 8px;
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  line-height: 1.5;
+}
+
+.corner-charm-preview__send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--ptv-accent);
+  color: var(--ptv-accent-fg);
+  font-size: var(--ptv-text-xs);
+  line-height: 1;
+}
+
+.corner-charm-preview__meta,
+.corner-charm-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.corner-charm-preview__meta {
+  justify-content: space-between;
+}
+
+.corner-charm-preview__label {
+  color: var(--ptv-fg);
+  font-size: var(--ptv-text-xs);
+  font-weight: 600;
+}
+
+.corner-charm-preview__live,
+.corner-charm-preview__hint {
+  color: var(--ptv-muted-fg);
+  font-size: var(--ptv-text-2xs);
+  font-weight: 500;
+}
+
+.corner-charm-preview__hint {
+  flex: 1 1 180px;
+}
+
+.corner-charm-choices {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.corner-charm-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 74px;
+  padding: 6px 4px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 10px;
+  background: var(--ptv-card);
+  color: var(--ptv-muted-fg);
+  font: inherit;
+  font-size: var(--ptv-text-2xs);
+  cursor: pointer;
+}
+
+.corner-charm-choice__art {
+  width: 48px;
+  height: 42px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 24%));
+}
+
+.corner-charm-choice__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corner-charm-choice[aria-pressed="true"] {
+  border-color: var(--ptv-accent);
+  background: color-mix(in srgb, var(--ptv-accent) 10%, var(--ptv-card));
+  color: var(--ptv-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ptv-accent) 35%, transparent);
+}
+
+.corner-charm-choice:focus-visible,
+.corner-charm-corner:focus-visible {
+  outline: 2px solid var(--ptv-ring);
+  outline-offset: 2px;
+}
+
+.corner-charm-corners {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.corner-charm-corner {
+  padding: 7px 4px;
+  border: 1px solid var(--ptv-border);
+  border-radius: 8px;
+  background: var(--ptv-card);
+  color: var(--ptv-muted-fg);
+  font: inherit;
+  font-size: var(--ptv-text-xs);
+  cursor: pointer;
+}
+
+.corner-charm-corner[aria-pressed="true"] {
+  border-color: var(--ptv-accent);
+  background: color-mix(in srgb, var(--ptv-accent) 10%, var(--ptv-card));
+  color: var(--ptv-fg);
+}
+
+.corner-charm-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+@media (max-width: 700px) {
+  .corner-charm-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corner-charm-preview__stage {
+    transition: none;
+  }
+}

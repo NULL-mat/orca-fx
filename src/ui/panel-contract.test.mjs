@@ -607,11 +607,12 @@ test('each effect group pairs its switch with its own options', () => {
     'uiComposerSkin',
     'uiAmbientFx',
     'uiCaretGlow',
+    'uiCornerCharm',
     'uiAppBackground'
   ])
   assert.equal(
     (html.match(/class="group-options ui-grid/g) ?? []).length,
-    10,
+    11,
     'every effect group has one options container'
   )
   assert.ok(!html.includes('data-reset="toggles"'), 'the standalone switch group is gone')
@@ -1148,6 +1149,7 @@ test('the effects hub exposes one working card per UI effect', () => {
     'sendEffect',
     'approvalEffect',
     'caretGlow',
+    'cornerCharm',
     'statusEffect',
     'orbEnabled',
     'metal',
@@ -1157,7 +1159,7 @@ test('the effects hub exposes one working card per UI effect', () => {
     'compact',
     'userBubble'
   ]
-  assert.deepEqual(cards, [...effectCards.slice(0, 6), 'statusBarItems', ...effectCards.slice(6)])
+  assert.deepEqual(cards, [...effectCards.slice(0, 7), 'statusBarItems', ...effectCards.slice(7)])
   for (const key of effectCards) {
     assert.ok(html.includes(`data-effect-toggle="${key}"`), `${key} has a quick switch`)
     assert.ok(html.includes(`data-effect-state="${key}"`), `${key} shows its state`)

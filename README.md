@@ -60,6 +60,7 @@ FX for Orca（Orca FX）是面向 Orca 的组件 UI 特效与界面增强插件�
   - `特效`：卡片按输入与消息、状态与运行、风格与皮肤、排版与气泡排列。“调整”会在卡片下展开细节。配置导入导出和高级注入可从页首打开。包含：
     - 输入框流光：可组合的动态边框系统。顶部实时预览；运动方式（旋转 / 往返 / 呼吸 / 波浪 / 闪烁 / 静态）、光束形态（宽光束 / 细线 / 短光束 / 多段）、渲染风格（平滑 / 光晕 / 粒子 / 像素 / 混合）、颜色主题（彩虹 / 极光 / 海洋 / 日落 / 森林 / 赛博 / 银白 / 单色 / 自定义，自定义主题从 6 套预设配色方案中选择）、结束效果（关闭 / 淡出 / 扫光 / 消散）、触发方式（输入内容时 / 聚焦输入框时 / 一直显示 / Agent 工作时）均为独立胶囊选择。速度、长度、亮度、光晕、拖尾、不透明度、粒子密度、像素尺寸/密度、闪烁频率可调；像素与粒子相关参数按渲染风格自动显示。另有独立“绿色扫光（常驻）”样式（开启后持续循环，与发送成功事件无关）、暂停预览与关闭特效；旧 `beamPalette` 配置会自动映射到最接近的新主题。
     - 发送特效：涟漪脉冲 / 边框扫光 / 粒子爆发，时长 280–900ms。
+    - 输入框角饰：六款独立透明 WebP 挂件（圣诞帽 / 复古铃铛 / 围巾小海豹 / 像素小猫 / 月亮星坠 / 冬日松枝），贴在真实输入框边角；`pointer-events:none`、不改变高度/命中区/正文。支持左上/右上/左下/右下、左角镜像、32–160px 大小、±100px 偏移、0.25–3× 速度、跟随挂件/静态/摇摆/呼吸/浮动/轻晃/微光脉冲，以及始终/聚焦/正在输入/有内容/悬停/Agent 工作中/发送消息时触发和「停止动画 / 隐藏挂件」两种未触发行为；面板内先用同一核心模块与素材做实时预览。
     - 审批与提问提示：脉冲环 / 扫光 / 呼吸光；状态栏提示：顶部会话标签的光轨根据工作、等待、审批、失败等活动状态切换。
     - 思维球：9 种风格、20/32/64px、颜色/引力/速度/发光；面板实时预览。
     - 液态金属：输入框发送/停止按钮的液态金属渲染，8 种材质、表面/光影/形变/运动/触发与 10 个参数；紧凑实时预览与调节区上下排列，固定以圆形按钮为主体并保留邻近卡片。
@@ -201,6 +202,7 @@ docs/images/                    # 面板截图（文档使用）
 docs/MARKETPLACE.md             # 社区市场上架说明与规则证据
 docs/PROVENANCE.md              # 参考原型来源与归档说明
 assets/quiet-bg/dark/           # 六款深色背景纹理（浅色变体见 assets/quiet-bg/）
+assets/corner-charms/           # 六款透明 WebP 输入框角饰素材（本地读取，不依赖外部图片）
 skins.json                      # 可编辑的内置皮肤库（id / 名称 / 推荐遮罩 / data URL）
 src/worker.ts                   # activate: RPC、状态栏、UI 配置
 src/protocol.ts                 # 面板 <-> worker 类型
@@ -214,11 +216,14 @@ src/hooks/                      # 工具/终端审计、守卫规则、阶段时
 src/vendor/                     # 从 agy-powertools 复制的 Antigravity DB 解析器（MIT）
 panels/dashboard/index.html     # FX for Orca 单面板（特效/概览/请求/守卫/关于）
 panels/dashboard/visual.css      # 面板唯一样式源（内联样式已合并到这里）
+panels/dashboard/corner-charms.js # 输入框角饰核心渲染器（面板预览与注入器共用）
+panels/dashboard/corner-charms.css # 输入框角饰覆盖层样式（仅作用于 .fx-corner-charm）
 panels/dashboard/skin-renderers/ # 12 款程序化材质渲染器（面板预览与注入器共用）
 themes/                         # FX for Orca 石墨 / 纸张 应用主题
 terminal/                       # 同名终端配色
 tools/powertools-ui.css         # 主界面注入的 CSS
 tools/ui-inject.mjs             # 本地 CDP 注入器
+tools/corner-charms-runtime.mjs # 输入框角饰注入宿主（真实 composer、工作状态、确认发送与清理）
 tools/powertools-ui.cmd         # Windows 启动入口
 tools/restart-with-delay.cmd    # 延迟重启并注入（当前对话会结束）
 ```

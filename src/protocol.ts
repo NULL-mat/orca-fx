@@ -33,6 +33,13 @@ import type {
   AmbientTrigger
 } from './ui/ambient-fx'
 import type { QuietBackgroundEntry } from './ui/quiet-bg'
+import type {
+  CornerCharmAnimation,
+  CornerCharmCorner,
+  CornerCharmStyle,
+  CornerCharmTrigger,
+  CornerCharmTriggerBehavior
+} from './ui/corner-charms'
 
 export type RangeKey = 'today' | '24h' | '7d' | '30d' | 'all'
 
@@ -797,6 +804,34 @@ export type UiConfig = {
   caretGlowOpacity: number
   /** 0–100; caret smoothing amount (0 snaps, 100 glides). */
   caretGlowSmoothing: number
+  /**
+   * Independent transparent corner charm attached to the composer edge.
+   * Persisted with the rest of the UI config; the six materials are local
+   * WebP files and never touch the composer's layout or hit area.
+   */
+  cornerCharm: boolean
+  /** One of the six built-in materials. */
+  cornerCharmStyle: CornerCharmStyle
+  /** Which composer corner the charm hangs on. */
+  cornerCharmCorner: CornerCharmCorner
+  /** Longest artwork edge, 32–160 CSS px; aspect ratio is preserved. */
+  cornerCharmSize: number
+  /** Horizontal offset in CSS px, -100–100. */
+  cornerCharmOffsetX: number
+  /** Vertical offset in CSS px, -100–100. */
+  cornerCharmOffsetY: number
+  /** 0.25–3×; durations are divided by this value. */
+  cornerCharmSpeed: number
+  /** `auto` follows each material's low-amplitude motion. */
+  cornerCharmAnimation: CornerCharmAnimation
+  /** Real state or interaction that activates the charm. */
+  cornerCharmTrigger: CornerCharmTrigger
+  /** `animate` keeps a static charm while idle; `show` hides it. */
+  cornerCharmTriggerBehavior: CornerCharmTriggerBehavior
+  /** Mirror the artwork horizontally on the left corners. */
+  cornerCharmMirrorLeft: boolean
+  /** Pause animation when the system requests reduced motion. */
+  cornerCharmRespectReducedMotion: boolean
   /** Paints a background image behind the chat canvas and/or the sidebar. */
   appBackground: boolean
   appBackgroundScope: AppBackgroundScope

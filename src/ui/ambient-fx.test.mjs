@@ -205,12 +205,14 @@ test('the UI translator maps shared controls and merges the effect profile', () 
   })
   assert.equal(options.effect, 'aurora')
   assert.equal(options.position, 'around')
-  assert.equal(options.density, 0.6)
-  assert.equal(options.size, 0.9)
-  assert.equal(options.opacity, 0.6)
-  assert.equal(options.glow, 0.75)
-  assert.equal(options.wind, 0.5)
-  assert.equal(options.extent, 120)
+  // Shared flat controls are authoritative over a stale/tuned profile.
+  assert.equal(options.density, 1.6)
+  assert.equal(options.size, 1.2)
+  assert.equal(options.speed, 0.8)
+  assert.equal(options.opacity, 0.7)
+  assert.equal(options.glow, 0.2)
+  assert.equal(options.wind, -1)
+  assert.equal(options.extent, 140)
   assert.equal(options.color, '#abcdef')
   assert.equal(options.interaction, false)
   assert.equal(options.caretGravity, false)
@@ -218,6 +220,32 @@ test('the UI translator maps shared controls and merges the effect profile', () 
   assert.equal(options.trigger, 'working')
   assert.equal(options.params.bands, 80)
   assert.equal(options.params.spread, engine.paramDefaults('aurora').spread)
+
+  // When flat shared keys are absent, the profile still supplies them.
+  const profileOnly = engine.optionsFromUi({
+    ambientFx: true,
+    ambientEffect: 'aurora',
+    ambientProfiles: {
+      aurora: {
+        density: 30,
+        size: 45,
+        speed: 55,
+        opacity: 60,
+        glow: 75,
+        wind: 25,
+        extent: 120,
+        params: { bands: 80, wave: 20 }
+      }
+    }
+  })
+  assert.equal(profileOnly.density, 0.6)
+  assert.equal(profileOnly.size, 0.9)
+  assert.equal(profileOnly.speed, 1.1)
+  assert.equal(profileOnly.opacity, 0.6)
+  assert.equal(profileOnly.glow, 0.75)
+  assert.equal(profileOnly.wind, 0.5)
+  assert.equal(profileOnly.extent, 120)
+  assert.equal(profileOnly.params.bands, 80)
 })
 
 test('legacy frostSnow settings migrate into the snow ambient profile', () => {
