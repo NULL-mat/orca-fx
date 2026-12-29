@@ -22,9 +22,13 @@ FX for Orca（Orca FX）是面向 Orca 的组件 UI 特效与界面增强插件�
 
 > 以下为插件侧边栏面板的实时 GIF 截图（由真实运行的 Orca 面板逐帧录制）。
 
+![输入框综合特效：流光、皮肤、环境特效、光标光效、角饰与液态金属](docs/gifs/input-effects.gif)
+
 | 输入框皮肤 | 输入框流光 |
 | --- | --- |
 | ![输入框皮肤面板：八款程序化材质实时预览](docs/gifs/skin.gif) | ![输入框流光面板：五风格光束实时预览](docs/gifs/beam.gif) |
+| **光标光效** | **输入框角饰** |
+| ![光标光效面板：跟随真实光标的星光拖尾预览](docs/gifs/caret-glow.gif) | ![输入框角饰面板：六款透明挂件与实时输入框预览](docs/gifs/corner-charms.gif) |
 | **环境特效** | **用户气泡** |
 | ![环境特效面板：十八种环境材质实时预览](docs/gifs/ambient.gif) | ![用户气泡面板：二十四款进阶装饰实时预览](docs/gifs/bubble.gif) |
 | **液态金属** | **状态栏提示** |
