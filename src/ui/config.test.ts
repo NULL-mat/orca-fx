@@ -40,8 +40,6 @@ test('migrates the legacy plugin data directory once', () => {
     assert.equal(config.beamSuccess, true)
     assert.ok(existsSync(join(root, 'orca-fx', 'ui-config.json')))
     assert.ok(existsSync(join(root, 'orca-fx', 'audit.jsonl')))
-    // Process-owned files are not copied into the new folder.
-    assert.equal(existsSync(join(root, 'orca-fx', 'ui-inject.lock')), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

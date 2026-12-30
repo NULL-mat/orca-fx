@@ -151,8 +151,8 @@ function uiState(overrides = {}) {
     skins: overrides.skins ?? readSkinLibrary(),
     metalMaterials: [],
     metalParams: [],
-    injectorPath: '/tmp/ui-inject.mjs',
-    launchCommand: 'node ui-inject.mjs --watch'
+    injectorPath: '',
+    launchCommand: ''
   }
 }
 

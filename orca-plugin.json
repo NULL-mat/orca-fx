@@ -3,8 +3,8 @@
   "manifestVersion": 2,
   "id": "fx",
   "name": "FX for Orca",
-  "version": "0.2.1",
-  "description": "FX for Orca（Orca FX）：组件 UI 特效、动态光效、背景与本地用量遥测的 Orca 插件。",
+  "version": "0.3.0",
+  "description": "FX for Orca：本地用量与上下文遥测、请求统计、守卫审计和 Orca 主题。",
   "author": {
     "name": "NULL-mat",
     "url": "https://github.com/NULL-mat"
@@ -13,10 +13,6 @@
   "license": "MIT",
   "homepage": "https://github.com/NULL-mat/orca-fx",
   "icon": "assets/icon.png",
-  "cover": {
-    "path": "assets/cover.png",
-    "alt": "FX for Orca effects hub with UI effect cards and liquid metal preview"
-  },
   "engines": {
     "orca": ">=1.4.310"
   },
@@ -37,10 +33,6 @@
       {
         "id": "dashboard.summary",
         "title": "FX for Orca：显示用量摘要"
-      },
-      {
-        "id": "ui.toggleCompact",
-        "title": "FX for Orca：切换紧凑界面"
       }
     ],
     "statusBarItems": [
@@ -49,12 +41,6 @@
         "text": "Token --",
         "icon": "gauge",
         "tooltip": "FX for Orca：本地用量"
-      },
-      {
-        "id": "ui",
-        "text": "界面",
-        "icon": "layers",
-        "tooltip": "FX for Orca 界面：注入器状态"
       }
     ],
     "themes": [

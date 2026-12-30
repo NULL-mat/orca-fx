@@ -15,7 +15,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { uiLivePath } from './config'
 import { isStatusFxState, mapRawStatus, type StatusFxStateKey } from './status-fx'
 // Classic script shared with the panel and the injector; the side-effect
-// import is the same pattern `tools/ui-inject.mjs` uses for liquid-metal.js.
+// import is the same pattern used by the shared panel modules for liquid-metal.js.
 import '../../panels/dashboard/agent-palette.js'
 
 const ACTIVE_STATES = new Set([

@@ -187,7 +187,7 @@ test('the panel preview matches the real composer button scale', () => {
   // Compact stage: 112–132px instead of the old 180–240px stage.
   assert.match(css, /\.metal-stage\s*\{[^}]*height:\s*clamp\(112px,\s*16vh,\s*132px\)/)
   // The panel preview draws its own stage; it must never target the injected
-  // composer button (that path stays owned by tools/ui-inject.mjs).
+  // composer button (that path stays outside the marketplace build).
   const metalView = html.slice(html.indexOf('id="view-metal"'))
   assert.doesNotMatch(metalView, /composer-secondary|composer-primary/)
 })

@@ -8,9 +8,6 @@ import type {
   UiState,
   UiStatus
 } from './protocol'
-import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
-import { Worker } from 'node:worker_threads'
 import {
   formatCompact,
   getDatasetDiagnostics,
@@ -28,10 +25,7 @@ import {
 } from './ui/liquid-metal'
 import {
   readUiConfig,
-  readUiStatus,
   uiFocusPath,
-  uiStatusBarState,
-  uiStatusPath,
   writeUiConfig
 } from './ui/config'
 import { readActiveChatFocus } from '../tools/active-chat-bridge.mjs'
@@ -44,9 +38,6 @@ import {
   type HookRegistration
 } from './hooks/register'
 import { AgentLivePublisher } from './ui/agent-live'
-
-const INJECTOR_PATH = fileURLToPath(new URL('../tools/ui-inject.mjs', import.meta.url))
-const LAUNCH_COMMAND = `"${process.execPath}" --remote-debugging-port=0`
 
 type WorkerSettings = {
   refreshSeconds: number
@@ -63,15 +54,9 @@ const DEFAULT_SETTINGS: WorkerSettings = {
 }
 
 let timer: ReturnType<typeof setInterval> | undefined
-let uiStatusTimer: ReturnType<typeof setInterval> | undefined
 let settingsSubscription: { dispose(): void } | undefined
 let disposed = false
-let uiWorker: Worker | undefined
-let uiDisposed = false
-let uiRestartTimer: ReturnType<typeof setTimeout> | undefined
-let uiRestartAttempts = 0
 let currentSettings: WorkerSettings = { ...DEFAULT_SETTINGS }
-let lastUiStatusStamp = ''
 let auditLog: AuditLog | undefined
 let phaseTracker: PhaseTracker | undefined
 let hookRegistration: HookRegistration | undefined
@@ -249,6 +234,14 @@ async function refreshStatusBar(orca: OrcaWorkerApi): Promise<void> {
   }
 }
 
+const MARKETPLACE_UI_STATUS: UiStatus = {
+  connected: false,
+  reconnecting: false,
+  appliedAt: null,
+  targets: 0,
+  error: null
+}
+
 function withDiagnostics(status: UiStatus): UiStatus {
   return {
     ...status,
@@ -259,68 +252,16 @@ function withDiagnostics(status: UiStatus): UiStatus {
 function makeUiState(config: UiConfig = readUiConfig()): UiState {
   return {
     config,
-    status: withDiagnostics(readUiStatus()),
+    status: withDiagnostics({ ...MARKETPLACE_UI_STATUS }),
     skins: readSkinLibrary(),
     quietBackgrounds: readQuietBackgrounds(),
     metalMaterials: [...METAL_MATERIALS],
     metalParams: visibleMetalParams(config.metal),
-    injectorPath: INJECTOR_PATH,
-    launchCommand: LAUNCH_COMMAND
+    // The community-listed build has no renderer injector. These fields stay
+    // as empty strings so older panel code cannot suggest a command to run.
+    injectorPath: '',
+    launchCommand: ''
   }
-}
-
-/**
- * The injector writes `ui-status.json`; status is not pushed to the worker, so
- * poll its file stamp and only update when it changes. The tooltip deliberately
- * omits database timing: it used to show `lastQueryMs` as if it were injector
- * latency (audit P1-6).
- */
-async function refreshUiStatusBar(orca: OrcaWorkerApi): Promise<void> {
-  try {
-    const config = readUiConfig()
-    const status = readUiStatus()
-    const zh = isChinese(currentSettings.language)
-    const text = config.compact ? (zh ? '紧凑' : 'Compact') : zh ? '界面' : 'UI'
-    const presentation = uiStatusBarState(status, zh)
-    await orca.host.call('statusBar.update', {
-      id: 'ui',
-      text,
-      icon: 'layers',
-      tone: presentation.tone,
-      tooltip: presentation.tooltip,
-      visible: config.statusBarUi === true
-    })
-  } catch (error) {
-    orca.log(`界面状态栏更新失败：${error instanceof Error ? error.message : String(error)}`)
-  }
-}
-
-function uiStatusStamp(): string {
-  try {
-    return readFileSync(uiStatusPath(), 'utf8')
-  } catch {
-    return 'missing'
-  }
-}
-
-function startUiStatusWatch(orca: OrcaWorkerApi): void {
-  if (uiStatusTimer !== undefined) clearInterval(uiStatusTimer)
-  lastUiStatusStamp = uiStatusStamp()
-  uiStatusTimer = setInterval(() => {
-    if (disposed) return
-    const stamp = uiStatusStamp()
-    if (stamp === lastUiStatusStamp) return
-    lastUiStatusStamp = stamp
-    void refreshUiStatusBar(orca)
-    try {
-      // Lighter than `ui.changed`: the injector's status, without skins/images.
-      orca.panels.post('ui.status', withDiagnostics(readUiStatus()))
-    } catch (error) {
-      orca.log(
-        `界面状态推送失败：${error instanceof Error ? error.message : String(error)}`
-      )
-    }
-  }, 2000)
 }
 
 function startRefreshTimer(orca: OrcaWorkerApi, seconds: number): void {
@@ -328,39 +269,6 @@ function startRefreshTimer(orca: OrcaWorkerApi, seconds: number): void {
   timer = setInterval(() => {
     if (!disposed) void refreshStatusBar(orca)
   }, seconds * 1000)
-}
-
-function startUiWorker(orca: OrcaWorkerApi): void {
-  if (uiDisposed || uiWorker) return
-  if (uiRestartTimer !== undefined) {
-    clearTimeout(uiRestartTimer)
-    uiRestartTimer = undefined
-  }
-
-  const startedAt = Date.now()
-  const worker = new Worker(INJECTOR_PATH, {
-    workerData: { mode: 'worker' }
-  })
-  worker.on('error', (error) => {
-    orca.log(`UI 注入线程错误：${error instanceof Error ? error.message : String(error)}`)
-  })
-  worker.on('exit', (code) => {
-    if (uiWorker === worker) uiWorker = undefined
-    if (uiDisposed) return
-
-    // A fresh worker can take a lock over during plugin reloads; if it still
-    // exits without a dispose (lock directory error, unexpected clean exit),
-    // restart it with backoff instead of leaving the panel permanently offline.
-    if (Date.now() - startedAt > 60_000) uiRestartAttempts = 0
-    uiRestartAttempts += 1
-    const delay = Math.min(30_000, 3000 * uiRestartAttempts)
-    orca.log(`UI 注入线程已退出（${code}），${Math.round(delay / 1000)} 秒后重启`)
-    uiRestartTimer = setTimeout(() => {
-      uiRestartTimer = undefined
-      startUiWorker(orca)
-    }, delay)
-  })
-  uiWorker = worker
 }
 
 async function applySettings(orca: OrcaWorkerApi): Promise<WorkerSettings> {
@@ -378,7 +286,6 @@ async function applySettings(orca: OrcaWorkerApi): Promise<WorkerSettings> {
 
 export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   disposed = false
-  uiDisposed = false
   // Guard defaults, not the previous session's settings, until applySettings runs.
   currentGuard = { ...DEFAULT_GUARD_SETTINGS }
 
@@ -436,20 +343,12 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   // The six charm materials are read from local plugin files only when the
   // panel asks, so slider saves do not carry ~800 KB of data URLs each time.
   orca.panels.handle('cornerCharm.assets', () => readCornerCharmAssets())
-  orca.panels.handle('ui.status.get', () => withDiagnostics(readUiStatus()))
+  orca.panels.handle('ui.status.get', () => withDiagnostics({ ...MARKETPLACE_UI_STATUS }))
   orca.panels.handle('ui.set', async (input) => {
     const config = writeUiConfig(input ?? {})
     const state = makeUiState(config)
     orca.panels.post('ui.changed', state)
     await refreshStatusBar(orca)
-    await refreshUiStatusBar(orca)
-    return state
-  })
-  orca.panels.handle('ui.toggleCompact', async () => {
-    const config = writeUiConfig({ compact: !readUiConfig().compact })
-    const state = makeUiState(config)
-    orca.panels.post('ui.changed', state)
-    await refreshUiStatusBar(orca)
     return state
   })
 
@@ -503,14 +402,10 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     void (async () => {
       await applySettings(orca)
       await refreshStatusBar(orca)
-      await refreshUiStatusBar(orca)
     })()
   })
 
   await refreshStatusBar(orca)
-  await refreshUiStatusBar(orca)
-  startUiWorker(orca)
-  startUiStatusWatch(orca)
   startRefreshTimer(orca, settings.refreshSeconds)
   // One immediate identity read, then only on status events (coalesced).
   void livePublisher?.publishNow()
@@ -518,7 +413,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
 
 export function deactivate(): void {
   disposed = true
-  uiDisposed = true
   hookRegistration?.dispose()
   hookRegistration = undefined
   livePublisher?.dispose()
@@ -530,31 +424,8 @@ export function deactivate(): void {
     clearInterval(timer)
     timer = undefined
   }
-  if (uiStatusTimer !== undefined) {
-    clearInterval(uiStatusTimer)
-    uiStatusTimer = undefined
-  }
   if (settingsSubscription) {
     settingsSubscription.dispose()
     settingsSubscription = undefined
-  }
-  if (uiRestartTimer !== undefined) {
-    clearTimeout(uiRestartTimer)
-    uiRestartTimer = undefined
-  }
-  if (uiWorker) {
-    const worker = uiWorker
-    uiWorker = undefined
-    try {
-      worker.postMessage({ type: 'dispose' })
-    } catch {
-      // The thread may already be gone.
-    }
-    // Let the injector remove its styles and release the single-instance lock
-    // before forcing termination.
-    const killTimer = setTimeout(() => {
-      void worker.terminate()
-    }, 8000)
-    worker.once('exit', () => clearTimeout(killTimer))
   }
 }

@@ -24,8 +24,8 @@
       </header>
 
       <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="tabsLabel" aria-label="面板页签">
-        <button id="tab-effects" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-effects" data-tab="effects" data-i18n="tabEffects">特效</button>
-        <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-overview" data-tab="overview" tabindex="-1" data-i18n="tabOverview">概览</button>
+        <button id="tab-effects" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-effects" data-tab="effects" data-i18n="tabEffects" hidden>特效</button>
+        <button id="tab-overview" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-overview" data-tab="overview">概览</button>
         <button id="tab-requests" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-requests" data-tab="requests" tabindex="-1" data-i18n="tabRequests">请求</button>
         <button id="tab-guard" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-guard" data-tab="guard" tabindex="-1" data-i18n="tabGuard">守卫</button>
         <button id="tab-about" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-tab="about" tabindex="-1" data-i18n="tabAbout">关于</button>
@@ -63,7 +63,7 @@
     <section id="error" class="error" role="alert" hidden></section>
 
     <main id="mainContent">
-      <div id="view-effects" class="view" role="tabpanel" aria-labelledby="tab-effects" tabindex="0">
+      <div id="view-effects" class="view" role="tabpanel" aria-labelledby="tab-effects" tabindex="0" hidden>
         <section class="effects-hero" aria-labelledby="effectsHeroTitle">
           <div class="effects-hero__head">
             <h2 class="effects-hero__title" id="effectsHeroTitle" data-i18n="tabEffects">特效</h2>
@@ -2263,7 +2263,7 @@
             <p class="ui-hint" data-i18n="howToHint" data-setting>
               请使用 Orca 快捷方式启动以应用主界面特效。Windows 上，如果刚启动的 Orca 未启用特效连接，插件可能会自动重启 Orca 一次，当前窗口会关闭。
             </p>
-            <code id="uiCommand" class="ui-code">node ui-inject.mjs --watch</code>
+            <code id="uiCommand" class="ui-code">—</code>
             <small class="ui-hint" data-i18n="copyCommandHint">可复制下方的启动命令</small>
             <p class="hint" data-i18n="statusBarHint">注入器由插件后台线程自动维护，无需手动启动。</p>
           </section>
@@ -2276,10 +2276,10 @@
             <span class="about-mark" aria-hidden="true">FX</span>
             <div class="about-product__text">
               <h2 class="about-product__title" id="aboutProductTitle" data-i18n="title">FX for Orca</h2>
-              <p class="about-product__tagline" data-i18n="subtitle">组件 UI 特效与界面增强</p>
+              <p class="about-product__tagline" data-i18n="subtitle">本地用量、请求遥测与守卫审计</p>
             </div>
           </div>
-          <span class="badge badge-info about-hero__badge" data-i18n="effectsHeroBadge">UI 特效</span>
+          <span class="badge badge-info about-hero__badge" data-i18n="effectsHeroBadge">用量 · 守卫</span>
         </section>
 
         <section class="block about-panel">
@@ -2466,7 +2466,7 @@
        * the About tab renders from this object instead of hardcoded markup.
        */
       const PLUGIN_META = Object.freeze({
-        version: '0.2.1',
+        version: '0.3.0',
         id: 'local.fx',
         publisher: 'local',
         requiredOrca: '>=1.4.310'
@@ -2476,7 +2476,9 @@
       const MAX_IMAGE_DATA_URL_CHARS = 160000
       const DATA_TABS = ['overview', 'requests']
       const GUARD_TABS = ['guard']
-      const EFFECTS_TABS = ['effects']
+      // The community-listed build uses only Orca-supported surfaces. Renderer
+      // injection effects are shipped in the separate full-effects branch.
+      const EFFECTS_TABS = []
       const TABS = EFFECTS_TABS.concat(DATA_TABS, GUARD_TABS, ['about'])
       const AUDIT_FETCH_LIMIT = 1000
       const AUDIT_PAGE_SIZE = 100
@@ -2540,7 +2542,7 @@
       const MESSAGES = {
         'zh-CN': {
           title: 'FX for Orca',
-          subtitle: '组件 UI 特效与界面增强',
+          subtitle: '本地用量、请求遥测与守卫审计',
           refresh: '刷新',
           skipToContent: '跳到主要内容',
           tabsLabel: '面板页签',
@@ -2548,7 +2550,7 @@
           tabOverview: '概览',
           tabRequests: '请求',
           tabAbout: '关于',
-          effectsHeroBadge: 'UI 特效',
+          effectsHeroBadge: '用量 · 守卫',
           effectsCardsLabel: '界面特效',
           effectGroupInput: '输入与消息',
           effectGroupStatus: '状态与运行',
@@ -3555,7 +3557,7 @@
         },
         en: {
           title: 'FX for Orca',
-          subtitle: 'Component UI effects and interface enhancements',
+          subtitle: 'Local usage, request telemetry and guard audits',
           refresh: 'Refresh',
           skipToContent: 'Skip to main content',
           tabsLabel: 'Panel sections',
@@ -3563,7 +3565,7 @@
           tabOverview: 'Overview',
           tabRequests: 'Requests',
           tabAbout: 'About',
-          effectsHeroBadge: 'UI effects',
+          effectsHeroBadge: 'Usage · Guard',
           effectsCardsLabel: 'UI effects',
           effectGroupInput: 'Input and messages',
           effectGroupStatus: 'Status and runtime',
@@ -5394,7 +5396,7 @@
       }
 
       /* Theme dots for the colour-theme pills. These mirror BEAM_THEMES in
-       * tools/ui-inject.mjs; `custom` falls back to the editable palette. */
+       * custom falls back to the editable palette. */
       const BEAM_THEME_SWATCHES = {
         rainbow: 'linear-gradient(135deg, #ff3d8b, #ffb800, #5cff9d)',
         aurora: 'linear-gradient(135deg, #22d3ee, #a78bfa, #34d399)',
@@ -6043,7 +6045,7 @@
         bubbleSkinPreview: null,
         bubbleSkinPaused: false,
         bubbleSkinParamsKey: null,
-        tab: 'effects',
+        tab: 'overview',
         effectDetail: null,
         filters: { range: 'all', provider: 'all', model: 'all', workspace: 'all', search: '' },
         language: 'zh-CN',
@@ -7456,7 +7458,8 @@
 
       /** Render only the visible data tab; hidden views render when shown. */
       function renderCurrentView() {
-        if (!state.snapshot || !DATA_TABS.includes(state.tab)) return
+        if (!state.snapshot?.totals || !Array.isArray(state.snapshot.requests)) return
+        if (!DATA_TABS.includes(state.tab)) return
         if (state.renderedVersion[state.tab] === state.viewVersion) return
         renderView(state.tab, state.snapshot)
       }
@@ -9674,7 +9677,7 @@
         return task
       }
 
-      /** Theme colours for the panel preview; mirrors BEAM_THEMES in ui-inject. */
+      /** Theme colours for the panel preview; mirrors the beam palette. */
       const BEAM_THEME_COLORS = {
         rainbow: ['#ff3d8b', '#ffb800', '#5cff9d'],
         aurora: ['#22d3ee', '#a78bfa', '#34d399'],
@@ -12584,7 +12587,7 @@
       }
 
       function switchTab(tab) {
-        const next = TABS.includes(tab) ? tab : 'effects'
+        const next = TABS.includes(tab) ? tab : 'overview'
         state.tab = next
         const isData = DATA_TABS.includes(next)
         if (next !== 'effects') closeEffectDetail({ restoreFocus: false })
