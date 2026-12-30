@@ -716,29 +716,33 @@ function sanitizeOrbDiagnostics(value: unknown): OrbDiagnostics | null {
   const raw = value as Record<string, unknown>
   const number = (key: string): number =>
     typeof raw[key] === 'number' && Number.isFinite(raw[key]) ? (raw[key] as number) : 0
-  return {
+  // Plugin RPC answers must be plain JSON: optional diagnostics are omitted
+  // rather than written as `undefined`, which the Orca bridge rejects as a
+  // non-JSON value and leaves the panel unable to read ui.get/ui.status.get.
+  const out: OrbDiagnostics = {
     version: number('version'),
     style: typeof raw.style === 'string' ? raw.style : 'working',
     size: number('size'),
-    color: typeof raw.color === 'string' ? raw.color : undefined,
-    family: typeof raw.family === 'string' ? raw.family : undefined,
     particles: number('particles'),
-    pool: typeof raw.pool === 'number' ? raw.pool : undefined,
-    links: typeof raw.links === 'number' ? raw.links : undefined,
-    points: typeof raw.points === 'number' ? raw.points : undefined,
     gravity: raw.gravity === true,
     reducedMotion: raw.reducedMotion === true,
-    theme: typeof raw.theme === 'string' ? raw.theme : undefined,
     paused: raw.paused === true,
     reason: typeof raw.reason === 'string' ? raw.reason : null,
-    dpr: typeof raw.dpr === 'number' ? raw.dpr : undefined,
-    fpsCap: typeof raw.fpsCap === 'number' ? raw.fpsCap : undefined,
-    drawn: typeof raw.drawn === 'number' ? raw.drawn : undefined,
     mount: typeof raw.mount === 'string' ? raw.mount : null,
     host: raw.host === true,
     working: raw.working === true,
     enabled: raw.enabled !== false
   }
+  if (typeof raw.color === 'string') out.color = raw.color
+  if (typeof raw.family === 'string') out.family = raw.family
+  if (typeof raw.pool === 'number') out.pool = raw.pool
+  if (typeof raw.links === 'number') out.links = raw.links
+  if (typeof raw.points === 'number') out.points = raw.points
+  if (typeof raw.theme === 'string') out.theme = raw.theme
+  if (typeof raw.dpr === 'number') out.dpr = raw.dpr
+  if (typeof raw.fpsCap === 'number') out.fpsCap = raw.fpsCap
+  if (typeof raw.drawn === 'number') out.drawn = raw.drawn
+  return out
 }
 
 function sanitizeSelectorDiagnostics(value: unknown): SelectorDiagnostics | null {

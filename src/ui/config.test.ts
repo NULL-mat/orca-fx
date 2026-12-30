@@ -870,6 +870,64 @@ test('readUiStatus keeps the reconnecting state distinct from failures', () => {
   }
 })
 
+test('readUiStatus returns plain JSON diagnostics without undefined fields', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orca-status-json-'))
+  const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
+  try {
+    mkdirSync(join(root, 'orca-fx'), { recursive: true })
+    writeFileSync(
+      join(root, 'orca-fx', 'ui-status.json'),
+      JSON.stringify({
+        connected: true,
+        reconnecting: false,
+        appliedAt: 123,
+        targets: 1,
+        error: null,
+        diagnostics: {
+          selectors: {
+            checkedAt: 1,
+            editor: true,
+            orb: {
+              version: 2,
+              style: 'working',
+              size: 32,
+              particles: 0,
+              paused: true,
+              reason: 'no-engine',
+              mount: 'none',
+              host: false,
+              working: false,
+              enabled: true
+            }
+          }
+        }
+      })
+    )
+    const status = readUiStatus(env)
+    const walk = (value: unknown, path: string): void => {
+      if (value === undefined) assert.fail(`undefined value at ${path}`)
+      if (!value || typeof value !== 'object') return
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => walk(item, `${path}[${index}]`))
+        return
+      }
+      for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+        walk(item, `${path}.${key}`)
+      }
+    }
+    walk(status, 'status')
+    // Every optional field that was absent stays omitted instead of `undefined`.
+    const orb = status.diagnostics?.selectors?.orb
+    assert.ok(orb)
+    assert.equal('color' in orb, false)
+    assert.equal('family' in orb, false)
+    assert.equal('dpr' in orb, false)
+    assert.equal(JSON.parse(JSON.stringify(status)).diagnostics.selectors.orb.style, 'working')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('frost & snow patches merge without resetting the other controls', () => {
   const root = mkdtempSync(join(tmpdir(), 'orca-frost-snow-'))
   const env = { ORCA_USER_DATA_PATH: root } as NodeJS.ProcessEnv
